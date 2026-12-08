@@ -1,0 +1,14 @@
+.cache/
+.omc/
+.serena/
+.unlazy/
+.wrangler/
+_workspace/
+output/
+__pycache__/
+*.py[cod]
+.env*
+.dev.vars*
+node_modules/
+*.zip
+/*.html

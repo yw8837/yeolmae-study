@@ -1,0 +1,98 @@
+"""Check the hosted/installable workbook with a fresh Edge profile and a synthetic microphone."""
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from playwright.sync_api import expect, sync_playwright
+from browser import BROWSER_CHANNEL, serving
+
+
+def verify(base):
+    with TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/".omc", ignore_cleanup_errors=True) as profile, sync_playwright() as pw:
+        ctx = pw.chromium.launch_persistent_context(profile, channel=BROWSER_CHANNEL, headless=True, args=["--use-fake-device-for-media-stream","--disable-gpu","--disable-frame-rate-limit"], permissions=["microphone"], viewport={"width": 390, "height": 844})
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.goto(base)
+        page.wait_for_function("!!navigator.serviceWorker.controller")
+        cdp = ctx.new_cdp_session(page)
+        manifest = cdp.send("Page.getAppManifest")
+        assert not manifest["errors"] and json.loads(manifest["data"])["display"] == "standalone"
+        installability = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
+        assert not installability, installability
+        # Feed a real MediaStream into MediaRecorder independently of OS input devices.
+        ctx.add_init_script("""navigator.mediaDevices.getUserMedia = async () => {
+          const context = new AudioContext();
+          await context.resume();
+          const oscillator = context.createOscillator();
+          const output = context.createMediaStreamDestination();
+          oscillator.connect(output);
+          oscillator.start();
+          window.addEventListener('pagehide', () => context.close(), {once:true});
+          return output.stream;
+        }""")
+        ctx.set_offline(True)
+        page.reload()
+        for lang in ["en", "ja"]:
+            page.locator(f'[data-lang="{lang}"]:visible').click()
+            page.locator('[data-exam-path]:visible').first.click()
+            exam = "jlpt" if lang == "ja" else "toeic"
+            expect(page.locator(f'[data-course="{exam}"]').first).to_be_visible()
+            page.locator('[data-go="home"]:visible').first.click()
+            page.locator('[data-action="openConversation"]:visible').click()
+            expect(page.locator(".page-quiz")).to_be_visible()
+            # Complete all three turns of the first situation while offline.
+            recorder = page.locator("malssi-recorder")
+            expect(recorder).to_be_visible()
+            recorder.get_by_role("button", name="내 답변 녹음").click()
+            stop = recorder.get_by_role("button", name="녹음 마치기")
+            expect(stop).to_be_visible()
+            page.wait_for_timeout(500)
+            stop.click()
+            expect(recorder.locator("audio")).to_be_visible()
+            assert page.evaluate("document.querySelector('malssi-recorder audio').src.startsWith('blob:')")
+            assert recorder.evaluate("el => el.stream.getTracks().every(track => track.readyState === 'ended')")
+            recorder.locator("audio").evaluate("audio => audio.play()")
+            recording_url = recorder.locator("audio").get_attribute("src")
+            page.locator('[data-action="reveal"]').click()
+            expect(recorder.locator("audio")).to_have_attribute("src", recording_url)
+            expect(page.get_by_role("button",name="예시 답변 듣기")).to_be_visible()
+            page.locator('[data-action="self-yes"]').click()
+            page.locator('[data-action="next"]').click()
+            page.locator('[data-answer]:visible').first.click()
+            page.locator('[data-action="next"]').click()
+            page.locator('[data-action="reveal"]').click()
+            page.locator('[data-action="self-no"]').click()
+            page.locator('[data-action="finishRun"]').click()
+            expect(page.locator(".page-result")).to_be_visible()
+            page.locator('[data-go="home"]:visible').first.click()
+        for w,h in [(320,568),(844,390),(820,1180),(1366,768)]:
+            page.set_viewport_size({"width":w,"height":h})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (w,h)
+        page.locator('[data-action="openConversation"]:visible').click()
+        expect(page.locator(".page-quiz")).to_be_visible()
+        # Revisit a speaking turn and check the normal fallback when access is denied.
+        if not page.locator("malssi-recorder").count():
+            page.locator('[data-answer]:visible').first.click()
+            page.locator('[data-action="next"]').click()
+        page.evaluate("""() => { navigator.mediaDevices.getUserMedia = async () => {
+            throw new DOMException("permission denied", "NotAllowedError");
+        }; }""")
+        page.get_by_role("button", name="내 답변 녹음").click()
+        expect(page.locator("malssi-recorder")).to_contain_text("마이크를 쓸 수 없어요")
+        page.locator('[data-action="reveal"]').click()
+        expect(page.locator('[data-action="self-no"]')).to_be_visible()
+        assert not errors, errors
+        ctx.close()
+        print("PWA_OFFLINE_RECORDING_OK", base)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        verify(sys.argv[1])
+    else:
+        with serving() as base:
+            verify(base)
+
+

@@ -1,0 +1,72 @@
+"""Build the portable edition and a revisioned offline cache from site/."""
+import argparse
+import base64
+import hashlib
+import json
+from pathlib import Path
+import re
+from zipfile import ZipFile, ZIP_DEFLATED
+
+root = Path(__file__).resolve().parents[1]
+site = root / 'site'
+assets = ['index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-lexicon.js','word-memory.js','word-view.js','legacy.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
+assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
+
+def uri(path, mime):
+    return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
+def outputs():
+    worker = """const CACHE = 'malssi-@REV@';
+const PATHS = @ASSETS@;
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PATHS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('malssi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
+  event.respondWith(caches.open(CACHE).then(async cache => {
+    if (event.request.mode === 'navigate') return await cache.match('./') || fetch(event.request);
+    return await cache.match(event.request) || fetch(event.request);
+  }));
+});
+""".replace('@ASSETS@',json.dumps(['./' if n == 'index.html' else './'+n for n in assets]))
+    version = hashlib.sha256(worker.encode() + b''.join((site / n).read_bytes() for n in assets)).hexdigest()[:18]
+    worker = worker.replace('@REV@',version)
+    html=(site/'index.html').read_text(encoding='utf-8-sig')
+    html=re.sub(r'  <link rel="manifest"[^>]+>\n','',html)
+    html=html.replace('href="icon-192.png"', 'href="'+uri(site/'icon-192.png','image/png')+'"')
+    html=html.replace('<link rel="stylesheet" href="style.css">','<style>\n'+(site/'style.css').read_text(encoding='utf-8-sig')+'\n</style>')
+    def inline(match):
+        source=(site/match[1]).read_text(encoding='utf-8-sig')
+        return '<script>\n'+source.replace('</script','<\\/script')+'\n</script>'
+    html=re.sub(r'<script src="([^"]+)"></script>',inline,html)
+    media={p.stem:uri(p,'audio/mpeg') for p in (site/'audio').glob('*.mp3')}
+    html=html.replace('<body>','<body><script>window.portableAudio='+json.dumps(media)+'</script>')
+    html=html.replace('morning.webp',uri(site/'morning.webp','image/webp'))
+    return {site/'sw.js':worker,root/'열매스터디.html':html}
+parser=argparse.ArgumentParser()
+parser.add_argument('--check',action='store_true')
+args=parser.parse_args()
+for path,value in outputs().items():
+    if args.check:
+        if path.read_text(encoding='utf-8-sig')!=value: raise SystemExit('stale: '+path.name)
+    else:
+        path.write_text(value,encoding='utf8',newline='\n')
+archive=root/'열매스터디-배포.zip'
+package_files=['site/'+n for n in assets+['sw.js']]+['wrangler.jsonc','README.md','docs/배포.md','docs/학습설계.md']
+# Ship the reproducible sources and checks alongside the deployable site.
+package_files += [path.relative_to(root).as_posix() for folder in ('tools','tests')
+                  for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs')]
+package_files += ['docs/검증결과.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
+if not args.check:
+    with ZipFile(archive,'w',ZIP_DEFLATED) as bundle:
+        for name in package_files: bundle.write(root/name,name)
+else:
+    with ZipFile(archive) as bundle:
+        assert set(bundle.namelist())==set(package_files)
+        for name in package_files:
+            assert bundle.read(name)==(root/name).read_bytes()
+    print('RELEASE_OK')
+
+

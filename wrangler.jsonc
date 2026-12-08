@@ -1,0 +1,18 @@
+{
+  "name": "malssi-garden",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./site"
+  },
+  "routes": [
+    {
+      "pattern": "study.studioyeolmae.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "malssi.yeolmaeapps.kr",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": false
+}

@@ -1,0 +1,1955 @@
+{
+  "method": "Fixed-interval sample: index (53 + 109*i) mod original language count, i=0..23, in synset-sorted initial candidates; reviewed original headword, Korean gloss, definition, and aliases.",
+  "sampleSize": 108,
+  "perLanguage": 54,
+  "rounds": [
+    {
+      "sampleSize": 48,
+      "selection": "(53+109*i) mod initial language count; 24 each"
+    },
+    {
+      "sampleSize": 30,
+      "selection": "(97+157*i) mod post-filter POS count; 15 each"
+    },
+    {
+      "sampleSize": 30,
+      "selection": "(37+263*i) mod post-filter POS count; 15 each (Japanese nouns only)"
+    }
+  ],
+  "limits": "A release sample audit, not full expert review. Structural exclusions apply beyond the sample.",
+  "findings": {
+    "semanticSenseOrCalqueExclusions": {
+      "00098625-n": "Waiter/servant service is not adequately distinguished by Korean 봉사.",
+      "00460735-a": "Weather clear is linked to the cognitive gloss 명백한.",
+      "02031158-v": "Transitive divide/separate is linked only to passive 분리되다.",
+      "05013967-n": "Freezing/melting point ambiguity is unsuitable as a single unqualified Korean cue.",
+      "09918248-n": "Offspring of any age is linked to 어린이.",
+      "00534250-a": "Style/expression difficulty is insufficiently distinguished by 애매한 and the Japanese calque is unclear.",
+      "04045941-n": "A small cloth/paper fragment is linked only to the broad material 천.",
+      "00964303-a": "Errant in the sense of deviating from standards is linked to the travelling sense 편력하는.",
+      "00214268-v": "Intransitive become hydrated is linked only to causative 수화시키다.",
+      "09874518-n": "Brick-construction occupation is linked to the unqualified stone-worker gloss 석공.",
+      "08249038-n": "A no-strings instrumental band is linked to unqualified band/group glosses.",
+      "00879356-v": "Parliamentary make a motion is linked to physical 움직이다.",
+      "06481320-n": "A general inventory/list of names or items is linked only to the narrower 명부.",
+      "04428763-n": "A metaphorical throat-like object is linked to the unqualified body-part gloss 목.",
+      "02199590-v": "Japanese definition mistranslates abstract transfer as 要約.",
+      "02690081-n": "Japanese definition loses flights and describes supplying schedules.",
+      "06461830-n": "Quran sura is incorrectly linked to the anatomical Japanese 腓腹.",
+      "02008041-n": "Generic heron is linked only to the Japanese grey-heron hyponym アオサギ."
+    },
+    "structuralGroups": [
+      "Korean marked/vulgar wording",
+      "verb with no Korean verb-form gloss",
+      "proper-name-only Japanese alignment",
+      "katakana + suru artifacts",
+      "answer-bearing definitions (whole entry removed)",
+      "Japanese non-nouns/abstract translation-risk categories",
+      "sexual-behavior/genital specialist entries"
+    ],
+    "displaySelections": {
+      "04238321-n": "zipper",
+      "07876189-n": "naan",
+      "00442115-n": "水泳",
+      "03082979-n": "コンピューター",
+      "02958343-n": "自動車",
+      "03540595-n": "病院",
+      "03661043-n": "図書館",
+      "04401088-n": "電話",
+      "04511002-n": "大学",
+      "06566077-n": "ソフトウェア",
+      "07248801-n": "広告",
+      "07428954-n": "地震",
+      "06217103-n": "民主主義",
+      "13514314-n": "新陳代謝",
+      "15165289-n": "朝",
+      "10787470-n": "女性",
+      "09945905-n": "仲間",
+      "03511175-n": "垣根",
+      "09923673-n": "国民",
+      "10780506-n": "男やもめ",
+      "02980441-n": "城",
+      "04594489-n": "電線",
+      "13262663-n": "略奪品",
+      "04070727-n": "冷蔵庫",
+      "05617606-n": "知能",
+      "06778102-n": "冗談"
+    }
+  },
+  "sample": [
+    {
+      "lang": "en",
+      "synset": "00098625-n",
+      "koreanSource": [
+        "봉사",
+        "서비스",
+        "용역"
+      ],
+      "headwords": [
+        "service"
+      ],
+      "definition": "the performance of duties by a waiter or servant",
+      "retained": false,
+      "note": "Waiter/servant service is not adequately distinguished by Korean 봉사."
+    },
+    {
+      "lang": "en",
+      "synset": "00460735-a",
+      "koreanSource": [
+        "명백한"
+      ],
+      "headwords": [
+        "clear"
+      ],
+      "definition": "free from clouds or mist or haze",
+      "retained": false,
+      "note": "Weather clear is linked to the cognitive gloss 명백한."
+    },
+    {
+      "lang": "en",
+      "synset": "00853633-v",
+      "koreanSource": [
+        "농담"
+      ],
+      "headwords": [
+        "joke",
+        "jest"
+      ],
+      "definition": "tell a joke speak humorously",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "01169317-n",
+      "koreanSource": [
+        "반항"
+      ],
+      "headwords": [
+        "resistance"
+      ],
+      "definition": "group action in opposition to those in power",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "01588619-a",
+      "koreanSource": [
+        "숭고한"
+      ],
+      "headwords": [
+        "exalted",
+        "elevated",
+        "sublime",
+        "grand",
+        "high-flown",
+        "high-minded",
+        "lofty",
+        "rarefied",
+        "rarified",
+        "idealistic",
+        "noble-minded"
+      ],
+      "definition": "of high moral or intellectual value elevated in nature or style",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "02031158-v",
+      "koreanSource": [
+        "분리되다"
+      ],
+      "headwords": [
+        "separate",
+        "divide"
+      ],
+      "definition": "make a division or separation",
+      "retained": false,
+      "note": "Transitive divide/separate is linked only to passive 분리되다."
+    },
+    {
+      "lang": "en",
+      "synset": "02403325-n",
+      "koreanSource": [
+        "황소"
+      ],
+      "headwords": [
+        "bull"
+      ],
+      "definition": "uncastrated adult male of domestic cattle",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "02828884-n",
+      "koreanSource": [
+        "벤치"
+      ],
+      "headwords": [
+        "bench"
+      ],
+      "definition": "a long seat for more than one person",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "03196062-n",
+      "koreanSource": [
+        "디지털 카메라",
+        "디카"
+      ],
+      "headwords": [
+        "digital camera"
+      ],
+      "definition": "a camera that encodes an image digitally and store it for later reproduction",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "03724066-n",
+      "koreanSource": [
+        "마스카라"
+      ],
+      "headwords": [
+        "mascara"
+      ],
+      "definition": "makeup that is used to darken and thicken the eye lashes",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "04238321-n",
+      "koreanSource": [
+        "지퍼"
+      ],
+      "headwords": [
+        "slide fastener",
+        "zip",
+        "zipper",
+        "zip fastener"
+      ],
+      "definition": "a fastener for locking together two toothed edges by means of a sliding tab",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "05013967-n",
+      "koreanSource": [
+        "녹는점"
+      ],
+      "headwords": [
+        "freezing point",
+        "melting point"
+      ],
+      "definition": "the temperature below which a liquid turns into a solid",
+      "retained": false,
+      "note": "Freezing/melting point ambiguity is unsuitable as a single unqualified Korean cue."
+    },
+    {
+      "lang": "en",
+      "synset": "05600637-n",
+      "koreanSource": [
+        "얼굴"
+      ],
+      "headwords": [
+        "face",
+        "human face"
+      ],
+      "definition": "the front of the human head from the forehead to the chin and ear to ear",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "06168855-n",
+      "koreanSource": [
+        "어원학",
+        "語源學",
+        "어원"
+      ],
+      "headwords": [
+        "etymology"
+      ],
+      "definition": "the study of the sources and development of words",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "06619428-n",
+      "koreanSource": [
+        "방송",
+        "放送",
+        "프로그램"
+      ],
+      "headwords": [
+        "broadcast",
+        "program",
+        "programme"
+      ],
+      "definition": "a radio or television show",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "07247925-n",
+      "koreanSource": [
+        "홍보",
+        "PR"
+      ],
+      "headwords": [
+        "public relations",
+        "PR"
+      ],
+      "definition": "a promotion intended to create goodwill for a person or institution",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "07697537-n",
+      "koreanSource": [
+        "핫도그"
+      ],
+      "headwords": [
+        "hotdog",
+        "hot dog",
+        "red hot"
+      ],
+      "definition": "a frankfurter served hot on a bun",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "07999068-n",
+      "koreanSource": [
+        "교집합"
+      ],
+      "headwords": [
+        "intersection",
+        "product",
+        "Cartesian product"
+      ],
+      "definition": "the set of elements common to two or more sets",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "09233446-n",
+      "koreanSource": [
+        "협곡"
+      ],
+      "headwords": [
+        "canyon",
+        "canon"
+      ],
+      "definition": "a ravine formed by a river in an area with little rainfall",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "09918248-n",
+      "koreanSource": [
+        "어린이"
+      ],
+      "headwords": [
+        "child",
+        "kid"
+      ],
+      "definition": "a human offspring (son or daughter) of any age",
+      "retained": false,
+      "note": "Offspring of any age is linked to 어린이."
+    },
+    {
+      "lang": "en",
+      "synset": "10665698-n",
+      "koreanSource": [
+        "학생",
+        "學生"
+      ],
+      "headwords": [
+        "student",
+        "pupil",
+        "educatee"
+      ],
+      "definition": "a learner who is enrolled in an educational institution",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "13302001-n",
+      "koreanSource": [
+        "생활비",
+        "生活費"
+      ],
+      "headwords": [
+        "cost of living"
+      ],
+      "definition": "average cost of basic necessities of life (as food and shelter and clothing)",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "13914837-n",
+      "koreanSource": [
+        "피라미드"
+      ],
+      "headwords": [
+        "pyramid"
+      ],
+      "definition": "a polyhedron having a polygonal base and triangular sides with a common vertex",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "14846517-n",
+      "koreanSource": [
+        "성수",
+        "聖水"
+      ],
+      "headwords": [
+        "holy water"
+      ],
+      "definition": "water that has been blessed by a priest for use in symbolic purification",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00104147-v",
+      "koreanSource": [
+        "일광욕을 하다"
+      ],
+      "headwords": [
+        "日光浴+する",
+        "日向ぼっこ+する"
+      ],
+      "definition": "自分の体を太陽にさらす",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00534250-a",
+      "koreanSource": [
+        "애매한"
+      ],
+      "headwords": [
+        "あいまい",
+        "不分明",
+        "不明",
+        "不明瞭",
+        "晦渋",
+        "曖昧模糊",
+        "朦朧たる",
+        "かい渋",
+        "漠たる",
+        "漠然たる",
+        "空漠たる",
+        "茫々たる",
+        "茫乎たる",
+        "茫漠たる",
+        "茫然たる",
+        "茫茫たる",
+        "隠微"
+      ],
+      "definition": "スタイルまたは表現での困難さによって強調される",
+      "retained": false,
+      "note": "Style/expression difficulty is insufficiently distinguished by 애매한 and the Japanese calque is unclear."
+    },
+    {
+      "lang": "ja",
+      "synset": "00897241-v",
+      "koreanSource": [
+        "인사"
+      ],
+      "headwords": [
+        "御挨拶+する",
+        "挨拶+する"
+      ],
+      "definition": "人に会うときに挨拶を表現する",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "01263013-a",
+      "koreanSource": [
+        "잔인"
+      ],
+      "headwords": [
+        "むごたらしい",
+        "ひどい",
+        "むごい",
+        "兇悪",
+        "凶悪",
+        "惨い",
+        "惨忍",
+        "暴虐",
+        "極悪",
+        "残忍",
+        "残虐",
+        "残酷",
+        "無情",
+        "無惨",
+        "無慈悲",
+        "無残",
+        "無道",
+        "猛悪",
+        "苛虐",
+        "苛酷",
+        "酷い",
+        "酷悪",
+        "陰惨",
+        "非道"
+      ],
+      "definition": "（人または人の動作について）苦痛や苦しみを与えることのできる",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "01795545-n",
+      "koreanSource": [
+        "멧닭"
+      ],
+      "headwords": [
+        "クロライチョウ"
+      ],
+      "definition": "雄は青黒いライチョウ",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "02199590-v",
+      "koreanSource": [
+        "주다",
+        "드리다"
+      ],
+      "headwords": [
+        "ギブ+する",
+        "あてがう",
+        "くれる",
+        "さし上げる",
+        "上げる",
+        "下される",
+        "与える",
+        "付与+する",
+        "供与+する",
+        "呉れる",
+        "呉れて遣る",
+        "奉ずる",
+        "宛がう",
+        "差しあげる",
+        "差し上げる",
+        "差上げる",
+        "恤む",
+        "手渡す",
+        "持たす",
+        "捧げる",
+        "授ける",
+        "授与+する",
+        "施与+する",
+        "渡す",
+        "給う",
+        "譲りわたす",
+        "譲り渡す",
+        "賜う",
+        "賦する",
+        "贈る",
+        "贈与+する",
+        "贈呈+する",
+        "贈答+する",
+        "述べる",
+        "進じる",
+        "進ずる",
+        "進ぜる",
+        "進上+する",
+        "進呈+する",
+        "遣わす",
+        "遣す",
+        "遣る",
+        "附与+する"
+      ],
+      "definition": "具体的な何かの移動所有または誰かへの要約",
+      "retained": false,
+      "note": "Japanese definition mistranslates abstract transfer as 要約."
+    },
+    {
+      "lang": "ja",
+      "synset": "02690081-n",
+      "koreanSource": [
+        "항공 회사",
+        "航空會社",
+        "항공사",
+        "航空社"
+      ],
+      "headwords": [
+        "エアウェー",
+        "エアウエイ",
+        "エアライン",
+        "航空会社"
+      ],
+      "definition": "乗客のためのスケジュールを供給する営利事業",
+      "retained": false,
+      "note": "Japanese definition loses flights and describes supplying schedules."
+    },
+    {
+      "lang": "ja",
+      "synset": "02980441-n",
+      "koreanSource": [
+        "성",
+        "城",
+        "성곽",
+        "城郭"
+      ],
+      "headwords": [
+        "キャッスル",
+        "シャトー",
+        "城",
+        "城塁",
+        "城廓",
+        "城郭",
+        "城郭建築",
+        "城閣",
+        "居城",
+        "屋形城",
+        "館",
+        "館城"
+      ],
+      "definition": "以前の統治者により占有され、攻撃に対して要塞となっていた大きな建物",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "03511175-n",
+      "koreanSource": [
+        "울타리"
+      ],
+      "headwords": [
+        "くね",
+        "垣",
+        "垣根",
+        "垣牆",
+        "堵",
+        "斎垣",
+        "牆",
+        "環堵",
+        "生け垣",
+        "生垣"
+      ],
+      "definition": "密着して植えられた低木の列によって形成された塀",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "04045941-n",
+      "koreanSource": [
+        "천"
+      ],
+      "headwords": [
+        "切れはし",
+        "布切れ"
+      ],
+      "definition": "布または紙の小さな一片",
+      "retained": false,
+      "note": "A small cloth/paper fragment is linked only to the broad material 천."
+    },
+    {
+      "lang": "ja",
+      "synset": "04594489-n",
+      "koreanSource": [
+        "전선",
+        "電線"
+      ],
+      "headwords": [
+        "ケーブル",
+        "ワイヤー",
+        "ワイア",
+        "ワイヤ",
+        "導線",
+        "配線"
+      ],
+      "definition": "電気を離れたところに伝える金属製の伝導体",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "05521636-n",
+      "koreanSource": [
+        "보지",
+        "씹",
+        "외음부",
+        "음문",
+        "陰門"
+      ],
+      "headwords": [
+        "外陰"
+      ],
+      "definition": "女性性器の外側の部分",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "06070503-n",
+      "koreanSource": [
+        "세포학",
+        "細胞學"
+      ],
+      "headwords": [
+        "細胞学"
+      ],
+      "definition": "細胞の構造と機能を研究する生物学の一部門",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "06461830-n",
+      "koreanSource": [
+        "수라"
+      ],
+      "headwords": [
+        "腓腹"
+      ],
+      "definition": "コーランのセクション（または、章）の1つ",
+      "retained": false,
+      "note": "Quran sura is incorrectly linked to the anatomical Japanese 腓腹."
+    },
+    {
+      "lang": "ja",
+      "synset": "06978422-n",
+      "koreanSource": [
+        "체첸어"
+      ],
+      "headwords": [
+        "チェチェン語"
+      ],
+      "definition": "チェチェン人によって話された北カフカスの言語",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "07608339-n",
+      "koreanSource": [
+        "누가"
+      ],
+      "headwords": [
+        "ヌガー"
+      ],
+      "definition": "ナッツや果物を砂糖ペーストに入れたもの",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "07880458-n",
+      "koreanSource": [
+        "슈니첼"
+      ],
+      "headwords": [
+        "シュニッツェル"
+      ],
+      "definition": "子牛にパン粉をまぶして油で揚げたカツレツ",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "08520958-n",
+      "koreanSource": [
+        "춘분점",
+        "春分點"
+      ],
+      "headwords": [
+        "春分点"
+      ],
+      "definition": "魚座にある昼夜平分点",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "08840749-n",
+      "koreanSource": [
+        "키리바시"
+      ],
+      "headwords": [
+        "キリバス",
+        "キリバス共和国"
+      ],
+      "definition": "太平洋中西部、赤道直下の共和国である島国",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "09018162-n",
+      "koreanSource": [
+        "아제르바이잔"
+      ],
+      "headwords": [
+        "アゼルバイジャン"
+      ],
+      "definition": "アジア南西部の陸地に囲まれた共和国 かつてはアジアソビエト",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "09448090-n",
+      "koreanSource": [
+        "성층권",
+        "成層圈"
+      ],
+      "headwords": [
+        "成層圏"
+      ],
+      "definition": "対流圏と中間圏との間の大気の層",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "09923673-n",
+      "koreanSource": [
+        "국민",
+        "시민"
+      ],
+      "headwords": [
+        "人民",
+        "公民",
+        "国人",
+        "国民",
+        "市民",
+        "本国人"
+      ],
+      "definition": "ある国、または、別の政治共同体に属する生来の、または、帰化した構成員",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "10780506-n",
+      "koreanSource": [
+        "홀아비"
+      ],
+      "headwords": [
+        "やもお",
+        "寡",
+        "寡夫",
+        "寡男",
+        "男やもめ",
+        "男鰥",
+        "鰥夫"
+      ],
+      "definition": "妻に死なれた男性で特に再婚しない人",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "13262663-n",
+      "koreanSource": [
+        "약탈물",
+        "전리품"
+      ],
+      "headwords": [
+        "分捕り",
+        "分捕り品",
+        "分捕品",
+        "分捕り物",
+        "強奪物",
+        "悪銭",
+        "戦利品",
+        "獲物",
+        "略奪品",
+        "盗品",
+        "腐り金",
+        "腐れ金",
+        "腐金"
+      ],
+      "definition": "不法に得られた品物あるいは金銭",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "01212469-a",
+      "koreanSource": [
+        "낮다"
+      ],
+      "headwords": [
+        "low"
+      ],
+      "definition": "less than normal in degree or intensity or amount",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "00127948-a",
+      "koreanSource": [
+        "다음"
+      ],
+      "headwords": [
+        "following",
+        "next"
+      ],
+      "definition": "immediately following in time or order",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "02000968-a",
+      "koreanSource": [
+        "과도"
+      ],
+      "headwords": [
+        "excessive",
+        "extravagant",
+        "exuberant",
+        "overweening"
+      ],
+      "definition": "unrestrained, especially with regard to feelings",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "01651293-v",
+      "koreanSource": [
+        "맡다"
+      ],
+      "headwords": [
+        "undertake",
+        "set about",
+        "attempt"
+      ],
+      "definition": "enter upon an activity or enterprise",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "01637633-v",
+      "koreanSource": [
+        "꿈꾸다"
+      ],
+      "headwords": [
+        "dream",
+        "daydream",
+        "woolgather",
+        "stargaze"
+      ],
+      "definition": "have a daydream indulge in a fantasy",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "01573515-v",
+      "koreanSource": [
+        "찢다"
+      ],
+      "headwords": [
+        "tear",
+        "rupture",
+        "snap",
+        "bust"
+      ],
+      "definition": "separate or cause to separate abruptly",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "00495309-r",
+      "koreanSource": [
+        "어디서"
+      ],
+      "headwords": [
+        "whence"
+      ],
+      "definition": "from what place, source, or cause",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "00117620-r",
+      "koreanSource": [
+        "나중에",
+        "이후"
+      ],
+      "headwords": [
+        "then",
+        "so",
+        "and so",
+        "and then"
+      ],
+      "definition": "subsequently or soon afterward",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "00658627-n",
+      "koreanSource": [
+        "입원",
+        "入院"
+      ],
+      "headwords": [
+        "hospitalization",
+        "hospitalisation",
+        "hospital care"
+      ],
+      "definition": "placing in medical care in a hospital",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "02114855-n",
+      "koreanSource": [
+        "코요테"
+      ],
+      "headwords": [
+        "coyote",
+        "prairie wolf",
+        "brush wolf",
+        "Canis latrans"
+      ],
+      "definition": "small wolf native to western North America",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "02966193-n",
+      "koreanSource": [
+        "회전목마",
+        "回轉木馬"
+      ],
+      "headwords": [
+        "carousel",
+        "carrousel",
+        "merry-go-round",
+        "roundabout",
+        "whirligig"
+      ],
+      "definition": "a large, rotating machine with seats for children to ride or amusement",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "03716966-n",
+      "koreanSource": [
+        "만돌린"
+      ],
+      "headwords": [
+        "mandolin"
+      ],
+      "definition": "a stringed instrument related to the lute, usually played with a plectrum",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "04471632-n",
+      "koreanSource": [
+        "트랜지스터"
+      ],
+      "headwords": [
+        "transistor",
+        "junction transistor",
+        "electronic transistor"
+      ],
+      "definition": "a semiconductor device capable of amplification",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "05555688-n",
+      "koreanSource": [
+        "허리"
+      ],
+      "headwords": [
+        "waist",
+        "waistline"
+      ],
+      "definition": "the narrowing of the body between the ribs and hips",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "06310578-n",
+      "koreanSource": [
+        "직접목적어"
+      ],
+      "headwords": [
+        "direct object",
+        "object of the verb"
+      ],
+      "definition": "the object that receives the direct action of the verb",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "01539225-a",
+      "koreanSource": [
+        "겸손한"
+      ],
+      "headwords": [
+        "おとなしい",
+        "つつましい",
+        "地味",
+        "慎ましやか",
+        "慎しやか",
+        "慎ましい",
+        "慎しい",
+        "質素"
+      ],
+      "definition": "簡易性によって示される あなた自身の謙遜な意見を持つこと",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "01250835-a",
+      "koreanSource": [
+        "열대",
+        "熱帶"
+      ],
+      "headwords": [
+        "熱帯性"
+      ],
+      "definition": "天気または気候の 熱帯のように暑く、多湿な",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00979366-a",
+      "koreanSource": [
+        "빠르다"
+      ],
+      "headwords": [
+        "スピーディー",
+        "手ばしこい",
+        "手ばやい",
+        "手捷い",
+        "手早い",
+        "手早",
+        "手速い",
+        "手速",
+        "敏速",
+        "す早い",
+        "機敏",
+        "疾い",
+        "素早い",
+        "素速い",
+        "迅速",
+        "す速い",
+        "速やか",
+        "速い"
+      ],
+      "definition": "急速に即刻達成される",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "01545649-v",
+      "koreanSource": [
+        "꿇다"
+      ],
+      "headwords": [
+        "折敷く",
+        "跪く"
+      ],
+      "definition": "その人の重体重をその人のひざにのせて休む",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "01101913-v",
+      "koreanSource": [
+        "이기다"
+      ],
+      "headwords": [
+        "やっつける",
+        "一本取る",
+        "下だす",
+        "下す",
+        "仆す",
+        "やっ付ける",
+        "うち倒す",
+        "なぎ倒す",
+        "倒す",
+        "制勝+する",
+        "打ち倒す",
+        "打ち取る",
+        "打取る",
+        "打破る",
+        "押退ける",
+        "撃摧+する",
+        "撃砕+する",
+        "撃ち破る",
+        "撃破+する",
+        "撃破る",
+        "ぶっ潰す",
+        "破る",
+        "粉砕+する",
+        "薙ぎ倒す",
+        "討ち止める",
+        "討ち破る",
+        "討破る",
+        "遣っつける",
+        "遣っ付ける",
+        "遣付ける",
+        "降す"
+      ],
+      "definition": "競争、レース及び闘争で相手より上手くやる",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00713167-v",
+      "koreanSource": [
+        "연상하다",
+        "상기"
+      ],
+      "headwords": [
+        "むすび付ける",
+        "係る",
+        "結びあわせる",
+        "結びつける",
+        "結び合せる",
+        "結び合わす",
+        "結び合す",
+        "結合わせる",
+        "結合せる",
+        "結合す",
+        "繋ぎあわす",
+        "繋げる",
+        "繋ぎ合わせる",
+        "繋ぎ合せる",
+        "繋ぎ合わす",
+        "繋ぎ合す",
+        "繋合わせる",
+        "繋合せる",
+        "繋合わす",
+        "繋合す",
+        "関係つける"
+      ],
+      "definition": "論理的であるか因果関係を作る",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00031798-r",
+      "koreanSource": [
+        "벌써"
+      ],
+      "headwords": [
+        "それまでに",
+        "もう",
+        "予々",
+        "予て",
+        "予予",
+        "今までに",
+        "今や",
+        "兼ね兼ね",
+        "已に",
+        "既に",
+        "早くも",
+        "最早",
+        "疾っくに",
+        "疾うに",
+        "疾くに"
+      ],
+      "definition": "指定されたか意味された時間の前に",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00063172-r",
+      "koreanSource": [
+        "대신에"
+      ],
+      "headwords": [
+        "あるいはまた",
+        "代わり"
+      ],
+      "definition": "代理でまたは代替手段で",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00738270-n",
+      "koreanSource": [
+        "소아성애"
+      ],
+      "headwords": [
+        "小児性愛"
+      ],
+      "definition": "子供へ性的にひかれること",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "02338145-n",
+      "koreanSource": [
+        "사향쥐"
+      ],
+      "headwords": [
+        "マスクラット",
+        "ジャコウネズミ"
+      ],
+      "definition": "光沢の有るこげ茶色の被毛を持つ北米産のビーバーのような水生齧歯動物",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "03109881-n",
+      "koreanSource": [
+        "구석",
+        "모서리"
+      ],
+      "headwords": [
+        "コーナー",
+        "コーナ",
+        "小隅",
+        "端",
+        "角",
+        "隅っこ",
+        "隅",
+        "隈"
+      ],
+      "definition": "2つの交差する壁で形成される内角",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "03885904-n",
+      "koreanSource": [
+        "팬티 스타킹",
+        "타이츠"
+      ],
+      "headwords": [
+        "パンティーストッキング",
+        "パンティストッキング",
+        "パンスト"
+      ],
+      "definition": "パンツとストッキングからなる女性のタイツ",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "04962784-n",
+      "koreanSource": [
+        "빨강"
+      ],
+      "headwords": [
+        "レッド",
+        "さ丹",
+        "丹色",
+        "丹赤",
+        "朱",
+        "朱塗",
+        "真赭",
+        "緋",
+        "赤いこと",
+        "赤み",
+        "赤",
+        "赤色"
+      ],
+      "definition": "赤い色または顔料 血液の色に類似している有彩色",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "05849040-n",
+      "koreanSource": [
+        "성질"
+      ],
+      "headwords": [
+        "アトリビュート",
+        "プロパティー",
+        "プロパティ",
+        "属性",
+        "性質",
+        "特徴",
+        "特性",
+        "特質"
+      ],
+      "definition": "ある事物や個人が識別される構造",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "06520222-n",
+      "koreanSource": [
+        "영수증",
+        "領收證"
+      ],
+      "headwords": [
+        "レシート",
+        "受け取り",
+        "受け取",
+        "受取り",
+        "受取",
+        "受取書",
+        "受け取り証書",
+        "受取り証書",
+        "受取証書",
+        "受領書",
+        "受領証",
+        "請取",
+        "領収書",
+        "領収証"
+      ],
+      "definition": "支払いがされたという（普通有形の）承認書",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "00631391-a",
+      "koreanSource": [
+        "옳다",
+        "바르다",
+        "맞다",
+        "정확하다"
+      ],
+      "headwords": [
+        "correct",
+        "right"
+      ],
+      "definition": "free from error especially conforming to fact or truth",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "01115635-a",
+      "koreanSource": [
+        "진정한",
+        "진짜의"
+      ],
+      "headwords": [
+        "authentic",
+        "bona fide",
+        "unquestionable",
+        "veritable"
+      ],
+      "definition": "not counterfeit or copied",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "01483324-a",
+      "koreanSource": [
+        "남자 같은"
+      ],
+      "headwords": [
+        "masculine"
+      ],
+      "definition": "associated with men and not with women",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "00879356-v",
+      "koreanSource": [
+        "움직이다"
+      ],
+      "headwords": [
+        "move",
+        "make a motion"
+      ],
+      "definition": "propose formally in a debate or parliamentary meeting",
+      "retained": false,
+      "note": "Parliamentary make a motion is linked to physical 움직이다."
+    },
+    {
+      "lang": "en",
+      "synset": "01540042-v",
+      "koreanSource": [
+        "흡수하다"
+      ],
+      "headwords": [
+        "assimilate",
+        "imbibe"
+      ],
+      "definition": "take (gas, light or heat) into a solution",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "02145814-v",
+      "koreanSource": [
+        "숨다"
+      ],
+      "headwords": [
+        "hide",
+        "hide out"
+      ],
+      "definition": "be or go into hiding keep out of sight, as for protection and safety",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "00025728-r",
+      "koreanSource": [
+        "어디에나"
+      ],
+      "headwords": [
+        "everywhere",
+        "everyplace",
+        "all over"
+      ],
+      "definition": "to or in any or all places",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "00060632-r",
+      "koreanSource": [
+        "앞서"
+      ],
+      "headwords": [
+        "previously",
+        "antecedently"
+      ],
+      "definition": "at an earlier time or formerly",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "00257580-n",
+      "koreanSource": [
+        "샤워"
+      ],
+      "headwords": [
+        "shower",
+        "shower bath"
+      ],
+      "definition": "washing yourself by standing upright under water sprayed from a nozzle",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "02486410-n",
+      "koreanSource": [
+        "비비",
+        "狒狒"
+      ],
+      "headwords": [
+        "baboon"
+      ],
+      "definition": "large terrestrial monkeys having doglike muzzles",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "03724870-n",
+      "koreanSource": [
+        "마스크"
+      ],
+      "headwords": [
+        "mask"
+      ],
+      "definition": "a covering to disguise or conceal the face",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "05318831-n",
+      "koreanSource": [
+        "귀청",
+        "고막",
+        "鼓膜"
+      ],
+      "headwords": [
+        "eardrum",
+        "tympanum",
+        "tympanic membrane",
+        "myringa"
+      ],
+      "definition": "the membrane in the ear that vibrates to sound",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "06674542-n",
+      "koreanSource": [
+        "선전",
+        "宣傳"
+      ],
+      "headwords": [
+        "propaganda"
+      ],
+      "definition": "information that is spread for the purpose of promoting some cause",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "07876189-n",
+      "koreanSource": [
+        "사워크라우트",
+        "자우어크라우트"
+      ],
+      "headwords": [
+        "sauerkraut"
+      ],
+      "definition": "shredded cabbage fermented in brine",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "en",
+      "synset": "10006511-n",
+      "koreanSource": [
+        "자손",
+        "후예"
+      ],
+      "headwords": [
+        "descendant",
+        "descendent"
+      ],
+      "definition": "a person considered as descended from some ancestor or race",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00421210-n",
+      "koreanSource": [
+        "포그롬"
+      ],
+      "headwords": [
+        "大量虐殺"
+      ],
+      "definition": "ある民族集団（特にユダヤ人）の組織的迫害",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "02980441-n",
+      "koreanSource": [
+        "성",
+        "城",
+        "성곽",
+        "城郭"
+      ],
+      "headwords": [
+        "キャッスル",
+        "シャトー",
+        "城",
+        "城塁",
+        "城廓",
+        "城郭",
+        "城郭建築",
+        "城閣",
+        "居城",
+        "屋形城",
+        "館",
+        "館城"
+      ],
+      "definition": "以前の統治者により占有され、攻撃に対して要塞となっていた大きな建物",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "04522168-n",
+      "koreanSource": [
+        "꽃병"
+      ],
+      "headwords": [
+        "花瓶",
+        "花立て",
+        "華瓶"
+      ],
+      "definition": "装飾や花を活けるのに使われるガラスや陶器の口の開いた壺",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "06481320-n",
+      "koreanSource": [
+        "명부"
+      ],
+      "headwords": [
+        "インベントリー",
+        "インベントリ",
+        "カタログ",
+        "リスト",
+        "一覧",
+        "一覧表",
+        "名簿",
+        "名鑑",
+        "品書き",
+        "品書",
+        "目録",
+        "表"
+      ],
+      "definition": "規則正しく配列した項目（名前または案件）を含むデータベース",
+      "retained": false,
+      "note": "A general inventory/list of names or items is linked only to the narrower 명부."
+    },
+    {
+      "lang": "ja",
+      "synset": "08185369-n",
+      "koreanSource": [
+        "지주회사",
+        "持株會社"
+      ],
+      "headwords": [
+        "持株会社"
+      ],
+      "definition": "他の会社を支配できるだけの株を持っている会社",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "11450566-n",
+      "koreanSource": [
+        "전기",
+        "電氣"
+      ],
+      "headwords": [
+        "エレキテル",
+        "エレキトル",
+        "エレキ",
+        "電力",
+        "電気"
+      ],
+      "definition": "導体を通じる電荷の流れによって可能なエネルギー",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00319939-n",
+      "koreanSource": [
+        "추격"
+      ],
+      "headwords": [
+        "猛追",
+        "跡追い",
+        "追尾",
+        "追懸け",
+        "追跡",
+        "追躡",
+        "追駆",
+        "追駈け"
+      ],
+      "definition": "追いつく、または捕えるために追う行為",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "02953056-n",
+      "koreanSource": [
+        "캔틸레버"
+      ],
+      "headwords": [
+        "片持梁"
+      ],
+      "definition": "片側のみ固定され、水平に突き出した梁",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "04485082-n",
+      "koreanSource": [
+        "아리쇠",
+        "다리쇠",
+        "삼발이"
+      ],
+      "headwords": [
+        "3脚",
+        "三脚",
+        "三脚架",
+        "五徳",
+        "金輪",
+        "鉄輪"
+      ],
+      "definition": "支えるために使われる3本足の台",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "06414372-n",
+      "koreanSource": [
+        "교과서",
+        "教科書"
+      ],
+      "headwords": [
+        "テキストブック",
+        "テクストブック",
+        "テキスト",
+        "テクスト",
+        "教本",
+        "教科書",
+        "教程"
+      ],
+      "definition": "学校または大学で使うために準備された本",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "08057206-n",
+      "koreanSource": [
+        "대리점"
+      ],
+      "headwords": [
+        "エイジェンシー",
+        "エージェンシー",
+        "代理店",
+        "代理業"
+      ],
+      "definition": "他の事業のために働く事業",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "11418460-n",
+      "koreanSource": [
+        "운"
+      ],
+      "headwords": [
+        "ラッキー",
+        "ラック",
+        "ツキ",
+        "仕合わせ",
+        "仕合せ",
+        "付き",
+        "付",
+        "倖せ",
+        "倖",
+        "利運",
+        "好い目",
+        "好運",
+        "幸せ",
+        "幸",
+        "幸運",
+        "果報",
+        "運",
+        "附き",
+        "附"
+      ],
+      "definition": "好ましい結果に導く、未知で予測できない現象",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "00233386-n",
+      "koreanSource": [
+        "중화"
+      ],
+      "headwords": [
+        "中和"
+      ],
+      "definition": "前に行われた行動の効果をなくす意図をもつ行動",
+      "retained": false,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "02935658-n",
+      "koreanSource": [
+        "카페"
+      ],
+      "headwords": [
+        "コーヒーショップ",
+        "カフェテリア",
+        "カフェー",
+        "キャフェ",
+        "パーラー",
+        "カフェ",
+        "カフエ",
+        "喫茶店",
+        "茶寮",
+        "茶店",
+        "茶房",
+        "食堂"
+      ],
+      "definition": "飲み物とスナックが売られている小さいレストラン",
+      "retained": true,
+      "note": "No obvious semantic mismatch found in the sample; format/usage filters may still exclude it."
+    },
+    {
+      "lang": "ja",
+      "synset": "04428763-n",
+      "koreanSource": [
+        "목"
+      ],
+      "headwords": [
+        "首"
+      ],
+      "definition": "形や機能が喉に似たもの",
+      "retained": false,
+      "note": "A metaphorical throat-like object is linked to the unqualified body-part gloss 목."
+    }
+  ]
+}

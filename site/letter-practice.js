@@ -1,0 +1,83 @@
+/* Small letter sets use the same symbols and readings as the graded lessons. */
+(() => {
+  function shuffled(items) {
+    const result = [...items];
+    for (let i=result.length-1;i>0;i--) {
+      const j=Math.floor(Math.random()*(i+1));
+      [result[i],result[j]]=[result[j],result[i]];
+    }
+    return result;
+  }
+  class StudyLetters extends HTMLElement {
+    connectedCallback() {
+      this.decks=window.studyLetters[this.dataset.code];
+      this.deckIndex=Number(this.dataset.deck||0);
+      this.groupIndex=Number(this.dataset.group||0);
+      this.showCards();
+      this.onchange=event=>{
+        if (event.target.matches('[name="alphabet"]')) {
+          this.deckIndex=Number(event.target.value);
+          this.groupIndex=0;
+        } else if (event.target.matches('[name="letter-set"]')) {
+          this.groupIndex=Number(event.target.value);
+        } else return;
+        this.showCards();
+      };
+      this.onclick=event=>{
+        const button=event.target.closest("button");
+        if (!button) return;
+        if (button.hasAttribute("data-learn")) this.showCards();
+        if (button.hasAttribute("data-recall")) {
+          this.reverse=button.dataset.recall==="reverse";
+          this.queue=shuffled(this.group.cards);
+          this.remembered=new Set();
+          this.ask();
+        }
+        if (button.hasAttribute("data-pick-letter")) this.answer(button);
+        if (button.hasAttribute("data-next-letter")) this.ask();
+      };
+    }
+    get deck() {return this.decks[this.deckIndex];}
+    get group() {return this.deck.groups[this.groupIndex];}
+    options(items,selected) {
+      return items.map((item,i)=>`<option value="${i}" ${selected===i?"selected":""}>${item.name}</option>`).join("");
+    }
+    showCards() {
+      const locale=this.dataset.code;
+      const tip=locale==="en"?"큰 글자와 작은 글자는 한 쌍이에요. 카드를 누르면 글자 이름과 낱말을 차례로 들을 수 있어요.":locale==="ja"?"같은 소리를 두 문자로 쓸 수 있어요. 카드 아래의 히라가나와 가타카나를 짝지어 보세요.":"카드를 누르면 글자 이름과 낱말이 들려요. 낱말의 첫 글자에서 같은 자음이나 모음을 찾아보세요.";
+      this.innerHTML=`<p class="letter-tip">${tip}</p><div class="letter-select"><label>문자<select name="alphabet">${this.options(this.decks,this.deckIndex)}</select></label><label>묶음<select name="letter-set">${this.options(this.deck.groups,this.groupIndex)}</select></label></div>
+        <div class="letter-cards">${this.group.cards.map(card=>`<button type="button" data-action="letterSound" data-sound="${card.sound}" aria-label="${card.glyph} · ${card.reading} 듣기"><b lang="${locale}">${card.glyph}</b><span>${card.reading}</span><small>${card.note}</small></button>`).join("")}</div>
+        <div class="letter-actions"><button type="button" class="button secondary" data-recall="forward">글자 보고 ${locale==="ko"?"이름":"읽기"} 맞히기</button><button type="button" class="button secondary" data-recall="reverse">${locale==="ko"?"이름":"읽기"} 보고 글자 찾기</button></div>`;
+    }
+    ask() {
+      const card=this.queue.shift();
+      if (!card) {
+        this.innerHTML=`<p role="status">${this.group.name} 묶음의 ${this.group.cards.length}자를 모두 맞혔어요.</p><button type="button" class="button primary" data-finish-letters>완료하고 기록하기</button><button type="button" class="button secondary" data-learn>글자표로 돌아가기</button>`;
+        this.querySelector("button").focus();
+        return;
+      }
+      this.current=card;
+      const sameSet=shuffled(this.group.cards.filter(c=>c!==card));
+      const remaining=shuffled(this.deck.groups.flatMap(g=>g.cards).filter(c=>c!==card && !sameSet.includes(c)));
+      this.choices=shuffled([card,...[...sameSet,...remaining].slice(0,3)]);
+      this.innerHTML=`<div class="letter-test"><button type="button" class="button quiet" data-learn>글자표</button>
+        <p class="recall-count">기억한 글자 ${this.remembered.size} / ${this.group.cards.length}</p><progress aria-label="기억한 글자" value="${this.remembered.size}" max="${this.group.cards.length}"></progress><h3 tabindex="-1">${this.reverse?"어떤 글자일까요?":this.dataset.code==="ko"?"이 글자의 이름은?":"어떻게 읽을까요?"}</h3>
+        <strong class="letter-prompt">${this.reverse?card.reading:card.glyph}</strong>
+        <div class="letter-actions">${this.choices.map((c,i)=>`<button type="button" class="button secondary" data-pick-letter="${i}">${this.reverse?c.glyph:c.reading}</button>`).join("")}</div>
+        <p role="status"></p></div>`;
+      this.querySelector("h3").focus();
+    }
+    answer(button) {
+      if (button.disabled) return;
+      const card=this.current;
+      const correct=this.choices[Number(button.dataset.pickLetter)]===card;
+      if (correct) this.remembered.add(card);
+      else this.queue.push(card);
+      this.querySelectorAll("[data-pick-letter]").forEach(b=>b.disabled=true);
+      this.querySelector('[role="status"]').textContent=(correct?"맞았어요. ":"다시 기억해 봐요. ")+card.glyph+" · "+card.reading+" · "+card.note;
+      this.querySelector(".letter-test").insertAdjacentHTML("beforeend",`<div class="letter-actions"><button type="button" class="button quiet" data-action="letterSound" data-sound="${card.sound}">다시 듣기</button><button type="button" class="button primary" data-next-letter>계속</button></div>`);
+      this.querySelector("[data-next-letter]").focus();
+    }
+  }
+  customElements.define("study-letters",StudyLetters);
+})();

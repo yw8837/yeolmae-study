@@ -1,0 +1,270 @@
+"""End-to-end checks in a disposable browser profile. No personal browser data is opened."""
+import os
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import re
+from playwright.sync_api import sync_playwright, expect
+
+CHANNEL = os.getenv("MALSSI_BROWSER_CHANNEL", "msedge")
+BROWSER_CHANNEL = None if CHANNEL == "headless-shell" else CHANNEL
+ROOT = Path(__file__).resolve().parents[1]
+KEY = 'malssi-garden-v2'
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args): pass
+    def do_GET(self):
+        if self.path == '/index.html':
+            self.send_response(307)
+            self.send_header('Location','/')
+            self.end_headers()
+        else:
+            super().do_GET()
+@contextmanager
+def serving():
+    srv=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=ROOT/'site'))
+    worker=Thread(target=srv.serve_forever,daemon=True)
+    worker.start()
+    try: yield 'http://127.0.0.1:'+str(srv.server_port)+'/'
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        worker.join(5)
+def main():
+    with serving() as base, sync_playwright() as pw:
+        browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
+        ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='reduce')
+        page=ctx.new_page()
+        errors=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('dialog',lambda dialog:dialog.accept())
+        page.set_default_timeout(4500)
+        page.set_default_navigation_timeout(45000)
+        page.goto(base)
+        def action(name):return page.locator(f'[data-action="{name}"]:visible').first
+        def go(name):page.locator(f'[data-go="{name}"]:visible').first.click()
+        def state():return page.evaluate('(k)=>JSON.parse(localStorage.getItem(k))',KEY)
+        def active():
+            db=state()
+            ident=page.evaluate("sessionStorage.getItem('malssi-active-profile')") or db.get('active')
+            return next((p for p in db['profiles'] if p['id']==ident),db['profiles'][0])
+        def correct_idx():
+            return page.evaluate("""() => {const d=JSON.parse(localStorage.getItem('malssi-garden-v2'));const p=d.profiles.find(p=>p.id===(sessionStorage.getItem('malssi-active-profile')||d.active))||d.profiles[0];const r=p.run,q=window.MALSSI_COURSES.flatMap(c=>c.levels.flatMap(l=>l.items)).find(q=>q.id===r.queue[r.position]);return r.options.indexOf(q.options[0]);}""")
+        def choice(ok=True):
+            expect(page.locator('[data-answer]').first).to_be_enabled()
+            k=correct_idx()
+            page.locator('[data-answer]').nth(k if ok else (k+1)%4).click()
+            expect(action('next')).to_be_visible()
+        def preview_answer(ok=False, correct=None):
+            expect(page.locator('[data-begin-answer]')).to_have_count(0)
+            action('start').click()
+            options=page.locator('[data-answer]:visible')
+            expect(options).to_have_count(4)
+            expect(page.locator('[data-action="start"]:visible')).to_have_count(0)
+            if correct is None:
+                correct=page.evaluate('MALSSI_COURSES[0].levels[0].items[0].options[0]')
+            labels=options.all_inner_texts()
+            matching=[i for i,label in enumerate(labels) if label.strip().endswith(correct)]
+            assert len(matching)==1,(correct,labels)
+            index=matching[0] if ok else (matching[0]+1)%4
+            submitted=int(options.nth(index).get_attribute('data-answer'))
+            options.nth(index).click()
+            expect(action('next')).to_be_visible()
+            assert active()['run']['grade']['index']==submitted
+            assert active()['run']['grade']['correct'] is ok
+        def finish():
+            action('finishRun').click()
+            page.wait_for_function("location.hash==='#result'")
+            assert active()['run'] is None
+        def start_selected(course,level):
+            go('home')
+            if page.locator('[data-begin-answer]:visible').count():
+                answer=page.evaluate('(v)=>MALSSI_COURSES.find(c=>c.id===v.course).levels[v.level].items[0].options[0]',{'course':course,'level':level})
+                preview_answer(True,answer)
+                action('next').click()
+            elif action('resume').is_visible():action('resume').click()
+            else:action('start').click()
+        def choose_course(course, level):
+            go('courses')
+            lang='ja' if course in ['japanese','jlpt'] else 'en'
+            language=page.locator(f'[data-lang="{lang}"]')
+            if language.get_attribute('aria-pressed')!='true':
+                language.click()
+                expect(language).to_have_attribute('aria-pressed','true')
+            selector=f'[data-course="{course}"][data-level="{level}"]'
+            item=page.locator(selector).first
+            if not item.is_visible():
+                parent=item.locator('xpath=ancestor::details[1]')
+                if parent.count(): parent.locator('summary').click()
+            item.click()
+            expect(page.locator('main h1')).to_be_visible()
+        expect(page.locator('[data-duration],.exam-timer,#exam-timer')).to_have_count(0)
+        preview_answer(False)
+        assert active()['answered']==1
+        first_correct=page.evaluate('MALSSI_COURSES[0].levels[0].items[0].options[0]')
+        first_explain=page.evaluate('MALSSI_COURSES[0].levels[0].items[0].explain')
+        expect(page.locator('.answer-feedback')).to_contain_text(first_correct)
+        expect(page.locator('.answer-feedback')).to_contain_text(first_explain)
+        r=active()['run']
+        go('home')
+        expect(action('resume')).to_contain_text('해설')
+        expect(page.locator('main h1')).not_to_have_text('인사하고 이름 말하기')
+        action('resume').click()
+        expect(page.locator('.answer-feedback')).to_be_visible()
+        page.reload()
+        expect(action('next')).to_be_visible()
+        assert r==active()['run']
+        action('next').click()
+        choice()
+        assert active()['answered']==2
+        action('next').click()
+        expect(page.locator('[data-answer]').first).to_be_enabled()
+        assert active()['run']['grade'] is None
+        finish()
+        assert active()['sessions']==1 and active()['result']['score']==1
+        assert active()['result']['length']==2
+        expect(page.locator('.result-stats')).to_contain_text(re.compile(r'1\s*/\s*2'))
+        go('records')
+        shown=page.locator('.record-stats strong').all_inner_texts()
+        assert [int(re.search(r'\d+',v).group()) for v in shown[:3]]==[1,2,50],shown
+        go('review')
+        assert first_correct not in page.locator('main').inner_text()
+        action('review').click()
+        expect(page.locator('[data-answer]').first).to_be_visible()
+        assert active()['run']['mode']=='review'
+        choice(); finish()
+        expect(page.locator('main h1')).to_be_visible()
+        assert active()['sessions']==2 and active()['result']['length']==1
+        print('preview wrong answer, explanation, refresh, early finish, graded-only result, due review passed')
+        go('settings')
+        with page.expect_download() as d: action('export').click()
+        backup=Path(d.value.path()).read_bytes()
+        before=active()
+        expect(page.locator('[name="profile-name"],[data-profile]')).to_have_count(0)
+        inp=page.locator('input[type=file]')
+        inp.set_input_files({'name':'broken.json','mimeType':'application/json','buffer':b'{"version":2}'})
+        expect(page.locator('[role=status]').last).to_contain_text('백업')
+        assert active()==before
+        ctx.close()
+        ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='reduce')
+        page=ctx.new_page()
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('dialog',lambda dialog:dialog.accept())
+        page.goto(base+'#settings')
+        assert active()['answered']==0
+        page.locator('input[type=file]').set_input_files({'name':'good.json','mimeType':'application/json','buffer':backup})
+        page.wait_for_function("""id => {
+          const db=JSON.parse(localStorage.getItem('malssi-garden-v2'));
+          return db.active===id && db.profiles.find(p=>p.id===id)?.answered>0;
+        }""",arg=before['id'])
+        page.reload()
+        assert active()['answered']==before['answered'] and active()['cards']==before['cards']
+        print('personal settings, exported snapshot, invalid/valid import passed')
+        choose_course('vocab',0)
+        start_selected('vocab',0)
+        for _ in range(20):
+            expect(page.locator('[data-answer]:enabled, #response-draft').first).to_be_visible()
+            if page.locator('#response-draft').count():break
+            choice();action('next').click()
+        input_box=page.locator('#response-draft')
+        input_box.fill('  BOOK  ')
+        input_box.press('Enter')
+        expect(action('next')).to_be_visible()
+        assert active()['run']['grade']['correct']
+        action('next').click()
+        expect(action('unknownType')).to_be_visible()
+        action('unknownType').click()
+        expect(page.locator('.answer-feedback')).to_contain_text('정답')
+        assert active()['run']['grade']['correct'] is False
+        saved_run=active()['run']
+        go('home')
+        expect(page.locator('[data-begin-answer]:visible')).to_have_count(0)
+        action('resume').click()
+        expect(action('next')).to_be_visible()
+        assert active()['run']==saved_run
+        answered=active()['answered']
+        go('review')
+        card=page.locator('[data-review-id="word-water-recall"]')
+        expect(card.locator("summary")).to_contain_text('___')
+        expect(card.locator('[data-review-answer]')).to_be_hidden()
+        card.locator("summary").click()
+        expect(card.locator('[data-review-answer]')).to_contain_text('water')
+        action('finishAndReview').click()
+        expect(action('unknownType')).to_be_visible()
+        assert active()['run']['mode']=='review' and active()['answered']==answered
+        page.locator('#response-draft').fill('water')
+        page.locator('#response-draft').press('Enter')
+        expect(action('next')).to_be_visible()
+        finish()
+        choose_course('jlpt',4)
+        go('home')
+        action('exam').click()
+        choice(False)
+        assert not page.locator('.answer-option.correct,.answer-option.incorrect').count()
+        expect(page.locator('.answer-feedback')).to_contain_text('답을 기록')
+        expect(page.locator('[data-duration],.exam-timer,#exam-timer')).to_have_count(0)
+        exam_run=active()['run']
+        assert not exam_run.get('deadline')
+        page.clock.install()
+        page.clock.fast_forward(61*60*1000)
+        assert active()['run']==exam_run and page.evaluate('location.hash')!='#result'
+        action('next').click()
+        expect(action('next')).to_be_hidden()
+        assert active()['run']['grade'] is None
+        finish()
+        assert active()['result']['length']==1 and active()['result']['score']==0
+        assert not active()['result'].get('expired')
+        print('word recall, saved session, highest JLPT level, unlimited practice, graded-only exam result passed')
+        for width in [320,390,768,1280]:
+            page.set_viewport_size({'width':width,'height':844})
+            for screen in ['home','courses','review','records','settings']:
+                page.goto(base+'#'+screen)
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,screen)
+        go('home')
+        original_theme=page.locator('html').get_attribute('data-theme')
+        action('theme').click()
+        assert page.locator('html').get_attribute('data-theme')!=original_theme
+        action('theme').click()
+        assert page.locator('html').get_attribute('data-theme')==original_theme
+        page.set_viewport_size({'width':390,'height':844})
+        page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
+        page.reload()
+        page.wait_for_function('navigator.serviceWorker.controller!==null')
+        ctx.set_offline(True);page.reload()
+        if page.locator('[data-begin-answer]:visible').count():
+            page.locator('[data-begin-answer]:visible').first.click()
+            expect(action('next')).to_be_visible()
+        else:
+            action('start').click()
+            expect(page.locator('main.page-quiz')).to_be_visible()
+        assert active()['run'] is not None
+        expect(page.locator('main h1')).to_be_visible()
+        ctx.set_offline(False)
+        print('20 responsive layouts at 320-1280px, alternate theme, offline reload and answering passed')
+        ctx.close()
+        ctx=browser.new_context()
+        page=ctx.new_page()
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('dialog',lambda dialog:dialog.accept())
+        page.add_init_script("localStorage.getItem('malssi-garden-v1')||localStorage.setItem('malssi-garden-v1',JSON.stringify({id:0,users:[{name:'이전 가족',c:0,m:10,xp:65,days:['2026-1-1'],cards:{'0-0':1},run:{c:0,queue:[0,1,2],i:1,score:1,pick:null}}]}))")
+        page.goto((ROOT/'열매스터디.html').as_uri())
+        expect(page.locator('[data-action=resume]:visible').first).to_be_visible()
+        page.locator('[data-action=resume]:visible').first.click()
+        assert state()['profiles'][0]['xp']==65 and active()['run']['position']==1
+        assert page.locator('[data-answer]').count()==4
+        ctx.close()
+        ctx=browser.new_context()
+        page=ctx.new_page()
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('dialog',lambda dialog:dialog.accept())
+        page.add_init_script("localStorage.setItem('malssi-garden-v2','invalid')")
+        page.goto(base)
+        expect(page.locator('[role=status]').last).to_contain_text('저장')
+        assert page.evaluate("localStorage.getItem('malssi-garden-v2')")== 'invalid'
+        ctx.close();browser.close()
+        assert not errors,errors
+    print('portable edition, legacy migration, preserved corrupt original passed')
+    print('BROWSER_OK')
+if __name__=='__main__':main()
+

@@ -1,0 +1,1431 @@
+/* The curriculum is read-only. A saved session references stable question ids. */
+(() => {
+  "use strict";
+  const courses = window.MALSSI_COURSES;
+  const languages = courses.some(c => c.id === "korean") ? ["en","ja","ko"] : ["en","ja"];
+  const words = window.MALSSI_WORDS;
+  const memory = window.WordMemory;
+  const wordLevels = {
+    ko: courses.find(c => c.id === "korean")?.levels.map(l => l.title) || [],
+    en: courses.find(c => c.id === "vocab").levels.map(l => l.title),
+    ja: ["첫 생활 단어", "일상과 약속", "경험과 설명", "사회와 일", "논설과 비평"],
+  };
+  if (window.MALSSI_LEXICON?.length) for (const lang of ["en","ja"])
+    wordLevels[lang].push("확장 사전 · 난도 미분류");
+  const wordSources = new Map();
+  for (const entry of words) {
+    if (!entry.sourceId) continue;
+    wordSources.set(entry.sourceId, entry.id);
+    wordSources.set(entry.sourceId.replace(/-recall$/, "-meaning"), entry.id);
+  }
+  let wordFeedback = null;
+  let shownWord = null;
+  let extraWord = false;
+  const byCourse = new Map(courses.map((course) => [course.id, course]));
+  const courseLang = id => id === "korean" ? "ko" : byCourse.get(id)?.lang?.startsWith("ja") ? "ja" : "en";
+  const conversationId = lang => lang === "ja" ? "conv-ja" : "conv-en";
+  const isConversation = id => id === "conv-en" || id === "conv-ja";
+  const isExamCourse = id => ["toeic", "toefl", "jlpt"].includes(id);
+  const defaultLanguage = lang => ({courseId:lang === "ko" ? "korean" : lang === "ja" ? "japanese" : "english",
+    levelIndex:0, run:null, result:null, wordLevel:0, wordDraft:null, conversationLevel:0});
+  const bank = new Map();
+  const graph = new Map();
+  const node = (course, level) => course + "/" + level;
+  courses.forEach((course) =>
+    course.levels.forEach((level, index) => {
+      [...level.items,...(level.appliedReading || [])].forEach((item) =>
+        bank.set(item.id, { item, course, level, index }),
+      );
+      const next =
+        index + 1 < course.levels.length
+          ? [[course.id, index + 1]]
+          : course.id === "english"
+            ? [
+                ["toeic", 0],
+                ["toefl", 0],
+                ["conv-en", 0],
+              ]
+            : course.id === "japanese"
+              ? [["jlpt", 0], ["conv-ja", 0]]
+              : course.id === "vocab"
+                ? [["english", 3]]
+                : [];
+      graph.set(node(course.id, index), next.filter(([id]) => byCourse.has(id)));
+    }),
+  );
+  const priorCourses = ["english", "japanese", "toeic", "toefl", "jlpt"];
+  (window.MALSSI_LEGACY || []).forEach((rows, c) =>
+    rows.forEach(([prompt, correct, explain], i) => {
+      const course = byCourse.get(priorCourses[c]);
+      const options = [
+        correct,
+        ...rows
+          .map((row) => row[1])
+          .filter((text) => text !== correct)
+          .slice(0, 3),
+      ];
+      bank.set("v1-" + c + "-" + i, {
+        course,
+        index: 0,
+        level: course.levels[0],
+        item: { id: "v1-" + c + "-" + i, prompt, options, explain },
+      });
+    }),
+  );
+  const KEY = "malssi-garden-v2";
+  const SESSION = "malssi-active-profile";
+  const DURATIONS = [5, 10, 20]; // Accepted only for legacy saved profiles.
+  const DAY = 86400000;
+  const date = (offset = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, "0"),
+      String(d.getDate()).padStart(2, "0"),
+    ].join("-");
+  };
+  const uniqueId = () =>
+    globalThis.crypto?.randomUUID?.() ||
+    Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const fresh = (name) => ({
+    id: uniqueId(),
+    name,
+    courseId: "english",
+    levelIndex: 0,
+    xp: 0,
+    days: [],
+    cards: {},
+    sessions: 0,
+    answered: 0,
+    correct: 0,
+    daily: {},
+    run: null,
+    result: null,
+  });
+  const shuffle = (values) => {
+    const output = [...values];
+    for (let i = output.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [output[i], output[j]] = [output[j], output[i]];
+    }
+    return output;
+  };
+  function stableShuffle(values, key) {
+    const output = [...values]; let seed = 2166136261;
+    for (const ch of key) seed = Math.imul(seed ^ ch.charCodeAt(0),16777619);
+    for (let i=output.length-1;i>0;i--) {
+      seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+      const j = seed % (i+1);
+      [output[i],output[j]] = [output[j],output[i]];
+    }
+    return output;
+  }
+  const validCount = (v) => Number.isSafeInteger(v) && v >= 0;
+  const plain = (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+  const dateKey = (value) =>
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const validSkillScores = scores => Array.isArray(scores) && scores.length <= 100 &&
+    scores.every(s=>plain(s) && typeof s.skill==="string" && s.skill.length<=150 &&
+      validCount(s.answered) && validCount(s.correct) && s.correct<=s.answered);
+  const validResult = result => result === null || (plain(result) &&
+    [result.score,result.length,result.xp].every(validCount) &&
+    (result.skillScores === undefined || validSkillScores(result.skillScores)));
+  const validWordDraft = draft => draft === undefined || draft === null ||
+    (plain(draft) && words.some(w => w.id === draft.id) &&
+      ["learn","practice","check"].includes(draft.mode) &&
+      typeof draft.text === "string" && draft.text.length <= 6000);
+  function validateRun(r) {
+    if (r === null) return true;
+    if (
+      !plain(r) ||
+      !["review", "lesson", "exam"].includes(r.mode) ||
+      !Array.isArray(r.queue) ||
+      !r.queue.length ||
+      !r.queue.every((id) => bank.has(id)) ||
+      !validCount(r.position) ||
+      r.position >= r.queue.length ||
+      !validCount(r.score) ||
+      r.score > r.position + 1 ||
+      r.score < Number(!!r.grade?.correct) ||
+      typeof r.draft !== "string" ||
+      r.draft.length > 6000
+    )
+      return false;
+    if (r.skillScores !== undefined && !validSkillScores(r.skillScores)) return false;
+    if (r.mode === "exam" && r.queue.some(id => isConversation(bank.get(id).course.id))) return false;
+    if ((r.carriedAnswered !== undefined && !validCount(r.carriedAnswered)) ||
+        (r.carriedScore !== undefined && (!validCount(r.carriedScore) ||
+          r.carriedScore > (r.carriedAnswered || 0)))) return false;
+    if (
+      r.deadline !== undefined &&
+      (!validCount(r.deadline) ||
+        !Number.isFinite(new Date(r.deadline).getTime()))
+    )
+      return false;
+    if (
+      r.missed !== undefined &&
+      (!Array.isArray(r.missed) || !r.missed.every((id) => bank.has(id)))
+    )
+      return false;
+    const currentId = r.queue[r.position];
+    const currentItem = bank.get(currentId).item;
+    if (r.branchIndex !== undefined && !(Number.isInteger(r.branchIndex) && currentItem.branches?.[r.branchIndex])) return false;
+    const expected = currentItem.options || [];
+    const allowed = currentId.startsWith("v1-")
+      ? window.MALSSI_LEGACY[Number(currentId.split("-")[1])].map(
+          (row) => row[1],
+        )
+      : expected;
+    if (
+      !Array.isArray(r.options) ||
+      new Set(r.options).size !== r.options.length ||
+      expected.length !== r.options.length ||
+      (expected.length && !r.options.includes(expected[0])) ||
+      !r.options.every((value) => allowed.includes(value))
+    )
+      return false;
+    return (
+      r.grade === null ||
+      (plain(r.grade) &&
+        typeof r.grade.correct === "boolean" &&
+        (expected.length
+          ? Number.isInteger(r.grade.index) &&
+            r.grade.index >= 0 &&
+            r.grade.index < expected.length &&
+            r.grade.correctIndex === r.options.indexOf(expected[0]) &&
+            r.grade.correct === (r.grade.index === r.grade.correctIndex)
+          : r.grade.index === null))
+    );
+  }
+  function validate(db) {
+    if (
+      db?.version !== 2 ||
+      !Array.isArray(db.profiles) ||
+      !db.profiles.length ||
+      db.profiles.length > 100 ||
+      new Set(db.profiles.map((p) => p?.id)).size !== db.profiles.length
+    )
+      throw Error("format");
+    for (const p of db.profiles) {
+      if (
+        !plain(p) ||
+        typeof p.id !== "string" ||
+        !p.id ||
+        p.id.length > 100 ||
+        typeof p.name !== "string" ||
+        !p.name.trim() ||
+        p.name.length > 32 ||
+        !Number.isInteger(p.levelIndex) ||
+        !byCourse.get(p.courseId)?.levels[p.levelIndex] ||
+        (p.minutes !== undefined && !DURATIONS.includes(p.minutes)) ||
+        ![p.xp, p.sessions, p.answered, p.correct].every(validCount) ||
+        (p.foundation !== undefined && (!plain(p.foundation) || Object.entries(p.foundation).some(([lang,keys]) =>
+          !languages.includes(lang) || !Array.isArray(keys) || keys.length>64 || new Set(keys).size!==keys.length ||
+          keys.some(key=>typeof key!=="string" || !/^\d-\d{1,2}$/.test(key))))) ||
+        !Array.isArray(p.days) ||
+        !p.days.every(dateKey) ||
+        !plain(p.cards) ||
+        !plain(p.daily) ||
+        !memory.valid(p.wordMemory) ||
+        (p.studyLang !== undefined && !languages.includes(p.studyLang)) ||
+        (p.studyLang !== undefined && p.languageStates !== undefined && courseLang(p.courseId) !== p.studyLang) ||
+        !validWordDraft(p.wordDraft) ||
+        (p.languageStates !== undefined && (!plain(p.languageStates) ||
+          !languages.every(lang => {
+            if (lang === "ko" && !Object.hasOwn(p.languageStates,lang)) return p.studyLang !== lang;
+            const s = p.languageStates[lang];
+            return plain(s) && byCourse.has(s.courseId) && courseLang(s.courseId) === lang &&
+              Number.isInteger(s.levelIndex) && !!byCourse.get(s.courseId).levels[s.levelIndex] &&
+              validateRun(s.run) && (!s.run || s.run.queue.every(id => courseLang(bank.get(id).course.id) === lang)) &&
+              validResult(s.result) && Number.isInteger(s.wordLevel) && !!wordLevels[lang][s.wordLevel] &&
+              validWordDraft(s.wordDraft) &&
+              (s.conversationLevel === undefined || (Number.isInteger(s.conversationLevel) &&
+                (lang === "ko" ? s.conversationLevel === 0 : !!byCourse.get(conversationId(lang))?.levels[s.conversationLevel])));
+          }))) ||
+        (p.wordPrefs !== undefined &&
+          (!plain(p.wordPrefs) || !languages.includes(p.wordPrefs.lang) ||
+            !Number.isInteger(p.wordPrefs.level) ||
+            !wordLevels[p.wordPrefs.lang][p.wordPrefs.level])) ||
+        !Object.entries(p.daily).every(
+          ([d, n]) => dateKey(d) && validCount(n),
+        ) ||
+        !Object.entries(p.cards).every(
+          ([id, c]) =>
+            bank.has(id) &&
+            plain(c) &&
+            [c.streak, c.due, c.seen].every(validCount) &&
+            (c.triedBranches === undefined || (Array.isArray(c.triedBranches) &&
+              c.triedBranches.every(i=>Number.isInteger(i) && bank.get(id).item.branches?.[i]))),
+        ) ||
+        !validateRun(p.run) ||
+        !validResult(p.result)
+      )
+        throw Error("profile");
+    }
+    return db;
+  }
+  function setQuestion(r) {
+    delete r.branchIndex;
+    r.options = shuffle(bank.get(r.queue[r.position]).item.options || []);
+    r.grade = null;
+    r.revealed = false;
+    r.draft = "";
+  }
+  function saveLanguage(p) {
+    if (!p.languageStates || !p.studyLang) return;
+    p.languageStates[p.studyLang] = {
+      courseId:p.courseId, levelIndex:p.levelIndex, run:p.run, result:p.result,
+      wordLevel:p.wordPrefs?.level ?? 0, wordDraft:p.wordDraft || null,
+      conversationLevel:isConversation(p.courseId) ? p.levelIndex :
+        (p.languageStates[p.studyLang].conversationLevel ?? 0),
+    };
+  }
+  function restoreLanguage(p, lang) {
+    const s = p.languageStates[lang];
+    p.studyLang = lang;
+    p.courseId = s.courseId; p.levelIndex = s.levelIndex;
+    p.run = s.run; p.result = s.result;
+    p.wordPrefs = {lang,level:s.wordLevel}; p.wordDraft = s.wordDraft || null;
+  }
+  function placeLegacyRun(states, run) {
+    if (!run) return;
+    const langs = new Set(run.queue.map(id => courseLang(bank.get(id).course.id)));
+    const owner = courseLang(bank.get(run.queue[run.position]).course.id);
+    if (langs.size === 1) {states[owner].run = run; return;}
+    // Split only the remaining work. Prior answers are already in profile totals;
+    // carry their exact aggregate once, without guessing individual past outcomes.
+    for (const lang of langs) {
+      const queue = run.queue.slice(run.position).filter(id => courseLang(bank.get(id).course.id) === lang);
+      if (!queue.length) continue;
+      const first = bank.get(queue[0]);
+      const projected = {id:"legacy-run-" + archiveId({id:lang,run}).slice(8),mode:run.mode,queue,position:0,score:0,
+        missed:(run.missed || []).filter(id => courseLang(bank.get(id).course.id) === lang),
+        courseId:first.course.id,levelIndex:first.index,legacyMixed:true,legacyNoBonus:lang !== owner};
+      projected.options = stableShuffle(first.item.options || [],projected.id);
+      projected.grade = null; projected.revealed = false; projected.draft = "";
+      if (lang === owner) {
+        projected.options = [...run.options]; projected.grade = run.grade;
+        projected.draft = run.draft; projected.revealed = !!run.revealed;
+        projected.score = Number(!!run.grade?.correct);
+        projected.carriedAnswered = (run.carriedAnswered || 0) + run.position;
+        projected.carriedScore = (run.carriedScore || 0) + run.score - projected.score;
+        projected.legacySource = JSON.parse(JSON.stringify(run));
+      }
+      if (run.deadline !== undefined) projected.deadline = run.deadline;
+      states[lang].run = projected;
+    }
+  }
+  function normalizeProfile(p, options = {}) {
+    const oldLang = courseLang(p.courseId), hadStates = !!p.languageStates;
+    const lang = p.studyLang || (p.run && courseLang(bank.get(p.run.queue[p.run.position]).course.id)) ||
+      (options.preferWords && p.wordPrefs?.lang) || oldLang;
+    if (!hadStates) {
+      p.languageStates = Object.fromEntries(languages.map(code => [code,defaultLanguage(code)]));
+      Object.assign(p.languageStates[oldLang], {courseId:p.courseId,levelIndex:p.levelIndex});
+      if (p.wordPrefs) p.languageStates[p.wordPrefs.lang].wordLevel = p.wordPrefs.level;
+      if (p.wordDraft) p.languageStates[p.wordPrefs?.lang || oldLang].wordDraft = p.wordDraft;
+      if (p.result) p.languageStates[byCourse.has(p.result.courseId) ? courseLang(p.result.courseId) : oldLang].result = p.result;
+      placeLegacyRun(p.languageStates,p.run);
+    } else {
+      // The top-level active fields remain the compatibility representation.
+      saveLanguage(p);
+    }
+    for (const code of languages) {
+      p.languageStates[code] ??= defaultLanguage(code);
+      const state = p.languageStates[code];
+      state.conversationLevel ??= isConversation(state.courseId) ? state.levelIndex : 0;
+    }
+    restoreLanguage(p,lang);
+    return p;
+  }
+  function migrate() {
+    const old = JSON.parse(localStorage.getItem("malssi-garden-v1") || "null");
+    if (!Array.isArray(old?.users) || !old.users.length) return null;
+    const profiles = old.users.map((u) => {
+      const p = fresh(String(u.name || "나").slice(0, 32));
+      p.courseId = priorCourses[u.c] || "english";
+      if (DURATIONS.includes(u.m)) p.minutes = u.m;
+      p.xp = validCount(u.xp) ? u.xp : 0;
+      p.days = (u.days || [])
+        .map((d) =>
+          String(d)
+            .split("-")
+            .map((v, i) => (i ? v.padStart(2, "0") : v))
+            .join("-"),
+        )
+        .filter(dateKey);
+      for (const [k, score] of Object.entries(u.cards || {})) {
+        if (bank.has("v1-" + k))
+          p.cards["v1-" + k] = { seen: 1, streak: Math.max(0, score), due: 0 };
+      }
+      const r = u.run;
+      if (r && Array.isArray(r.queue) && r.i >= 0 && r.i < r.queue.length) {
+        const run = {
+          mode: "lesson",
+          queue: r.queue.map((i) => "v1-" + r.c + "-" + i),
+          position: r.i,
+          score: r.score || 0,
+        };
+        if (run.queue.every((id) => bank.has(id))) {
+          setQuestion(run);
+          const item = bank.get(run.queue[r.i]).item;
+          if (
+            Array.isArray(r.options) &&
+            r.options.length === 4 &&
+            new Set(r.options).size === 4 &&
+            r.options.includes(item.options[0]) &&
+            r.options.every((o) =>
+              window.MALSSI_LEGACY[r.c].some((row) => row[1] === o),
+            )
+          )
+            run.options = [...r.options];
+          if (r.pick !== null && Number.isInteger(r.pick)) {
+            const selected = r.options?.[r.pick],
+              correct = selected === item.options[0];
+            const ci = run.options.indexOf(item.options[0]);
+            run.grade = {
+              correct,
+              correctIndex: ci,
+              index: run.options.includes(selected)
+                ? run.options.indexOf(selected)
+                : correct
+                  ? ci
+                  : run.options.findIndex((o) => o !== item.options[0]),
+            };
+          }
+          p.run = run;
+        }
+      }
+      return p;
+    });
+    return {
+      version: 2,
+      profiles,
+      active: profiles[old.id]?.id || profiles[0].id,
+    };
+  }
+  let db,
+    active,
+    raw,
+    notice = "",
+    writable = true;
+  try {
+    raw = localStorage.getItem(KEY);
+    db = raw ? validate(JSON.parse(raw)) : migrate();
+    if (!db) db = { version: 2, profiles: [fresh("나")] };
+    active = db.active || sessionStorage.getItem(SESSION);
+    if (!raw) {
+      raw = JSON.stringify(db);
+      localStorage.setItem(KEY, raw);
+    }
+  } catch {
+    db ||= { version: 2, profiles: [fresh("나")] };
+    writable = false;
+    notice =
+      "기기의 저장 공간을 읽을 수 없어요. 지금 공부한 기록은 내 설정에서 파일로 보관해 주세요.";
+  }
+  db.profiles.forEach(p => normalizeProfile(p,{preferWords:location.hash === "#words"}));
+  function learner() {
+    return db.profiles.find((p) => p.id === active) || db.profiles[0];
+  }
+  active = learner().id;
+  db.active = active;
+  function write() {
+    if (!writable) return;
+    try {
+      db.profiles.forEach(saveLanguage);
+      db.active = learner().id;
+      const text = JSON.stringify(db);
+      localStorage.setItem(KEY, text);
+      raw = text;
+    } catch {
+      writable = false;
+      notice =
+        "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
+    }
+  }
+  const views = ["basics",
+    "home",
+    "courses",
+    "words",
+    "quiz",
+    "review",
+    "records",
+    "settings",
+    "result",
+  ];
+  const requested = () => location.hash.slice(1) === "family" ? "settings" : location.hash.slice(1);
+  let view = views.includes(requested()) ? requested() : "home";
+  const dueEntries = (p) =>
+    Object.entries(p.cards)
+      .filter(([id, c]) => c.due <= Date.now() && courseLang(bank.get(id).course.id) === p.studyLang)
+      .sort((a, b) => a[1].due - b[1].due);
+  function resolvedRun() {
+    const run = learner().run;
+    if (!run) return null;
+    const entry = bank.get(run.queue[run.position]);
+    return {...entry, item: variant(entry.item, run.branchIndex)};
+  }
+  function variant(item, index) {
+    const branch = Number.isInteger(index) && item.branches?.[index];
+    return branch ? {...item, ...branch, branchIndex:index} : item;
+  }
+  function examSkill(item) {
+    if (item.skill) return item.skill;
+    if (item.kind === "listen") return "듣기";
+    if (item.kind === "speak") return "말하기";
+    if (item.kind === "write") return "쓰기";
+    return item.context ? "지문 읽기" : "문장 완성·어휘";
+  }
+  function examSet(item) {
+    return item.setId || item.audio || item.context || item.id;
+  }
+  function practiceGroups(p, course, levelIndex) {
+    if (!isExamCourse(course.id)) return [];
+    const groups = new Map();
+    const level = course.levels[levelIndex];
+    if (!level) return [];
+    const seenSets = new Set();
+    for (const item of level.items) {
+      const skill = examSkill(item);
+      if (!groups.has(skill)) groups.set(skill,{skill,items:[], missed:0});
+      const group = groups.get(skill);
+      group.items.push(item);
+      const state = p.cards[item.id];
+      if (state) {
+        seenSets.add(examSet(item));
+        if (!state.streak) group.missed++;
+      }
+    }
+    return Array.from(groups.values(), group => ({
+      ...group, fresh:group.items.filter(item => !seenSets.has(examSet(item)))
+    }));
+  }
+  function startFocused(p, course, levelIndex, queue, practice) {
+    if (!queue.length) return;
+    if (p.run) {
+      if (!confirm("현재까지 푼 답을 남기고 선택한 연습을 시작할까요? 작성 중인 답은 지워져요.")) return;
+      finish(p,false);
+    }
+    p.courseId = course.id;
+    p.levelIndex = levelIndex;
+    if (isConversation(course.id)) p.languageStates[p.studyLang].conversationLevel = levelIndex;
+    beginRun(p,"lesson",queue);
+    p.run.practice = practice;
+    go("quiz");
+  }
+  let previewCache = null;
+  function wordPage(p) {
+    const {lang,level} = p.wordPrefs;
+    const feedback = wordFeedback?.owner === p.id ? wordFeedback : null;
+    const now = Date.now();
+    shownWord = feedback ? null : memory.next(p, words, lang, level, now, {extraNew:extraWord});
+    const canAdd = !feedback && !shownWord && !!memory.next(p,words,lang,level,now,{extraNew:true});
+    const visited = new Set((p.wordMemory?.records || []).map(r => r.id));
+    const learnedWords = words.filter(e => e.lang === lang && visited.has(e.id));
+    return {lang, level, levels: wordLevels[lang], feedback, task: shownWord,
+      draft: shownWord && p.wordDraft?.id === shownWord.entry.id && p.wordDraft.mode === shownWord.mode ? p.wordDraft.text : "",
+      canAdd, learnedWords, dictionary:words.some(w => w.lang === lang && w.level === level && w.type === "dictionary"),
+      catalogTotal:words.filter(w => w.lang === lang).length,
+      stats: memory.stats(p, words, lang),
+      total: words.filter(w => w.lang === lang && w.level === level).length};
+  }
+  function render() {
+    const p = learner();
+    const visibleCourses = courses.filter(c => courseLang(c.id) === p.studyLang);
+    if ((view === "quiz" && !p.run) || (view === "result" && !p.result))
+      view = "home";
+    const current = view === "quiz" && resolvedRun();
+    const session =
+      view === "result" ? p.result : view === "home" ? p.run : null;
+    const course =
+      current?.course ||
+      byCourse.get(session?.courseId) ||
+      byCourse.get(p.courseId);
+    const level =
+      current?.level ||
+      course.levels[session?.levelIndex ?? p.levelIndex] ||
+      course.levels[0];
+    const due = dueEntries(p);
+    let streak = 0,
+      offset = p.days.includes(date()) ? 0 : -1;
+    const days = new Set(p.days);
+    while (days.has(date(offset--))) streak++;
+    const following = graph.get(node(p.courseId, p.levelIndex)) || [];
+    const mastery = visibleCourses.map((c) =>
+      c.levels.map(
+        (l) => l.items.filter((q) => p.cards[q.id]?.streak > 0).length,
+      ),
+    );
+    const selected = byCourse.get(p.courseId);
+    const learned = mastery[visibleCourses.indexOf(selected)][p.levelIndex];
+    const canAdvance =
+      !!following.length &&
+      learned >= Math.ceil(selected.levels[p.levelIndex].items.length * 0.8) &&
+      (!session ||
+        (session.mode === "lesson" &&
+          session.courseId === p.courseId &&
+          session.levelIndex === p.levelIndex));
+    const reviewCards = view === "review" ? Object.entries(p.cards)
+      .filter(([id]) => courseLang(bank.get(id).course.id) === p.studyLang)
+      .sort((a, b) => a[1].due - b[1].due)
+      .map(([id, state]) => {
+        const { item:base, course, level, index } = bank.get(id);
+        const item = variant(base,state.branchIndex);
+        const due = state.due <= Date.now();
+        return {
+          id, prompt:item.prompt,
+          ...(item.context ? {context:item.context} : {}),
+          ...(item.audio ? {audio:item.audio} : {}),
+          kind:item.kind || "choice",answer:item.options?.[0] || item.model || "",
+          explain:item.explain || "",courseId:course.id,courseName:course.name,
+          levelName:level.name,levelTitle:level.title || level.name,levelIndex:index,
+          dueAt:state.due,status:due ? "due" : "scheduled",due,
+        };
+      }) : [];
+    const run = p.run && { ...p.run, length: p.run.queue.length };
+    const resumable = view === "home" && p.run ? resolvedRun() : null;
+    const resumeQuestion = resumable ? {
+      id:resumable.item.id,prompt:resumable.item.prompt,
+      ...(resumable.item.context ? {context:resumable.item.context} : {}),
+      kind:resumable.item.kind || "choice",graded:!!p.run.grade,
+      correct:p.run.mode !== "exam" && p.run.grade ? p.run.grade.correct : null,
+      position:p.run.position+1,total:p.run.queue.length,
+      courseId:resumable.course.id,courseName:resumable.course.name,
+      levelName:resumable.level.name,levelTitle:resumable.level.title || resumable.level.name,
+    } : null;
+    window.MalssiUI.render(
+      view,
+      {
+        profile: p,
+        studyLang: p.studyLang,
+        backupArchiveCount: db.profiles.length - 1,
+        backupScopeLabel: "현재 개인 기록과 보관 기록 " + (db.profiles.length - 1) + "개를 함께 저장합니다.",
+        wordPage: view === "words" ? wordPage(p) : null,
+        wordStats: ["home","review","records"].includes(view) ? languages.map(lang => memory.stats(p, words, lang)) : null,
+        courses:visibleCourses,
+        course,
+        level,
+        due: due.length,
+        weakSkills: view==="records" ? visibleCourses.filter(c=>isExamCourse(c.id)).flatMap(c=>
+          c.levels.flatMap((l,levelIndex)=>practiceGroups(p,c,levelIndex).filter(g=>g.missed).map(g=>({
+            courseId:c.id, courseName:c.name, levelIndex, levelName:l.name, skill:g.skill, missed:g.missed,
+            freshSets:new Set(g.fresh.map(examSet)).size
+          })))
+        ).sort((a,b)=>b.missed-a.missed) : [],
+        reviewCards,
+        practiceGroups: (view === "home" || view === "result") ?
+          practiceGroups(p,course,course.levels.indexOf(level)).map(g => ({skill:g.skill, missed:g.missed,
+            freshSets:new Set(g.fresh.map(examSet)).size, total:g.items.length})) : [],
+        reviewRunMode: p.run?.mode || null,
+        week: Array.from({ length: 7 }, (_, i) => {
+          const d = date(i - 6);
+          return {
+            label: ["일", "월", "화", "수", "목", "금", "토"][
+              new Date(d + "T12:00:00").getDay()
+            ],
+            count: p.daily[d] || 0,
+          };
+        }),
+        streak,
+        stats: {
+          sessions: p.sessions,
+          answered: p.answered,
+          correct: p.correct,
+        },
+        mastery,
+        run,
+        resumeQuestion,
+        canAdvance,
+        preview: view === "home" ? publicPreview(p) : null,
+        question: current
+          ? {
+              ...current.item,
+              triedBranches: p.cards[current.item.id]?.triedBranches || [],
+              kind: current.item.kind || "choice",
+              options: [...run.options],
+            }
+          : null,
+        writable,
+        result: p.result && {
+          ...p.result,
+          misses: (Array.isArray(p.result.missed) ? p.result.missed : [])
+            .filter((id) => bank.has(id) && courseLang(bank.get(id).course.id) === p.studyLang)
+            .map((id) => {
+              const q = variant(bank.get(id).item, p.result.branches?.[id]);
+              return {
+                id,
+                prompt: [q.context || q.audio, q.prompt]
+                  .filter(Boolean)
+                  .join(" "),
+                answer: q.options?.[0] || q.model,
+                explain: q.explain,
+              };
+            }),
+        },
+        notice:
+          notice ||
+          (writable
+            ? ""
+            : "이 탭에서만 기록을 보관하고 있어요. 내 설정에서 백업 파일을 받아 주세요."),
+      },
+      actions,
+    );
+  }
+  function go(to) {
+    if (to === "family") to = "settings"; // Read compatibility for old bookmarks/callers.
+    if (!views.includes(to)) return;
+    if (to !== view) {
+      wordFeedback = null;
+      extraWord = false;
+      window.speechSynthesis?.cancel();
+      history.pushState(null, "", "#" + to);
+      window.scrollTo(0, 0);
+    }
+    view = to;
+    render();
+  }
+  function switchStudy(p, lang) {
+    if (!languages.includes(lang) || lang === p.studyLang) return;
+    saveLanguage(p);
+    restoreLanguage(p,lang);
+    wordFeedback = null; shownWord = null; extraWord = false;
+    window.speechSynthesis?.cancel();
+    if ((view === "quiz" && !p.run) || (view === "result" && !p.result)) go("home");
+  }
+  function sync() {
+    if (!writable) return true;
+    const latest = localStorage.getItem(KEY);
+    if (latest === raw) return true;
+    if (latest) {
+      db = validate(JSON.parse(latest));
+      db.profiles.forEach(normalizeProfile);
+      active = db.profiles.some(p => p.id === db.active) ? db.active : db.profiles[0].id;
+      raw = latest;
+    }
+    notice = "다른 탭에서 기록이 바뀌었어요. 최신 내용을 확인해 주세요.";
+    render();
+    return false;
+  }
+  // Reject actions from an old screen, including a second click queued behind a write lock.
+  let pending = false;
+  function change(fn) {
+    if (pending) return;
+    pending = true;
+    const commit = () => {
+      if (sync()) {
+        notice = "";
+        fn(learner());
+        write();
+        render();
+      }
+    };
+    const fail = () => {
+      notice = "기록을 바꾸지 못했어요. 화면을 새로 열어 주세요.";
+      render();
+    };
+    if (navigator.locks)
+      navigator.locks
+        .request(KEY, commit)
+        .catch(fail)
+        .finally(() => {
+          pending = false;
+        });
+    else {
+      try {
+        commit();
+      } catch {
+        fail();
+      } finally {
+        pending = false;
+      }
+    }
+  }
+  function plan(p, mode) {
+    const level = byCourse.get(p.courseId).levels[p.levelIndex];
+    const due = dueEntries(p).map(([id]) => id);
+    let candidates;
+    if (mode === "exam") {
+      if (!isExamCourse(p.courseId)) return [];
+      // Include all objective questions through the selected tier; no time limit.
+      const tiers = byCourse.get(p.courseId).levels.slice(0, p.levelIndex + 1);
+      const groups = tiers.map((t) =>
+        shuffle(t.items.filter((q) => q.options?.length).map((q) => q.id)),
+      );
+      candidates = [];
+      while (groups.some((g) => g.length))
+        for (const g of groups.slice().reverse())
+          if (g.length) candidates.push(g.pop());
+    } else if (mode === "review") candidates = due;
+    else {
+      const pool = level.items.map((q) => q.id),
+        member = new Set(pool);
+      const revisit = due.filter((id) => member.has(id)),
+        unseen = pool.filter((id) => !p.cards[id]);
+      // Introduce new material in curriculum order. Mix in one due card for every two new ones.
+      candidates = [];
+      while (unseen.length || revisit.length) {
+        candidates.push(...unseen.splice(0, 2), ...revisit.splice(0, 1));
+      }
+      if (!candidates.length)
+        candidates = shuffle(pool).sort(
+          (a, b) => p.cards[a].due - p.cards[b].due,
+        );
+    }
+    return candidates;
+  }
+  function getPreview(p) {
+    if (p.run) return null;
+    const queue = plan(p, "lesson");
+    const item = bank.get(queue[0])?.item;
+    const kana = item?.kind === "listen" && /^ja-(hira|kata)-/.test(item.id) &&
+      item.audio && item.prompt.includes(item.audio);
+    if (
+      !item?.options?.length ||
+      (item.kind && item.kind !== "choice" && !kana) ||
+      (item.audio && !kana) ||
+      p.cards[item.id]
+    ) return null;
+    const key = JSON.stringify([p.id, p.courseId, p.levelIndex, queue]);
+    if (previewCache?.key !== key) {
+      previewCache = {
+        key,
+        queue,
+        item,
+        options: shuffle(item.options),
+        lang: byCourse.get(p.courseId).lang,
+      };
+    }
+    return previewCache;
+  }
+  function publicPreview(p) {
+    const preview = getPreview(p);
+    return preview && {
+      prompt: preview.item.prompt,
+      ...(preview.item.context ? {context: preview.item.context} : {}),
+      ...(preview.item.audio ? {audio:preview.item.audio} : {}),
+      options: [...preview.options],
+      lang: preview.lang,
+    };
+  }
+  function beginRun(p, mode, queue, options) {
+    p.run = {
+      id: uniqueId(), mode, queue: [...queue], position: 0, score: 0,
+      missed: [], courseId: p.courseId, levelIndex: p.levelIndex,
+    };
+    setQuestion(p.run);
+    if (options) p.run.options = [...options];
+  }
+  function grade(p, index, correct, correctIndex) {
+    const r = p.run,
+      id = r.queue[r.position],
+      prev = p.cards[id] || { seen: 0, streak: 0 };
+    if (r.branchIndex === undefined && bank.get(id).item.branches?.length) r.branchIndex = 0;
+    const streak = correct ? prev.streak + 1 : 0;
+    const intervals = [0, 1, 3, 7, 14, 30, 60];
+    p.cards[id] = {
+      ...(r.branchIndex !== undefined ? {branchIndex:r.branchIndex} : {}),
+      ...(prev.triedBranches || r.branchIndex !== undefined ?
+        {triedBranches:[...new Set([...(prev.triedBranches || []),r.branchIndex].filter(Number.isInteger))]} : {}),
+      seen: prev.seen + 1,
+      streak,
+      due: Date.now() + intervals[Math.min(streak, 6)] * DAY,
+    };
+    r.grade = { index, correct, correctIndex };
+    if (wordSources.has(id)) memory.noteExposure(p, wordSources.get(id), Date.now());
+    if (!correct && r.missed && !r.missed.includes(id)) r.missed.push(id);
+    if (!correct && r.branchIndex !== undefined) (r.missedBranches ||= {})[id] = r.branchIndex;
+    if (r.mode === "exam" && isExamCourse(bank.get(id).course.id)) {
+      const skill=examSkill(bank.get(id).item);
+      const scores=r.skillScores || (r.skillScores=[]);
+      let group=scores.find(s=>s.skill===skill);
+      if (!group) {group={skill,answered:0,correct:0}; scores.push(group);}
+      group.answered++; group.correct+=Number(correct);
+    }
+    r.score += Number(correct);
+    p.answered++;
+    p.correct += Number(correct);
+    const d = date();
+    p.daily[d] = (p.daily[d] || 0) + 1;
+    if (!p.days.includes(d)) p.days.push(d);
+  }
+  function finish(p, navigate = true) {
+    const r = p.run;
+    if (!r) return;
+    const attempted = (r.carriedAnswered || 0) + r.position + Number(!!r.grade);
+    if (!attempted) {
+      p.run = null;
+      if (navigate) go("home");
+      return;
+    }
+    const score = (r.carriedScore || 0) + r.score;
+    const xp = attempted ? (r.legacyNoBonus ? 0 : 5) + 5 * score : 0;
+    p.xp += xp;
+    if (attempted && !r.legacyNoBonus) p.sessions++;
+    const first = bank.get(r.queue[0]);
+    p.result = {
+      score,
+      length: attempted,
+      xp,
+      missed: [...(r.missed || [])],
+      ...(r.practice ? {practice:r.practice} : {}),
+      ...(r.skillScores ? {skillScores:r.skillScores} : {}),
+      ...(r.missedBranches ? {branches:r.missedBranches} : {}),
+      unansweredCount: 0,
+      expired: false,
+      mode: r.mode,
+      courseId: r.courseId || first.course.id,
+      levelIndex: r.levelIndex ?? first.index,
+      ...(r.legacyMixed ? {legacyTotals:true,legacySource:r.legacySource} : {}),
+    };
+    p.run = null;
+    if (navigate) go("result");
+  }
+  function saveDraft(text) {
+    const owner = learner(),
+      run = owner.run, lang = owner.studyLang;
+    if (view !== "quiz" || !run || run.grade) return;
+    const position = run.position,
+      question = run.queue[position],
+      session = run.id, branchIndex = run.branchIndex;
+    const update = () => {
+      if (writable) {
+        const latest = localStorage.getItem(KEY);
+        if (latest && latest !== raw) {
+          db = validate(JSON.parse(latest));
+          db.profiles.forEach(normalizeProfile);
+          raw = latest;
+        }
+      }
+      const profile = db.profiles.find(p => p.id === owner.id);
+      const current = profile?.studyLang === lang ? profile.run : profile?.languageStates[lang].run;
+      if (
+        current &&
+        current.id === session &&
+        current.position === position && current.branchIndex === branchIndex &&
+        current.queue[position] === question &&
+        !current.grade
+      ) {
+        current.draft = String(text).slice(0, 6000);
+        const previous = writable;
+        write();
+        if (previous && !writable) render();
+      }
+    };
+    if (navigator.locks)
+      navigator.locks.request(KEY, update).catch(() => {
+        notice = "입력을 저장할 수 없어요. 내 설정에서 백업을 받아 주세요.";
+        render();
+      });
+    else update();
+  }
+  function saveWordDraft(text, id) {
+    const owner = learner(), lang = owner.studyLang, task = shownWord;
+    if (view !== "words" || wordFeedback || !task || (id && id !== task.entry.id)) return;
+    const update = () => {
+      if (writable) {
+        const latest = localStorage.getItem(KEY);
+        if (latest && latest !== raw) {
+          db = validate(JSON.parse(latest)); db.profiles.forEach(normalizeProfile); raw = latest;
+        }
+      }
+      const profile = db.profiles.find(p => p.id === owner.id);
+      if (!profile) return;
+      const draft = {id:task.entry.id,mode:task.mode,text:String(text).slice(0,6000)};
+      if (profile.studyLang === lang) profile.wordDraft = draft;
+      else profile.languageStates[lang].wordDraft = draft;
+      write();
+    };
+    if (navigator.locks) navigator.locks.request(KEY,update).catch(() => {
+      notice = "입력을 저장할 수 없어요. 내 설정에서 백업을 받아 주세요."; render();
+    });
+    else update();
+  }
+  function canonical(value) {
+    if (Array.isArray(value)) return "[" + value.map(v => canonical(v) ?? "null").join(",") + "]";
+    if (plain(value)) return "{" + Object.keys(value).filter(k => value[k] !== undefined).sort()
+      .map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
+    return JSON.stringify(value);
+  }
+  function recordContent(profile, progressOnly = false) {
+    const copy = {...profile};
+    delete copy.id; delete copy.archiveSourceId;
+    if (progressOnly) delete copy.name;
+    return canonical(copy);
+  }
+  function archiveId(profile) {
+    const text = profile.id + "\0" + recordContent(profile);
+    let a = 2166136261, b = 2246822507;
+    for (let i=0;i<text.length;i++) {
+      a = Math.imul(a ^ text.charCodeAt(i),16777619);
+      b = Math.imul(b ^ text.charCodeAt(i),3266489909);
+    }
+    return "archive-" + (a>>>0).toString(16) + "-" + (b>>>0).toString(16);
+  }
+  function restorePlan(incoming) {
+    // A default installation contains no user work or custom settings to archive.
+    // Do not let that throwaway singleton block a valid full historical backup.
+    const pristine = db.profiles.length === 1 &&
+      recordContent(db.profiles[0]) === recordContent(normalizeProfile(fresh("나")));
+    const profiles = pristine ? [] : JSON.parse(JSON.stringify(db.profiles));
+    for (const source of incoming.profiles) {
+      const candidate = JSON.parse(JSON.stringify(source));
+      const index = profiles.findIndex(p => p.id === candidate.id);
+      if (index < 0) {profiles.push(candidate); continue;}
+      const previous = profiles[index];
+      if (recordContent(previous) === recordContent(candidate)) continue;
+      const previousContent = recordContent(previous);
+      const preserved = [...profiles,...incoming.profiles].some(p => p.id !== previous.id && recordContent(p) === previousContent);
+      if (!preserved) {
+        const base = archiveId(previous); let id = base, suffix = 1;
+        while (profiles.some(p => p.id === id) || incoming.profiles.some(p => p.id === id)) id = base + "-" + (++suffix);
+        profiles.push({...previous,id,archiveSourceId:previous.archiveSourceId || previous.id});
+      }
+      profiles[index] = candidate;
+    }
+    return profiles;
+  }
+  function hasProgress(p) {
+    return Object.values(p.foundation || {}).some(groups=>groups.length) || p.answered > 0 || p.xp > 0 || !!Object.keys(p.cards).length ||
+      !!p.wordMemory?.records?.length || [p,...Object.values(p.languageStates || {})]
+        .some(s => s.run || s.result || s.wordDraft?.text);
+  }
+  function backupPayload(profiles = db.profiles, selectedId = learner().id) {
+    if (profiles === db.profiles) db.profiles.forEach(saveLanguage);
+    return {version:2,active:selectedId,profiles,
+      backup:{scope:"personal-with-archives",archivedRecords:profiles.length-1,
+        description:"현재 개인 기록과 이전 보관 기록을 모두 포함합니다."}};
+  }
+  function bytes(text) {
+    let size = 0;
+    for (const ch of text) {
+      const code = ch.codePointAt(0);
+      size += code < 128 ? 1 : code < 2048 ? 2 : code < 65536 ? 3 : 4;
+    }
+    return size;
+  }
+  const actions = {
+    go,
+    switchLanguage: lang => change(p => switchStudy(p,lang)),
+    wordDraft: saveWordDraft,
+    openWords: lang => change(p => {
+      lang ||= p.studyLang;
+      if (!languages.includes(lang)) return;
+      switchStudy(p,lang);
+      go("words");
+    }),
+    wordFilter: (lang, level) => change(p => {
+      if (view !== "words" || !languages.includes(lang) ||
+          !Number.isInteger(level) || !wordLevels[lang][level]) return;
+      switchStudy(p,lang);
+      p.wordPrefs = {lang, level};
+      wordFeedback = null;
+      extraWord = false;
+    }),
+    answerWord: (text, id) => {
+      const asked = shownWord;
+      change(p => {
+        if (view !== "words" || wordFeedback || !asked || asked !== shownWord || asked.entry.id !== id || asked.entry.lang !== p.studyLang) return;
+        const {entry, mode} = asked;
+        const now = Date.now();
+        let correct;
+        if (mode === "learn") {
+          correct = memory.matches(entry, text);
+          memory.teach(p, id, now, correct);
+        } else {
+          const result = memory.submit(p, entry, mode, text, now);
+          if (!result.accepted) {
+            notice = "복습 일정이 바뀌었어요. 지금 표시된 단어부터 이어 가세요.";
+            return;
+          }
+          correct = result.correct;
+          p.answered++;
+          p.correct += Number(correct);
+          p.daily[date()] = (p.daily[date()] || 0) + 1;
+        }
+        if (!p.days.includes(date())) p.days.push(date());
+        extraWord = false;
+        p.wordDraft = null;
+        wordFeedback = {owner:p.id, entry, mode, correct, input:text.slice(0,120)};
+      });
+    },
+    nextWord: () => {
+      wordFeedback = null;
+      window.speechSynthesis?.cancel();
+      render();
+    },
+    addWord: () => {
+      if (view !== "words" || shownWord || wordFeedback) return;
+      extraWord = true;
+      render();
+    },
+    openWordCard: id => change(p => {
+      if (view !== "words") return;
+      const entry = words.find(w => w.id === id);
+      if (!entry || entry.lang !== p.studyLang) return;
+      if (!memory.noteExposure(p,id,Date.now())) memory.teach(p,id,Date.now());
+      p.wordPrefs = {lang:entry.lang,level:entry.level};
+      if (p.wordDraft?.id === id) p.wordDraft = null;
+      wordFeedback = {owner:p.id,entry,mode:"browse"};
+      window.speechSynthesis?.cancel();
+    }),
+    hearWord: () => {
+      if (view !== "words" || wordFeedback?.owner !== learner().id) return;
+      const entry = wordFeedback.entry;
+      const example = entry.type === "dictionary" ? entry.definition :
+        wordFeedback.mode === "check" ? entry.probe.replace("___", entry.term) : entry.example;
+      actions.speak(entry.term + (entry.lang === "ja" ? "。 " : ". ") + example,
+        entry.lang === "ko" ? "ko-KR" : entry.lang === "ja" ? "ja-JP" : "en-US");
+    },
+    resume: () => {
+      if (learner().run) go("quiz");
+    },
+    chooseBranch: (id,index) => change(p => {
+      const r = p.run, item = r && bank.get(r.queue[r.position]).item;
+      if (view !== "quiz" || !item || item.id !== id || !Number.isInteger(index) ||
+          !item.branches?.[index] || r.grade || r.revealed || r.branchIndex === index) return;
+      if ((r.branchIndex ?? 0) === index) return;
+      if (r.draft.trim() && !confirm("메모를 지우고 다른 상황으로 바꿀까요?")) return;
+      r.branchIndex = index;
+      r.draft = "";
+      window.speechSynthesis?.cancel();
+    }),
+    finishLetters: (deck,group) => change(p => {
+      const sets=window.studyLetters[p.studyLang];
+      if (!sets?.[deck]?.groups[group]) return;
+      p.foundation ??= {};
+      const completed=p.foundation[p.studyLang] ??= [];
+      const key=deck+"-"+group;
+      if (!completed.includes(key)) completed.push(key);
+      if (!p.days.includes(date())) p.days.push(date());
+      go("home");
+      notice="글자 묶음을 마쳤어요.";
+    }),
+    startRecording: id => change(p => {
+      const clip=window.studyRecordings.find(r=>r.id===id);
+      if (!clip || courseLang(clip.owner)!==p.studyLang) return;
+      const c=byCourse.get(clip.owner);
+      startFocused(p,c,clip.tier,c.levels[clip.tier].items.filter(q=>q.recording===id).map(q=>q.id),{recording:id});
+    }),
+    startScenario: id => change(p => {
+      const entry = bank.get(id);
+      if (!entry || entry.item.turn !== 1 || entry.course.id !== conversationId(p.studyLang)) return;
+      const queue = entry.level.items.filter(q=>q.scenario===entry.item.scenario).map(q=>q.id);
+      startFocused(p,entry.course,entry.index,queue,{scene:entry.item.scenario});
+    }),
+    startReadingLab: (id,levelIndex) => change(p => {
+      const course=byCourse.get(id);
+      const items=course?.levels[levelIndex]?.appliedReading;
+      if (!items?.length || courseLang(id)!==p.studyLang || !Number.isInteger(levelIndex)) return;
+      const groups=new Map();
+      for (const item of shuffle(items)) {
+        const previous=groups.get(item.exercise);
+        if (!previous || (p.cards[item.id]?.seen||0)<(p.cards[previous.id]?.seen||0)) groups.set(item.exercise,item);
+      }
+      startFocused(p,course,levelIndex,Array.from(groups.values(),q=>q.id),{applied:true});
+    }),
+    startSkill: (id, levelIndex, skill) => change(p => {
+      const course = byCourse.get(id);
+      if (!course || courseLang(id)!==p.studyLang || !Number.isInteger(levelIndex)) return;
+      const group = practiceGroups(p,course,levelIndex).find(g=>g.skill===skill);
+      if (!group) return;
+      const pool = group.fresh.length ? group.fresh :
+        [...group.items].sort((a,b)=>(p.cards[a.id]?.seen||0)-(p.cards[b.id]?.seen||0));
+      // One passage at a time keeps a short session coherent.
+      const chosenSet = examSet(pool[0]);
+      startFocused(p,course,levelIndex,pool.filter(q=>examSet(q)===chosenSet).map(q=>q.id),{skill});
+    }),
+    openConversation: () => change(p => {
+      const id = conversationId(p.studyLang), course = byCourse.get(id);
+      if (!course) return;
+      const run = p.run;
+      const runningCourse = run && (run.courseId || bank.get(run.queue[run.position]).course.id);
+      if (run?.mode === "lesson" && runningCourse === id &&
+          run.queue.every(qid => bank.get(qid).course.id === id)) {
+        p.courseId = id;
+        p.levelIndex = Number.isInteger(run.levelIndex) && course.levels[run.levelIndex] ? run.levelIndex : bank.get(run.queue[run.position]).index;
+        p.languageStates[p.studyLang].conversationLevel = p.levelIndex;
+        go("quiz");
+        return;
+      }
+      if (run && !confirm("지금 학습을 마치고 회화 과정으로 바꿀까요? 채점한 답은 기록에 남고, 아직 제출하지 않은 답과 초안은 버려집니다.")) return;
+      const remembered = p.courseId === id ? p.levelIndex : p.languageStates[p.studyLang].conversationLevel;
+      const levelIndex = course.levels[remembered] ? remembered : 0;
+      if (run) finish(p,false);
+      p.courseId = id;
+      p.levelIndex = levelIndex;
+      p.languageStates[p.studyLang].conversationLevel = levelIndex;
+      beginRun(p,"lesson",plan(p,"lesson"));
+      go("quiz");
+    }),
+    select: (id, i) =>
+      change((p) => {
+        if (!byCourse.get(id)?.levels[i]) return;
+        switchStudy(p,courseLang(id));
+        if (p.run && (id !== p.courseId || i !== p.levelIndex)) {
+          if (!confirm("지금까지 푼 답을 기록하고 선택한 과정으로 바꿀까요?"))
+            return;
+          finish(p);
+        }
+        p.courseId = id;
+        p.levelIndex = i;
+        go("home");
+      }),
+    start: (mode = "lesson") =>
+      change((p) => {
+        if (!["lesson", "review", "exam"].includes(mode)) return;
+        if (mode === "exam" && !isExamCourse(p.courseId)) {
+          notice = "이 과정은 일반 학습으로 연습해 주세요.";
+          return;
+        }
+        if (p.run) {
+          go("quiz");
+          return;
+        }
+        const preview = mode === "lesson" ? getPreview(p) : null;
+        const queue = preview?.queue || plan(p, mode);
+        if (!queue.length) {
+          notice = "오늘 예정된 복습을 모두 마쳤어요.";
+          return;
+        }
+        beginRun(p, mode, queue, preview?.options);
+        go("quiz");
+      }),
+    finishAndReview: () => {
+      const owner = learner(), original = owner.run;
+      if (view !== "review" || !original || original.mode === "review" || !dueEntries(owner).length) return;
+      change(p => {
+        if (view !== "review" || p.id !== owner.id || p.run !== original ||
+            p.run.mode === "review" || !dueEntries(p).length) return;
+        if (!confirm("지금 학습을 마치고 복습할까요? 채점한 답은 기록에 남고, 아직 제출하지 않은 답과 초안은 버려집니다.")) return;
+        const queue = plan(p,"review");
+        if (!queue.length) return;
+        // Finish and replace under this same guarded write; no intermediate screen
+        // or nested action/lock can award the completion bonus a second time.
+        finish(p,false);
+        beginRun(p,"review",queue);
+        go("quiz");
+      });
+    },
+    beginAnswer: (index) => {
+      const shown = previewCache;
+      change((p) => {
+        if (view !== "home" || !shown || p.run || getPreview(p) !== shown ||
+            !Number.isInteger(index) || index < 0 || index >= shown.options.length) return;
+        beginRun(p, "lesson", shown.queue, shown.options);
+        const correctIndex = shown.options.indexOf(shown.item.options[0]);
+        grade(p, index, index === correctIndex, correctIndex);
+        go("quiz");
+      });
+    },
+    continueLearning: () => {
+      const mode = learner().result?.mode;
+      actions.start(mode === "exam" && isExamCourse(learner().courseId) ? "exam" :
+        mode === "review" && dueEntries(learner()).length ? "review" : "lesson");
+    },
+    answer: (index) =>
+      change((p) => {
+        const r = p.run;
+        if (
+          view !== "quiz" ||
+          !r ||
+          r.grade ||
+          !Number.isInteger(index) ||
+          index < 0 ||
+          index >= r.options.length
+        )
+          return;
+        const correctIndex = r.options.indexOf(resolvedRun().item.options[0]);
+        grade(p, index, index === correctIndex, correctIndex);
+      }),
+    self: (correct) =>
+      change((p) => {
+        if (
+          view === "quiz" &&
+          p.run?.revealed &&
+          !p.run.grade &&
+          !p.run.options.length &&
+          typeof correct === "boolean"
+        )
+          grade(p, null, correct, null);
+      }),
+    type: (text) =>
+      change((p) => {
+        const item = resolvedRun()?.item;
+        if (
+          view !== "quiz" ||
+          !p.run ||
+          p.run.grade ||
+          item?.kind !== "type" ||
+          !String(text).trim()
+        )
+          return;
+        const normalize = (s) =>
+          s
+            .normalize("NFKC")
+            .trim()
+            .toLowerCase()
+            .replace(/[.!?]+$/, "");
+        p.run.draft = String(text).slice(0, 6000);
+        grade(p, null, normalize(p.run.draft) === normalize(item.model), 0);
+      }),
+    unknownType: () => change(p => {
+      const item = resolvedRun()?.item;
+      if (view !== "quiz" || !p.run || p.run.grade || item?.kind !== "type") return;
+      grade(p,null,false,0);
+    }),
+    reveal: () =>
+      change((p) => {
+        if (p.run) p.run.revealed = true;
+      }),
+    draft: saveDraft,
+    next: () =>
+      change((p) => {
+        const r = p.run;
+        if (view !== "quiz" || !r?.grade) return;
+        if (r.position + 1 < r.queue.length) {
+          r.position++;
+          setQuestion(r);
+          window.speechSynthesis?.cancel();
+          window.scrollTo(0, 0);
+          return;
+        }
+        finish(p);
+      }),
+    finishRun: () => {
+      if (
+        learner().run &&
+        confirm("여기서 마칠까요? 지금까지 푼 답은 기록에 남아요.")
+      )
+        change((p) => finish(p));
+    },
+    advance: () =>
+      change((p) => {
+        const next = graph.get(node(p.courseId, p.levelIndex)) || [];
+        if (next.length === 1) {
+          [p.courseId, p.levelIndex] = next[0];
+          go("home");
+        } else {
+          go("courses");
+        }
+      }),
+    speak: (text, lang, rate) => {
+      const q = resolvedRun();
+      if (!window.speechSynthesis || (!q && !lang)) {
+        notice =
+          "이 기기에서는 음성을 재생할 수 없어요.";
+        render();
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = lang || q.course.lang;
+      u.rate = rate === 0.72 ? 0.72 : 0.92;
+      if (navigator.onLine === false) {
+        // Prefer an installed voice offline, retaining the system fallback if
+        // voices are not yet available or no matching local language exists.
+        try {
+          const code = value => String(value || "").replace(/_/g,"-").toLowerCase();
+          const requested = code(u.lang), primary = requested.split("-")[0];
+          const local = (window.speechSynthesis.getVoices?.() || []).filter(voice => voice.localService);
+          const voice = local.find(voice => code(voice.lang) === requested) ||
+            local.find(voice => code(voice.lang).split("-")[0] === primary);
+          if (voice) u.voice = voice;
+        } catch { /* Voice enumeration is optional; use the system default. */ }
+      }
+      u.onerror = (e) => {
+        if (!["interrupted", "canceled"].includes(e.error) && ["quiz","words"].includes(view)) {
+          notice = "음성을 재생할 수 없어요.";
+          render();
+        }
+      };
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    },
+    exportData: () => {
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(backupPayload())], { type: "application/json" }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "열매스터디-" + date() + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+    importData: async (file) => {
+      try {
+        if (!file || file.size > 8 * 1024 * 1024) throw Error();
+        const incoming = validate(JSON.parse(await file.text()));
+        incoming.profiles.forEach(normalizeProfile);
+        change(() => {
+          const profiles = restorePlan(incoming);
+          if (profiles.length > 100) {
+            notice = "보관할 이전 기록이 많아 복원하지 못했어요. 현재 기록은 그대로이며 백업 파일도 바뀌지 않았어요.";
+            return;
+          }
+          const selected = incoming.profiles.find(p => p.id === incoming.active) || incoming.profiles[0];
+          if (bytes(JSON.stringify(backupPayload(profiles,selected.id))) > 8 * 1024 * 1024) {
+            notice = "기존 기록을 모두 보관하면 백업 용량을 넘어 복원하지 못했어요. 현재 기록과 선택한 파일은 그대로예요.";
+            return;
+          }
+          if (hasProgress(learner()) && recordContent(learner(),true) !== recordContent(selected,true) &&
+              !confirm("현재 기록이 바뀝니다. 먼저 취소하고 기록 파일을 저장하세요(추천). 계속하면 기존 기록은 보관하고 백업을 복원합니다. 계속할까요?")) return;
+          db.profiles = profiles;
+          activateRecord(selected.id);
+          go("settings");
+          notice = "백업의 개인 기록을 복원했어요. 이전 기록도 다음 백업 파일에 함께 보관됩니다.";
+        });
+      } catch {
+        notice =
+          "읽을 수 없는 백업이에요. 열매스터디에서 받은 JSON 파일을 골라 주세요.";
+        render();
+      }
+    },
+  };
+  function activateRecord(id) {
+    active = id;
+    db.active = id;
+    wordFeedback = null; shownWord = null; extraWord = false;
+    window.speechSynthesis?.cancel();
+    try {
+      sessionStorage.setItem(SESSION, id);
+    } catch {}
+  }
+  window.addEventListener("popstate", () => {
+    wordFeedback = null;
+    extraWord = false;
+    view = views.includes(requested()) ? requested() : "home";
+    window.speechSynthesis?.cancel();
+    render();
+  });
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY && e.newValue) {
+      try {
+        wordFeedback = null;
+        db = validate(JSON.parse(e.newValue));
+        db.profiles.forEach(normalizeProfile);
+        active = db.profiles.some(p => p.id === db.active) ? db.active : db.profiles[0].id;
+        raw = e.newValue;
+        render();
+      } catch {
+        notice = "다른 탭의 기록을 읽지 못했어요.";
+        render();
+      }
+    }
+  });
+  // Consume a launch-only language hint so later manual switches survive reload.
+  if (typeof URL === "function" && typeof location.href === "string") {
+    try {
+      const url = new URL(location.href), lang = url.searchParams.get("lang");
+      if (languages.includes(lang)) {
+        switchStudy(learner(),lang);
+        url.searchParams.delete("lang");
+        if (typeof history.replaceState === "function")
+          history.replaceState(null,"",url.pathname + url.search + url.hash);
+      }
+    } catch { /* Minimal test hosts and file viewers may not implement browser URLs. */ }
+  }
+  write();
+  render();
+})();
