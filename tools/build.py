@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[1]
 site = root / 'site'
-assets = ['index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-lexicon.js','word-memory.js','word-view.js','legacy.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
+assets = ['index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-lexicon.js','word-memory.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
 
 def uri(path, mime):
@@ -24,14 +24,36 @@ self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('malssi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
+  if (new URL(event.request.url).pathname.startsWith('/api/')) return;
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
   event.respondWith(caches.open(CACHE).then(async cache => {
+    const url = new URL(event.request.url);
+    if (url.pathname.startsWith('/audio/') && url.pathname.endsWith('.mp3')) {
+      // Store the full clip once so replay and seeking work without the network.
+      const key = url.href;
+      let saved = await cache.match(key);
+      if (!saved) {
+        saved = await fetch(new Request(key, {credentials:'same-origin'}));
+        if (saved.status !== 200) return saved;
+        try { await cache.put(key, saved.clone()); } catch { /* play even if storage is full */ }
+      }
+      const range = event.request.headers.get('range');
+      if (!range) return saved;
+      const bytes = await saved.arrayBuffer(), size = bytes.byteLength;
+      const match = /^bytes=([0-9]*)-([0-9]*)$/.exec(range);
+      if (!match || !(match[1] || match[2])) return new Response(bytes,{headers:{'Content-Type':'audio/mpeg'}});
+      const start=match[1] ? Number(match[1]) : Math.max(0,size-Number(match[2]));
+      const end=match[1] && match[2] ? Math.min(size-1,Number(match[2])) : size-1;
+      if (start>end || start>=size) return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+      return new Response(bytes.slice(start,end+1),{status:206,headers:{'Content-Type':'audio/mpeg',
+        'Accept-Ranges':'bytes','Content-Length':String(end-start+1),'Content-Range':'bytes '+start+'-'+end+'/'+size}});
+    }
     if (event.request.mode === 'navigate') return await cache.match('./') || fetch(event.request);
     return await cache.match(event.request) || fetch(event.request);
   }));
 });
 """.replace('@ASSETS@',json.dumps(['./' if n == 'index.html' else './'+n for n in assets]))
-    version = hashlib.sha256(worker.encode() + b''.join((site / n).read_bytes() for n in assets)).hexdigest()[:18]
+    version = hashlib.sha256(worker.encode() + b''.join((site / n).read_bytes() for n in assets) + b''.join(p.read_bytes() for p in sorted((site/'audio').glob('*.mp3')))).hexdigest()[:18]
     worker = worker.replace('@REV@',version)
     html=(site/'index.html').read_text(encoding='utf-8-sig')
     html=re.sub(r'  <link rel="manifest"[^>]+>\n','',html)
@@ -57,8 +79,9 @@ archive=root/'열매스터디-배포.zip'
 package_files=['site/'+n for n in assets+['sw.js']]+['wrangler.jsonc','README.md','docs/배포.md','docs/학습설계.md']
 # Ship the reproducible sources and checks alongside the deployable site.
 package_files += [path.relative_to(root).as_posix() for folder in ('tools','tests')
-                  for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs')]
-package_files += ['docs/검증결과.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
+                  for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs')]
+package_files += sorted(p.relative_to(root).as_posix() for folder in ('migrations','server') for p in (root/folder).glob('*') if p.is_file())
+package_files += ['docs/검증결과.md','docs/개발기록.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
 if not args.check:
     with ZipFile(archive,'w',ZIP_DEFLATED) as bundle:
         for name in package_files: bundle.write(root/name,name)

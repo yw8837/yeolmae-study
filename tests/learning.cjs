@@ -48,7 +48,7 @@ const context = {
   },
 };
 vm.createContext(context);
-for (const file of ["english", "japanese", "conversation", "reading-lab", "words", "word-deck", "core-en", "core-ja", "korean", "recordings", "word-lexicon", "word-memory", "legacy", "engine"])
+for (const file of ["english", "japanese", "conversation", "reading-lab", "words", "word-deck", "core-en", "core-ja", "korean", "topik", "recordings", "word-lexicon", "word-memory", "legacy", "engine"])
   vm.runInContext(
     fs.readFileSync(path.resolve(__dirname, "../site/" + file + ".js"), "utf8"),
     context,

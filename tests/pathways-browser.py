@@ -1,0 +1,119 @@
+"""Direct entry, TOPIK language isolation and full foundation recordings."""
+from playwright.sync_api import expect, sync_playwright
+from browser import BROWSER_CHANNEL, ROOT, serving
+
+
+def check(browser, base):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("dialog", lambda dialog: dialog.accept())
+
+    def profile():
+        return page.evaluate("""() => {
+          const db=JSON.parse(localStorage.getItem('malssi-garden-v2'));
+          return db.profiles.find(p=>p.id===(sessionStorage.getItem('malssi-active-profile')||db.active));
+        }""")
+
+    def home():
+        page.locator('[data-go="home"]:visible').first.click()
+
+    # A new learner may start at any tier without completing a letter exercise.
+    for lang, course in (("en", "english"), ("ja", "japanese"), ("ko", "topik")):
+        page.goto(base + "?lang=" + lang + "#home")
+        expect(page.locator(".learn-korean-link")).to_be_visible()
+        selector = page.locator(f'[data-path-level="{course}"]')
+        last = selector.locator("option").count() - 1
+        assert last >= 2, (lang, course, last)
+        selector.select_option(str(last))
+        page.locator(f'[data-start-path="{course}"]:not([data-path-mode])').click()
+        expect(page.locator(".page-quiz")).to_be_visible()
+        current = profile()
+        assert current["courseId"] == course and current["levelIndex"] == last
+        assert current["studyLang"] == lang
+        assert not current.get("foundation", {}).get(lang)
+        if page.locator("[data-answer]").count():
+            page.locator("[data-answer]").first.click()
+        elif page.locator('[data-action="reveal"]').count():
+            page.locator('[data-action="reveal"]').click()
+            page.locator('[data-action="self-yes"]').click()
+        else:
+            page.locator('[data-action="unknownType"]').click()
+        expect(page.locator(".answer-feedback")).to_be_visible()
+        saved = profile()["run"]
+        home()
+        page.locator('[data-action="resume"]').click()
+        expect(page.locator(".page-quiz .answer-feedback")).to_be_visible()
+        assert profile()["run"] == saved
+        page.reload()
+        assert profile()["run"] == saved
+        home()
+        audio = page.locator(".foundation-audio audio")
+        expect(audio).to_have_attribute("controls", "")
+        expect(page.locator(".foundation-audio")).to_contain_text("ElevenLabs")
+        page.wait_for_function("document.querySelector('.foundation-audio audio').duration > 1")
+        page.locator("[data-foundation-audio]").click()
+        page.wait_for_function("document.querySelector('.foundation-audio audio').currentTime > 0")
+        source = audio.get_attribute("src")
+        assert source.startswith("data:audio/") or f"foundation-{lang}.mp3" in source
+
+    expect(page.locator("#path-heading")).to_contain_text("Learn Korean / TOPIK")
+    page.locator('[data-path-level="topik"]').select_option("2")
+    page.locator('[data-start-path="topik"][data-path-mode="exam"]').click()
+    expect(page.locator(".topik-directions")).to_contain_text("Answers are reviewed after the practice")
+    assert profile()["run"]["mode"] == "exam"
+    expect(page.locator('[data-action="finishRun"]')).to_contain_text("Finish here")
+    page.locator("[data-answer]").first.click()
+    expect(page.locator(".answer-feedback")).to_contain_text("Answer saved")
+    topik = profile()["run"]
+    page.locator('[data-lang="en"]').click()
+    expect(page.locator('[data-lang="en"]')).to_have_attribute("aria-pressed", "true")
+    assert profile()["studyLang"] == "en"
+    page.locator('[data-lang="ko"]').click()
+    expect(page.locator('[data-lang="ko"]')).to_have_attribute("aria-pressed", "true")
+    assert profile()["run"] == topik
+    if page.locator('[data-action="resume"]').count():
+        page.locator('[data-action="resume"]').click()
+    page.locator('[data-action="finishRun"]').click()
+    page.locator("details").filter(has=page.locator(".skill-scores")).locator("summary").click()
+    expect(page.locator(".skill-scores")).to_be_visible()
+    assert profile()["result"]["skillScores"]
+    home()
+    for width in (320, 390, 768, 1280):
+        page.set_viewport_size({"width": width, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    # Cloud snapshots exclude archives; a rejected restore must stay rejected.
+    snapshot = page.evaluate("studyCloudLocal.snapshot()")
+    assert len(snapshot["profiles"]) == 1
+    assert snapshot["backup"]["archivedRecords"] == 0
+    assert page.evaluate("""() => {
+      const x=studyCloudLocal.snapshot(); x.profiles[0].name='mutation';
+      return studyCloudLocal.snapshot().profiles[0].name !== 'mutation';
+    }""")
+    changed = page.evaluate("""() => {
+      const x=studyCloudLocal.snapshot(); x.profiles[0].xp+=10;
+      x.profiles[0].id='untrusted-remote-id'; x.profiles[0].identity='untrusted'; return x;
+    }""")
+    page.evaluate("window.confirm=()=>false")
+    assert page.evaluate("x=>studyCloudLocal.restore(x)", changed) == {"ok": False, "reason": "cancelled"}
+    assert page.evaluate("studyCloudLocal.snapshot()") == snapshot
+    page.evaluate("window.confirm=()=>true")
+    assert page.evaluate("x=>studyCloudLocal.restore(x)", changed) == {"ok": True}
+    restored = page.evaluate("studyCloudLocal.snapshot()")
+    assert restored["active"] == snapshot["active"]
+    assert restored["profiles"][0]["xp"] == snapshot["profiles"][0]["xp"] + 10
+    assert "identity" not in restored["profiles"][0]
+    assert page.evaluate("JSON.parse(localStorage.getItem('malssi-garden-v2')).profiles.length") >= 2
+    assert page.evaluate("studyCloudLocal.restore({version:2,profiles:[]})") == {"ok": False, "reason": "invalid"}
+    assert not errors, errors
+    ctx.close()
+
+
+if __name__ == "__main__":
+    with serving() as base, sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
+        check(browser, base)
+        check(browser, (ROOT / "열매스터디.html").as_uri())
+        browser.close()
+    print("PATHWAYS_BROWSER_OK advanced entry, TOPIK exam metrics/resume, full recordings; web and portable")

@@ -2,7 +2,11 @@
   "name": "malssi-garden",
   "compatibility_date": "2025-09-01",
   "assets": {
-    "directory": "./site"
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
   "routes": [
     {
@@ -14,5 +18,13 @@
       "custom_domain": true
     }
   ],
-  "workers_dev": false
+  "workers_dev": false,
+  "main": "server/worker.mjs",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yeolmae-study",
+      "database_id": "0631820a-61b8-43a4-a920-2b73e7fa20c1"
+    }
+  ]
 }

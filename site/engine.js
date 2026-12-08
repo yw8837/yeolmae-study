@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const courses = window.MALSSI_COURSES;
-  const languages = courses.some(c => c.id === "korean") ? ["en","ja","ko"] : ["en","ja"];
+  const languages = courses.some(c => /^ko(?:-|$)/i.test(c.lang || "")) ? ["en","ja","ko"] : ["en","ja"];
   const words = window.MALSSI_WORDS;
   const memory = window.WordMemory;
   const wordLevels = {
@@ -22,10 +22,10 @@
   let shownWord = null;
   let extraWord = false;
   const byCourse = new Map(courses.map((course) => [course.id, course]));
-  const courseLang = id => id === "korean" ? "ko" : byCourse.get(id)?.lang?.startsWith("ja") ? "ja" : "en";
+  const courseLang = id => /^ko(?:-|$)/i.test(byCourse.get(id)?.lang || "") || id === "korean" || id === "topik" ? "ko" : /^ja(?:-|$)/i.test(byCourse.get(id)?.lang || "") ? "ja" : "en";
   const conversationId = lang => lang === "ja" ? "conv-ja" : "conv-en";
   const isConversation = id => id === "conv-en" || id === "conv-ja";
-  const isExamCourse = id => ["toeic", "toefl", "jlpt"].includes(id);
+  const isExamCourse = id => ["toeic", "toefl", "jlpt", "topik"].includes(id);
   const defaultLanguage = lang => ({courseId:lang === "ko" ? "korean" : lang === "ja" ? "japanese" : "english",
     levelIndex:0, run:null, result:null, wordLevel:0, wordDraft:null, conversationLevel:0});
   const bank = new Map();
@@ -712,35 +712,29 @@
   // Reject actions from an old screen, including a second click queued behind a write lock.
   let pending = false;
   function change(fn) {
-    if (pending) return;
+    if (pending) return Promise.resolve({ok:false,reason:"busy"});
     pending = true;
     const commit = () => {
-      if (sync()) {
-        notice = "";
-        fn(learner());
-        write();
-        render();
-      }
+      if (!sync()) return {ok:false,reason:"changed"};
+      notice = "";
+      const result = fn(learner());
+      write();
+      render();
+      return writable ? result : {ok:false,reason:"storage"};
     };
     const fail = () => {
       notice = "기록을 바꾸지 못했어요. 화면을 새로 열어 주세요.";
       render();
+      return {ok:false,reason:"storage"};
     };
     if (navigator.locks)
-      navigator.locks
-        .request(KEY, commit)
-        .catch(fail)
-        .finally(() => {
-          pending = false;
-        });
-    else {
-      try {
-        commit();
-      } catch {
-        fail();
-      } finally {
-        pending = false;
-      }
+      return navigator.locks.request(KEY, commit).catch(fail).finally(() => {pending = false;});
+    try {
+      return Promise.resolve(commit());
+    } catch {
+      return Promise.resolve(fail());
+    } finally {
+      pending = false;
     }
   }
   function plan(p, mode) {
@@ -1173,6 +1167,28 @@
         p.levelIndex = i;
         go("home");
       }),
+    startPath: (id, index, mode = "lesson") => change(p => {
+      const course = byCourse.get(id);
+      if (!course?.levels[index] || !Number.isInteger(index) ||
+          !["lesson","exam"].includes(mode) || (mode === "exam" && !isExamCourse(id))) return;
+      switchStudy(p,courseLang(id));
+      if (p.run) {
+        if (p.courseId === id && p.levelIndex === index && p.run.mode === mode) {
+          go("quiz"); return;
+        }
+        const prompt = id === "topik"
+          ? "Save your answered questions and start this TOPIK level? / 푼 답을 기록하고 선택한 단계로 시작할까요?"
+          : "지금까지 푼 답을 기록하고 선택한 단계로 시작할까요?";
+        if (!confirm(prompt)) return;
+        finish(p,false);
+      }
+      p.courseId = id; p.levelIndex = index;
+      if (isConversation(id)) p.languageStates[p.studyLang].conversationLevel = index;
+      const queue = plan(p,mode);
+      if (!queue.length) return;
+      beginRun(p,mode,queue);
+      go("quiz");
+    }),
     start: (mode = "lesson") =>
       change((p) => {
         if (!["lesson", "review", "exam"].includes(mode)) return;
@@ -1358,28 +1374,61 @@
         if (!file || file.size > 8 * 1024 * 1024) throw Error();
         const incoming = validate(JSON.parse(await file.text()));
         incoming.profiles.forEach(normalizeProfile);
-        change(() => {
+        return await change(() => {
           const profiles = restorePlan(incoming);
           if (profiles.length > 100) {
             notice = "보관할 이전 기록이 많아 복원하지 못했어요. 현재 기록은 그대로이며 백업 파일도 바뀌지 않았어요.";
-            return;
+            return {ok:false,reason:"capacity"};
           }
           const selected = incoming.profiles.find(p => p.id === incoming.active) || incoming.profiles[0];
           if (bytes(JSON.stringify(backupPayload(profiles,selected.id))) > 8 * 1024 * 1024) {
             notice = "기존 기록을 모두 보관하면 백업 용량을 넘어 복원하지 못했어요. 현재 기록과 선택한 파일은 그대로예요.";
-            return;
+            return {ok:false,reason:"capacity"};
           }
           if (hasProgress(learner()) && recordContent(learner(),true) !== recordContent(selected,true) &&
-              !confirm("현재 기록이 바뀝니다. 먼저 취소하고 기록 파일을 저장하세요(추천). 계속하면 기존 기록은 보관하고 백업을 복원합니다. 계속할까요?")) return;
+              !confirm("현재 기록이 바뀝니다. 먼저 취소하고 기록 파일을 저장하세요(추천). 계속하면 기존 기록은 보관하고 백업을 복원합니다. 계속할까요?")) return {ok:false,reason:"cancelled"};
           db.profiles = profiles;
           activateRecord(selected.id);
           go("settings");
           notice = "백업의 개인 기록을 복원했어요. 이전 기록도 다음 백업 파일에 함께 보관됩니다.";
+          return {ok:true};
         });
       } catch {
         notice =
           "읽을 수 없는 백업이에요. 열매스터디에서 받은 JSON 파일을 골라 주세요.";
         render();
+        return {ok:false,reason:"invalid"};
+      }
+    },
+  };
+  // Cloud synchronization is manual. Authentication belongs to the account client;
+  // a backup never supplies an account identity or selects another local record.
+  window.studyCloudLocal = {
+    snapshot: () => {
+      const profile = JSON.parse(JSON.stringify(learner()));
+      saveLanguage(profile);
+      return JSON.parse(JSON.stringify({version:2,active:profile.id,profiles:[profile],
+        backup:{scope:"personal",archivedRecords:0}}));
+    },
+    restore: async payload => {
+      try {
+        const incoming = JSON.parse(JSON.stringify(payload));
+        if (incoming?.version !== 2 || !Array.isArray(incoming.profiles) || incoming.profiles.length !== 1)
+          return {ok:false,reason:"invalid"};
+        const profile = incoming.profiles[0];
+        if (!plain(profile)) return {ok:false,reason:"invalid"};
+        profile.id = learner().id;
+        delete profile.archiveSourceId;
+        delete profile.identity;
+        delete profile.user_id;
+        delete profile.userId;
+        const backup = {version:2,active:profile.id,profiles:[profile]};
+        validate(backup);
+        const text = JSON.stringify(backup);
+        if (bytes(text) > 8*1024*1024) return {ok:false,reason:"capacity"};
+        return await actions.importData({size:bytes(text),text:async()=>text});
+      } catch {
+        return {ok:false,reason:"invalid"};
       }
     },
   };

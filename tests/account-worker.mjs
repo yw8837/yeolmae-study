@@ -1,0 +1,189 @@
+// Exercise the real worker and SQL schema with an in-memory D1-compatible adapter.
+// Only the external identity provider is mocked; no real accounts or network are used.
+import assert from "node:assert/strict";
+import {readFileSync,readdirSync} from "node:fs";
+import {DatabaseSync} from "node:sqlite";
+import worker from "../server/worker.mjs";
+import {dailyQuestion} from "../server/challenges.mjs";
+
+const origin="https://study.studioyeolmae.com";
+const sqlite=new DatabaseSync(":memory:");
+sqlite.exec("PRAGMA foreign_keys=ON");
+for(const file of readdirSync(new URL("../migrations/",import.meta.url)).filter(file=>file.endsWith(".sql")).sort())
+  sqlite.exec(readFileSync(new URL("../migrations/"+file,import.meta.url),"utf8"));
+const sqlValue=value=>value instanceof ArrayBuffer?new Uint8Array(value):value;
+class Statement {
+  constructor(sql,values=[]){this.sql=sql;this.values=values.map(sqlValue);}
+  bind(...values){return new Statement(this.sql,values);}
+  async first(){return sqlite.prepare(this.sql).get(...this.values) || null;}
+  async all(){return {results:sqlite.prepare(this.sql).all(...this.values)};}
+  async run(){const result=sqlite.prepare(this.sql).run(...this.values);return {success:true,meta:{changes:Number(result.changes)}};}
+}
+const env={
+  DB:{prepare:sql=>new Statement(sql),async batch(statements){
+    sqlite.exec("BEGIN");
+    try {const result=[];for(const statement of statements)result.push(await statement.run());sqlite.exec("COMMIT");return result;}
+    catch(error){sqlite.exec("ROLLBACK");throw error;}
+  }},
+  GOOGLE_CLIENT_ID:"test-google-id",GOOGLE_CLIENT_SECRET:"test-google-secret",
+  KAKAO_CLIENT_ID:"test-kakao-id",KAKAO_CLIENT_SECRET:"test-kakao-secret",
+  ASSETS:{fetch:()=>new Response("asset")}
+};
+async function request(path,{method="GET",cookie="",data,requestOrigin=origin,headers={}}={}) {
+  const options={method,headers:{...headers}};
+  if(cookie)options.headers.Cookie=cookie;
+  if(method!=="GET" && requestOrigin!==null)options.headers.Origin=requestOrigin;
+  if(data!==undefined){options.body=JSON.stringify(data);options.headers["Content-Type"]="application/json";}
+  return worker.fetch(new Request(origin+path,options),env);
+}
+async function result(path,options,status=200) {
+  const response=await request(path,options);
+  assert.equal(response.status,status,`${options?.method||"GET"} ${path}: ${await response.clone().text()}`);
+  assert.equal(response.headers.get("Cache-Control"),"no-store");
+  return response.json();
+}
+const cookies=response=>response.headers.getSetCookie();
+const cookiePair=(response,name)=>{
+  const value=cookies(response).find(value=>value.startsWith("__Host-"+name+"="));
+  assert.ok(value,`missing ${name} cookie`);
+  assert.match(value,/Path=\/; Secure; HttpOnly; SameSite=Lax;/);
+  return value.split(";")[0];
+};
+const realFetch=globalThis.fetch;
+let subject="learner-a",providerCalls=[];
+globalThis.fetch=async (url,options)=>{
+  providerCalls.push({url:String(url),options});
+  if(String(url).endsWith("/token"))return Response.json({access_token:"test-access-token"});
+  assert.equal(options.headers.Authorization,"Bearer test-access-token");
+  if(String(url).includes("googleapis.com"))return Response.json({sub:subject});
+  if(String(url).includes("kakao.com"))return Response.json({id:subject});
+  throw Error("Unexpected external request: "+url);
+};
+async function login(provider="google",identity="learner-a") {
+  subject=identity;
+  const start=await request("/api/auth/"+provider);
+  assert.equal(start.status,303);
+  const target=new URL(start.headers.get("Location"));
+  assert.equal(target.searchParams.get("client_id"),env[provider.toUpperCase()+"_CLIENT_ID"]);
+  assert.equal(target.searchParams.get("redirect_uri"),origin+"/api/auth/"+provider+"/callback");
+  const flow=cookiePair(start,"flow"),state=target.searchParams.get("state");
+  assert.ok(state.length>40);
+  const callback=await request(`/api/auth/${provider}/callback?state=${encodeURIComponent(state)}&code=test-code`,{cookie:flow});
+  assert.equal(callback.status,303);
+  assert.equal(callback.headers.get("Location"),"/#settings");
+  assert.ok(cookies(callback).some(cookie=>cookie.startsWith("__Host-flow=;")&&cookie.includes("Max-Age=0")));
+  const token=providerCalls.at(-2);
+  assert.equal(token.options.method,"POST");
+  assert.equal(token.options.body.get("client_secret"),env[provider.toUpperCase()+"_CLIENT_SECRET"]);
+  const cookie=cookiePair(callback,"session");
+  const account=await result("/api/account",{cookie});
+  assert.equal(account.user.provider,provider);
+  return {cookie,id:account.user.id};
+}
+
+try {
+  assert.deepEqual((await result("/api/account")).user,null);
+  assert.deepEqual((await result("/api/account")).providers,{google:true,kakao:true});
+  await result("/api/progress",{},401);
+  await result("/api/league",{},401);
+  assert.equal((await worker.fetch(new Request("https://unrelated.example/api/account"),env)).status,404);
+  assert.equal(await (await worker.fetch(new Request(origin+"/"),env)).text(),"asset");
+  const before=providerCalls.length;
+  const bad=await request("/api/auth/google/callback?state=wrong&code=bad");
+  assert.equal(bad.status,303);
+  assert.match(bad.headers.get("Location"),/account=cancelled/);
+  assert.equal(providerCalls.length,before,"invalid OAuth state must not exchange a code");
+  const started=await request("/api/auth/google");
+  const mismatch=await request("/api/auth/google/callback?state=wrong&code=bad",{cookie:cookiePair(started,"flow")});
+  assert.match(mismatch.headers.get("Location"),/account=cancelled/);
+  assert.equal(providerCalls.length,before);
+
+  const a=await login(),b=await login("google","learner-b"),k=await login("kakao","learner-a");
+  assert.notEqual(a.id,b.id);
+  assert.notEqual(a.id,k.id,"provider namespaces must isolate identical external subjects");
+  assert.equal((await login()).id,a.id,"repeat sign-in must retain the same learner");
+  const stored=sqlite.prepare("SELECT digest FROM sessions WHERE learner=?").get(a.id).digest;
+  assert.equal(stored.length,64);
+  assert.ok(!a.cookie.includes(stored),"session storage must hash the cookie token");
+  for(const requestOrigin of ["https://attacker.example",null,"null"])
+    assert.equal((await result("/api/progress",{method:"PUT",cookie:a.cookie,data:{},requestOrigin},403)).error,"origin");
+
+  const snapshot={version:2,active:"local-a",profiles:[{id:"local-a",answered:3,cards:{},name:"Private learner"}]};
+  assert.deepEqual(await result("/api/progress",{cookie:a.cookie}),{revision:0,snapshot:null});
+  assert.deepEqual(await result("/api/progress",{method:"PUT",cookie:a.cookie,data:{revision:0,snapshot}}),{revision:1});
+  assert.deepEqual(await result("/api/progress",{cookie:a.cookie}),{revision:1,snapshot});
+  assert.deepEqual(await result("/api/progress",{cookie:b.cookie}),{revision:0,snapshot:null});
+  assert.equal((await result("/api/progress",{method:"PUT",cookie:a.cookie,data:{revision:0,snapshot}},409)).error,"conflict");
+  assert.equal((await result("/api/progress",{cookie:a.cookie})).revision,1);
+  await result("/api/progress",{method:"PUT",cookie:a.cookie,data:{revision:1,snapshot:{version:2,profiles:[]}}},400);
+  await result("/api/progress",{method:"PUT",cookie:a.cookie,data:null},400);
+  const concurrent=await Promise.all(["first","second"].map(marker=>request("/api/progress",{method:"PUT",cookie:a.cookie,data:{revision:1,snapshot:{...snapshot,marker}}})));
+  assert.deepEqual(concurrent.map(response=>response.status).sort(),[200,409]);
+  const winner=await result("/api/progress",{cookie:a.cookie});
+  assert.equal(winner.revision,2);
+  assert.ok(["first","second"].includes(winner.snapshot.marker));
+  assert.equal((await request("/api/progress",{method:"PUT",cookie:a.cookie})).status,415);
+  assert.equal((await request("/api/progress",{method:"PUT",cookie:a.cookie,headers:{"content-type":"application/json","content-length":"9000000"}})).status,413);
+
+  let league=await result("/api/league?lang=en",{cookie:a.cookie});
+  assert.deepEqual(league.board,[]);
+  assert.equal(league.played,false);
+  assert.ok(league.prompt && league.options.length===3);
+  const day=league.day;
+  await result("/api/challenge",{method:"POST",cookie:a.cookie,data:{day,lang:"en",answer:0}},403);
+  await result("/api/league",{method:"POST",cookie:a.cookie,data:{joined:true,nickname:"<script>"}},400);
+  await result("/api/league",{method:"POST",cookie:a.cookie,data:{joined:true,nickname:"  Learner A  "}});
+  await result("/api/league",{method:"POST",cookie:a.cookie,data:null},400);
+  await result("/api/challenge",{method:"POST",cookie:a.cookie,data:null},400);
+  assert.equal((await result("/api/account",{cookie:a.cookie})).user.nickname,"Learner A");
+  await result("/api/challenge",{method:"POST",cookie:a.cookie,data:{day:"2000-01-01",lang:"en",answer:0}},400);
+  await result("/api/challenge",{method:"POST",cookie:a.cookie,data:{day,lang:"en",answer:true}},400);
+  const q=dailyQuestion(day,"en");
+  assert.deepEqual(league.options,q.options);
+  const scored=await result("/api/challenge",{method:"POST",cookie:a.cookie,data:{day,lang:"en",answer:q.correct}});
+  assert.equal(scored.correct,true);
+  assert.equal(scored.solution,q.options[q.correct]);
+  for(const lang of ["en","ja","ko"])
+    await result("/api/challenge",{method:"POST",cookie:a.cookie,data:{day,lang,answer:0}},409);
+  league=await result("/api/league?lang=ja",{cookie:b.cookie});
+  assert.equal(league.played,false,"other learners must have independent daily attempts");
+  assert.deepEqual(league.board,[{nickname:"Learner A",points:1,attempts:1}]);
+  assert.ok(!JSON.stringify(league).includes("Private learner"));
+  await result("/api/league",{method:"POST",cookie:b.cookie,data:{joined:true,nickname:"Learner B"}});
+  await result("/api/challenge",{method:"POST",cookie:b.cookie,data:{day,lang:"ja",answer:(dailyQuestion(day,"ja").correct+1)%3}});
+  const board=(await result("/api/league",{cookie:a.cookie})).board;
+  assert.deepEqual(board.map(row=>[row.nickname,row.points]),[["Learner A",1],["Learner B",0]]);
+  await result("/api/league",{method:"POST",cookie:a.cookie,data:{joined:false}});
+  assert.ok(!(await result("/api/league",{cookie:b.cookie})).board.some(row=>row.nickname==="Learner A"));
+  await result("/api/league",{method:"POST",cookie:a.cookie,data:{joined:true,nickname:"Learner A"}});
+  await result("/api/challenge",{method:"POST",cookie:a.cookie,data:{day,lang:"ko",answer:0}},409);
+  await result("/api/league?lang=xx",{cookie:a.cookie},400);
+
+  // Every bank entry rotates the same correct answer without losing its options.
+  for(let offset=0;offset<35;offset++)for(const lang of ["ko","en","ja"]){
+    const date=new Date(Date.UTC(2026,11,1+offset)).toISOString().slice(0,10),question=dailyQuestion(date,lang);
+    assert.equal(new Set(question.options).size,3);
+    assert.ok(question.correct>=0&&question.correct<3&&question.prompt);
+  }
+  const signedOut=await request("/api/logout",{method:"POST",cookie:k.cookie});
+  assert.equal(signedOut.status,200);
+  assert.ok(cookies(signedOut).some(cookie=>cookie.startsWith("__Host-session=;")&&cookie.includes("Max-Age=0")));
+  assert.equal((await result("/api/account",{cookie:k.cookie})).user,null);
+  await result("/api/progress",{cookie:k.cookie},401);
+  assert.ok((await result("/api/account",{cookie:b.cookie})).user,"sign-out must leave another learner signed in");
+
+  // The account deletion route must remove progress, challenges and all sessions.
+  await result("/api/account",{method:"DELETE",cookie:a.cookie,requestOrigin:"https://attacker.example"},403);
+  const deleted=await request("/api/account",{method:"DELETE",cookie:a.cookie});
+  assert.equal(deleted.status,200,await deleted.clone().text());
+  assert.ok(cookies(deleted).some(cookie=>cookie.startsWith("__Host-session=;")&&cookie.includes("Max-Age=0")));
+  assert.equal(sqlite.prepare("SELECT count(*) AS n FROM learners WHERE id=?").get(a.id).n,0);
+  assert.equal(sqlite.prepare("SELECT count(*) AS n FROM sessions WHERE learner=?").get(a.id).n,0);
+  assert.equal(sqlite.prepare("SELECT count(*) AS n FROM challenges WHERE learner=?").get(a.id).n,0);
+  assert.equal((await result("/api/account",{cookie:a.cookie})).user,null);
+  assert.ok((await result("/api/account",{cookie:b.cookie})).user);
+  console.log("ACCOUNT_WORKER_OK OAuth state/cookies, provider isolation, CSRF, compressed progress/conflicts, opt-in ranking, daily attempts, signout, account deletion");
+} finally {
+  globalThis.fetch=realFetch;
+  sqlite.close();
+}
