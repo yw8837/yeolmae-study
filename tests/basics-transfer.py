@@ -1,0 +1,68 @@
+"""Check taught reading, retry feedback, native audio and unchanged letter recall."""
+import sys
+from playwright.sync_api import expect, sync_playwright
+from browser import BROWSER_CHANNEL, ROOT, serving
+
+
+def verify(browser, base):
+    page = browser.new_page(viewport={"width": 320, "height": 740})
+    page.set_default_timeout(6000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    expected = {
+        "ko": ["ㄱ + ㅏ", "ㄴ + ㅏ"],
+        "en": ["/eɪ/", "/dʒiː/", "zebra"],
+        "ja": ["あ (1박)", "かさ"],
+    }
+    for lang, teaching in expected.items():
+        page.goto(base + "?lang=" + lang + "#home")
+        page.locator("[data-go=basics]").click()
+        lesson = page.locator("foundation-reading")
+        panel = lesson.locator("[data-foundation-panel]")
+        expect(lesson).to_be_visible()
+        expect(lesson.locator("small")).to_contain_text("ElevenLabs")
+        audio = lesson.locator("audio")
+        expect(audio).to_have_attribute("controls", "")
+        audio.evaluate("a=>a.load()")
+        page.wait_for_function("document.querySelector('foundation-reading audio').duration > 1")
+        lesson.locator("[data-foundation-replay]").click()
+        page.wait_for_function("document.querySelector('foundation-reading audio').currentTime > 0.1")
+        audio.evaluate("a=>a.pause()")
+        audio.evaluate("a=>a.currentTime=Math.min(1.2,a.duration/2)")
+        lesson.locator("[data-foundation-replay]").click()
+        page.wait_for_function("(() => {const a=document.querySelector('foundation-reading audio');return !a.paused && a.currentTime < 1;})()")
+        audio.evaluate("a=>a.pause()")
+        for index, text in enumerate(teaching):
+            # Every new example must teach before exposing its question.
+            expect(panel).to_contain_text(text)
+            expect(panel.locator("[data-foundation-pick]")).to_have_count(0)
+            panel.locator("[data-foundation-try]").click()
+            answer = lesson.evaluate("e=>e.material.lessons[e.position].answer")
+            if index == 0:
+                panel.locator(f"[data-foundation-pick='{(answer + 1) % 3}']").click()
+                expect(panel.locator("[data-foundation-feedback]")).to_contain_text("예시를 한 번 더")
+                expect(panel.locator("[data-foundation-next]")).to_have_count(0)
+                panel.locator("[data-foundation-try]").click()
+            panel.locator(f"[data-foundation-pick='{answer}']").click()
+            expect(panel.locator("[data-foundation-feedback]")).to_contain_text("맞았어요")
+            panel.locator("[data-foundation-next]").click()
+        expect(panel).to_contain_text("읽기 연습을 마쳤어요")
+        panel.locator("[data-foundation-restart]").click()
+        expect(panel).to_contain_text(teaching[0])
+        # Reading practice does not replace or complete the independent recall activity.
+        letters = page.locator("study-letters")
+        expect(letters.locator("[data-recall=forward]")).to_be_visible()
+        expect(letters.locator("[data-recall=reverse]")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == "__main__":
+    with serving() as base, sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
+        verify(browser, base)
+        if "--portable" in sys.argv:
+            verify(browser, (ROOT / "열매스터디.html").as_uri())
+        browser.close()
+    print("BASICS_TRANSFER_OK three languages: teaching, reading, retries, playable audio, recall controls")

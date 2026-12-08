@@ -25,13 +25,13 @@ def check(browser, base):
         expect(page.locator(".lesson-position")).to_contain_text("1/")
         page.reload()
         expect(page.locator(".lesson-position")).to_contain_text("1/")
-        if lang == "ko":
-            continue
+        assert page.locator("[data-recording]").count() == {"ko":6,"en":8,"ja":5}[lang]
         clips = page.locator("[data-recording]").evaluate_all("els=>els.map(e=>e.dataset.recording)")
         for clip in clips:
             page.locator("summary").filter(has_text="상황별 듣기").click()
             page.locator(f"[data-recording='{clip}']").click()
-            audio = page.locator("audio").first
+            expect(page.locator(".page-quiz")).to_be_visible()
+            audio = page.locator(".page-quiz .audio-block audio")
             expect(audio).to_be_visible()
             page.wait_for_function("document.querySelector('audio')?.duration > 1")
             audio.evaluate("a=>a.play()")
@@ -52,5 +52,5 @@ if __name__ == "__main__":
         check(browser, base)
         check(browser, (ROOT / "열매스터디.html").as_uri())
         browser.close()
-    print("FOUNDATIONS_LISTENING_OK web and portable, three languages, eleven playable scenes each")
+    print("FOUNDATIONS_LISTENING_OK web and portable, three languages, nineteen playable scenes each")
 

@@ -80,4 +80,58 @@
     }
   }
   customElements.define("study-letters",StudyLetters);
+
+  // Keep this short reading lesson separate from the existing letter recall queue.
+  class FoundationReading extends HTMLElement {
+    connectedCallback() {
+      this.locale=this.dataset.code;
+      this.material=window.foundationReading?.[this.locale];
+      if (!this.material) return;
+      this.position=0;
+      const escape=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+      this.escape=escape;
+      const source=window.portableAudio?.["foundation-"+this.locale] || window.foundationAudio?.[this.locale];
+      this.innerHTML=`<section class="foundation-reading" aria-label="글자에서 낱말로 읽기"><h2>글자에서 낱말로</h2><p>먼저 예시를 읽고, 배운 방법으로 다른 글자와 낱말을 읽어 보세요.</p><div class="audio-block"><audio controls preload="metadata" src="${escape(source)}" aria-label="기초 글자와 낱말 발음"></audio><small>음성 제작 · ElevenLabs</small><div class="letter-actions"><button type="button" class="button quiet" data-foundation-replay>처음부터 다시 듣기</button></div><p data-foundation-audio-status role="status"></p><details><summary>발음 원문 보기</summary><p lang="${this.locale}">${escape(this.material.transcript)}</p></details></div><div data-foundation-panel></div></section>`;
+      this.onclick=event=>{
+        const button=event.target.closest("button");
+        if (!button || !this.contains(button)) return;
+        if (button.hasAttribute("data-foundation-replay")) {
+          const audio=this.querySelector("audio");
+          this.querySelector("[data-foundation-audio-status]").textContent="";
+          audio.currentTime=0;
+          audio.play().catch(()=>{
+            this.querySelector("[data-foundation-audio-status]").textContent="재생하지 못했어요. 오디오 재생 버튼으로 다시 들어 보세요.";
+          });
+        }
+        if (button.hasAttribute("data-foundation-try")) this.render(true);
+        if (button.hasAttribute("data-foundation-pick")) this.answer(button);
+        if (button.hasAttribute("data-foundation-next")) {this.position++;this.render();}
+        if (button.hasAttribute("data-foundation-restart")) {this.position=0;this.render();}
+      };
+      this.render();
+    }
+    render(trying=false) {
+      const panel=this.querySelector("[data-foundation-panel]");
+      const lesson=this.material.lessons[this.position], escape=this.escape;
+      if (!lesson) {
+        panel.innerHTML='<p role="status">짧은 읽기 연습을 마쳤어요. 아래 글자표에서도 글자와 낱말을 이어 읽어 보세요.</p><button type="button" class="button secondary" data-foundation-restart>읽기 예시 다시 보기</button>';
+        panel.querySelector("button").focus();
+        return;
+      }
+      panel.innerHTML=`<p class="lesson-position">읽기 예시 ${this.position+1} / ${this.material.lessons.length}</p><h3 tabindex="-1">${escape(lesson.title)}</h3><p>${escape(lesson.explain)}</p><p lang="${this.locale}"><strong>${escape(lesson.worked)}</strong></p>${trying?`<div data-foundation-question><h4>${escape(lesson.prompt)}</h4><div class="letter-actions">${lesson.choices.map((choice,index)=>`<button type="button" class="button secondary" data-foundation-pick="${index}">${escape(choice)}</button>`).join("")}</div><p data-foundation-feedback role="status"></p><div data-foundation-followup></div></div>`:'<button type="button" class="button primary" data-foundation-try>읽어 보고 연습하기</button>'}`;
+      if (trying) panel.querySelector("[data-foundation-pick]").focus();
+      else if (this.position) panel.querySelector("h3").focus();
+    }
+    answer(button) {
+      if (button.disabled) return;
+      const lesson=this.material.lessons[this.position];
+      const correct=Number(button.dataset.foundationPick)===lesson.answer;
+      this.querySelectorAll("[data-foundation-pick]").forEach(item=>item.disabled=true);
+      this.querySelector("[data-foundation-feedback]").textContent=(correct?"맞았어요. ":"예시를 한 번 더 살펴보세요. ")+lesson.feedback;
+      const followup=this.querySelector("[data-foundation-followup]");
+      followup.innerHTML=correct?`<button type="button" class="button primary" data-foundation-next>${this.position+1===this.material.lessons.length?"읽기 연습 마치기":"다음 예시 배우기"}</button>`:'<button type="button" class="button secondary" data-foundation-try>다시 고르기</button>';
+      followup.querySelector("button").focus();
+    }
+  }
+  customElements.define("foundation-reading",FoundationReading);
 })();
