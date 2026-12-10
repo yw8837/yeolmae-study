@@ -520,5 +520,25 @@ html{scroll-padding-top:80px;scroll-padding-bottom:calc(64px + env(safe-area-ins
 @media(max-width:560px){.pathway-grid{grid-template-columns:1fr}.learner-paths{margin-top:18px}.learner-paths .workbook-line{align-items:flex-start;gap:10px}.learner-paths h2{font-size:1.15rem}.pathway-card{padding:15px}.learn-korean-link{font-size:.75rem}.study-languages button{min-width:0}}
 
 .foundation-reading{display:block;margin:24px 0 30px;padding:20px;border:1px solid var(--line);border-radius:8px}.foundation-reading h2{margin-top:0}.foundation-reading [data-foundation-panel]{margin-top:16px;line-height:1.7}.foundation-reading .audio-block{margin-block:14px}
+@media (max-width: 900px) {
+  .learn-korean-link { min-height: 44px; margin-top: 0 }
+}
+@media (max-width: 640px) and (max-height: 700px) {
+  .foundation-cover { margin-top: 8px }
+  .type-specimen {
+    min-height: 64px;
+    grid-auto-flow: column;
+    align-items: center;
+    justify-content: start;
+    gap: 14px;
+    padding: 8px 66px 8px 18px;
+  }
+  .type-specimen strong { font-size: 2.25rem }
+  .type-specimen button { bottom: calc(50% - 22px) }
+  .foundation-intro { padding: 14px 16px }
+  .foundation-intro h1 { font-size: 1.65rem; line-height: 1.2; margin: 4px 0 8px }
+  .foundation-intro p { margin-block: 8px; line-height: 1.5 }
+  .foundation-intro .button { margin-top: 4px }
+}
 
 .account-actions{display:flex;flex-wrap:wrap;gap:10px;margin:.75rem 0}.account-league{padding:14px 0}.account-league input{max-width:24rem}.account-league h3{margin-top:1em}study-account{display:block}study-account details{margin:1rem 0}study-account button:disabled{opacity:.68}
