@@ -35,7 +35,7 @@
             '<label>순위표에 표시할 이름<input name="league-name" maxlength="16" placeholder="2~16자" autocomplete="off"></label><button class="button secondary" data-account="join">이 이름으로 참여</button>')+'<div data-board></div></div></details>';
         }
         this.innerHTML='<section class="settings-backup"><h2>내 학습 계정</h2>'+content+
-          '<p role="status" aria-live="polite">'+escape(message)+'</p><details><summary>학습 기록과 공개 범위</summary><p>로그인 제공자의 계정 식별자로 내 기록을 구분합니다. 저장을 누르면 현재 개인 진도가 계정에 복사됩니다. 순위표에 참여하면 닉네임과 도전 점수가 보입니다. 참여를 해제하면 순위표에서 사라집니다. 녹음은 기기 안에서만 재생됩니다.</p>'+
+          '<p role="status" aria-live="polite">'+escape(message)+'</p><details><summary>학습 기록과 공개 범위</summary><p>로그인 제공자의 계정 식별자로 내 기록을 구분합니다. 저장을 누르면 현재 개인 진도가 계정에 복사됩니다. 순위표에 참여하면 닉네임과 도전 점수가 보입니다. 참여를 해제하면 순위표에서 사라집니다. 녹음은 기기 안에서만 재생됩니다. <a href="/privacy/">개인정보처리방침</a></p>'+
           (user?'<button class="button quiet" data-account="erase">계정과 서버 기록 삭제</button>':'')+'</details></section>';
       }catch{
         if(!this.isConnected)return;
