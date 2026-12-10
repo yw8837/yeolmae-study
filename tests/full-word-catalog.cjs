@@ -3,14 +3,14 @@ global.window={MALSSI_COURSES:[]};
 for(const name of ["words","word-deck","core-en","core-ja","word-lexicon","word-memory"])
   require("../site/"+name+".js");
 const words=window.MALSSI_WORDS, core=words.filter(e=>e.type!=="dictionary");
-assert.equal(core.length,500);
+assert.equal(core.length,520);
 assert.equal(words.length,core.length+window.MALSSI_LEXICON.length);
 assert.equal(new Set(words.map(e=>e.id)).size,words.length);
 const normalize=s=>s.normalize("NFKC").trim().toLowerCase();
 assert.equal(new Set(words.map(e=>e.lang+"|"+normalize(e.term))).size,words.length,"A term belongs to only one collection per language");
 for(const lang of ["en","ja"]) {
   const group=core.filter(e=>e.lang===lang);
-  assert.equal(group.length,lang==="en"?300:200);
+  assert.equal(group.length,lang==="en"?300:220);
   const gaps=new Set(),probes=new Set();
   for(const e of group) {
     assert.equal((e.gap.match(/___/g)||[]).length,1,e.id);
@@ -27,7 +27,7 @@ for(const lang of ["en","ja"]) {
   }
   const levels=lang==="en"?6:5;
   for(let level=0;level<levels;level++) {
-    assert.equal(group.filter(e=>e.level===level).length,lang==="en"?50:40);
+    assert.equal(group.filter(e=>e.level===level).length,lang==="en" || level>=3?50:40);
     const now=Date.now(), profile={};
     const prev=group.filter(e=>e.level===level).slice(0,lang==="en"?30:20);
     for(const entry of prev) window.WordMemory.teach(profile,entry.id,now);
@@ -44,4 +44,4 @@ for(const lang of ["en","ja"]) {
     assert.ok(task.entry.probeTranslation && /[가-힣]/.test(task.entry.probeTranslation));
   }
 }
-console.log("FULL_WORD_CATALOG_OK",core.length,"sentence-based words with 1000 distinct learning/transfer slots;",window.MALSSI_LEXICON.length,"dictionary entries");
+console.log("FULL_WORD_CATALOG_OK",core.length,"sentence-based words with 1040 distinct learning/transfer slots;",window.MALSSI_LEXICON.length,"dictionary entries");

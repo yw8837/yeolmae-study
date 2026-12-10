@@ -50,6 +50,12 @@ const cookiePair=(response,name)=>{
   return value.split(";")[0];
 };
 const realFetch=globalThis.fetch;
+const tags = {source:"qa",medium:"test",campaign:"qa",content:""};
+for (let i=0; i<2; i++) assert.equal((await request("/api/campaign-visit",{method:"POST",data:tags})).status,204);
+assert.equal((await request("/api/campaign-visit",{method:"POST",data:tags,headers:{"DNT":"1"}})).status,204);
+assert.equal((await request("/api/campaign-visit",{method:"POST",data:{...tags,source:"private-name"}})).status,400);
+assert.equal((await request("/api/campaign-visit",{method:"POST",data:tags,requestOrigin:"https://example.org"})).status,403);
+assert.equal(sqlite.prepare("SELECT sum(visits) AS visits FROM campaign_visits").get().visits,2);
 let subject="learner-a",providerCalls=[];
 globalThis.fetch=async (url,options)=>{
   providerCalls.push({url:String(url),options});

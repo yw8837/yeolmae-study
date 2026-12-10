@@ -34,6 +34,7 @@ def verify(base):
         }""")
         ctx.set_offline(True)
         page.reload()
+        page.locator('.subject-row[data-enter-language="en"]').click()
         for lang in ["en", "ja"]:
             page.locator(f'[data-lang="{lang}"]:visible').click()
             page.locator('[data-exam-path]:visible').first.click()

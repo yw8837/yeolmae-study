@@ -1,0 +1,53 @@
+"""Exercise the picture vocabulary game, cumulative growth and JLPT word levels."""
+import sys
+
+from playwright.sync_api import expect, sync_playwright
+from browser import BROWSER_CHANNEL, serving
+
+
+def verify(base):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
+        page = browser.new_page(viewport={"width": 320, "height": 568})
+        page.goto(base + "?lang=ko#home")
+        expect(page.locator(".growing-seed h2")).to_contain_text("씨앗")
+        terms = set()
+        for _ in range(2):
+            page.locator('[data-go="basics"]').click()
+            page.locator(".picture-lesson > summary").click()
+            game = page.locator("picture-words")
+            for index in range(3):
+                game.locator("summary").click()
+                term = game.locator("details p").inner_text()
+                assert term not in terms
+                terms.add(term)
+                game.locator(f'[data-picture-choice]:not([aria-label="{term}"])').first.click()
+                expect(game.get_by_role("status")).to_contain_text("다른 그림")
+                game.get_by_role("button", name=term, exact=True).click()
+                if index < 2:
+                    game.locator("[data-picture-next]").click()
+            game.get_by_role("button", name="단어장에 담고 마치기").click()
+            expect(page.locator(".growing-seed")).to_contain_text("공부한 날 1일")
+        page.reload()
+        expect(page.locator(".growing-seed h2")).to_contain_text("새싹")
+        page.locator('[data-go="words"]:visible').first.click()
+        expect(page.locator(".word-stage-progress")).to_contain_text("만난 단어 6 /")
+        page.goto(base + "?lang=ja#home")
+        for index in (0, 2, 4):
+            page.locator('[data-path-level="jlpt"]').select_option(str(index))
+            page.locator('[data-start-path="jlpt"][data-path-mode="words"]').click()
+            expect(page.locator("#word-level")).to_have_value(str(index))
+            expect(page.locator(".word-stage-progress")).to_contain_text(f"JLPT N{5-index}")
+            page.locator('[data-go="home"]:visible').first.click()
+        expect(page.locator(".growing-seed")).to_contain_text("공부한 날 1일")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        browser.close()
+    print("SELF_STUDY_OK six picture words, retry, shared growth, three JLPT levels")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        verify(sys.argv[1])
+    else:
+        with serving() as url:
+            verify(url)

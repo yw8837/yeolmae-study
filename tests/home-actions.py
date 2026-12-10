@@ -25,7 +25,7 @@ def verify(base):
                 check_visible_action(page, page.locator(".learn-korean-link"))
                 page.locator('.daily-practice [data-action="start"]').click()
                 expect(page.locator(".page-quiz")).to_be_visible()
-                page.locator('.wordmark').click()
+                page.locator('[data-go="home"]:visible').first.click()
                 check_visible_action(page, page.locator('[data-action="resume"]'))
                 page.locator('[data-action="resume"]').click()
                 expect(page.locator(".page-quiz")).to_be_visible()

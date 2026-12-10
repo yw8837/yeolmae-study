@@ -446,7 +446,7 @@
         "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
     }
   }
-  const views = ["basics",
+  const views = ["lobby", "pictures", "basics",
     "home",
     "courses",
     "words",
@@ -457,7 +457,7 @@
     "result",
   ];
   const requested = () => location.hash.slice(1) === "family" ? "settings" : location.hash.slice(1);
-  let view = views.includes(requested()) ? requested() : "home";
+  let view = views.includes(requested()) ? requested() : "lobby";
   const dueEntries = (p) =>
     Object.entries(p.cards)
       .filter(([id, c]) => c.due <= Date.now() && courseLang(bank.get(id).course.id) === p.studyLang)
@@ -539,7 +539,7 @@
       view = "home";
     const current = view === "quiz" && resolvedRun();
     const session =
-      view === "result" ? p.result : view === "home" ? p.run : null;
+      view === "result" ? p.result : ["home","lobby"].includes(view) ? p.run : null;
     const course =
       current?.course ||
       byCourse.get(session?.courseId) ||
@@ -932,10 +932,12 @@
       else profile.languageStates[lang].wordDraft = draft;
       write();
     };
-    if (navigator.locks) navigator.locks.request(KEY,update).catch(() => {
+    if (navigator.locks) return navigator.locks.request(KEY,update).then(() => true).catch(() => {
       notice = "입력을 저장할 수 없어요. 내 설정에서 백업을 받아 주세요."; render();
+      return false;
     });
-    else update();
+    update();
+    return true;
   }
   function canonical(value) {
     if (Array.isArray(value)) return "[" + value.map(v => canonical(v) ?? "null").join(",") + "]";
@@ -1002,12 +1004,24 @@
   }
   const actions = {
     go,
-    switchLanguage: lang => change(p => switchStudy(p,lang)),
+    switchLanguage: lang => change(p => {
+      switchStudy(p,lang);
+      if (view === "pictures" && lang !== "ko") go("home");
+    }),
+    enterLanguage: (lang, destination) => change(p => {
+      if (!languages.includes(lang)) return;
+      switchStudy(p,lang);
+      go(lang === "ko" && destination === "pictures" ? "pictures" : "home");
+    }),
     wordDraft: saveWordDraft,
-    openWords: lang => change(p => {
+    openWords: (lang, level) => change(p => {
       lang ||= p.studyLang;
       if (!languages.includes(lang)) return;
       switchStudy(p,lang);
+      if (Number.isInteger(level) && wordLevels[lang][level]) {
+        p.wordPrefs = {lang, level};
+        p.languageStates[lang].wordLevel = level;
+      }
       go("words");
     }),
     wordFilter: (lang, level) => change(p => {
@@ -1085,6 +1099,14 @@
       r.branchIndex = index;
       r.draft = "";
       window.speechSynthesis?.cancel();
+    }),
+    finishPictures: ids => change(p => {
+      if (!["basics","pictures"].includes(view) || p.studyLang !== "ko" || ids.length !== 3 || new Set(ids).size !== 3) return;
+      if (!ids.every(id => words.some(w => w.id === id && w.lang === "ko" && w.level === 0))) return;
+      ids.forEach(id => memory.teach(p,id));
+      if (!p.days.includes(date())) p.days.push(date());
+      go("home");
+      notice = "오늘 만난 낱말 3개를 단어장에 담았어요.";
     }),
     finishLetters: (deck,group) => change(p => {
       const sets=window.studyLetters[p.studyLang];
@@ -1444,7 +1466,8 @@
   window.addEventListener("popstate", () => {
     wordFeedback = null;
     extraWord = false;
-    view = views.includes(requested()) ? requested() : "home";
+    view = views.includes(requested()) ? requested() : "lobby";
+    if (view === "pictures") switchStudy(learner(),"ko");
     window.speechSynthesis?.cancel();
     render();
   });
@@ -1469,12 +1492,14 @@
       const url = new URL(location.href), lang = url.searchParams.get("lang");
       if (languages.includes(lang)) {
         switchStudy(learner(),lang);
+        if (!url.hash) { view = "home"; url.hash = "home"; }
         url.searchParams.delete("lang");
         if (typeof history.replaceState === "function")
           history.replaceState(null,"",url.pathname + url.search + url.hash);
       }
     } catch { /* Minimal test hosts and file viewers may not implement browser URLs. */ }
   }
+  if (view === "pictures") switchStudy(learner(),"ko");
   write();
   render();
 })();

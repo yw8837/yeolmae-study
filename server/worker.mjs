@@ -75,6 +75,18 @@ async function handle(req,env){
  if(!p.startsWith("/api/"))return env.ASSETS.fetch(req);
  if(u.hostname!==HOST && !["localhost","127.0.0.1"].includes(u.hostname))return json({error:"canonical_host"},404);
  if(req.method!=="GET"&&req.headers.get("Origin")!==u.origin)fail(403,"origin");
+ if(p==="/api/campaign-visit" && req.method==="POST"){
+   if(req.headers.get("DNT")==="1" || req.headers.get("Sec-GPC")==="1")return new Response(null,{status:204});
+   const {source,medium,campaign,content=""}=await body(req,512);
+   if(!["threads","instagram","kakao","naver","google","discord","github","newsletter","qr","qa"].includes(source)
+     || !["social","messenger","referral","organic","email","print","cpc","test"].includes(medium)
+     || !["launch","hangul","english","jlpt","qa"].includes(campaign)
+     || !["","profile","post","story","poster","message"].includes(content))fail(400,"unknown_campaign_tag");
+   await env.DB.prepare(`INSERT INTO campaign_visits(day,source,medium,campaign,content,visits)
+     VALUES(date('now','+9 hours'),?,?,?,?,1)
+     ON CONFLICT(day,source,medium,campaign,content) DO UPDATE SET visits=visits+1`).bind(source,medium,campaign,content).run();
+   return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
+ }
  const auth=/^\/api\/auth\/(google|kakao)(\/callback)?$/.exec(p);
  if(auth && req.method==="GET")return oauth(req,env,u,auth[1],!!auth[2]);
  const DB=env.DB,sid=cookieValue(req,"session"),hash=sid?await digest(sid):"";

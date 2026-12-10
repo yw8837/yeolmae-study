@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>공유 링크 만들기 · 열매스터디</title>
+<style>*{box-sizing:border-box}body{max-width:36rem;margin:auto;padding:2rem 1.2rem 4rem;background:#faf9f3;color:#203c30;font:1rem/1.55 system-ui,sans-serif;word-break:keep-all}h1{margin:1.7rem 0 .6rem;letter-spacing:-.05em}a{color:#28553f}label{font-weight:650;display:block;margin:1.2rem 0 .4rem}select,textarea,button{width:100%;padding:.7rem;font:inherit;border:1px solid #a6b4a5;border-radius:6px;background:white;color:inherit}textarea{resize:vertical;min-height:6rem}button{cursor:pointer;background:#234735;color:white;margin-top:.5rem;min-height:48px}</style></head>
+<body><a href="/">열매스터디</a><main><h1>공유 링크 만들기</h1><p>어디에 올릴지와 처음 보여 줄 화면을 고르세요. 만들어진 주소를 복사해서 공유하면 됩니다.</p>
+<label for="channel">어디에 올리나요?</label><select id="channel"><option value="kakao,messenger,message">카카오톡 메시지</option><option value="threads,social,post">스레드 게시물</option><option value="instagram,social,profile">인스타그램 프로필</option><option value="instagram,social,story">인스타그램 스토리</option><option value="naver,referral,post">네이버 블로그</option><option value="newsletter,email,message">뉴스레터</option><option value="discord,referral,message">디스코드</option><option value="qr,print,poster">인쇄물의 QR 코드용 주소</option></select>
+<label for="destination">어떤 화면을 보여 줄까요?</label><select id="destination"><option value="launch">서비스 메인</option><option value="hangul">아이의 그림 낱말 놀이</option><option value="english">영어 공부방</option><option value="jlpt">일본어 공부방</option></select>
+<label for="output">공유할 주소</label><textarea id="output" readonly></textarea><button id="copy" type="button">주소 복사</button><p role="status" id="status"></p></main>
+<script>
+const channel = document.querySelector("#channel"), destination = document.querySelector("#destination");
+const output = document.querySelector("#output"), message = document.querySelector("#status");
+function update() {
+  const url = new URL("https://study.studioyeolmae.com/");
+  const [source, medium, content] = channel.value.split(",");
+  const campaign = destination.value, lang = {hangul:"ko",english:"en",jlpt:"ja"}[campaign];
+  if (lang) { url.searchParams.set("lang",lang); url.hash = campaign === "hangul" ? "pictures" : "home"; }
+  for (const [key,value] of Object.entries({source,medium,campaign,content})) url.searchParams.set("utm_"+key,value);
+  output.value = url.href; message.textContent = "";
+}
+channel.onchange = destination.onchange = update;
+document.querySelector("#copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(output.value); message.textContent="주소를 복사했어요."; }
+  catch { output.focus(); output.select(); message.textContent="선택한 주소를 복사해 주세요."; }
+};
+update();
+</script></body></html>

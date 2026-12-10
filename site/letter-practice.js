@@ -134,4 +134,64 @@
     }
   }
   customElements.define("foundation-reading",FoundationReading);
+
+  const pictures = new Map([
+    ["나비","🦋"], ["모자","🧢"], ["우산","☂️"],
+    ["사자","🦁"], ["하마","🦛"], ["파도","🌊"]
+  ]);
+  class PictureWords extends HTMLElement {
+    connectedCallback() {
+      this.words = window.MALSSI_WORDS.filter(word => word.lang === "ko" && word.level === 0 && pictures.has(word.term));
+      const ordered = this.dataset.order.split(",");
+      this.round = this.words.slice().sort((a,b) => ordered.indexOf(a.id) - ordered.indexOf(b.id)).slice(0,3);
+      this.index = 0;
+      this.finished = false;
+      this.draw();
+      this.onclick = event => {
+        const choice = event.target.closest("[data-picture-choice]");
+        if (choice) this.choose(choice);
+        if (event.target.closest("[data-picture-next]")) {
+          this.index++;
+          this.draw();
+          this.querySelector("[data-picture-sound]").focus();
+        }
+      };
+    }
+    draw() {
+      const word = this.round[this.index];
+      const others = shuffled(this.words.filter(w => w !== word)).slice(0,2);
+      this.innerHTML = `<h2>듣고 그림 찾기</h2><p>소리를 듣고 그림을 콕 눌러요. <small>${this.index + 1} / ${this.round.length}</small></p>
+        <button class="button primary picture-listen" type="button" data-picture-sound><span aria-hidden="true">🔊</span> 낱말 듣기</button>
+        <div class="picture-options">${shuffled([word,...others]).map(w => `<button type="button" data-picture-choice="${w.id}" aria-label="${w.term}">${pictures.get(w.term)}</button>`).join("")}</div>
+        <p role="status"></p><div class="picture-next"></div><details><summary>글자로 보기</summary><p>${word.term}</p></details>`;
+      this.querySelector("[data-picture-sound]").onclick = () => {
+        const status = this.querySelector('[role="status"]');
+        const fallback = () => {status.textContent = "소리를 들을 수 없으면 ‘글자로 보기’를 열어 주세요.";};
+        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return fallback();
+        const speech = new SpeechSynthesisUtterance(word.term);
+        speech.lang = "ko-KR";
+        speech.rate = 0.85;
+        speech.onerror = e => {if (!["canceled","interrupted"].includes(e.error)) fallback();};
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(speech);
+      };
+    }
+    choose(choice) {
+      const word = this.round[this.index], status = this.querySelector('[role="status"]');
+      if (choice.dataset.pictureChoice !== word.id) {
+        choice.disabled = true;
+        status.textContent = "다른 그림을 골라 봐요.";
+        return;
+      }
+      this.querySelectorAll("[data-picture-choice]").forEach(b => {b.disabled = true;});
+      choice.dataset.found = "true";
+      status.textContent = word.example;
+      this.finished = this.index === this.round.length - 1;
+      this.querySelector(".picture-next").innerHTML = this.finished
+        ? '<button type="button" class="button primary" data-action="finishPictures">단어장에 담고 마치기 <span aria-hidden="true">✓</span></button>'
+        : '<button type="button" class="button primary" data-picture-next>다음 낱말 <span aria-hidden="true">→</span></button>';
+      this.querySelector(".picture-next button").focus();
+    }
+  }
+  customElements.define("picture-words",PictureWords);
 })();

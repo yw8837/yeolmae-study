@@ -75,7 +75,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       <form id="word-answer" data-id="${esc(entry.id)}">
         <label for="word-input">${dictionary?(japanese?"등록된 일본어 표기":"표제어 또는 동의어"):japanese ? "일본어 표기나 읽기" : entry.lang==="ko" ? "우리말 낱말" : "영어 단어"}를 써 보세요.</label>
         <input id="word-input" name="answer" lang="${entry.lang}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="120" value="${esc(draft)}" required>
-        ${japanese ? kanaKeys() : ""}
+        ${japanese ? `<button type="button" class="button quiet" data-action="convertRomaji" ${/[a-z]/i.test(draft) ? "" : "hidden"}>로마자를 히라가나로 바꾸기</button>${kanaKeys()}` : ""}
         <div class="word-actions"><button class="button primary" type="submit">답 확인</button><button class="button quiet" type="button" data-unknown="${esc(entry.id)}">모르겠어요</button></div>
       </form>
     </div>`;
@@ -110,12 +110,16 @@ window.wordViews = function ({esc, icon, button, go, number}) {
   }
   function page(vm) {
     const {lang,level,levels,feedback,task,stats,total} = vm.wordPage;
+    const seenAtLevel = vm.wordPage.learnedWords.filter(word => word.level === level).length;
+    const levelGuide = lang === "ja" && !vm.wordPage.dictionary
+      ? `JLPT N${5-level} 준비용 예문 · 자체 선정 어휘` : levels[level];
     knownIds=new Set(vm.wordPage.learnedWords.map(e=>e.id));
     const levelSelect = levels.map((v,i)=>`<option value="${i}" ${i===level?"selected":""}>${v.includes("확장 사전")?esc(v):i+1+" · "+esc(v)}</option>`).join("");
     const empty = `<section class="word-exercise"><h2>${vm.wordPage.dictionary?"원하는 사전 항목을 찾아 학습에 담아 보세요.":"지금 풀 단어를 마쳤어요."}</h2>${vm.wordPage.dictionary?'<p class="word-caption">사전 순서는 학습 순서가 아니므로 미학습 항목을 자동으로 내지 않습니다. 아래 검색에서 직접 담은 항목만 간격을 두고 떠올립니다.</p>':""}${stats.nextDue ? `<p class="word-caption">다음 단어 복습은 ${esc(new Date(stats.nextDue).toLocaleString("ko-KR",{month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}))}부터 열려요.</p>` : ""}
       <div class="word-actions">${vm.wordPage.canAdd ? button("새 단어 하나 더","addWord") : ""}${go("학습으로 돌아가기","home","button secondary")}</div></section>`;
     return `<header class="word-title"><h1>단어장</h1></header>
       <div class="word-level"><label for="word-level">새 단어 자료</label><select id="word-level" data-lang-code="${lang}">${levelSelect}</select><span>${number(total)}항목</span></div>
+      <p class="word-stage-progress">${esc(levelGuide)} · 만난 단어 ${number(seenAtLevel)} / ${number(total)}개</p>
       ${feedback ? answer(feedback) : task ? question(task,vm.wordPage.draft || "") : empty}${measurement(stats)}${lookup(vm.wordPage.learnedWords,lang)}
       <details class="word-catalog"><summary>전체 단어·사전에서 찾기 · ${number(vm.wordPage.catalogTotal||total)}항목</summary><p>뜻·표기를 검색하고 항목을 열면 표제어를 확인해 학습에 담습니다. 이미 배운 항목을 열면 마지막 노출 시점이 갱신됩니다.</p><malssi-lexicon lang="ko" data-lang-code="${lang}" data-mode="catalog"></malssi-lexicon></details>${sources()}`;
   }

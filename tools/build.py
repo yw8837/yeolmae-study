@@ -11,6 +11,7 @@ root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 assets = ['index.html','privacy/index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-lexicon.js','word-memory.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
+assets += ["campaign.js", "share/index.html", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 
 def uri(path, mime):
     return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
@@ -61,11 +62,14 @@ self.addEventListener('fetch', event => {
     html=html.replace('<link rel="stylesheet" href="style.css">','<style>\n'+(site/'style.css').read_text(encoding='utf-8-sig')+'\n</style>')
     def inline(match):
         source=(site/match[1]).read_text(encoding='utf-8-sig')
+        if match[1] == "vendor/wanakana-5.3.1.min.js":
+            source = "/*\n" + (site/"vendor/WanaKana-LICENSE.txt").read_text(encoding="utf-8") + "\n*/\n" + source
         return '<script>\n'+source.replace('</script','<\\/script')+'\n</script>'
     html=re.sub(r'<script src="([^"]+)"></script>',inline,html)
     media={p.stem:uri(p,'audio/mpeg') for p in (site/'audio').glob('*.mp3')}
     html=html.replace('<body>','<body><script>window.portableAudio='+json.dumps(media)+'</script>')
     html=html.replace('morning.webp',uri(site/'morning.webp','image/webp'))
+    html=html.replace('study-desk.webp',uri(site/'study-desk.webp','image/webp'))
     return {site/'sw.js':worker,root/'열매스터디.html':html}
 parser=argparse.ArgumentParser()
 parser.add_argument('--check',action='store_true')
