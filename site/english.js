@@ -347,6 +347,1269 @@
 })();
 
 
+/* Advanced original practice, checked against ETS 2026 and IIBC formats on 2026-12-11.
+ * Sources describe formats only; all passages, questions and models below are newly authored.
+ * https://www.iibc-global.org/english/toeic/test/lr/about/format.html
+ * https://www.ets.org/toefl/test-takers/ibt/about/content.html
+ * https://www.ets.org/content/dam/ets-org/pdfs/toefl/toefl-ibt-test-specifications-2026.pdf
+ * A/B are independent local practice papers, never scaled official score predictions.
+ */
+(() => {
+  'use strict';
+  const append = (courseId, paper, sets) => {
+    const tier = window.MALSSI_COURSES.find(c => c.id === courseId).levels[5];
+    for (const [code, skill, mode, source, questions] of sets) {
+      const setId = `exam-${courseId}-6-adv-${paper.toLowerCase()}-${code}`;
+      questions.forEach((row, index) => tier.items.push({
+        id:`${setId}-${index+1}`, setId, skill, advancedPaper:paper,
+        prompt:row[0], options:row.slice(1,5), explain:row[5],
+        ...(mode === 'listen' ? {kind:'listen', audio:source} : {kind:'choice', context:source})
+      }));
+    }
+  };
+  append("toeic", "A", [
+  [
+    "freight",
+    "연계 문서·조건 추론",
+    "read",
+    "DOCUMENT 1 — Delivery agreement, signed 2 June\nHarbor Furnishings will deliver 120 chairs to Linton Conference Centre on 18 June. The customer may reschedule without charge by giving at least five calendar days' notice. Unloading requires a loading bay reserved by the customer. If the bay is unavailable, the carrier may leave the goods at its depot; redelivery costs $180.\n\nDOCUMENT 2 — Email, 14 June, from Linton to Harbor\nOur contractor has extended work on the loading bay through 19 June. Could you deliver on 20 June instead? If the rescheduling fee is unavoidable, please quote it before changing the booking. We cannot receive goods elsewhere.\n\nDOCUMENT 3 — Harbor's reply, 15 June\nThe short-notice change would cost $90. However, our carrier can keep the original departure date and hold your shipment at its depot until 20 June for $45. That option includes one delivery on 20 June, provided we receive confirmation today. No additional delivery charge would apply.",
+    [
+      [
+        "Which option meets Linton's stated restriction at the lowest quoted additional cost?",
+        "Confirm the depot-holding arrangement on 15 June.",
+        "Request the $90 rescheduling on 20 June.",
+        "Keep the 18 June delivery and accept a $180 redelivery.",
+        "Receive the chairs at another conference centre.",
+        "Linton은 다른 장소 수령 불가이며 20일 배송이 필요합니다. 15일 확정하는 $45 보관안에는 20일 배송 1회가 포함됩니다. $180은 원래 도착 후 부두 이용 불가 때의 재배송 규정입니다."
+      ],
+      [
+        "Why is the requested change not eligible for the no-charge provision?",
+        "The request was made fewer than five calendar days before delivery.",
+        "The customer had already changed the destination.",
+        "The agreement excludes all changes made in June.",
+        "Only the carrier is permitted to reserve the loading bay.",
+        "18일 배송을 14일에 바꾸면 사전 통지는 4일입니다. 무료 기준 5일에 못 미치며 목적지 변경이나 6월 제외 규정은 없습니다."
+      ],
+      [
+        "What must Linton do before using the $45 option?",
+        "Accept the arrangement on the day Harbor replied.",
+        "Pay both a holding charge and a redelivery charge.",
+        "Reserve the loading bay for 18 June.",
+        "Collect the shipment from the depot itself.",
+        "reply 날짜 15일과 confirmation today를 연결해야 합니다. 회신은 추가 배송료가 없다고 하며 고객 직접 수령도 요구하지 않습니다."
+      ]
+    ]
+  ],
+  [
+    "conference",
+    "연계 문서·조건 추론",
+    "read",
+    "DOCUMENT 1 — Northline Forum registration\nThe $320 delegate package includes all talks and Thursday's networking dinner. Optional site tours cost $40 each and must be booked separately. Written cancellations received by 8 September are refunded less $30. Thereafter, registration can be transferred to a colleague without charge until 15 September, but is nonrefundable.\n\nDOCUMENT 2 — Receipt, 3 September\nDelegate: Priya Shah. Delegate package $320; river restoration tour $40; total paid $360. Tour tickets are refundable through 12 September and cannot be transferred.\n\nDOCUMENT 3 — Message from Priya, 10 September\nI cannot attend. My colleague Leo can take my place at the forum, but he is unavailable for the tour. Please transfer my registration and cancel the tour. Will Leo need to purchase a separate dinner ticket?",
+    [
+      [
+        "If Priya's request is processed on 10 September, what should happen?",
+        "Leo receives the delegate package and Priya receives a $40 tour refund.",
+        "Priya receives $330 and Leo must register again.",
+        "Leo receives both the tour ticket and the package without a refund.",
+        "Priya pays $30 to transfer the package and receives $10 for the tour.",
+        "10일은 패키지 환불 마감 8일 이후지만 양도 마감 15일 이전입니다. 투어는 12일까지 환불 가능하므로 $40 전액 환불합니다. $30 공제는 패키지를 기한 내 취소할 때 규정입니다."
+      ],
+      [
+        "What should the organizer tell Priya about dinner?",
+        "It is included in the package Leo will receive.",
+        "It costs the same as a site tour.",
+        "Only the original registrant may attend it.",
+        "It becomes unavailable after 8 September.",
+        "delegate package에는 목요일 저녁 식사가 포함됩니다. 패키지를 양도받는 Leo에게 별도 저녁 티켓이 필요하다는 예외는 없습니다."
+      ],
+      [
+        "Why must the two parts of Priya's booking be handled differently?",
+        "The package can be transferred, whereas the tour can only be refunded within its deadline.",
+        "The dinner and tour have different prices but identical transfer rules.",
+        "The package was purchased before the tour.",
+        "The tour was cancelled after its refund deadline.",
+        "패키지 양도 허용과 투어 양도 불가를 비교해야 합니다. 둘은 같은 영수증에 있어도 규칙이 다릅니다."
+      ]
+    ]
+  ],
+  [
+    "contract",
+    "연계 문서·조건 추론",
+    "read",
+    "DOCUMENT 1 — Software renewal offer\nRenew by 31 October to retain the annual rate of $4,800 for up to 60 active users. Additional users cost $80 each per year. Read-only accounts do not count toward the limit. The rate excludes the optional analytics module, priced at $600. Cancellation of that module must be requested before renewal.\n\nDOCUMENT 2 — Internal usage report, 25 October\nThe account lists 73 people: 56 have editing access; 17 have read-only access. Four additional editors will join on 1 November. The team has not used analytics since July.\n\nDOCUMENT 3 — Email to the vendor, 28 October\nPlease renew our base subscription now, remove analytics from the renewal, and include the four new editors. We do not expect any further staff changes during the year.",
+    [
+      [
+        "What annual amount is supported by all three documents?",
+        "$4,800",
+        "$5,400",
+        "$5,840",
+        "$6,440",
+        "활성 편집자는 56+4=60명이며 읽기 전용 17명은 제외합니다. 31일 전 갱신하고 $600 모듈 제거를 요청하므로 기본 $4,800만 적용됩니다."
+      ],
+      [
+        "What can be inferred about the team's current account list?",
+        "Its total number of names overstates the number of billable users.",
+        "Every listed person requires an additional-user payment.",
+        "Read-only users will become editors at renewal.",
+        "The vendor has already removed analytics.",
+        "등록자 수 73명과 과금 대상 56명은 다릅니다. 모듈 미사용은 자동 취소를 뜻하지 않아 28일 요청이 필요합니다."
+      ],
+      [
+        "Which change would cause the quoted base limit to be exceeded?",
+        "Giving editing access to one of the current read-only users after the four hires join.",
+        "Keeping all seventeen read-only accounts unchanged.",
+        "Removing analytics before renewal.",
+        "Renewing the subscription on 28 October.",
+        "신규 편집자까지 60명이므로 읽기 전용 1명을 추가 편집자로 바꾸면 61명이 됩니다. 나머지는 활성 인원을 늘리지 않습니다."
+      ]
+    ]
+  ],
+  [
+    "exhibition",
+    "연계 문서·조건 추론",
+    "read",
+    "DOCUMENT 1 — Exhibition loans policy\nLoaned objects may be photographed for a digital catalogue only with the lender's written permission. Permission to display an object does not include reproduction rights. Images supplied by a lender must credit the named photographer.\n\nDOCUMENT 2 — Email from Vale Collection\nWe authorize display of the ceramic bowl and the woven bag through August. You may reproduce our attached bowl photograph, crediting A. Moreno. For the bag, please ask us again after our rights review on 6 May. We cannot currently authorize new photography of either item.\n\nDOCUMENT 3 — Production note, 2 May\nThe catalogue closes for printing on 4 May. Its online edition can be updated later. Both objects have already been installed. The designer suggests photographing the bag in its case so that the printed catalogue will be complete.",
+    [
+      [
+        "Which action is authorized before the print deadline?",
+        "Use the supplied photograph of the bowl with the specified credit.",
+        "Photograph the installed bag because its display has been approved.",
+        "Take a new photograph of the bowl if A. Moreno is credited.",
+        "Use a bag photograph without a credit until the review is complete.",
+        "첨부 bowl 사진의 재사용만 서면 허용했고 A. Moreno 표기가 조건입니다. 전시 승인과 새 촬영 승인은 별개이며 어느 물건도 현재 새 촬영은 허용되지 않습니다."
+      ],
+      [
+        "What is the most practical compliant plan for the bag's image?",
+        "Seek permission after the review and, if granted, add it to the online edition.",
+        "Delay the rights review until after August.",
+        "Treat the designer's suggestion as the lender's permission.",
+        "Publish a new photograph now and ask for permission on 6 May.",
+        "인쇄 마감 4일은 권리 검토 6일보다 빠릅니다. 온라인은 나중 갱신 가능하므로 검토 후 허가를 구하는 방법만 문서 조건과 양립합니다."
+      ],
+      [
+        "Why does installation of the objects not resolve the designer's problem?",
+        "Display authorization does not establish reproduction rights.",
+        "Installed objects cannot ever be photographed legally.",
+        "Only printed catalogues require permission.",
+        "The loan period has already expired.",
+        "정책에서 display와 reproduction 권리를 구별합니다. 설치 완료는 사진을 새로 찍거나 출판할 권리의 근거가 아닙니다."
+      ]
+    ]
+  ],
+  [
+    "completion",
+    "문법·문맥 완성",
+    "read",
+    "To: Branch managers\nSubject: Revised inventory procedure\n\nAll branches must submit their counts by Friday. (A) ___ a discrepancy exceed two percent, the regional auditor will arrange a recount. The procedure applies to stock held on consignment as well as goods owned (B) ___ by the company. [1] The online form has a separate field for explaining unusual figures. [2] Staff should enter damaged units in the count rather than omitting them. [3] This will allow the finance team to distinguish physical stock from stock available for sale. [4]",
+    [
+      [
+        "Which word best completes (A)?",
+        "Should",
+        "Unless",
+        "Despite",
+        "Whether",
+        "Should + 주어 + 동사원형은 If a discrepancy should exceed를 도치한 조건절입니다. Unless 뒤에도 절 구조가 필요하나 a discrepancy exceed는 현재형 일치도 맞지 않습니다."
+      ],
+      [
+        "Which word best completes (B)?",
+        "outright",
+        "outwardly",
+        "outgoing",
+        "outspoken",
+        "own outright는 완전히 소유하다입니다. 위탁재고와 직접 소유 상품의 대조에 맞습니다. 나머지는 외관상·사교적인·솔직한 뜻으로 소유 관계를 나타내지 않습니다."
+      ],
+      [
+        "Where does the sentence 'The same form also requires a condition code for each damaged unit.' fit best?",
+        "[3]",
+        "[1]",
+        "[2]",
+        "[4]",
+        "손상품도 수량에 넣으라는 문장 뒤 [3]에 상태 코드 규칙을 더하면 This가 수량과 상태를 구별해 입력하는 방식 전체를 받습니다. [4]는 This의 설명이 끝난 뒤라 논리 순서를 끊습니다."
+      ]
+    ]
+  ],
+  [
+    "grammar",
+    "문법·어법",
+    "read",
+    "Procurement bulletin\n(A) ___ the final bids received yesterday, only two satisfy the insurance requirement. Neither the cost estimates nor the revised delivery schedule (B) ___ approved until legal staff finish reviewing the exceptions. Suppliers are reminded that acceptance of a sample does not (C) ___ a commitment to place an order.",
+    [
+      [
+        "Which word best completes (A)?",
+        "Of",
+        "Beyond",
+        "Despite",
+        "Onto",
+        "Of the final bids는 전체 입찰 중 두 건을 가려내는 부분 관계입니다. Despite는 양보를 만들지만 어제 받은 입찰이라는 사실 자체와 충족 건수 사이에 요구되는 대조가 없습니다."
+      ],
+      [
+        "Which form best completes (B)?",
+        "will be",
+        "have been",
+        "are being",
+        "were",
+        "until ... finish가 앞으로 완료될 검토를 가리키므로 will be approved가 맞습니다. neither A nor B에서 가까운 주어 schedule은 단수이므로 have/are도 맞지 않습니다."
+      ],
+      [
+        "Which verb best completes (C)?",
+        "constitute",
+        "constituting",
+        "constitution",
+        "constitutive",
+        "does not 뒤에는 동사원형입니다. constitute a commitment는 약정을 구성하다·해당하다입니다. 나머지는 동사원형 자리에 올 수 없습니다."
+      ]
+    ]
+  ],
+  [
+    "listening-contract",
+    "청해 함축·다음 행동",
+    "listen",
+    "Woman: The catering invoice includes eighty lunches, but only seventy-four delegates attended. Should I ask them to remove six meals?\nMan: Our agreement set a minimum of seventy-five. And we confirmed eighty last Thursday, after the deadline for reducing numbers.\nWoman: So the attendance sheet isn't enough to challenge the charge.\nMan: Right. There is something else, though. The invoice includes delivery, and the sales representative waived that in her confirmation email.\nWoman: I'll attach that email when I write to accounts. I won't dispute the meal count.",
+    [
+      [
+        "What does the woman mean when she says the attendance sheet is not enough?",
+        "The number who attended does not determine the contracted meal charge.",
+        "The attendance sheet lists more than eighty people.",
+        "No one has yet confirmed the delegates' attendance.",
+        "The caterer must always charge for seventy-five meals.",
+        "실제 74명보다 마감 후 확정한 80명이라는 계약 조건이 우선합니다. 최소 75명만 보고 75명으로 낮출 수 있다고 추론하면 안 됩니다."
+      ],
+      [
+        "Which invoice item will the woman dispute?",
+        "The delivery charge.",
+        "The price of six lunches.",
+        "The minimum order of seventy-five meals.",
+        "The date on the invoice.",
+        "확인 이메일에서 배송료 면제(waived)를 약속했으므로 그 근거를 첨부해 delivery를 다툽니다."
+      ],
+      [
+        "What is implied about the confirmation email?",
+        "It records a concession that is missing from the invoice.",
+        "It reduced the meal count before the deadline.",
+        "It guarantees reimbursement for absent delegates.",
+        "It was sent by the accounts department after the event.",
+        "sales representative가 배송료를 면제했는데 청구서엔 포함됐다는 불일치를 연결합니다. 식사 수를 줄였다는 내용은 없습니다."
+      ]
+    ]
+  ],
+  [
+    "listening-launch",
+    "청해 함축·다음 행동",
+    "listen",
+    "This is an update for the product launch team. The demonstration units have cleared customs, but our courier cannot promise arrival before Wednesday afternoon. The press preview is Wednesday morning, and moving it would mean losing two visiting journalists. Rather than present an unfinished unit, we will show the recorded demonstration at the preview. Please replace the hands-on invitation in the press email with a note explaining the change. Keep Thursday's customer sessions on the calendar for now; I will review the delivery status at four tomorrow before deciding whether those need to move.",
+    [
+      [
+        "Why will a recording be used at the press preview?",
+        "The working units may arrive after the preview begins.",
+        "The journalists requested a shorter presentation.",
+        "Customs officers have prohibited live demonstrations.",
+        "Thursday's customer sessions have been cancelled.",
+        "통관은 끝났지만 수요일 오후 전 도착을 보장하지 못하므로 수요일 오전 프리뷰에서는 녹화물을 사용합니다. 통관 금지나 목요일 취소는 아닙니다."
+      ],
+      [
+        "What should the team change immediately?",
+        "The wording of the invitation sent to the press.",
+        "The time of Thursday's customer sessions.",
+        "The courier's customs declaration.",
+        "The travel plans of the two journalists.",
+        "hands-on invitation을 변경 설명으로 대체하라고 명시합니다. 목요일 일정은 for now 유지합니다."
+      ],
+      [
+        "What remains undecided?",
+        "Whether to reschedule the customer sessions.",
+        "Whether to move the press preview.",
+        "Whether to use an unfinished demonstration unit.",
+        "Whether the shipment has cleared customs.",
+        "목요일 고객 세션 변경은 내일 4시 배송 상태 검토 후 결정합니다. 프리뷰는 유지하고 녹화 사용은 이미 결정했습니다."
+      ]
+    ]
+  ]
+]);
+  append("toeic", "B", [
+  [
+    "printing",
+    "연계 문서·조건 추론",
+    "read",
+    "DOCUMENT 1 — Print estimate\nRiverton Press: 2,000 brochures, $900. Price includes one digital proof and standard delivery on 27 March. Changes after proof approval cost $60 per revised page. Express delivery on 25 March adds $120. Payment is due on delivery.\n\nDOCUMENT 2 — Client email, 20 March\nWe approved all eight pages yesterday, but the telephone number on page 6 is wrong. Please correct that page. The brochures are for an event on 26 March. We need them on site by the previous evening.\n\nDOCUMENT 3 — Printer's reply, 20 March\nWe can make the one-page correction without affecting the express schedule. The standard delivery date cannot be brought forward at no charge. Please confirm both the correction and the delivery upgrade before noon tomorrow.",
+    [
+      [
+        "What total should the client expect if both requests are confirmed on time?",
+        "$1,080",
+        "$960",
+        "$1,020",
+        "$1,500",
+        "$900 + 승인 후 1쪽 수정 $60 + 25일 특급배송 $120 = $1,080입니다. 8쪽 전체를 수정비로 계산하거나 둘 중 한 요금만 더하면 안 됩니다."
+      ],
+      [
+        "Why is standard delivery unsuitable?",
+        "It is scheduled after the brochures must be on site.",
+        "It requires payment before the proof is approved.",
+        "It does not allow a telephone number to be corrected.",
+        "It is available only for orders over 2,000 copies.",
+        "행사는 26일, 요구 도착은 그 전날 저녁 25일입니다. 기본 도착 27일은 늦습니다. 결제는 인도 시이며 선결제 조건이 아닙니다."
+      ],
+      [
+        "What can be inferred from the printer's reply?",
+        "Correcting the number does not itself require a later express delivery date.",
+        "The correction is included in the original digital proof price.",
+        "The brochures have already been delivered.",
+        "The printer will upgrade delivery without confirmation.",
+        "one-page correction without affecting express schedule은 일정 유지 가능을 뜻합니다. 비용 면제나 확정 없이 자동 업그레이드는 약속하지 않았습니다."
+      ]
+    ]
+  ],
+  [
+    "recruitment",
+    "연계 문서·조건 추론",
+    "read",
+    "DOCUMENT 1 — Vacancy notice\nOperations analyst, Westport branch. Applicants need two years of relevant experience and proficiency with spreadsheets. Experience with warehouse software is desirable, not essential. Initial interviews will be online. The successful applicant must relocate before starting on 1 July.\n\nDOCUMENT 2 — Recruiter's notes\nCandidate Ellis: three years in distribution planning; advanced spreadsheet skills; no warehouse-software experience; available from 15 June. Currently lives outside Westport and can relocate in late June.\n\nDOCUMENT 3 — Message from hiring manager\nPlease invite everyone who meets the essential requirements to an initial interview. Training on our inventory platform will be provided. Do not promise remote work after appointment; only the interviews are being conducted remotely. Interview invitations do not guarantee appointment; final references will be checked only after the shortlist has been agreed.",
+    [
+      [
+        "Why should Ellis receive an initial interview?",
+        "Ellis meets the mandatory experience and spreadsheet requirements.",
+        "Warehouse-software experience is mandatory but can be overlooked.",
+        "Every applicant has been promised an interview.",
+        "The role is permanently remote.",
+        "필수는 관련 경험 2년과 스프레드시트 능력입니다. 3년 경험과 advanced 기술을 충족하며 warehouse software는 desirable일 뿐 필수가 아닙니다."
+      ],
+      [
+        "Which point should the recruiter clarify if Ellis asks to remain at home?",
+        "The online interview arrangement does not extend to the job itself.",
+        "The relocation deadline has been waived for all applicants.",
+        "Training can be replaced by working remotely.",
+        "The job begins on 15 June rather than 1 July.",
+        "면접만 온라인이며 근무는 7월 1일 전 이주해야 합니다. 지원자의 가용일 6월 15일이 입사일을 바꾸지 않습니다."
+      ],
+      [
+        "What does the manager's training statement help explain?",
+        "Why lacking experience with the specific software need not prevent an interview.",
+        "Why applicants no longer need spreadsheet skills.",
+        "Why relevant experience is assessed only after appointment.",
+        "Why relocation can be postponed until after July.",
+        "재고 플랫폼 교육 제공은 특정 창고 소프트웨어 경험을 필수로 두지 않은 이유와 일관됩니다. 다른 필수 요건 면제는 아닙니다."
+      ]
+    ]
+  ],
+  [
+    "travel",
+    "연계 문서·조건 추론",
+    "read",
+    "DOCUMENT 1 — Hotel group rate\nAlder Hotel offers $140 per room per night for bookings of at least ten rooms on the same nights. Breakfast is included. Below ten rooms, the rate is $165, excluding breakfast. One meeting room is complimentary only for groups booking at least twelve guest rooms.\n\nDOCUMENT 2 — Reservation summary\n12–14 November: eleven guest rooms for two nights. Meeting room: $200 per day, reserved for 13 November only. One delegate has cancelled, reducing the requirement to ten guest rooms.\n\nDOCUMENT 3 — Coordinator's message\nPlease release the cancelled delegate's room for both nights. We still need the meeting room on the thirteenth. No one requires a room before the twelfth or after the fourteenth. Please confirm the revised charge before taxes.",
+    [
+      [
+        "What is the revised charge before taxes?",
+        "$3,000",
+        "$2,800",
+        "$3,500",
+        "$3,200",
+        "10실×2박×$140=$2,800에 회의실 13일 하루 $200를 더해 $3,000입니다. 객실 10개는 단체요금 기준을 충족하지만 회의실 무료 기준 12개에는 못 미칩니다."
+      ],
+      [
+        "Which benefit remains after the cancellation?",
+        "Breakfast included in the guest-room rate.",
+        "A complimentary meeting room.",
+        "The rate for groups with fewer than ten rooms.",
+        "A free additional night.",
+        "취소 후 10실은 최소 10실 단체요금 기준을 충족하므로 조식 포함이 유지됩니다. 회의실 무료는 12실부터입니다."
+      ],
+      [
+        "What is the purpose of the coordinator's last sentence about dates?",
+        "To rule out additional guest-room nights when revising the bill.",
+        "To request that all bookings be extended.",
+        "To cancel the meeting-room booking.",
+        "To make the group eligible for a free meeting room.",
+        "12일 전·14일 후 객실이 필요 없다는 확인은 2박 계산을 유지하게 합니다. 날짜 연장이나 회의실 취소 요청과 반대입니다."
+      ]
+    ]
+  ],
+  [
+    "maintenance",
+    "연계 문서·조건 추론",
+    "read",
+    "DOCUMENT 1 — Building notice\nThe east lift will be out of service from 8 a.m. to noon on Tuesday. Deliveries normally use the east entrance. During maintenance, packages under 20 kilograms may enter through reception; heavier deliveries must use the loading ramp on Pine Street. Ramp access requires a code from Facilities.\n\nDOCUMENT 2 — Supplier schedule\nTuesday, 10 a.m.: two monitors, 8 kilograms each, packed separately.\nTuesday, 11 a.m.: display cabinet, 38 kilograms, in one crate.\nWednesday, 9 a.m.: replacement cables, 3 kilograms.\n\nDOCUMENT 3 — Facilities email\nWe have sent reception a list of Tuesday's expected deliveries. The cabinet driver has not yet received a ramp code. Please contact us by Monday afternoon if the delivery needs ramp access. After maintenance ends, normal delivery arrangements resume.",
+    [
+      [
+        "What must the coordinator arrange before Monday afternoon ends?",
+        "Obtain ramp access for the cabinet delivery.",
+        "Combine both monitors into a single crate.",
+        "Move the cables to Tuesday morning.",
+        "Provide a ramp code for every delivery listed.",
+        "화요일 11시 38kg 단일 상자는 점검시간 중 20kg 이상이라 ramp가 필수이며 코드가 아직 없습니다. 월요일 오후까지 Facilities에 연락해야 합니다."
+      ],
+      [
+        "Which delivery can use reception during maintenance?",
+        "The separately packed monitors.",
+        "The cabinet in its current crate.",
+        "The Wednesday cables under the temporary Tuesday rule.",
+        "All deliveries because reception has the schedule.",
+        "모니터는 각각 별도 포장 8kg이라 각 package가 20kg 미만입니다. cabinet은 38kg 단일 crate이며 수요일은 임시 규정 적용일이 아닙니다."
+      ],
+      [
+        "What can be inferred about Wednesday's cable delivery?",
+        "It follows the normal east-entrance procedure.",
+        "It must be collected from Pine Street.",
+        "It requires an exception from reception.",
+        "It will be delayed until Tuesday's maintenance finishes.",
+        "점검은 화요일 정오 종료 후 정상 규정 복귀입니다. 수요일 배송은 원래 east entrance를 사용합니다."
+      ]
+    ]
+  ],
+  [
+    "completion",
+    "문법·문맥 완성",
+    "read",
+    "Subject: Customer survey report\n\nThe attached report excludes duplicate submissions, (A) ___ inflated the figures in the earlier draft. [1] The revised sample is therefore smaller. [2] Responses from customers who made no purchase are still included. [3] This distinction is important when interpreting the satisfaction score. [4] Managers should avoid drawing conclusions about all store visitors (B) ___ the report's stated sampling limits.",
+    [
+      [
+        "Which word best completes (A)?",
+        "which",
+        "what",
+        "they",
+        "whose",
+        "앞 절의 duplicate submissions를 받아 부가 설명하는 비제한적 관계대명사 which입니다. what은 선행사를 포함하므로 명시된 선행사 뒤에 쓸 수 없습니다."
+      ],
+      [
+        "Where should 'Completing the questionnaire, rather than buying a product, determined eligibility.' be inserted?",
+        "[3]",
+        "[1]",
+        "[2]",
+        "[4]",
+        "구매하지 않은 응답자도 포함된다는 문장 뒤에 포함 기준을 설명하면 This distinction이 구매 여부와 설문 참여 기준의 차이를 받습니다."
+      ],
+      [
+        "Which phrase best completes (B)?",
+        "without considering",
+        "without consider",
+        "unless considering of",
+        "despite consider",
+        "전치사 without 뒤에는 동명사 considering이 옵니다. 표본 한계를 고려하지 않고 전체 방문객에 일반화하지 말라는 의미입니다."
+      ]
+    ]
+  ],
+  [
+    "grammar",
+    "문법·어법",
+    "read",
+    "Project handover note\nThe contractor is responsible for (A) ___ that all security badges are returned. Access will remain restricted until each department head (B) ___ the handover form. Only after those forms have been checked (C) ___ the temporary records be deleted.",
+    [
+      [
+        "Which form best completes (A)?",
+        "ensuring",
+        "ensure",
+        "ensured",
+        "assurance",
+        "responsible for 뒤에는 동명사 ensuring이 오며 that절을 목적어로 취합니다. assurance 명사로는 이 문맥의 동작 구조가 만들어지지 않습니다."
+      ],
+      [
+        "Which verb best completes (B)?",
+        "signs",
+        "will sign",
+        "signing",
+        "have signed",
+        "미래 시점이라도 until 시간절은 현재형을 쓰며 each department head는 단수여서 signs입니다."
+      ],
+      [
+        "Which word best completes (C)?",
+        "will",
+        "are",
+        "have",
+        "being",
+        "Only after ...를 문두에 두면 주절은 조동사+주어 도치입니다. will the temporary records be deleted가 미래 수동태를 이룹니다."
+      ]
+    ]
+  ],
+  [
+    "listening-return",
+    "청해 함축·다음 행동",
+    "listen",
+    "Man: Did the supplier approve returning the scanners?\nWoman: Not all of them. The three unopened boxes qualify, but the two we tested can only be repaired under warranty.\nMan: I thought the advertisement promised a thirty-day return.\nWoman: It does, for unused equipment. We're still within thirty days, but that doesn't remove the unused-condition requirement.\nMan: Then let's get the three boxes ready. Should I book a courier?\nWoman: Wait until they send the authorization number. Their message says an unapproved shipment could be refused.",
+    [
+      [
+        "Why can the two tested scanners not be returned under the advertised offer?",
+        "The offer requires the equipment to be unused.",
+        "The thirty-day period has already expired.",
+        "The supplier no longer sells that model.",
+        "The warranty does not cover any repairs.",
+        "30일 이내와 미사용이라는 두 조건을 모두 충족해야 합니다. 기한은 충족하지만 테스트한 두 대는 미사용 조건을 충족하지 못합니다."
+      ],
+      [
+        "What should the man wait for?",
+        "A return authorization number.",
+        "A new advertisement from the supplier.",
+        "The end of the warranty period.",
+        "Confirmation that all five scanners can be refunded.",
+        "authorization number 전 발송하면 거부될 수 있어 승인 번호를 기다립니다. 테스트한 기기의 전액 환불 승인을 기다리라는 뜻은 아닙니다."
+      ],
+      [
+        "Which plan is consistent with the conversation?",
+        "Return three units after authorization and seek warranty repairs for two.",
+        "Return all five units before the thirtieth day.",
+        "Repair the three unopened units and discard the tested ones.",
+        "Send the boxes immediately to establish eligibility.",
+        "미개봉 3대의 반품과 테스트 2대의 보증 수리를 분리하고, 반품은 승인 후 진행해야 합니다."
+      ]
+    ]
+  ],
+  [
+    "listening-award",
+    "청해 함축·다음 행동",
+    "listen",
+    "Thank you for reviewing this year's community grant applications. We have funding for four projects, not five as the draft agenda stated. The shortlist still contains six proposals. Two have requested equipment that cannot be purchased under the grant rules; those applicants have until Friday to submit alternative budgets. Please do not remove them from consideration yet. Our meeting is being moved from Friday to Monday so that we can review any revised budgets. You should assess the other four proposals now, but do not circulate a final ranking until all eligible submissions have been considered.",
+    [
+      [
+        "Why has the review meeting been moved?",
+        "To allow consideration of revised budgets.",
+        "To increase the number of funded projects to six.",
+        "To remove four proposals before Friday.",
+        "To purchase equipment for every applicant.",
+        "2개 신청자가 금요일까지 수정 예산을 제출할 수 있어 월요일에 함께 검토합니다. 지원 프로젝트 수는 4개로 확정되어 있습니다."
+      ],
+      [
+        "What should reviewers do now?",
+        "Evaluate the four proposals unaffected by the budget issue.",
+        "Publish a final ranking of the six proposals.",
+        "Reject both applicants with equipment requests.",
+        "Choose five winners using the draft agenda.",
+        "예산 문제 없는 4건은 지금 평가하되 최종 순위는 전 적격 지원서 검토 후 공유합니다. 초안의 5건 지원은 수정되었습니다."
+      ],
+      [
+        "What is implied about the two applicants asked to revise their budgets?",
+        "They may remain eligible if their revisions meet the rules.",
+        "They are guaranteed grants after submitting any revision.",
+        "They have already been disqualified permanently.",
+        "They must buy the equipment before Friday.",
+        "아직 고려 대상에서 제거하지 말라고 했으므로 규정에 맞춘 수정으로 자격을 유지할 수 있습니다. 제출 자체가 당선을 보장하지 않습니다."
+      ]
+    ]
+  ]
+]);
+  append("toefl", "A", [
+  [
+    "reading-ecology",
+    "학술 독해·근거 추론",
+    "read",
+    "Ecologists sometimes use the return of a large predator as a natural experiment. If herbivores subsequently spend less time near streams and young trees survive there, the sequence appears to support a behavioral cascade: fear changes where herbivores feed, allowing vegetation to recover. Yet a compelling sequence is not, by itself, a controlled comparison. During the same period, hunting restrictions may change herbivore numbers, and rainfall may improve seedling survival independently of predators.\n\nThis does not make the behavioral account untestable. Researchers can compare sites where predator exposure differs while measuring herbivore abundance and water availability. Such comparisons are more informative when their predictions diverge. A density-based explanation, for example, predicts recovery wherever herbivore numbers fall, whereas a fear-based explanation predicts especially strong recovery in places perceived as dangerous even when animal numbers remain similar. Neither pattern must exclude the other mechanism.\n\nThe practical implication is that restoring predators cannot be treated as a guaranteed recipe for restoring streamside forests. The effect depends on the relationships among organisms and local conditions. Evidence of vegetation recovery can justify further investigation without establishing that one attractive mechanism accounts for all of it.",
+    [
+      [
+        "What is the passage mainly concerned with?",
+        "Distinguishing a plausible ecological mechanism from evidence sufficient to identify it.",
+        "Showing that rainfall always explains recovery attributed to predators.",
+        "Arguing that natural experiments provide no useful ecological evidence.",
+        "Establishing a universal method for restoring streamside forests.",
+        "관찰 순서는 행동 연쇄를 뒷받침하지만 개체수·강수 대안도 있어 구별되는 예측으로 검증해야 한다는 논지입니다. 자연실험 무용론이나 강수 단정이 아닙니다."
+      ],
+      [
+        "Which finding would most specifically strengthen the fear-based explanation relative to the density-based one?",
+        "Greater recovery at dangerous sites despite similar herbivore abundance and water availability.",
+        "Equal recovery at every site after herbivore numbers decline everywhere.",
+        "A rise in rainfall at all sites accompanied by more seedlings.",
+        "A simultaneous increase in predator and herbivore populations with no site data.",
+        "개체수와 물 조건을 비슷하게 유지한 채 위험 지각 장소에서 더 회복되면 장소 회피라는 행동 기제를 더 잘 구별합니다. 전체 개체수 감소만은 밀도 설명도 예측합니다."
+      ],
+      [
+        "Why does the author mention hunting restrictions?",
+        "To identify another change that could affect an intermediate variable in the proposed cascade.",
+        "To prove that the predators were introduced illegally.",
+        "To recommend hunting as the only reliable restoration tool.",
+        "To establish that herbivores never change their feeding locations.",
+        "사냥 규정은 초식동물 개체수를 바꿔 식생 회복에 영향을 줄 수 있는 교란 요인입니다. 행동 변화 불가나 불법성을 뜻하지 않습니다."
+      ],
+      [
+        "What does 'Neither pattern must exclude the other mechanism' imply?",
+        "Behavioral and population changes may both contribute to recovery.",
+        "The two explanations make exactly the same predictions under all conditions.",
+        "Observing one pattern automatically disproves both explanations.",
+        "Researchers should stop measuring abundance once behavior is recorded.",
+        "두 설명을 비교할 수 있으면서도 실제 현상에 둘 다 기여할 수 있다는 뜻입니다. 판별 가능한 예측이 있다는 앞 문장과 함께 읽어야 합니다."
+      ]
+    ]
+  ],
+  [
+    "reading-history",
+    "학술 독해·근거 추론",
+    "read",
+    "Historians examining the spread of printed agricultural manuals once treated their survival in private libraries as evidence that farmers had adopted the practices they described. More recent work distinguishes possession, reading, and implementation. A book may have been acquired as a status object, inherited without being read, or consulted only to reject its recommendations. Conversely, a farmer might adopt a technique through conversation without ever owning the manual that promoted it.\n\nMarginal notes can narrow this gap, but they do not remove it. A reader's calculation beside a drainage diagram suggests active engagement; it does not prove that a ditch was built. Estate accounts recording payments for drainage labor provide a different kind of evidence. When dated notes and accounts coincide, the case for implementation becomes stronger, particularly if the accounts describe a distinctive feature recommended in the manual. Even then, a shared local tradition might explain both sources.\n\nThe shift in method is therefore not from unreliable books to infallible financial records. Each source was produced for a purpose that makes some activities visible and leaves others obscure. The strongest reconstruction comes from asking how independently created records constrain competing accounts of what happened, rather than simply collecting more documents that repeat the same claim.",
+    [
+      [
+        "Which distinction organizes the passage's argument?",
+        "Evidence that an idea was encountered versus evidence that it was put into practice.",
+        "Expensive books versus inexpensive books in agricultural libraries.",
+        "Farmers who could read versus farmers who could keep accounts.",
+        "Manuals written locally versus manuals imported from abroad.",
+        "소장·읽기·실행을 구별하며 어떤 자료가 어느 단계의 근거인지 논합니다. 문자 해독력이나 가격이 중심 구분은 아닙니다."
+      ],
+      [
+        "According to the passage, what makes some estate accounts particularly informative?",
+        "They record paid work with a distinctive feature also recommended in a dated manual annotation.",
+        "They contain a large total number of entries regardless of content.",
+        "They were created by the same person who wrote the manual.",
+        "They omit any mention of a local agricultural tradition.",
+        "시기와 독특한 작업 특징이 연결될수록 실행 연결 근거가 강해집니다. 단지 자료 양이 많거나 언급이 없다는 사실만으로 충분하지 않습니다."
+      ],
+      [
+        "Why does the author mention adoption through conversation?",
+        "To show that lack of book ownership does not establish lack of influence.",
+        "To prove that manuals were never consulted by farmers.",
+        "To explain why all marginal notes were written by nonowners.",
+        "To claim that oral accounts are more accurate than written accounts.",
+        "대화라는 경로로도 기술을 채택할 수 있어 책이 없다고 영향도 없었다고 추론할 수 없다는 반례입니다."
+      ],
+      [
+        "What can be inferred about adding more records to a historical investigation?",
+        "Their value depends partly on whether they offer independent constraints on an explanation.",
+        "Every added document increases certainty by the same amount.",
+        "Financial records always outweigh other records regardless of origin.",
+        "Documents that agree must have been produced independently.",
+        "마지막 문단은 같은 주장을 반복하는 문서 개수보다 독립적으로 만들어진 자료가 대안 설명을 얼마나 제약하는지를 중시합니다."
+      ]
+    ]
+  ],
+  [
+    "listen-memory",
+    "학술 강의·함축 추론",
+    "listen",
+    "Professor: When learners predict how much they will remember, they often use how easy the material feels right now. Reading the same paragraph four times can produce a strong sense of familiarity. That feeling is real, but the inference from familiarity to durable memory may be mistaken. In one class, students who reread a list judged themselves better prepared than students who tried to retrieve the items without looking. A week later, the retrieval group recalled more. Does that mean rereading has no place? No. A first reading is needed to understand the material, and checking a failed retrieval can correct errors. The point is that a useful learning activity may feel less fluent while it is being performed. We should also be careful about extending the result: recalling isolated words is not identical to evaluating an argument. Before redesigning an entire course, we would want tasks that represent the knowledge the course is intended to develop.",
+    [
+      [
+        "What is the professor's main point?",
+        "Immediate ease can be a misleading guide to later learning.",
+        "Students should avoid reading unfamiliar material before testing themselves.",
+        "Retrieval practice guarantees success on all academic tasks.",
+        "Feeling familiar with a text means it was not understood.",
+        "현재의 유창감과 장기 유지 성과를 구별합니다. 최초 읽기와 오류 점검은 필요하므로 재독 전면 금지가 아닙니다."
+      ],
+      [
+        "Why does the professor ask whether rereading has no place?",
+        "To limit an overgeneralization that the reported comparison could invite.",
+        "To introduce an unanswered research question unrelated to the class.",
+        "To suggest that the retrieval group secretly reread the list.",
+        "To contradict the reported delayed-test result.",
+        "retrieval 우세에서 재독은 무가치하다고 과잉 일반화하는 것을 막는 자문입니다. 결과를 부정하지 않고 적용 범위를 제한합니다."
+      ],
+      [
+        "What evidence would be most useful before applying the finding to an argumentation course?",
+        "Delayed performance on tasks requiring students to evaluate arguments.",
+        "Students' ratings of how easy the word lists looked.",
+        "The number of times students opened the textbook.",
+        "The physical length of the original word lists.",
+        "해당 수업 목표인 논증 평가를 대표하는 과제에서 지연 성과를 확인해야 합니다. 익숙함·열람 횟수는 바로 비판한 간접 지표입니다."
+      ]
+    ]
+  ],
+  [
+    "listen-geology",
+    "학술 강의·함축 추론",
+    "listen",
+    "Professor: A sediment layer with unusually large grains can indicate a powerful flow of water. But calling it a tsunami deposit requires more than grain size. Storm waves can move large material too. Researchers therefore examine the layer's inland reach, marine organisms in it, and its relation to the local landscape. Student: If all three fit a tsunami, can we date the event using a shell in the layer? Professor: Perhaps, but remember what the shell's age measures. The animal may have died long before its shell was transported. A radiocarbon date can therefore be older than the wave that deposited it. Several dates, together with evidence that the shells were fresh when moved, would make the estimate more defensible. Also, failing to find the layer elsewhere does not immediately tell us the wave stopped there. Later erosion may have removed the evidence. Geological records preserve events selectively.",
+    [
+      [
+        "Why are storm waves mentioned?",
+        "They provide an alternative process that can produce a similar deposit.",
+        "They are incapable of moving large sediment grains.",
+        "They establish the exact date of every marine layer.",
+        "They always remove all evidence of earlier tsunamis.",
+        "큰 입자만으로 쓰나미라고 식별할 수 없게 하는 대안 기제입니다. 폭풍이 큰 입자를 못 옮긴다는 보기는 반대입니다."
+      ],
+      [
+        "What is the professor's concern about dating a transported shell?",
+        "The shell's biological age may precede the deposition event.",
+        "Radiocarbon dates necessarily indicate the date of the next storm.",
+        "A shell can be dated only if no marine organisms accompany it.",
+        "All shells in a layer must have identical ages.",
+        "동물이 죽은 뒤 오래 지나 운반됐을 수 있어 사망 시점과 퇴적 시점이 다릅니다. 그 연대만으로 파도 날짜를 확정하면 안 됩니다."
+      ],
+      [
+        "What general principle connects the shell example and the erosion example?",
+        "A preserved trace must be interpreted through the processes that produced and retained it.",
+        "Every absence of evidence is evidence that an event did not occur.",
+        "Marine material cannot preserve information about past events.",
+        "More precise measurements remove the need for geological interpretation.",
+        "조개는 생성·운반, 지층 부재는 보존·침식 과정을 거쳐 해석해야 합니다. 흔적과 사건을 자동으로 등치하지 않는 공통 원칙입니다."
+      ]
+    ]
+  ],
+  [
+    "words-method",
+    "문맥 어휘 · 단어 완성 보조",
+    "read",
+    "The investigators described their finding as (A) ___ rather than conclusive. Although every laboratory reported the same direction of change, four laboratories had used samples from a single supplier. The apparent (B) ___ of the results therefore did not establish that the effect generalized to other sources.\n\n선택형 보조 연습: 현행 Complete the Words의 철자 직접 입력을 대신해, 이 문단의 빈 단어에 알맞은 형태를 고릅니다.",
+    [
+      [
+        "Which word best completes (A)?",
+        "provisional",
+        "inevitable",
+        "retrospective",
+        "redundant",
+        "provisional은 잠정적인입니다. 독립 표본 출처가 부족하므로 확정적(conclusive)과 대조됩니다. inevitable 필연적인, retrospective 회고적인, redundant 중복되는은 주장 확실성의 대조가 아닙니다."
+      ],
+      [
+        "Which word best completes (B)?",
+        "consistency",
+        "dispersal",
+        "reluctance",
+        "scarcity",
+        "모든 실험실 결과 방향이 같다는 관찰은 consistency 일관성입니다. 일관성과 다른 출처로의 일반화 가능성을 구별합니다."
+      ]
+    ]
+  ],
+  [
+    "words-economy",
+    "문맥 어휘 · 단어 완성 보조",
+    "read",
+    "A city offered reduced rents to attract small retailers to vacant shops. Occupancy rose, but the policy's net effect remained (A) ___ because several new tenants had moved from nearby streets. Counting only newly occupied units would (B) ___ the extent to which the city had created additional activity.\n\n선택형 보조 연습: 현행 Complete the Words의 철자 직접 입력을 대신해, 문맥에 맞는 완성 단어를 고릅니다.",
+    [
+      [
+        "Which word best completes (A)?",
+        "ambiguous",
+        "irreversible",
+        "unanimous",
+        "obsolete",
+        "인근 점포에서 옮겨온 경우 신규 활동인지 이전인지 구별되지 않아 순효과가 ambiguous 불분명합니다. 불가역·만장일치·구식이라는 뜻은 맞지 않습니다."
+      ],
+      [
+        "Which verb best completes (B)?",
+        "overstate",
+        "offset",
+        "withhold",
+        "restore",
+        "단순 입주 수만 세면 기존 활동의 이전까지 새 창출로 계산해 순증가를 과장(overstate)합니다."
+      ]
+    ]
+  ],
+  [
+    "sentence-condition",
+    "문장 구성 · 배열 판단 보조",
+    "read",
+    "Build a Sentence 선택형 보조 연습입니다. 실제 문장 배열을 직접 입력하기 전에, 주어진 덩어리를 모두 한 번씩 쓴 올바른 문장을 판단하세요.\n(A) could explain / why / the samples / were excluded / the assistant\n(B) had / been calibrated / only after the instrument / did / measurements resume",
+    [
+      [
+        "Which arrangement correctly forms the indirect question in (A)?",
+        "The assistant could explain why the samples were excluded.",
+        "The assistant could explain why were the samples excluded.",
+        "The assistant could explain the samples why were excluded.",
+        "The assistant could why explain the samples were excluded.",
+        "간접의문절 why 뒤는 주어 the samples + 동사 were excluded 순서입니다. 직접 의문문의 도치를 유지하지 않습니다."
+      ],
+      [
+        "Which arrangement correctly uses the restrictive opening in (B)?",
+        "Only after the instrument had been calibrated did measurements resume.",
+        "Only after the instrument did been calibrated had measurements resume.",
+        "Only after the instrument had been calibrated measurements did resume.",
+        "Only after the instrument had calibrated been did resume measurements.",
+        "Only after 시간절 뒤 주절은 did + 주어 + 원형 resume으로 도치합니다. 종속절의 과거완료 수동은 had been calibrated입니다."
+      ]
+    ]
+  ],
+  [
+    "sentence-concession",
+    "문장 구성 · 배열 판단 보조",
+    "read",
+    "Build a Sentence 선택형 보조 연습입니다. 아래의 각 덩어리를 한 번씩 사용한 문장을 고르세요.\n(A) whether the claim / is credible / depends on / whether the observation / can be replicated\n(B) the revised estimate / does not imply / that / were worthless / the earlier measurements",
+    [
+      [
+        "Which sentence correctly arranges (A)?",
+        "Whether the claim is credible depends on whether the observation can be replicated.",
+        "Whether the claim credible is depends on whether can the observation be replicated.",
+        "The claim whether is credible depends on whether the observation can be replicated.",
+        "Whether the claim is credible depends whether on the observation can be replicated.",
+        "주어절 Whether the claim is credible와 on 뒤 목적어절 whether the observation can be replicated 모두 평서문 어순입니다. 각각의 whether가 포함된 덩어리를 한 번씩 사용합니다."
+      ],
+      [
+        "Which sentence correctly arranges (B)?",
+        "The revised estimate does not imply that the earlier measurements were worthless.",
+        "The revised estimate does not that imply the earlier measurements were worthless.",
+        "The revised estimate does imply not that were the earlier measurements worthless.",
+        "The revised estimate does not imply that the earlier measurements worthless were.",
+        "does not imply 뒤 that절은 주어+동사+보어입니다. 추정 수정이 이전 측정의 무가치를 함의하지 않는다는 문장이 됩니다."
+      ]
+    ]
+  ]
+]);
+  append("toefl", "B", [
+  [
+    "reading-networks",
+    "학술 독해·근거 추론",
+    "read",
+    "The discovery that many scientific papers are cited only a few times, while a small number attract thousands of citations, has encouraged the idea that attention follows a self-reinforcing process. Once a paper is visible, it is easier to discover and therefore more likely to be cited again. This mechanism can generate a highly unequal distribution even when the papers begin with relatively small differences in quality.\n\nHowever, an unequal citation distribution does not uniquely identify self-reinforcement. Papers may differ greatly in usefulness, the sizes of their research communities, or the number of years they have been available. A distribution observed at one moment bundles these influences together. To distinguish the proposed mechanism, researchers need information about how attention develops, not merely how much attention each paper eventually receives.\n\nOne approach examines papers that receive an unexpected publicity boost unrelated to their scientific content, comparing their subsequent citations with those of similar papers. If the boost creates a persistent advantage, it supports a causal role for visibility. The interpretation still depends on whether the comparison papers would otherwise have followed similar paths. The general lesson is that a mathematical model's ability to reproduce a pattern does not establish that its mechanism produced the pattern in the world.",
+    [
+      [
+        "Which claim does the author most clearly reject?",
+        "An unequal citation distribution is sufficient to establish self-reinforcement.",
+        "Visibility can affect the probability that a paper is cited.",
+        "Differences in usefulness may influence citation counts.",
+        "Citation patterns can be studied using mathematical models.",
+        "비슷한 분포를 여러 기제가 만들 수 있으므로 불평등한 최종 분포만으로 자기강화 원인을 식별할 수 없다는 핵심입니다."
+      ],
+      [
+        "Why examine an unexpected publicity boost unrelated to content?",
+        "It may help separate visibility's effect from differences in scientific usefulness.",
+        "It guarantees that the paper has no scientific value.",
+        "It removes every possible difference between the selected papers.",
+        "It proves that citation counts measure quality precisely.",
+        "내용과 무관한 노출 변화는 내용 유용성과 노출 효과를 분리하는 데 도움이 됩니다. 비교집단 유사성 가정이 남아 완전한 통제 보장은 아닙니다."
+      ],
+      [
+        "What assumption is important for the proposed comparison?",
+        "Without the publicity boost, the compared papers would have had similar citation trajectories.",
+        "All papers belong to research communities of exactly the same size.",
+        "Publicity can never change how readers interpret scientific content.",
+        "A highly cited paper must have been published more recently.",
+        "otherwise have followed similar paths라는 반사실적 비교 가정이 중요합니다. 동일한 인용 결과를 미리 가정하는 것은 아닙니다."
+      ],
+      [
+        "What function does the first paragraph serve?",
+        "It introduces a plausible mechanism and the pattern it could generate.",
+        "It demonstrates that quality differences have been eliminated empirically.",
+        "It reports the outcome of the publicity comparison.",
+        "It argues that highly cited papers should be removed from datasets.",
+        "첫 문단은 자기강화라는 기제와 가능한 분포를 소개하며, 뒤 문단들이 그 설명을 확정할 근거 조건을 검토합니다."
+      ]
+    ]
+  ],
+  [
+    "reading-urban",
+    "학술 독해·근거 추론",
+    "read",
+    "When nineteenth-century cities expanded their water networks, officials often described the new pipes as a universal public service. Connection maps, however, frequently record property boundaries rather than the people who could actually obtain water. A building connected to the network might contain several households whose landlord controlled access to the only tap. Charges could also discourage use even where a physical connection existed.\n\nThese distinctions complicate historical comparisons. A city with more connected buildings did not necessarily provide broader access than one with fewer connections but widely available public fountains. At the same time, counting fountains alone ignores whether they operated reliably or required long journeys. No single infrastructure count captures all dimensions of service.\n\nSome historians therefore combine engineering plans with household budgets, complaints, and maintenance records. A complaint is not a transparent measure of unmet need: people differ in their ability and willingness to address officials. Yet complaints can identify problems that plans cannot show, especially when repeated reports coincide with repair delays. The aim is not to replace maps with testimony but to understand the different filters through which each source presents urban life. Claims of universal provision should be evaluated in terms of practical access, rather than accepted solely because infrastructure appears on a plan.",
+    [
+      [
+        "Which statement best expresses the author's central argument?",
+        "Physical infrastructure and usable access must be distinguished using several kinds of evidence.",
+        "Public fountains always provided better service than household pipes.",
+        "Complaints give an unbiased census of people without water.",
+        "Connection maps are useless for studying historical water systems.",
+        "배관 연결과 실질 이용을 구별하고 자료별 한계를 보완해야 한다는 주장입니다. 한 자료를 절대시하거나 폐기하지 않습니다."
+      ],
+      [
+        "What does the landlord example illustrate?",
+        "A connected property can contain residents whose access is restricted.",
+        "Landlords were legally prohibited from using public water.",
+        "Every household in a connected building owned a separate tap.",
+        "Charging for water always prevented the building from being connected.",
+        "하나의 건물이 지도에 연결돼도 내부 가구들은 집주인의 통제를 받을 수 있어 property 지표와 사람의 이용 간 차이가 생깁니다."
+      ],
+      [
+        "Why does the author qualify the use of complaints?",
+        "The likelihood of a complaint depends on more than the severity of a water problem.",
+        "Engineering plans usually reproduce every complaint verbatim.",
+        "People without water were never able to contact officials.",
+        "Complaints can reveal only the location of property boundaries.",
+        "발언 능력·의향의 차이가 기록 여부를 걸러내므로 민원 수를 결핍의 투명한 척도로 사용할 수 없습니다."
+      ],
+      [
+        "Which finding would most directly reveal a limit of counting public fountains?",
+        "Many recorded fountains were out of service for extended periods.",
+        "Some fountains appeared in both maps and maintenance logs.",
+        "Several cities used different symbols for pipes on their maps.",
+        "A household budget mentioned spending on food as well as water.",
+        "시설이 있어도 장기간 작동하지 않았다면 수량과 실제 서비스가 다릅니다. 나머지는 접근성 결함의 직접 근거가 아닙니다."
+      ]
+    ]
+  ],
+  [
+    "listen-language",
+    "학술 강의·함축 추론",
+    "listen",
+    "Professor: You may hear that bilingual people perform better on tasks that require switching between rules. One explanation is that managing two languages exercises a more general control system. But comparing existing bilingual and monolingual groups cannot by itself identify what produced a difference. The groups may differ in education, migration history, or the situations in which they use language. Student: So would we solve that by randomly assigning adults to learn a new language? Professor: That would improve one part of the design, but it answers a narrower question. A short course for adults is not equivalent to using two languages from childhood. And if the comparison group receives no equally demanding activity, any benefit could come from learning something challenging rather than language specifically. A useful study must make its comparison explicit. Failure to find a general advantage in one design would also not imply that bilingualism has no personal or social benefits. Those are different outcomes.",
+    [
+      [
+        "What does the professor suggest about randomly assigning adults to language learning?",
+        "It can strengthen causal inference while leaving the scope of the conclusion limited.",
+        "It perfectly reproduces childhood bilingual experience.",
+        "It necessarily proves an advantage unique to language learning.",
+        "It removes the need for a comparison group.",
+        "무작위 배정은 인과 추론 한 측면을 개선하지만 성인 단기 학습 결과를 아동기 이중언어 생활에 그대로 일반화할 수 없습니다."
+      ],
+      [
+        "Why should the comparison group have an equally demanding activity?",
+        "To help distinguish language-specific effects from effects of challenging learning in general.",
+        "To ensure that the comparison group also becomes bilingual.",
+        "To prevent researchers from measuring rule switching.",
+        "To make the two groups' migration histories identical.",
+        "아무 활동 없는 집단과 비교하면 도전적 학습 일반의 효과일 수 있으므로 능동 대조 조건이 필요하다는 논리입니다."
+      ],
+      [
+        "Why does the professor mention personal and social benefits?",
+        "To prevent a conclusion about one cognitive outcome from being extended to all benefits.",
+        "To suggest that those benefits have already been measured in the proposed experiment.",
+        "To replace rule switching with a test of migration history.",
+        "To claim that cognitive studies are impossible to interpret.",
+        "인지 전환 과제 하나의 이점 부재가 개인·사회적 이점 전부 부재를 함의하지 않도록 결과 영역을 구별합니다."
+      ]
+    ]
+  ],
+  [
+    "listen-conservation",
+    "학술 강의·함축 추론",
+    "listen",
+    "Professor: Museums sometimes describe a restored painting as having been returned to its original state. That phrase hides a difficult choice. A painting has materials from its first production, but it also has changes made by the artist later, repairs by previous owners, and chemical alterations caused by age. Removing a later layer may expose an earlier image, but it can also destroy evidence of the object's history. Student: Then should conservators leave everything untouched? Professor: Not necessarily. A failing repair might threaten the survival of original paint. The question is which intervention is justified for a stated purpose, and what evidence it removes. Detailed documentation and reversible materials can preserve future options, although no intervention is perfectly reversible. Even choosing not to act has consequences, because deterioration continues. Conservation is therefore a reasoned decision under constraints, not a mechanical return to a single unambiguous past.",
+    [
+      [
+        "What is the professor's objection to the phrase 'returned to its original state'?",
+        "It conceals choices among several historically significant states of an object.",
+        "It implies that conservators always destroy the oldest paint.",
+        "It assumes that paintings never change chemically.",
+        "It refers only to the financial value of a painting.",
+        "초기 제작·작가 후기 수정·수리 등 의미 있는 여러 상태 중 무엇을 원본으로 삼을지 선택을 숨긴다는 지적입니다."
+      ],
+      [
+        "Why does the professor mention a failing repair?",
+        "To show why removing a later addition can sometimes be justified.",
+        "To prove that all earlier restorations were unnecessary.",
+        "To recommend removing every layer added by an owner.",
+        "To establish that doing nothing always preserves original material.",
+        "후대 수리층이 원래 안료를 위협할 경우 제거가 타당할 수 있다는 반례로, 모두 보존·모두 제거 양극단을 피합니다."
+      ],
+      [
+        "What is implied about reversibility?",
+        "It is a useful aim that cannot completely eliminate the consequences of an intervention.",
+        "It guarantees that every historical layer can later be restored exactly.",
+        "It makes documenting the treatment unnecessary.",
+        "It applies only when conservators decide to do nothing.",
+        "가역 재료로 미래 선택을 남기지만 어떤 개입도 완전히 가역적이지 않다고 했습니다. 문서화도 병행해야 합니다."
+      ]
+    ]
+  ],
+  [
+    "words-infrastructure",
+    "문맥 어휘 · 단어 완성 보조",
+    "read",
+    "The new transit line shortened journeys for existing users. Its effect on car use, however, was (A) ___ by the absence of information about passengers' previous travel habits. Without that information, the claim that every new rider represented a driver switching modes was (B) ___.\n\n선택형 보조 연습: Complete the Words의 철자 직접 입력 대신 문맥에 맞는 완성 단어를 선택합니다.",
+    [
+      [
+        "Which word best completes (A)?",
+        "obscured",
+        "compelled",
+        "replenished",
+        "endorsed",
+        "이전 이동 수단 정보가 없어 자동차 이용 효과가 불분명하게 가려졌다는 뜻의 obscured가 맞습니다. 실제 효과가 없었다거나 강제됐다는 뜻은 아닙니다."
+      ],
+      [
+        "Which word best completes (B)?",
+        "unwarranted",
+        "unavoidable",
+        "impartial",
+        "incidental",
+        "신규 승객 전원을 자동차 전환자로 보려면 이전 습관 자료가 필요한데 없으므로 unwarranted 근거가 부족한 주장입니다."
+      ]
+    ]
+  ],
+  [
+    "words-adaptation",
+    "문맥 어휘 · 단어 완성 보조",
+    "read",
+    "Some coastal plants tolerate salt by storing it in older leaves, which are later shed. This strategy does not eliminate the cost of exposure; it (A) ___ that cost to tissues that can be replaced. The resulting tolerance is therefore (B) ___ on a continuing supply of water and energy for new growth.\n\n선택형 보조 연습: Complete the Words의 철자 직접 입력 대신 문맥에 맞는 완성 단어를 선택합니다.",
+    [
+      [
+        "Which verb best completes (A)?",
+        "redistributes",
+        "reverses",
+        "disproves",
+        "anticipates",
+        "비용이 제거되는 게 아니라 교체 가능한 잎 조직으로 분배 위치가 바뀐다는 redistributes입니다."
+      ],
+      [
+        "Which word best completes (B)?",
+        "contingent",
+        "indifferent",
+        "identical",
+        "extraneous",
+        "be contingent on은 ~에 달려 있다입니다. 새 잎을 만들 물·에너지 공급이라는 조건에 내염성이 의존합니다."
+      ]
+    ]
+  ],
+  [
+    "sentence-causation",
+    "문장 구성 · 배열 판단 보조",
+    "read",
+    "Build a Sentence 선택형 보조 연습: 각 줄에 주어진 덩어리를 한 번씩 사용한 문장을 고르세요.\n(A) the results / what / is / not clear / caused\n(B) would have reached / had the researchers / checked the coding / a different conclusion / they",
+    [
+      [
+        "Which arrangement correctly forms (A)?",
+        "What caused the results is not clear.",
+        "What the results caused not clear is.",
+        "What caused is the results not clear.",
+        "The results is not clear what caused.",
+        "What caused the results가 주어절이며 is not clear가 서술부입니다. what이 caused의 주어라 추가 도치를 하지 않습니다."
+      ],
+      [
+        "Which arrangement correctly forms the past counterfactual in (B)?",
+        "Had the researchers checked the coding, they would have reached a different conclusion.",
+        "Had checked the researchers the coding, they would have reached a different conclusion.",
+        "Had the researchers checked the coding, would have reached they a different conclusion.",
+        "Had the researchers the coding checked, they would have reached a different conclusion.",
+        "If the researchers had checked에서 if를 생략하면 Had the researchers checked로 도치합니다. 주절은 they would have reached입니다."
+      ]
+    ]
+  ],
+  [
+    "sentence-comparison",
+    "문장 구성 · 배열 판단 보조",
+    "read",
+    "Build a Sentence 선택형 보조 연습: 주어진 덩어리를 모두 한 번씩 사용하세요.\n(A) differs from / in how / the second model / it treats uncertainty / the first\n(B) is supported / does not mean / the conclusion / that / every assumption / is correct",
+    [
+      [
+        "Which arrangement correctly forms (A)?",
+        "The second model differs from the first in how it treats uncertainty.",
+        "The second model differs in the first from how it treats uncertainty.",
+        "The second model differs from the first in how does it treats uncertainty.",
+        "The second model in how it treats uncertainty differs the first from.",
+        "differ from + 비교대상, in + 차이가 있는 측면 구조이며 how절은 평서문 어순입니다."
+      ],
+      [
+        "Which arrangement correctly forms (B)?",
+        "That the conclusion is supported does not mean every assumption is correct.",
+        "That the conclusion does not mean is supported every assumption is correct.",
+        "The conclusion that is supported does not mean is correct every assumption.",
+        "That is supported the conclusion does not mean every assumption is correct.",
+        "That the conclusion is supported라는 명사절이 주어이고 does not mean 뒤에 every assumption is correct라는 절이 옵니다. 결과 지지와 모든 가정의 참을 구별하는 문장입니다."
+      ]
+    ]
+  ]
+]);
+  const taskSets = {
+  "A": [
+    [
+      "email-equipment",
+      "이메일 쓰기",
+      "write",
+      "연습 목표: 7분 안에 90~130단어의 이메일을 쓰세요. 세 요청을 모두 처리하고, 허가받지 않은 사용을 약속하지 마세요.",
+      "To: Laboratory coordinator\nYou booked a vibration test for Friday at 2 p.m. The updated equipment log says the sensor needs calibration. Your report is due Monday, but you can use Saturday morning if supervised access is available.\nWrite an email that (1) explains the conflict, (2) asks whether Friday's test can proceed or a supervised Saturday slot can be arranged, and (3) proposes what you can prepare while waiting. Do not assume the calibration has already been completed.",
+      "Dear Laboratory Coordinator, I booked the vibration test for two on Friday, but the updated log indicates that the sensor requires calibration. Could you confirm whether it will be ready before my session? My report is due Monday, so I would appreciate a supervised slot on Saturday morning if Friday is no longer possible. Please let me know whether that alternative requires a separate access request. While waiting for confirmation, I can prepare the sample labels and analysis template without operating the equipment. I would be grateful for your advice on the safest workable schedule. Best regards, Mina",
+      [
+        "과제 충족: 0=갈등·대안·대기 중 준비 중 2개 이상 누락 / 1=한 요구 누락 / 2=세 요구를 모두 구체적으로 처리했다.",
+        "정보 정확도: 0=교정 완료나 무감독 접근을 단정 / 1=조건을 일부 모호하게 표현 / 2=미확정 교정·감독 조건·월요일 마감을 정확히 구별했다.",
+        "수신자·구성: 0=수신자에게 요청이 불명확 / 1=예의는 있으나 요청 순서가 혼란 / 2=정중한 도입·실행 가능한 질문·마무리가 이어진다.",
+        "언어: 0=오류가 핵심 의미를 막음 / 1=반복·오류가 있으나 이해 가능 / 2=조건문과 요청 표현을 정확히 사용하며 90~130단어 목표를 지켰다."
+      ]
+    ],
+    [
+      "email-access",
+      "이메일 쓰기",
+      "write",
+      "연습 목표: 7분 안에 90~130단어의 이메일을 쓰세요. 같은 자료를 계속 이용해야 하는 이유와 가능한 대안을 연결하세요.",
+      "To: Archive services\nYour group reserved a manuscript-reading room for Tuesday. A notice now says the room will close for urgent repairs, but digital copies of some documents remain available. Your presentation is on Thursday.\nWrite an email that (1) identifies your reservation and the problem, (2) asks whether the three manuscripts on your list have digital copies and when physical access may resume, and (3) proposes a limited alternative if not all three are available. Do not claim that scans already exist.",
+      "Dear Archive Services, Our group reserved the manuscript room for Tuesday, and we have now seen the repair notice. We need three manuscripts for a presentation on Thursday. Could you check whether digital copies are available for the documents on our attached list and advise when physical access may resume? If only some have been scanned, we could begin with those and narrow our presentation to a comparison they support. We would identify the missing material as a limitation rather than imply that we examined it. Please let us know whether another supervised viewing arrangement is possible. Thank you, Joon",
+      [
+        "과제 충족: 0=예약 문제·스캔 문의·대안 중 2개 이상 누락 / 1=한 요구 미흡 / 2=세 요구와 물리 접근 재개 문의를 모두 처리했다.",
+        "근거·정확도: 0=없는 스캔이나 열람을 사실로 단정 / 1=범위 제한이 모호 / 2=확인된 자료만 쓰고 누락 자료의 한계를 알리는 대안을 제시했다.",
+        "관계·구성: 0=수신자가 답할 질문을 파악하기 어려움 / 1=질문 나열만 있음 / 2=예약·마감·질문·현실적 대안을 정중하게 연결했다.",
+        "언어: 0=시제·구조 오류가 뜻을 막음 / 1=뜻은 통하지만 표현이 반복됨 / 2=명확하고 정확한 이메일로 90~130단어 목표를 지켰다."
+      ]
+    ],
+    [
+      "discussion-open",
+      "학술 토론",
+      "write",
+      "연습 목표: 10분 안에 110~150단어로 토론에 기여하세요. 한 학생의 주장에 직접 반응하고, 판단에 필요한 기준을 발전시키세요.",
+      "Professor: Should a university require researchers to publish the data behind every study?\nLena: Public data let other researchers check the analysis, so publication should always be required.\nOmar: Participants may be identifiable even after names are removed. Privacy should come first.\nContribute your own position. Explain a practical policy and one limitation; simply repeating both students will not count as a developed contribution.",
+      "I agree with Lena that access to data can make research more accountable, but an unconditional publication rule would overlook Omar's concern. Removing names does not necessarily prevent identification when a dataset includes unusual combinations of details. I would require researchers to submit a sharing plan before collecting data. Low-risk datasets could be public, while sensitive records could be accessed through a supervised system with a clear research purpose. Authors should also publish their code and a description of exclusions so that restricted access does not become an excuse for avoiding scrutiny. This policy has costs: reviewing access requests requires staff and can slow replication. The university should therefore fund that process and report how long requests take, rather than promise openness that exists only on paper.",
+      [
+        "토론 참여·독자적 기여: 0=입장 없이 학생 주장만 요약 / 1=자기 입장은 있으나 응답이 얕음 / 2=기존 주장에 응답하며 공유 계획·감독 접근이라는 자신의 정책안을 발전시켰다.",
+        "근거: 0=선언만 있음 / 1=이유는 있으나 정책과 연결 약함 / 2=재식별 위험과 검증 가능성을 정책 조건에 연결했다.",
+        "한계·구성: 0=현실 제약 무시 / 1=비용을 언급만 함 / 2=인력·지연 제약과 운영 지원을 일관된 논지로 다뤘다.",
+        "언어: 0=의미 전달을 방해하는 오류 다수 / 1=대체로 이해 가능 / 2=정확하고 다양한 구조로 110~150단어 목표를 지켰다."
+      ]
+    ],
+    [
+      "discussion-transit",
+      "학술 토론",
+      "write",
+      "연습 목표: 10분 안에 110~150단어로 답하세요. 기존 주장 하나에 응답하고, 정책 효과를 판단할 구체적 기준을 제시하세요.",
+      "Professor: Should the university make campus buses free for everyone?\nNoah: Free buses would reduce car use because students would no longer pay a fare.\nAya: The money should improve frequency instead; an infrequent free bus is still inconvenient.\nState your position and explain what evidence would help choose between these uses of funding. Acknowledge a condition under which your preferred policy might be less effective.",
+      "Aya identifies an important constraint: a service that arrives too rarely may remain unattractive even at no charge. I would first improve frequency on routes where students report missing classes or relying on cars because of long waits. However, that preference should be tested rather than assumed to fit every route. A short trial could compare increased frequency with a fare reduction on similar routes, measuring not only passenger numbers but also riders' previous travel modes. More passengers would not necessarily mean fewer cars if most had previously walked. If surveys show that fares are the main obstacle for low-income students, targeted passes may offer a better response. The university should publish both access and traffic outcomes so that a convenient service is not mistaken automatically for a successful emissions policy.",
+      [
+        "토론 참여: 0=입장·응답 없음 / 1=입장만 제시 / 2=운행 빈도 주장을 받아 자신의 우선순위와 조건을 발전시켰다.",
+        "평가 근거: 0=승객 증가를 곧 자동차 감소로 단정 / 1=자료 필요만 언급 / 2=이전 교통수단·접근성·교통량처럼 구별되는 지표를 제시했다.",
+        "조건·구성: 0=선호 정책을 무조건 주장 / 1=반론을 나열 / 2=요금 장벽이 큰 집단에서는 대안이 나을 조건을 논리적으로 설명했다.",
+        "언어: 0=오류로 주장을 이해하기 어려움 / 1=뜻은 분명하나 연결·어휘가 제한적 / 2=정확하고 응집력 있게 110~150단어 목표를 지켰다."
+      ]
+    ],
+    [
+      "interview-learning",
+      "인터뷰 응답",
+      "speak",
+      "연습 목표: 준비 메모 없이 45초 동안 답하세요. 선호·구체적 경험·조건을 연결해 말하세요.",
+      "Interviewer: Some students prefer immediate feedback on every mistake, while others want time to evaluate their own work first. Which approach helps you learn more effectively, and why? Describe an example and explain when the other approach might be useful.",
+      "I usually want a brief chance to evaluate my own work before receiving feedback. In a statistics assignment, comparing my result with the question helped me notice that I had used the wrong denominator. Because I found the problem myself, I remembered to check it next time. However, independent checking has limits. When I am learning a new laboratory procedure, an instructor should correct a safety mistake immediately. So my preference depends on the consequences of continuing with an error: self-evaluation is useful when a short delay is safe, but immediate guidance matters when it is not.",
+      [
+        "직접 응답: 0=선호를 답하지 않음 / 1=선호만 있고 이유가 약함 / 2=선호와 학습 이유를 첫 부분에 명확히 말했다.",
+        "전개: 0=구체적 사례 없음 / 1=사례는 있으나 이유와 연결 약함 / 2=자기 점검 사례와 즉시 교정이 필요한 조건을 구별했다.",
+        "전달: 0=중단·불명료로 이해 어려움 / 1=몇 차례 멈추나 요지 전달 / 2=의미 단위 강세와 자연스러운 속도로 45초 목표에 맞춰 전달했다.",
+        "언어: 0=오류가 뜻을 바꿈 / 1=기본 표현으로 대체로 전달 / 2=비교·조건을 정확한 문법과 구체적 어휘로 표현했다."
+      ]
+    ],
+    [
+      "interview-team",
+      "인터뷰 응답",
+      "speak",
+      "연습 목표: 준비 메모 없이 45초 동안 답하세요. 개인 경험이 없다면 가능한 사례임을 밝히세요.",
+      "Interviewer: Your project team has enough time to improve only one section before a deadline. How would you decide what to revise? Explain a concrete example and how you would handle disagreement.",
+      "I would compare the likely effect of each revision on the project's main claim. Suppose our report has an attractive introduction but an unclear explanation of how participants were selected. I would prioritize the methods section because readers need it to judge the conclusion. To handle disagreement, I would ask each teammate to identify one specific misunderstanding their preferred revision would prevent. That makes the discussion less personal. If two changes seem equally useful, I would choose the one we can finish and check reliably before the deadline. A rushed improvement that introduces new errors would not help us.",
+      [
+        "과제: 0=수정 기준·사례·이견 처리 중 2개 누락 / 1=한 요구 미흡 / 2=세 요구를 모두 직접 다뤘다.",
+        "근거: 0=취향만 주장 / 1=기준과 예시의 연결이 약함 / 2=핵심 주장·오해 방지·완료 가능성을 구체적 선택에 적용했다.",
+        "유창성: 0=단편 발화로 연결 어려움 / 1=멈춤은 있어도 추적 가능 / 2=45초 목표에서 사례와 판단을 자연스럽게 이어 말했다.",
+        "정확도: 0=문법·발음 오류가 뜻을 막음 / 1=일부 오류에도 전달 가능 / 2=조건과 가상 사례를 정확하게 표시하고 명료하게 발음했다."
+      ]
+    ],
+    [
+      "repeat-condition",
+      "따라 말하기",
+      "speak",
+      "음성을 한 번 듣고 그대로 따라 말하세요. 연습에서는 녹음 후 원문과 비교해 누락·강세를 점검하세요.",
+      "상황: 연구 지원실에서 자료 이용 조건을 안내합니다.",
+      "Although the summary tables are publicly available, access to individual responses requires separate approval from the research committee.",
+      [
+        "정확성: 0=핵심 절 또는 부정·조건 누락 / 1=일부 어휘 누락 / 2=원문의 단어와 어순을 정확히 재현했다.",
+        "이해 가능성: 0=핵심 단어 식별 어려움 / 1=부분적으로 불분명 / 2=summary tables, individual responses, separate approval을 명료하게 발음했다.",
+        "리듬: 0=단어별 끊김으로 관계 불명확 / 1=대체로 의미 단위 유지 / 2=Although 절과 주절을 자연스러운 강세·억양으로 구별했다."
+      ],
+      "Although the summary tables are publicly available, access to individual responses requires separate approval from the research committee."
+    ],
+    [
+      "repeat-contrast",
+      "따라 말하기",
+      "speak",
+      "음성을 한 번 듣고 그대로 따라 말하세요. 발음을 흉내 내는 데 그치지 말고 대조와 부정을 보존하세요.",
+      "상황: 실험 담당자가 장비 검사 결과를 설명합니다.",
+      "The inspection confirmed that the instrument was operating consistently, but it did not establish that the measurements were accurate.",
+      [
+        "단어 보존: 0=not 또는 핵심 절 누락 / 1=기능어 일부 누락 / 2=전체 어휘와 순서를 유지했다.",
+        "발음: 0=핵심어 식별 어려움 / 1=몇 단어 불분명 / 2=consistently와 accurate를 구별해 명료하게 발음했다.",
+        "운율: 0=대조가 드러나지 않음 / 1=구절은 구별되나 끊김 많음 / 2=but와 did not의 대조·부정을 자연스럽게 강조했다."
+      ],
+      "The inspection confirmed that the instrument was operating consistently, but it did not establish that the measurements were accurate."
+    ]
+  ],
+  "B": [
+    [
+      "email-poster",
+      "이메일 쓰기",
+      "write",
+      "연습 목표: 7분 안에 90~130단어로 이메일을 쓰세요. 확인되지 않은 결과를 단정하지 말고 세 요구를 처리하세요.",
+      "To: Student research conference organizer\nYour poster was accepted, but the acceptance email names a morning session while the online program names an afternoon session. You have a compulsory class from 1 to 3 p.m. Your supervisor can attend only in the morning.\nWrite an email that (1) explains the conflicting information, (2) asks which session is correct and whether a morning slot is possible, and (3) offers a workable alternative if a change cannot be made. Do not assume the organizer has made an error.",
+      "Dear Conference Organizer, Thank you for accepting my poster. The acceptance email lists a morning session, while the online program places it in the afternoon. Could you confirm which schedule is current? I have a compulsory class from one to three, and my supervisor can attend only in the morning. If possible, I would appreciate a morning slot. If the afternoon assignment cannot be changed, please let me know whether a coauthor may present while I am in class. I can send the coauthor's details and make sure we prepare the presentation together. Thank you for helping us plan. Best regards, Mina",
+      [
+        "과제 충족: 0=불일치·시간 문의·대안 중 2개 누락 / 1=한 요구 미흡 / 2=세 요구와 오전 변경 가능 여부를 모두 처리했다.",
+        "정확성: 0=오류 책임이나 변경 승인을 단정 / 1=미확정 사항 표현이 모호 / 2=현재 일정 확인과 변경 요청을 구별했다.",
+        "수신자·구성: 0=불명확하거나 공격적 요청 / 1=예의는 있으나 상대가 취할 행동 불명확 / 2=정중하고 답하기 쉬운 질문·대안을 제시했다.",
+        "언어: 0=오류로 뜻 파악 어려움 / 1=일부 오류에도 요지 분명 / 2=요청·조건을 명확히 쓰고 90~130단어 목표를 지켰다."
+      ]
+    ],
+    [
+      "email-fieldwork",
+      "이메일 쓰기",
+      "write",
+      "연습 목표: 7분 안에 90~130단어의 이메일을 쓰세요. 제한을 인정하면서 실현 가능한 계획을 제시하세요.",
+      "To: Field-course instructor\nA storm warning may affect Saturday's coastal survey. The course instructions say students must not enter the shore during an active warning. Your group still needs observations for a report due Wednesday.\nWrite an email that (1) asks how the warning affects the planned visit, (2) proposes a safe alternative source of observations and asks permission to use it, and (3) explains how you would identify the alternative data's limits. Do not propose entering the shore during a warning.",
+      "Dear Professor Lee, We have seen the storm warning for Saturday and understand that shore access is prohibited while it remains active. Could you confirm whether the coastal survey will be postponed? Our report is due Wednesday, so may we use the course's archived observations if a replacement visit cannot be arranged? We would clearly state when those records were collected and avoid presenting them as observations of current conditions. We could also compare their sampling method with our planned procedure and explain any limitations. Please advise whether this approach would meet the assignment's aims or whether you prefer another safe alternative. Best regards, Joon",
+      [
+        "과제: 0=일정 문의·대안·한계 중 2개 누락 / 1=한 요구 미흡 / 2=일정 확인과 대체 자료 허가 요청·한계 설명을 모두 처리했다.",
+        "상황 정확도: 0=경보 중 해안 진입을 제안 / 1=안전 규정이나 자료 시점 구별이 모호 / 2=경보 제한을 인정하고 보관 자료를 현재 관찰과 구별했다.",
+        "구성·톤: 0=요구만 하거나 혼란스러움 / 1=대체로 정중 / 2=마감과 교육 목표를 연결해 실행 가능한 답변을 요청했다.",
+        "언어: 0=뜻을 막는 오류 다수 / 1=일부 반복·오류 / 2=조건·시점을 정확히 표현하고 90~130단어 목표를 지켰다."
+      ]
+    ],
+    [
+      "discussion-rankings",
+      "학술 토론",
+      "write",
+      "연습 목표: 10분 안에 110~150단어로 토론 글을 쓰세요. 한 학생에게 응답하고 새로운 근거나 대안을 발전시키세요.",
+      "Professor: Should universities publish a single overall ranking of their departments?\nSara: A simple ranking helps applicants compare choices quickly.\nBen: Departments have different aims, so one number hides important differences.\nExplain your position, propose a useful approach for applicants, and discuss a practical limitation of it.",
+      "Ben is right that a department's value depends partly on what an applicant wants to study. A single rank can make a research-intensive department look universally preferable even when another offers more supervised practice. I would publish a small set of clearly defined measures, including class access, completion rates, and opportunities relevant to each field. Applicants could then compare departments against their own priorities. Sara's concern about simplicity still matters, however. A large dashboard can overwhelm readers and create an illusion that everything important is measurable. The university should therefore provide short explanations and examples of how different students might use the information. It should also disclose missing data rather than replace them with a convenient average. Comparisons would remain imperfect, but their assumptions would be easier to inspect.",
+      [
+        "토론 기여: 0=학생 주장 반복만 있음 / 1=응답 또는 자기 대안 중 하나 약함 / 2=비교 목적 차이를 반영한 지표·설명 방안을 발전시켰다.",
+        "근거: 0=선언뿐 / 1=이유는 있으나 예시와 단절 / 2=연구·실습 목표와 지표 선택이 왜 연결되는지 설명했다.",
+        "제약·구성: 0=지표가 모든 것을 해결한다고 단정 / 1=정보 과다를 언급만 함 / 2=과다 정보·누락 자료 한계와 대응을 논리적으로 연결했다.",
+        "언어: 0=주장 파악 어려움 / 1=대체로 전달 가능 / 2=명확하고 다양한 구조로 110~150단어 목표를 지켰다."
+      ]
+    ],
+    [
+      "discussion-food",
+      "학술 토론",
+      "write",
+      "연습 목표: 10분 안에 110~150단어로 답하세요. 다른 참가자의 주장에 응답하고, 효과를 판단할 기준과 한계를 제시하세요.",
+      "Professor: Should the university replace disposable food containers with reusable ones?\nJin: Reuse will automatically reduce environmental damage because fewer containers are thrown away.\nMaya: Washing and transporting containers also consume resources, so reuse may not help.\nOffer a reasoned policy and explain what the university should measure before expanding it.",
+      "I support a limited reusable-container trial, but Jin's conclusion should depend on how the system actually operates. A durable container that is lost after one use may require more resources than a lighter disposable one. Maya's point about washing therefore belongs in the evaluation, along with transport distance, return rates, and the number of times each container is reused. I would begin at one dining hall where collection and washing can occur nearby, and provide convenient return points rather than rely only on reminders. The trial should compare resource use per meal, not merely the amount of rubbish leaving the hall. Even a favorable result there would not establish that the same system works at remote campus sites. Expansion should follow evidence about those different conditions.",
+      [
+        "입장·응답: 0=입장 없이 양쪽 요약 / 1=지지하나 조건과 연결 약함 / 2=자동 효과 주장에 응답하며 제한적 시험을 제안했다.",
+        "근거: 0=쓰레기량만으로 효과 단정 / 1=대체 지표 나열만 함 / 2=세척·회수·재사용 횟수를 식사당 자원 사용과 연결했다.",
+        "범위·구성: 0=한 장소 결과를 전 캠퍼스에 일반화 / 1=지역 차이 언급만 함 / 2=가까운 시설과 외곽 시설의 조건을 구별했다.",
+        "언어: 0=의미를 막는 오류 / 1=뜻은 통하나 연결·어휘 제한 / 2=정확하고 일관되게 110~150단어 목표를 지켰다."
+      ]
+    ],
+    [
+      "interview-change",
+      "인터뷰 응답",
+      "speak",
+      "연습 목표: 준비 메모 없이 45초 동안 답하세요. 선택·근거·판단 수정 조건을 연결하세요.",
+      "Interviewer: When a familiar method stops producing good results, do you prefer to modify it gradually or try a different approach immediately? Explain an example and what would make you change your initial choice.",
+      "I usually begin with a small change so that I can understand what made the difference. For example, when our study group kept running out of time, we first sent questions before the meeting instead of replacing the whole format. That reduced repetition and gave us more time for difficult topics. But I would not keep adjusting indefinitely. If several clear changes failed, or if the deadline made another trial too costly, I would try a different approach. The useful principle is to learn from each attempt while keeping track of how much time remains.",
+      [
+        "응답: 0=선택 없음 / 1=선택과 이유 중 하나 약함 / 2=선호와 판단 이유를 직접 밝혔다.",
+        "전개: 0=사례·수정 조건 없음 / 1=둘 중 하나만 구체적 / 2=작은 변경의 사례와 방법을 바꿀 조건을 연결했다.",
+        "전달: 0=잦은 중단으로 이해 어려움 / 1=핵심은 따라갈 수 있음 / 2=45초 목표에 맞춰 자연스러운 속도와 의미 단위로 말했다.",
+        "언어: 0=오류로 요지 왜곡 / 1=대체로 이해 가능 / 2=시간·조건 표현과 구체적 어휘를 정확히 사용했다."
+      ]
+    ],
+    [
+      "interview-community",
+      "인터뷰 응답",
+      "speak",
+      "연습 목표: 준비 메모 없이 45초 동안 답하세요. 제안의 이익과 실행 조건을 사례에 적용하세요.",
+      "Interviewer: A university wants students from different subjects to work together more often. What activity would you recommend, and why? Explain one possible difficulty and how you would address it.",
+      "I would recommend a short project that solves a concrete campus problem, such as improving signs in a confusing building. Design students could test visual clarity, language students could review wording, and others could collect feedback from visitors. A shared problem gives everyone a reason to explain their ideas to people outside their subject. One difficulty is that some contributions may be less visible than others. I would ask the team to agree on responsibilities and keep a brief decision log, so that collecting evidence is recognized alongside producing the final design. That would make collaboration more balanced.",
+      [
+        "과제: 0=활동·이유·문제 대응 중 2개 누락 / 1=한 요구 미흡 / 2=네 요소를 모두 직접 처리했다.",
+        "구체성: 0=추상적 협력 구호만 있음 / 1=활동은 구체적이나 역할·문제 연결 약함 / 2=전공별 역할과 기여 가시성 문제를 활동에 적용했다.",
+        "유창성: 0=단편어 나열 / 1=멈춤에도 내용 추적 가능 / 2=45초 목표에서 예시·문제·대안을 명료하게 이어 말했다.",
+        "정확도: 0=발음·문법이 의미를 막음 / 1=오류는 있어도 요지 전달 / 2=주제에 맞는 어휘와 문장 구조로 명료하게 말했다."
+      ]
+    ],
+    [
+      "repeat-exception",
+      "따라 말하기",
+      "speak",
+      "음성을 한 번 듣고 그대로 따라 말하세요. unless 조건과 문장 끝까지의 의미를 유지하세요.",
+      "상황: 현장 수업 담당자가 참가 조건을 알립니다.",
+      "Unless the weather warning is lifted before departure, the field trip will be postponed rather than moved to a different coastal site.",
+      [
+        "정확성: 0=Unless 또는 핵심 결과 누락 / 1=일부 단어 누락 / 2=조건·결과·대조를 원문 어순대로 모두 보존했다.",
+        "발음: 0=핵심어 구별 어려움 / 1=몇 단어 불명료 / 2=lifted, departure, postponed, coastal을 분명하게 발음했다.",
+        "리듬: 0=문장 구조를 알기 어려움 / 1=부분적으로 의미 단위 유지 / 2=조건절·주절·rather than 구절을 자연스럽게 이어 말했다."
+      ],
+      "Unless the weather warning is lifted before departure, the field trip will be postponed rather than moved to a different coastal site."
+    ],
+    [
+      "repeat-evidence",
+      "따라 말하기",
+      "speak",
+      "음성을 한 번 듣고 그대로 따라 말하세요. 문장이 주장하는 범위를 바꾸는 단어를 빠뜨리지 마세요.",
+      "상황: 연구자가 비교 결과의 해석을 설명합니다.",
+      "A difference between the groups may justify further investigation, but it does not by itself identify the process responsible for that difference.",
+      [
+        "보존: 0=may 또는 does not 누락으로 뜻 변화 / 1=일부 어휘 누락 / 2=양태·부정·제한 표현을 모두 정확히 재현했다.",
+        "명료도: 0=핵심어 청취 어려움 / 1=간헐적으로 불분명 / 2=investigation, identify, responsible을 명료하게 발음했다.",
+        "운율: 0=끊김으로 의미 관계 상실 / 1=대체로 이어짐 / 2=but와 by itself를 자연스럽게 강조해 범위 제한을 전달했다."
+      ],
+      "A difference between the groups may justify further investigation, but it does not by itself identify the process responsible for that difference."
+    ]
+  ]
+};
+  const tier = window.MALSSI_COURSES.find(c => c.id === 'toefl').levels[5];
+  for (const [paper, tasks] of Object.entries(taskSets)) {
+    for (const [code, skill, kind, prompt, context, model, criteria, audio] of tasks) {
+      const setId = `exam-toefl-6-adv-${paper.toLowerCase()}-${code}`;
+      tier.items.push({id:setId+'-1',setId,skill,advancedPaper:paper,kind,prompt,context,model,criteria,
+        ...(audio ? {audio} : {}),
+        explain:'독자 제작 심화 연습입니다. 시간·분량은 이 연습의 목표이며 공식 배점이나 환산 점수를 뜻하지 않습니다. 각 기준의 0·1·2점 설명으로 스스로 점검하고 약한 기준을 다시 연습하세요. 모범 응답과 다른 표현도 과제와 근거를 충족하면 타당합니다.'});
+    }
+  }
+})();
+
+
+
 /* Original parallel exam practice: stable IDs, independent contexts for transfer. */
 (() => {
   'use strict';

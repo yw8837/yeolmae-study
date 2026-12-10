@@ -91,7 +91,7 @@
       const escape=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
       this.escape=escape;
       const source=window.portableAudio?.["foundation-"+this.locale] || window.foundationAudio?.[this.locale];
-      this.innerHTML=`<section class="foundation-reading" aria-label="글자에서 낱말로 읽기"><h2>글자에서 낱말로</h2><p>먼저 예시를 읽고, 배운 방법으로 다른 글자와 낱말을 읽어 보세요.</p><div class="audio-block"><audio controls preload="metadata" src="${escape(source)}" aria-label="기초 글자와 낱말 발음"></audio><small>음성 제작 · ElevenLabs</small><div class="letter-actions"><button type="button" class="button quiet" data-foundation-replay>처음부터 다시 듣기</button></div><p data-foundation-audio-status role="status"></p><details><summary>발음 원문 보기</summary><p lang="${this.locale}">${escape(this.material.transcript)}</p></details></div><div data-foundation-panel></div></section>`;
+      this.innerHTML=`<section class="foundation-reading" aria-label="글자에서 낱말로 읽기"><h2>글자에서 낱말로</h2><p>먼저 예시를 읽고, 배운 방법으로 다른 글자와 낱말을 읽어 보세요.</p><div class="audio-block"><audio controls preload="metadata" src="${escape(source)}" aria-label="기초 글자와 낱말 발음 · elevenlabs.io" title="기초 글자와 낱말 발음 · elevenlabs.io"></audio><div class="letter-actions"><button type="button" class="button quiet" data-foundation-replay>처음부터 다시 듣기</button></div><p data-foundation-audio-status role="status"></p><details><summary>발음 원문 보기</summary><p lang="${this.locale}">${escape(this.material.transcript)}</p></details></div><div data-foundation-panel></div></section>`;
       this.onclick=event=>{
         const button=event.target.closest("button");
         if (!button || !this.contains(button)) return;

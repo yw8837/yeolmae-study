@@ -11,9 +11,18 @@
       if(location.protocol==="file:")return;
       this.lang=document.documentElement.dataset.studyLang||"ko";
       this.onclick=e=>this.act(e);
-      this.refresh();
+      const url = new URL(location.href);
+      const code = url.searchParams.get("account");
+      const message = {cancelled:"로그인을 마치지 않았어요. 이 기기의 학습 기록은 그대로예요.",
+        unavailable:"이 로그인 방법은 아직 사용할 수 없어요.",failed:"로그인 연결이 끊겼어요. 다시 시도해 주세요."}[code];
+      if (message) {
+        url.searchParams.delete("account");
+        history.replaceState(history.state,"",url);
+      }
+      this.refresh(message);
     }
     async refresh(message=""){
+      const sectionTitle = this.closest(".page-account") ? "" : "<h2>내 학습 계정</h2>";
       try{
         const {user,providers}=await api("account");
         if(!this.isConnected)return;
@@ -34,12 +43,12 @@
             (user.joined?'<p>참여 이름 · '+escape(user.nickname)+'</p><button class="button secondary" data-account="board">오늘의 문제와 순위 보기</button> <button class="button quiet" data-account="leave">순위표에서 빠지기</button>':
             '<label>순위표에 표시할 이름<input name="league-name" maxlength="16" placeholder="2~16자" autocomplete="off"></label><button class="button secondary" data-account="join">이 이름으로 참여</button>')+'<div data-board></div></div></details>';
         }
-        this.innerHTML='<section class="settings-backup"><h2>내 학습 계정</h2>'+content+
+        this.innerHTML='<section class="settings-backup">'+sectionTitle+content+
           '<p role="status" aria-live="polite">'+escape(message)+'</p><details><summary>학습 기록과 공개 범위</summary><p>로그인 제공자의 계정 식별자로 내 기록을 구분합니다. 저장을 누르면 현재 개인 진도가 계정에 복사됩니다. 순위표에 참여하면 닉네임과 도전 점수가 보입니다. 참여를 해제하면 순위표에서 사라집니다. 녹음은 기기 안에서만 재생됩니다. <a href="/privacy/">개인정보처리방침</a></p>'+
           (user?'<button class="button quiet" data-account="erase">계정과 서버 기록 삭제</button>':'')+'</details></section>';
       }catch{
         if(!this.isConnected)return;
-        this.innerHTML='<section class="settings-backup"><h2>내 학습 계정</h2><p role="status" aria-live="polite">계정 서버에 연결하지 못했어요. 이 기기에서는 계속 공부할 수 있어요.</p><div class="account-actions"><button type="button" class="button secondary" disabled aria-disabled="true">Google 로그인 연결 대기</button><button type="button" class="button secondary" disabled aria-disabled="true">카카오 로그인 연결 대기</button><button type="button" class="button quiet" data-account="retry">연결 다시 확인</button></div></section>';
+        this.innerHTML='<section class="settings-backup">'+sectionTitle+'<p role="status" aria-live="polite">계정 서버에 연결하지 못했어요. 이 기기에서는 계속 공부할 수 있어요.</p><div class="account-actions"><button type="button" class="button secondary" disabled>Google 로그인 연결 대기</button><button type="button" class="button secondary" disabled>카카오 로그인 연결 대기</button><button type="button" class="button quiet" data-account="retry">연결 다시 확인</button></div></section>';
       }
     }
     note(text){const p=this.querySelector('[role=status]');if(p)p.textContent=text;}
@@ -87,5 +96,16 @@
       }finally{this.busy=false;button.disabled=false;}
     }
   }
+  class StudyAccountLabel extends HTMLElement {
+    async connectedCallback(){
+      try {
+        const {user} = await api("account");
+        if(this.isConnected) this.textContent = user ? "내 계정" : "로그인";
+      } catch {
+        if(this.isConnected) this.textContent = "내 계정";
+      }
+    }
+  }
+  customElements.define("study-account-label",StudyAccountLabel);
   customElements.define("study-account",StudyAccount);
 })();

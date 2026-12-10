@@ -75,7 +75,9 @@ SOFTWARE.
     `<a class="${cls}" href="#${view}" data-go="${view}">${text}</a>`;
   const notebook = window.wordViews({esc, icon, button, go, number});
   const navigation = [["home","home","학습"],["words","pencil","단어장"],["courses","book","과정"],["review","repeat","복습"],["records","chart","기록"]];
+  let paperClock = null;
   let lastView="", lastPosition="", focusLanguage="", examPathLanguage="";
+  let readingStage=0;
   const courseLanguage = course => /^ko(?:-|$)/i.test(course?.lang || "") || /^(korean|topik)$/.test(course?.id || "") ? "ko" : /^ja(?:-|$)/i.test(course?.lang || "") || /^(japanese|jlpt)$/.test(course?.id || "") ? "ja" : "en";
   const studyLanguage = vm => vm.studyLang === "ko" ? "ko" : vm.studyLang === "ja" ? "ja" : vm.studyLang === "en" ? "en" : courseLanguage(vm.course);
   const languageName = vm => studyLanguage(vm) === "ko" ? "한국어" : studyLanguage(vm) === "ja" ? "일본어" : "영어";
@@ -104,11 +106,13 @@ SOFTWARE.
     const active = ["quiz","result"].includes(view) ? "home" : view;
     const nav = navigation.map(([id,glyph,label])=>`<a href="#${id}" data-go="${id}" class="nav-link" ${id===active?'aria-current="page"':''}>${icon(glyph)}<span>${bilingual(vm,label,({home:"Learn",words:"Words",courses:"Courses",review:"Review",records:"Progress"})[id])}</span></a>`).join("");
     const settings = `<a class="settings-link" href="#settings" data-go="settings" ${view==="settings"?'aria-current="page"':''}>${icon("settings")}<span>내 설정</span></a>`;
-    if (view === "lobby" || view === "pictures") {
+    if (["lobby","pictures","account"].includes(view)) {
+      const account = view === "lobby" && location.protocol !== "file:"
+        ? go("<study-account-label>로그인</study-account-label>","account","lobby-login") : "";
       return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
         <header class="lobby-mast"><div><a class="wordmark" href="#lobby" data-go="lobby">${icon("leaf")}열매스터디</a>
-        <nav aria-label="개인 메뉴">${go("학습 기록","records","lobby-records")}${button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`)}${settings}</nav></div></header>
-        <main id="main" class="lobby ${view === "pictures" ? "page-pictures" : ""}" tabindex="-1">${content}</main>
+        <nav aria-label="개인 메뉴">${account}${button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`)}${settings}</nav></div></header>
+        <main id="main" class="lobby page-${view}" tabindex="-1">${content}</main>
         <div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
     }
     return `<a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="masthead"><div class="mast-inner"><a class="wordmark" href="#lobby" data-go="lobby">${icon("leaf")}열매스터디</a><nav class="desktop-nav" aria-label="주 메뉴">${nav}</nav>${languageControl(vm)}<a class="learn-korean-link" href="?lang=ko#home" lang="en">Learn Korean / TOPIK</a><div class="mast-tools">${button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`)}${settings}</div></div></header><main id="main" tabindex="-1" class="page page-${view} page-lang-${studyLanguage(vm)} ${view==="quiz" && isMorning(vm.question?.prompt) && vm.run?.mode==="lesson" ? "page-illustrated" : ""}">${content}</main><nav class="mobile-nav" aria-label="모바일 주 메뉴">${nav}</nav><div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
@@ -184,7 +188,7 @@ SOFTWARE.
       <nav class="subject-shelf" aria-label="언어별 공부방">${shelves}</nav>
       </div>
       <figure class="entry-still"><img src="study-desk.webp" alt="" width="960" height="1200" fetchpriority="high"></figure></section>
-      <div class="lobby-bottom">${growingSeed(vm)}<nav aria-label="내 공부">${go(icon("pencil")+" 단어장","words")}${go(icon("repeat")+" 복습","review")}</nav></div>
+      <div class="lobby-bottom">${growingSeed(vm)}<nav aria-label="내 공부">${go(icon("pencil")+" 단어장","words")}${go(icon("repeat")+" 복습","review")}${go("학습 기록","records")}</nav></div>
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
       <dt>아이가 글자를 아직 모를 때</dt><dd>나비가 있는 ‘그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
       <dt>글자부터 배울 때</dt><dd>언어를 고르고 ‘기초부터 배우기’를 누르세요. 예시를 듣고 글자 한 묶음씩 따라 해 보세요.</dd>
@@ -195,9 +199,9 @@ SOFTWARE.
     const {lang,example,next,done,total}=foundation(vm);
     const clips=(window.studyRecordings || []).filter(r=>vm.courses.some(c=>c.id===r.owner && courseLanguage(c)===lang));
     const paths=lang==="ko"?`<a class="home-path" href="#courses" data-exam-path>TOPIK · 시험 연습 ${icon("arrow")}</a>`:`<a class="home-path" href="#courses" data-exam-path>시험 연습 ${icon("arrow")}</a>${button("회화 연습","openConversation","home-path")}`;
-    const cover = `<section class="foundation-cover"><div class="type-specimen"><strong lang="${lang}">${example.glyph}</strong><span lang="${lang}">${example.detail}</span><button type="button" data-action="letterSound" data-foundation-audio="${lang}" data-sound="${example.sound}" aria-label="${lang==="ko"?"Play Korean example · 한국어 예문 듣기":"예문 전체 듣기"}">${icon("sound")}</button></div><div class="foundation-intro"><small>${languageName(vm)} · 글자 기초</small><h1>${example.title}</h1><p>${example.example}</p>${go((done?"글자 이어 배우기":"기초부터 배우기")+" "+icon("arrow"),"basics","button primary")}<button type="button" class="button quiet" data-action="pickPath">${lang==="ko"?"Choose a level · 수준 선택":"내 수준에서 시작"}</button><div class="foundation-audio"><audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="${lang==="ko"?"Korean example recording · 한국어 예문 녹음":"예문 전체 녹음"}"></audio><small>음성 제작 · ElevenLabs</small></div><p class="lesson-position">${next.name} · ${done}/${total}묶음 완료</p></div></section>`;
+    const cover = `<section class="foundation-cover"><div class="type-specimen"><strong lang="${lang}">${example.glyph}</strong><span lang="${lang}">${example.detail}</span><button type="button" data-action="letterSound" data-foundation-audio="${lang}" data-sound="${example.sound}" aria-label="${lang==="ko"?"Play Korean example · 한국어 예문 듣기":"예문 전체 듣기"}">${icon("sound")}</button></div><div class="foundation-intro"><small>${languageName(vm)} · 글자 기초</small><h1>${example.title}</h1><p>${example.example}</p>${go((done?"글자 이어 배우기":"기초부터 배우기")+" "+icon("arrow"),"basics","button primary")}<button type="button" class="button quiet" data-action="pickPath">${lang==="ko"?"Choose a level · 수준 선택":"내 수준에서 시작"}</button><div class="foundation-audio"><audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="${lang==="ko"?"Korean example recording · 한국어 예문 녹음":"예문 전체 녹음"} · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio></div><p class="lesson-position">${next.name} · ${done}/${total}묶음 완료</p></div></section>`;
     const practice = `<section class="daily-practice"><div class="workbook-line"><h2>${esc(vm.course.name)}</h2>${go("과정 바꾸기","courses","course-change")}</div><div class="home-paths"><div class="resume-block" data-resume-question="${esc(vm.resumeQuestion?.id||"")}">${button(vm.run?(vm.run.grade?bilingual(vm,"해설 이어 보기","Resume explanation"):bilingual(vm,"이어서 풀기","Resume practice")):bilingual(vm,"단계 연습 시작","Start practice"),vm.run?"resume":"start","home-path")}</div>${go("단어 익히기","words","home-path")}${paths}</div></section>`;
-    return `${vm.run ? practice + cover : cover + practice}${growingSeed(vm)}${learnerPaths(vm)}
+    return `${vm.run ? practice + cover : cover + practice}${growingSeed(vm)}${learnerPaths(vm)}${go("고급 실전 세트 "+icon("arrow"),"papers","button secondary")}
       ${clips.length?`<details class="practice-menu"><summary>상황별 듣기</summary><div class="practice-choices">${clips.map(c=>`<button type="button" class="practice-choice" data-recording="${c.id}">${esc(c.title)}<small>듣고 두 문제 풀기</small></button>`).join("")}</div></details>`:""}
       <div class="ledger"><div class="ledger-item"><span>오늘 푼 문제</span><b>${number(vm.week.at(-1)?.count||0)}<small>개</small></b></div><div class="ledger-item"><span>연속 학습</span><b>${number(vm.streak)}<small>일</small></b></div>${go(languageName(vm)+" 복습 · "+number(vm.due)+"개","review","ledger-item")}</div>
       ${!vm.run && examAvailable(vm)?button("실전 문제 섞어 풀기","exam","button secondary exam-entry"):""}${skillPractice(vm)}${scenarioMenu(currentCourses(vm).map(c=>c.course).find(c=>c.id.startsWith("conv-")),vm.profile.cards)}`;
@@ -347,6 +351,56 @@ SOFTWARE.
   function settings(vm) {
     return heading("내 설정") + (location.protocol!=="file:"?"<study-account></study-account>":"") + `<section class="settings-backup" aria-label="학습 기록 백업">${vm.writable===false?'<p class="storage-error" role="status">저장할 수 없는 브라우저예요. 탭을 닫기 전에 기록 파일을 저장하세요.</p>':""}<div class="backup-actions">${button(icon("download")+"기록 파일 저장","export","button primary")}<label class="button secondary file-button">${icon("upload")}기록 가져오기<input type="file" id="import-data" accept=".json,application/json" aria-label="학습 기록 JSON 파일 가져오기"></label></div></section><section class="settings-device" aria-label="앱 설치와 오프라인 상태"><div data-install-options data-install-state="${esc(installState())}">${installOptions()}</div><p class="offline-status" data-offline-status data-offline-state="${offlineState()}" data-network-state="${navigator.onLine===false?"offline":"online"}" role="status" aria-live="polite">${esc(offlineLabel())}</p></section>`;
   }
+  function papers(vm) {
+    const courses = [...new Set(vm.papers.map(paper => paper.courseId))];
+    const sections = courses.map(course => {
+      const papers = vm.papers.filter(paper => paper.courseId === course);
+      return `<section class="paper-shelf"><h2>${esc(papers[0].courseName)}</h2>${papers.map(p =>
+        `<article><div><h3>${esc(p.level)} · ${p.form}형</h3><p>${esc(p.skills.join(" · "))}</p>
+        <small>${p.count}문항 · 제한 ${p.minutes}분 · 답한 적 있는 문제 ${p.seen}개</small>
+        ${p.history ? `<p class="paper-history">최근 ${esc(p.history.last.day)} · ${p.history.last.total}문제 중 ${p.history.last.score}개 정답${p.history.last.answered < p.history.last.total ? " · 미응답 "+(p.history.last.total-p.history.last.answered)+"개" : ""}
+          ${p.history.attempts > 1 ? `<br>첫 제출 ${p.history.first.score}/${p.history.first.total} · 총 ${p.history.attempts}회` : ""}</p>` : ""}</div>
+        <button type="button" class="button secondary" data-paper="${p.form}" data-owner="${esc(course)}" data-tier="${p.index}">시간 재고 풀기</button></article>`).join("")}</section>`;
+    });
+    const tasks = vm.productionTasks || [];
+    const production = [...new Set(tasks.map(task => task.courseId))].map(course => {
+      const own = tasks.filter(task => task.courseId === course);
+      const groups = new Map();
+      for (const task of own) {
+        const key = task.index + "/" + task.skill;
+        const group = groups.get(key) || [];
+        group.push(task); groups.set(key,group);
+      }
+      return `<section class="paper-shelf" data-production-course="${esc(course)}"><h3>${esc(own[0].courseName)}</h3>${[...groups.values()].map(group =>
+        `<details class="practice-tier"><summary>${esc(group[0].level)} · ${esc(group[0].skill)} · ${number(group.length)}과제</summary>${group.map((task,index) =>
+          `<article><div><h4>${esc(task.form)}형 · ${esc(task.skill)} ${number(index+1)}</h4><p>${esc(task.label)}</p><small>${task.kind==="speak"?"말하기":"쓰기"} · ${task.seen?"연습한 과제":"새 과제"} · 시간 제한 없음</small></div><button type="button" class="button secondary" data-production="${esc(task.id)}">이 과제 연습하기</button></article>`).join("")}</details>`).join("")}</section>`;
+    }).join("");
+    return go("← 공부방","home","course-change") + heading("고급 실전 세트") +
+      (studyLanguage(vm)==="ja" ? `<p>${go("한자 어휘 읽기부터 연습하기","kanji","button secondary")}</p>` : "") +
+      '<p class="lesson-directions">한 단계에 서로 다른 A형과 B형이 있어요. 제한 시간은 연습용으로 한 문제에 2분씩 잡았어요. 시작하면 중간에 나가도 시간이 흐릅니다. 답안을 제출하면 해설을 볼 수 있어요.</p>' +
+      (sections.join("") || '<p>이 언어에는 등록된 객관식 세트가 없어요.</p>') +
+      (production ? '<section aria-labelledby="production-heading"><h2 id="production-heading">쓰기·말하기 자기평가</h2><p class="lesson-directions">원하는 과제를 골라 시간 제한 없이 한 과제씩 연습해요. 답을 만든 뒤 모범 응답과 기준을 확인하고 스스로 평가하세요. 객관식 실전 세트의 점수에는 포함하지 않아요.</p>' + production + '</section>' : "");
+  }
+  function kanji(vm) {
+    const lessons=vm.readingLessons || [];
+    if (lastView!=="kanji" && vm.course.id==="ja-readings") readingStage=vm.profile.levelIndex;
+    if (!Number.isInteger(readingStage) || !lessons[readingStage]) readingStage=0;
+    const lesson=lessons[readingStage];
+    const sources=(lesson?.next || []).filter(word=>word.koGlossSource?.url);
+    const sourceList=sources.length ? `<details class="word-licenses"><summary>이번 묶음의 한국어 풀이 출처</summary><ul>${sources.map(word=>
+      `<li><a href="${esc(word.koGlossSource.url)}">${esc(word.term)} · ${word.koGlossSource.kind==="kowiktionary"?"위키낱말사전":"Open Multilingual Wordnet"}</a></li>`).join("")}</ul></details>` : "";
+    const tabs=lessons.map((entry,index)=>`<button type="button" role="tab" id="reading-stage-${index}" data-reading-stage="${index}" aria-selected="${index===readingStage}" aria-controls="reading-stage-panel" tabindex="${index===readingStage?0:-1}"><span>${index+1}단계</span><strong>${esc(entry.name)}</strong></button>`).join("");
+    const panel=lesson ? `<section class="reading-study" role="tabpanel" id="reading-stage-panel" aria-labelledby="reading-stage-${readingStage}" tabindex="0" data-reading-level="${readingStage}"><div class="reading-study-heading"><h2>${esc(lesson.name)}</h2><p>만난 단어 ${number(lesson.seen)} / ${number(lesson.total)}개</p></div>${lesson.next.length ?
+      `<table class="reading-words"><caption>이번에 연습할 ${number(lesson.next.length)}단어 · 읽기와 뜻 먼저 공부하기</caption><thead><tr><th scope="col">한자</th><th scope="col">읽기</th><th scope="col">뜻</th></tr></thead><tbody>${lesson.next.map(word=>`<tr><th scope="row" lang="ja">${esc(word.term)}</th><td lang="ja"><button type="button" class="reading-pronunciation" data-action="letterSound" data-sound="${esc(word.reading)}" aria-label="${esc(word.term)} 발음 듣기">${esc(word.reading)} ${icon("sound")}</button></td><td class="reading-gloss" lang="${word.koGloss?"ko":"en"}">${esc(word.koGloss || word.gloss)}</td></tr>`).join("")}</tbody></table><div class="reading-study-actions"><button type="button" class="button primary" data-reading-level-start="${readingStage}">읽기 ${number(lesson.next.length)}단어 연습</button><small>읽기를 가리고 직접 입력해요.</small></div>` :
+      '<p class="reading-empty" role="status">지금은 새 단어나 복습할 단어가 없어요. 복습할 때 다시 찾아주세요.</p>'}</section>` : '<p role="status">읽기 자료를 준비하고 있어요.</p>';
+    return go("← 단어장","words","course-change") + heading("일본어 한자 어휘 읽기") +
+      '<p class="reading-intro">단계를 고르고 여덟 단어씩 공부해요. 가나를 눌러 발음을 듣고, 읽는 법을 기억해서 입력해 보세요.</p>' +
+      `<div class="reading-stage-tabs" role="tablist" aria-label="한자 읽기 단계">${tabs}</div>` + panel +
+      '<p class="reading-grade-note">단어에 쓰인 한자의 일본 학교 배당 학년으로 나눈 단계예요. JLPT 급수와는 다릅니다. 복습할 단어는 새 단어와 함께 나옵니다.</p>' +
+      '<p class="lesson-directions">한국어 풀이가 있는 단어는 한국어로, 나머지는 영어 사전 뜻으로 표시해요.</p>' + sourceList +
+      (window.portableReadingNotice ? `<details class="word-licenses"><summary>출처와 이용 조건</summary><pre>${esc(window.portableReadingNotice)}</pre></details>` :
+        '<a class="text-link" href="vocab-licenses/JMDICT-READINGS.txt">출처와 이용 조건</a>');
+  }
   function quiz(vm) {
     const q = vm.question,
       run = vm.run;
@@ -359,13 +413,15 @@ SOFTWARE.
       grade = run.grade,
       exam = run.mode === "exam";
     const audio = q.audio;
-    const questionType=typed?"철자 쓰기":self?(q.kind==="write"?"쓰기":"말하기"):audio?"듣기":"답 고르기";
-    const reading=q.scenario ? `<div class="conversation-setting"><span>${esc(q.role)} · ${esc(q.scenarioTitle)}</span>${q.before?`<p>${esc(q.before)}</p>`:""}<details><summary>대화 도움말</summary><p>${esc(q.intent)}</p>${q.help?`<p>${esc(q.help)}</p>`:""}</details></div>` : q.context?`<div class="question-context">${esc(q.context)}</div>`:"";
+    const questionType=typed?(q.readingWord?"한자 어휘 읽기":"철자 쓰기"):self?(q.kind==="write"?"쓰기":"말하기"):audio?"듣기":"답 고르기";
+    const reading=q.scenario && q.role && q.scenarioTitle ? `<div class="conversation-setting"><span>${esc(q.role)} · ${esc(q.scenarioTitle)}</span>${q.before?`<p>${esc(q.before)}</p>`:""}<details><summary>대화 도움말</summary><p>${esc(q.intent)}</p>${q.help?`<p>${esc(q.help)}</p>`:""}</details></div>` : q.context?`<div class="question-context">${esc(q.context)}</div>`:"";
     const branchChoices=q.branches?.length && !grade && !run.revealed ? `<fieldset class="intent-picker"><legend>어떤 말로 이어갈까요?</legend>${q.branches.map((branch,index)=>`<button type="button" class="button secondary" data-branch="${index}" aria-pressed="${(q.branchIndex??0)===index}">${esc(branch.label)}${q.triedBranches?.includes(index)?" · 연습함":""}</button>`).join("")}</fieldset>` : "";
-    const listening=q.recording?`<div class="audio-block"><audio controls preload="metadata" src="${esc(window.portableAudio?.[q.recording] || "audio/"+q.recording+".mp3")}" aria-label="듣기 지문"></audio><small>음성 제작 · ElevenLabs</small><details><summary>원문 보기</summary><p lang="${esc(vm.course.lang)}">${esc(audio)}</p></details></div>`:audio?`<div class="audio-block"><div class="audio-controls">${button(icon("sound")+(kanaQuestion(q.prompt)?"발음 듣기":"듣기"),"speak","button secondary")}${button("천천히","speakSlow","button quiet")}</div><details><summary>원문 보기</summary><p lang="${esc(vm.course.lang)}">${esc(audio)}</p></details></div>${q.kind==="listen" && !exam && !grade?`<malssi-dictation data-locale="${esc(vm.course.lang)}" data-transcript="${esc(audio)}"></malssi-dictation>`:""}`:"";
+    const transcript = run.paper ? "" : `<details><summary>원문 보기</summary><p lang="${esc(vm.course.lang)}">${esc(audio)}</p></details>`;
+    const recordingTitle=(window.studyRecordings?.find(clip=>clip.id===q.recording)?.title || '듣기 지문') + (q.audioAttributionRequired===false ? '' : ' · elevenlabs.io');
+    const listening=q.recording?`<div class="audio-block"><audio controls preload="metadata" src="${esc(window.portableAudio?.[q.recording] || "audio/"+q.recording+".mp3")}" aria-label="${esc(recordingTitle)}" title="${esc(recordingTitle)}"></audio>${transcript}</div>`:audio?`<div class="audio-block"><div class="audio-controls">${button(icon("sound")+(kanaQuestion(q.prompt)?"발음 듣기":"듣기"),"speak","button secondary")}${button("천천히","speakSlow","button quiet")}</div>${transcript}</div>${q.kind==="listen" && !exam && !grade?`<malssi-dictation data-locale="${esc(vm.course.lang)}" data-transcript="${esc(audio)}"></malssi-dictation>`:""}`:"";
     let response;
     if(typed) {
-      response=`<form id="type-answer" class="self-response"><label for="response-draft">영어 단어</label><input name="response-draft" id="response-draft" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(run.draft||"")}" ${grade?"readonly":""} required>${!grade && q.model ? `<details class="spell-hint"><summary>철자 힌트</summary><p>${esc(q.model.trim().at(0))}로 시작하는 ${number(q.model.trim().length)}글자 단어예요.</p></details>` : ""}${grade?"":`<div class="type-actions"><button class="button primary" type="submit">답 확인</button>${button("모르겠어요","unknownType","button quiet")}</div>`}</form>`;
+      response=`<form id="type-answer" class="self-response"><label for="response-draft">${q.readingWord?"일본어 읽기":"영어 단어"}</label>${q.readingWord?'<p id="reading-input-help">히라가나·가타카나·로마자로 입력할 수 있어요.</p>':""}<input name="response-draft" id="response-draft" ${q.readingWord?'lang="ja" aria-describedby="reading-input-help"':""} autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(run.draft||"")}" ${grade?"readonly":""} required>${!grade && q.model && !q.readingWord ? `<details class="spell-hint"><summary>철자 힌트</summary><p>${esc(q.model.trim().at(0))}로 시작하는 ${number(q.model.trim().length)}글자 단어예요.</p></details>` : ""}${grade?"":`<div class="type-actions"><button class="button primary" type="submit">답 확인</button>${button("모르겠어요","unknownType","button quiet")}</div>`}</form>`;
     } else if(self) {
       const model=run.revealed||grade?`<div class="model-answer"><h2>답안 예시</h2><div id="sample-response"><p lang="${esc(vm.course.lang)}">${esc(q.model)}</p>${q.kind==="speak"?button(icon("sound")+"예시 답변 듣기","modelSpeak","button quiet"):""}</div>${q.kind==="speak" && !grade?'<button type="button" class="button quiet" data-action="coverModel" aria-controls="sample-response" aria-expanded="true">예시 가리고 말하기</button>':""}<ul>${(q.criteria||[]).map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`:"";
       const controls=grade?"":run.revealed?`<div class="self-actions">${button("다시 연습할래요","self-no","button secondary")}${button("혼자 할 수 있어요","self-yes")}</div>`:button("예시와 비교하기","reveal","button secondary");
@@ -377,17 +433,52 @@ SOFTWARE.
     if (isMorning(q.prompt) && run.mode==="lesson") {
       return `<div class="workbook-line">${courseLine(vm)}${go(bilingual(vm,"잠시 나가기","Save & leave"),"home","course-change")}</div><section class="spread illustrated">${morning}<div class="spread-prompt"><h1>${questionTitle(q.prompt)}</h1></div><div class="spread-answer">${response}${feedback}<div class="question-next">${button(bilingual(vm,"여기서 마치기","Finish here"),"finishRun","button quiet")}${grade?button("다음 문제 "+icon("arrow"),"next"):""}</div></div></section>`;
     }
-    return `<div class="workbook-line">${courseLine(vm)}${go(bilingual(vm,"잠시 나가기","Save & leave"),"home","course-change")}</div><section class="question-card"><div class="question-meta"><span>${run.mode==="review"?"복습":exam?"실전 연습":questionType}</span><span>${number(run.position+1)}번째 문제</span></div><h1>${questionTitle(q.prompt)}</h1>${vm.course.id==="topik"?`<p class="topik-directions" lang="en">${exam?"Choose the best answer. Answers are reviewed after the practice.":"Read the Korean question and choose the best answer. Check the explanation, then continue."}</p>`:""}${branchChoices}${reading}${listening}${response}${feedback}<div class="question-next">${button(bilingual(vm,"여기서 마치기","Finish here"),"finishRun","button quiet")}${grade?button((run.position+1>=run.length?bilingual(vm,"결과 보기","See results"):bilingual(vm,"다음 문제","Next question"))+" "+icon("arrow"),"next"):""}</div></section>`;
+    return `<div class="workbook-line">${courseLine(vm)}${go(bilingual(vm,"잠시 나가기","Save & leave"),"home","course-change")}</div><section class="question-card"><div class="question-meta"><span>${run.mode==="review"?"복습":exam?(run.paper ? run.paper+"형 실전" : "실전 연습"):questionType}</span><span>${number(run.position+1)}번째 문제${run.paper ? " / "+number(run.length) : ""}</span>${run.paper?'<time class="paper-clock" role="timer" aria-label="남은 시간"></time>':""}</div><h1>${questionTitle(q.prompt)}</h1>${vm.course.id==="topik"?`<p class="topik-directions" lang="en">${exam?"Choose the best answer. Answers are reviewed after the practice.":"Read the Korean question and choose the best answer. Check the explanation, then continue."}</p>`:""}${branchChoices}${reading}${listening}${response}${feedback}<div class="question-next">${button(bilingual(vm,"여기서 마치기","Finish here"),"finishRun","button quiet")}${grade?button((run.position+1>=run.length?bilingual(vm,"결과 보기","See results"):bilingual(vm,"다음 문제","Next question"))+" "+icon("arrow"),"next"):""}</div></section>`;
   }
   function result(vm) {
     const r = vm.result;
+    if (r?.practice?.production) {
+      const task = vm.level.items.find(q => q.id === r.practice.production);
+      return `<section class="result-page"><h1>${task?.kind === "speak" ? "말하기" : "쓰기"} 자기점검</h1>
+        <p class="result-context">${esc(task?.prompt || "")}</p>
+        <h2>${r.score ? "혼자 할 수 있다고 기록했어요" : "다시 연습할 과제로 담았어요"}</h2>
+        <ul>${(task?.criteria || []).map(row => `<li>${esc(row)}</li>`).join("")}</ul>
+        <div class="result-actions">${go("다른 과제 고르기","papers","button primary")}${go("복습 노트","review","button secondary")}</div></section>`;
+    }
+    if (r?.paper && Array.isArray(r.paperItems)) {
+      const missed = new Set(r.missed);
+      const items = new Map(vm.level.items.map(q => [q.id,q]));
+      const skills = new Map();
+      const review = r.paperItems.map((id,index) => {
+        const q = items.get(id);
+        if (!q) return "";
+        const skill = q.readingType || q.skill || (q.audio ? "청해" : "독해");
+        const group = skills.get(skill) || {right:0,count:0};
+        const status = index >= r.answeredCount ? "미응답" : missed.has(id) ? "오답" : "정답";
+        group.count++;
+        if (status === "정답") group.right++;
+        skills.set(skill,group);
+        const selected = q.options?.[r.paperPicks?.[id]];
+        return `<details class="paper-answer"><summary>${index+1}. ${esc(q.prompt)} <b>${status}</b></summary>
+          <p lang="${esc(vm.course.lang)}">${esc(q.context || q.audio || "")}</p>
+          ${status === "오답" && selected ? `<p><strong>내 답</strong> ${esc(selected)}</p>` : ""}
+          <p><strong>정답</strong> ${esc(q.options?.[0])}</p><p>${esc(q.explain)}</p></details>`;
+      }).join("");
+      return `<section class="result-page"><h1>${esc(vm.course.name)} · ${esc(vm.level.name)} ${esc(r.paper)}형 결과</h1>
+        <p>${r.expired ? "제한 시간이 끝났어요." : "답안을 제출했어요."} ${number(r.length)}문제 중 ${number(r.answeredCount)}문제 응답 · 미응답 ${number(r.unansweredCount)}개</p>
+        <div class="result-stats"><div><strong>${number(r.score)}<small> / ${number(r.length)}</small></strong><span>맞힌 문제</span></div></div>
+        <h2>영역별 정답</h2><dl class="skill-scores">${[...skills].map(([name,s]) => `<div><dt>${esc(name)}</dt><dd>${s.right} / ${s.count}</dd></div>`).join("")}</dl>
+        <h2>문제와 해설</h2>${review}<div class="result-actions">${go("다른 실전 세트 보기","papers","button primary")}${go("복습 노트","review","button secondary")}</div></section>`;
+    }
     if (!r)
       return (
         heading("아직 마친 학습이 없어요") + go("학습으로 돌아가기", "home", "button primary")
       );
     const skillScores=r.skillScores?.length ? `<details class="practice-menu"><summary>이번 실전 연습에서 맞힌 유형별 문항 수</summary><dl class="skill-scores">${r.skillScores.map(g=>`<div><dt>${esc(g.skill)}</dt><dd>${number(g.correct)} / ${number(g.answered)}</dd></div>`).join("")}</dl></details>` : "";
     let nextPractice="";
-    if (r.practice?.applied) {
+    if (r.practice?.readingWords) {
+      nextPractice = go("다음 한자어 살펴보기","kanji","button primary");
+    } else if (r.practice?.applied) {
       nextPractice=`<button type="button" class="button primary" data-lab="${esc(vm.course.id)}" data-tier="${r.levelIndex}">다른 조건으로 풀기</button>`;
     } else if (r.practice?.scene) {
       const scenes=vm.course.levels.flatMap(l=>l.items.filter(q=>q.turn===1));
@@ -397,13 +488,15 @@ SOFTWARE.
     } else if (r.practice?.skill && vm.practiceGroups?.some(g=>g.skill===r.practice.skill && g.freshSets)) {
       nextPractice=`<button type="button" class="button primary" data-skill="${esc(r.practice.skill)}" data-owner="${esc(vm.course.id)}" data-tier="${r.levelIndex}">같은 유형 새 문제</button>`;
     }
-    return `<section class="result-page"><h1>${bilingual(vm,"학습 결과","Practice results")}</h1>${r.legacyTotals?'<p class="result-scope">이전 영어·일본어 혼합 복습 합계</p>':""}<div class="result-stats"><div><strong>${number(r.score)}<small> / ${number(r.length)}</small></strong><span>맞힌 문제</span></div><div><strong>+${number(r.xp)}</strong><span>배움 점수</span></div></div>${r.unansweredCount ? `<p class="unanswered-note">미응답 ${number(r.unansweredCount)}문제</p>` : ""}<p class="result-context">${r.mode==="review"?"복습":`${r.mode==="exam"?"실전 연습 · ":""}${esc(vm.course.name)} · ${esc(title(vm.level))}`}</p>${r.misses && r.misses.length ? `<details class="result-misses"><summary>다시 살펴볼 문제 ${number(r.misses.length)}개</summary>${r.misses.map((item) => `<article><h3>${esc(item.prompt)}</h3><p><strong>정답</strong> ${esc(item.answer)}</p><p>${esc(item.explain)}</p></article>`).join("")}</details>` : ""}${skillScores}${skillPractice(vm)}<div class="result-actions">${nextPractice || (vm.canAdvance ? button("다음 단계 배우기 " + icon("arrow"), "advance", "button primary") : go("학습으로 돌아가기 " + icon("arrow"), "home", "button primary"))}${button(bilingual(vm,"계속 풀기","Continue practice")+" "+icon("arrow"),"continueLearning","button secondary")}</div>${growingSeed(vm)}</section>`;
+    return `<section class="result-page"><h1>${bilingual(vm,"학습 결과","Practice results")}</h1>${r.legacyTotals?'<p class="result-scope">이전 영어·일본어 혼합 복습 합계</p>':""}${r.paper?`<p class="result-context">${esc(r.paper)}형 · ${r.expired?"시간 종료":"제출 완료"} · ${number(r.length)}문제 중 ${number(r.answeredCount)}문제 응답</p>`:""}<div class="result-stats"><div><strong>${number(r.score)}<small> / ${number(r.length)}</small></strong><span>맞힌 문제</span></div><div><strong>+${number(r.xp)}</strong><span>배움 점수</span></div></div>${r.unansweredCount ? `<p class="unanswered-note">미응답 ${number(r.unansweredCount)}문제</p>` : ""}<p class="result-context">${r.mode==="review"?"복습":`${r.mode==="exam"?"실전 연습 · ":""}${esc(vm.course.name)} · ${esc(title(vm.level))}`}</p>${r.misses && r.misses.length ? `<details class="result-misses"><summary>다시 살펴볼 문제 ${number(r.misses.length)}개</summary>${r.misses.map((item) => `<article><h3>${esc(item.prompt)}</h3><p><strong>정답</strong> ${esc(item.answer)}</p><p>${esc(item.explain)}</p></article>`).join("")}</details>` : ""}${skillScores}${skillPractice(vm)}<div class="result-actions">${r.paper ? go("다른 실전 세트 보기 "+icon("arrow"),"papers","button primary") : nextPractice || (vm.canAdvance ? button("다음 단계 배우기 " + icon("arrow"), "advance", "button primary") : go("학습으로 돌아가기 " + icon("arrow"), "home", "button primary"))}${button(bilingual(vm,"계속 풀기","Continue practice")+" "+icon("arrow"),"continueLearning","button secondary")}</div>${growingSeed(vm)}</section>`;
   }
   function render(view, vm, actions) {
 
     const app = document.getElementById("app");
-    const screens = { lobby, pictures:picturePage, home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
-      review: m => notebook.dueLinks(m) + review(m), records, words: notebook.page, settings, result };
+    const screens = { lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
+      (location.protocol === "file:" ? '<a class="button secondary" href="https://study.studioyeolmae.com/#account">온라인에서 로그인</a>' : "<study-account></study-account>"),
+      pictures:picturePage, home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
+      review: m => notebook.dueLinks(m) + review(m), records, words: m => (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result };
     const oldScroll = window.scrollY;
     const previousExamFocus=document.activeElement?.matches("[data-exam-course]>summary") ? document.activeElement.parentElement.dataset.examCourse : "";
     const expandedExams=previousExamFocus?Array.from(app.querySelectorAll("[data-exam-course][open]"),e=>e.dataset.examCourse):[];
@@ -417,7 +510,22 @@ SOFTWARE.
     const changed = lastView !== view;
     document.documentElement.dataset.studyLang=studyLanguage(vm);
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm));
-    document.title = ["home","lobby"].includes(view) ? "열매스터디" : `${view === "quiz" ? "오늘의 학습" : view === "settings" ? "내 설정" : (navigation.find((x) => x[0] === view) || ["", "", "열매스터디"])[2]} · 열매스터디`;
+    if (paperClock !== null) { clearInterval(paperClock); paperClock = null; }
+    const clock = app.querySelector(".paper-clock");
+    if (clock && vm.run?.paper) {
+      const tick = () => {
+        const seconds = Math.max(0, Math.ceil((vm.run.deadline - Date.now()) / 1000));
+        clock.textContent = "남은 시간 " + Math.floor(seconds/60) + ":" + String(seconds%60).padStart(2,"0");
+        if (!seconds) actions.expirePaper(vm.run.id);
+      };
+      paperClock = setInterval(tick, 500);
+      tick();
+    }
+    const pageName = ({quiz:"오늘의 학습",settings:"내 설정",account:"내 계정",kanji:"한자 어휘 읽기",
+      papers:"고급 실전 세트",result:"학습 결과",pictures:"그림 낱말 놀이",basics:"기초부터 배우기"})[view]
+      || navigation.find(x => x[0] === view)?.[2];
+    document.title = pageName && view !== "home" ? pageName + " · 열매스터디" : "열매스터디";
+    if (app.querySelector('audio[title$="elevenlabs.io"]')) document.title += " · elevenlabs.io";
     app.onclick = function (event) {
       if (event.target.closest(".skip-link")) {
         event.preventDefault();
@@ -425,10 +533,20 @@ SOFTWARE.
         return;
       }
       const el = event.target.closest(
-        "[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-kana],[data-kana-back],[data-open-words],[data-lookup]",
+        "[data-reading-stage],[data-reading-level-start],[data-production],[data-paper],[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-kana],[data-kana-back],[data-open-words],[data-lookup]",
       );
       if (!el || !app.contains(el)) return;
-      if (el.hasAttribute("data-enter-language")) {
+      if (el.hasAttribute("data-reading-stage")) {
+        readingStage=Number(el.dataset.readingStage);
+        render(view,vm,actions);
+        app.querySelector(`[data-reading-stage="${readingStage}"]`)?.focus({preventScroll:true});
+      } else if (el.hasAttribute("data-reading-level-start")) {
+        actions.startReading(Number(el.dataset.readingLevelStart));
+      } else if (el.hasAttribute("data-production")) {
+        actions.startProduction(el.dataset.production);
+      } else if (el.hasAttribute("data-paper")) {
+        actions.startPaper(el.dataset.owner, Number(el.dataset.tier), el.dataset.paper);
+      } else if (el.hasAttribute("data-enter-language")) {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         actions.enterLanguage(el.dataset.enterLanguage,el.dataset.entryView);
@@ -552,6 +670,17 @@ SOFTWARE.
           actions.speak(vm.question.audio || vm.question.model || vm.question.prompt,vm.course.lang,act==="speakSlow"?0.72:undefined);
         else if (typeof actions[act] === "function") actions[act]();
       }
+    };
+    app.onkeydown = function (event) {
+      const tab=event.target.closest("[data-reading-stage]");
+      if (!tab || !["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      const count=vm.readingLessons?.length || 0;
+      if (!count) return;
+      event.preventDefault();
+      const current=Number(tab.dataset.readingStage);
+      readingStage=event.key==="Home"?0:event.key==="End"?count-1:(current+(event.key==="ArrowRight"?1:-1)+count)%count;
+      render(view,vm,actions);
+      app.querySelector(`[data-reading-stage="${readingStage}"]`)?.focus({preventScroll:true});
     };
     app.oninput = function (event) {
       if (event.target.id === "word-input") {

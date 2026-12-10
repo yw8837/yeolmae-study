@@ -76,7 +76,7 @@ async function login(provider="google",identity="learner-a") {
   assert.ok(state.length>40);
   const callback=await request(`/api/auth/${provider}/callback?state=${encodeURIComponent(state)}&code=test-code`,{cookie:flow});
   assert.equal(callback.status,303);
-  assert.equal(callback.headers.get("Location"),"/#settings");
+  assert.equal(callback.headers.get("Location"),"/#account");
   assert.ok(cookies(callback).some(cookie=>cookie.startsWith("__Host-flow=;")&&cookie.includes("Max-Age=0")));
   const token=providerCalls.at(-2);
   assert.equal(token.options.method,"POST");

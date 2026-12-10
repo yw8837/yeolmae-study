@@ -51,3 +51,19 @@
     return {id,owner,tier,title,words,script};
   });
 })();
+
+/* BEGIN GENERATED ADVANCED AUDIO */
+(() => {
+  const clips = [];
+  const byQuestion = new Map();
+  for (const clip of clips) for (const id of clip.question_ids) byQuestion.set(id,clip);
+  for (const course of window.MALSSI_COURSES || []) for (const level of course.levels)
+    for (const q of level.items) {
+      const clip = byQuestion.get(q.id);
+      if (clip && q.kind === 'listen' && q.audio === clip.text) {
+        q.recording = clip.id;
+        q.audioAttributionRequired = clip.attribution_required;
+      }
+    }
+})();
+/* END GENERATED ADVANCED AUDIO */

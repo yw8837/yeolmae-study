@@ -41,7 +41,7 @@ async function body(req,limit=12000){
 }
 async function oauth(req,env,url,provider,callback){
  const cfg=config(env,provider);
- if(!cfg.id||!cfg.secret) return callback?redirect("/?account=unavailable#settings"):json({error:"provider_unavailable"},503);
+ if(!cfg.id||!cfg.secret) return callback?redirect("/?account=unavailable#account"):json({error:"provider_unavailable"},503);
  const redirectURI="https://"+HOST+"/api/auth/"+provider+"/callback";
  if(!callback){
    const state=nonce(),u=new URL(authorizeURL[provider]);
@@ -52,10 +52,10 @@ async function oauth(req,env,url,provider,callback){
  }
  const state=url.searchParams.get("state");
  if(!state||cookieValue(req,"flow")!==provider+"."+state||!url.searchParams.get("code"))
-   return redirect("/?account=cancelled#settings",[cookie("flow","",0)]);
+   return redirect("/?account=cancelled#account",[cookie("flow","",0)]);
  const token=await fetch(tokenURL[provider],{method:"POST",body:new URLSearchParams({grant_type:"authorization_code",
    client_id:cfg.id,client_secret:cfg.secret,redirect_uri:redirectURI,code:url.searchParams.get("code")})});
- if(!token.ok)return redirect("/?account=failed#settings",[cookie("flow","",0)]);
+ if(!token.ok)return redirect("/?account=failed#account",[cookie("flow","",0)]);
  const access=(await token.json()).access_token;
  if(typeof access!=="string")fail(502,"provider_failed");
  const identity=await fetch(profileURL[provider],{headers:{Authorization:"Bearer "+access}});
@@ -68,7 +68,7 @@ async function oauth(req,env,url,provider,callback){
  const sid=nonce(),now=Date.now();
  await DB.batch([DB.prepare("DELETE FROM sessions WHERE expires<=?").bind(now),
    DB.prepare("INSERT INTO sessions VALUES(?,?,?)").bind(await digest(sid),learner.id,now+4*weekMs)]);
- return redirect("/#settings",[cookie("flow","",0),cookie("session",sid,28*86400)]);
+ return redirect("/#account",[cookie("flow","",0),cookie("session",sid,28*86400)]);
 }
 async function handle(req,env){
  const u=new URL(req.url),p=u.pathname;

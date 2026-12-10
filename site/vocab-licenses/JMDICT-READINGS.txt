@@ -1,0 +1,80 @@
+Japanese kanji vocabulary reading deck
+
+Source databases: JMdict and KANJIDIC2
+Copyright: Electronic Dictionary Research and Development Group (EDRDG).
+The source data are distributed under the Creative Commons Attribution-ShareAlike
+4.0 International License (CC BY-SA 4.0).
+https://www.edrdg.org/
+https://www.edrdg.org/edrdg/licence.html
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+This adapted reading data in site/ja-readings.js is provided under CC BY-SA 4.0.
+Credit EDRDG and retain this attribution, the source references, and the license
+when sharing it or distributing a further adaptation. No endorsement is implied.
+
+Pinned intermediary distribution: scriptin/jmdict-simplified
+Release: 3.6.2+20261208010459
+https://github.com/scriptin/jmdict-simplified/releases/tag/3.6.2%2B20261208010459
+Files: jmdict-eng-3.6.2+20261208010459.json.tgz;
+       kanjidic2-all-3.6.2+20261208010459.json.tgz
+
+Generator: tools/build_japanese_readings.py
+The generator records and verifies the SHA-256 checksums of both archives.
+Adaptations: selected common two-to-four-character kanji headwords with a single
+eligible kana reading; retained dictionary entry IDs and concise English glosses;
+grouped words by their highest KANJIDIC2 school-grade assignment (grades 1-3,
+grades 4-6, and secondary-school joyo kanji); sorted and limited each group to
+1,200 entries; added Korean learning prompts and explanations.
+These groups describe kanji school-grade assignments, not official JLPT levels.
+The English glosses are dictionary excerpts, not newly translated Korean meanings.
+
+Korean gloss enrichment (reviewed 2026-12-11)
+-------------------------------------------
+1,050 of the same 3,600 reading entries have a reviewed Korean gloss:
+  44 existing project-authored Japanese vocabulary entries;
+  21 specifically reviewed existing OMW/WordNet Korean glosses;
+  985 Korean Wiktionary glosses extracted by Kaikki/Wiktextract.
+The other 2,550 entries retain only the original English dictionary excerpt.
+Neither automatic translation nor Japanese-to-Korean Hanja pronunciation matching
+was used. The Japanese reading always remains the pinned JMdict reading.
+
+Korean Wiktionary contributors are credited for the Korean-language definitions.
+Original entry links are provided on every external enriched item by
+koGlossSource.url and in JMDICT-KOREAN-GLOSSES.json.
+Source edition: Korean Wiktionary, Japanese entries (lang_code=ja), NOT the
+English-language Wiktionary's Korean-word collection.
+https://ko.wiktionary.org/
+https://ko.wiktionary.org/wiki/위키낱말사전:저작권
+https://kaikki.org/dictionary/rawdata.html
+https://kaikki.org/dictionary/downloads/ko/ko-extract.jsonl.gz
+Korean Wiktionary content is reused under CC BY-SA 4.0; credit contributors,
+link the original article and this license, indicate changes, and share adapted
+content under the same license. No contributor, Wikimedia, Kaikki or EDRDG
+endorsement is implied.
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+The Kaikki download URL changes over time. The reviewed compressed snapshot was
+26,869,664 bytes with SHA-256:
+7ce75eec9ac9d198a510eb9db57e1831810bba941099d3580ae59a7b026aaec1
+The exact reviewed headword/reading/sense correspondence, raw Korean gloss,
+source-record hash, per-entry link, selection policy, exclusions and manual
+clarifications are preserved in JMDICT-KOREAN-GLOSSES.json. This pinned mapping
+is shipped, so rebuilding does not download or depend on a later Kaikki snapshot.
+The generator checks its checksum and all selected JMdict IDs, spellings, readings
+and English first-sense glosses before applying any Korean meaning.
+
+Changes: kept only exact written-headword Japanese matches, selected single-entry
+single-sense untagged definitions, manually compared selected senses, excluded
+misleading or erroneous mappings, removed extraction punctuation/annotations,
+and clarified selected difficult Korean wording. Existing authored glosses take
+priority, followed by the explicitly reviewed OMW/WordNet subset.
+
+For the 21 reused OMW/WordNet entries retain the existing OMW-WIKTIONARY-LICENSE,
+PRINCETON-WORDNET-LICENSE and JAPANESE-WORDNET-LICENSE notices in this directory.
+Their original CC BY-SA 3.0 and source-specific notices remain identified in the
+per-entry provenance. The adaptation is distributed with the CC BY-SA 4.0 reading
+data; this does not relicense unrelated application code.
+https://omwn.org/omw1.html
+https://creativecommons.org/licenses/by-sa/3.0/

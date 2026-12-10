@@ -1,0 +1,60 @@
+// Run: aside repl --agent codex --title "고급 자기평가 브라우저 검증" --file tests/production-aside.js
+const base='http://127.0.0.1:8897/';
+const assert=(condition,message)=>{if(!condition)throw new Error(message);};
+await openTab(base+'?lang=en#papers');
+console.log((await snapshot(page,{interactive:true})).tree);
+await page.setViewportSize({width:320,height:700});
+const cases=[['en','toefl',0,16],['en','toefl',1,16],['en','toefl',2,16],['en','toefl',3,16],['ko','korean',2,18],['ko','topik',2,18]];
+const checked=[];
+for(const [language,course,groupIndex,total] of cases){
+  await page.goto(base+'?lang='+language+'#papers');
+  await page.waitForLoadState('networkidle');
+  console.log((await snapshot(page,{interactive:true})).diff);
+  assert(await page.locator('[data-production]').count()===total,language+' picker count');
+  const group=page.locator('[data-production-course="'+course+'"] details').nth(groupIndex);
+  await group.locator('summary').click();
+  console.log((await snapshot(page,{interactive:true})).diff);
+  const task=group.locator('[data-production]').first();
+  const taskId=await task.getAttribute('data-production');
+  const groupLabel=await group.locator('summary').innerText();
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'320px picker overflow');
+  await task.click();
+  console.log((await snapshot(page,{interactive:true})).diff);
+  assert(await page.locator('[role="timer"]').count()===0,'Self-review must be untimed');
+  const run=await page.evaluate(()=>JSON.parse(localStorage.getItem('malssi-garden-v2')).profiles[0].run);
+  assert(run.mode==='lesson' && run.queue.length===1 && run.queue[0]===taskId && !run.paper && !run.deadline,'Exact selected untimed task');
+  if(await page.locator('.speaking-notes summary').count()){
+    await page.locator('.speaking-notes summary').click();
+    console.log((await snapshot(page,{interactive:true})).diff);
+  }
+  await page.locator('#response-draft').fill('Browser draft: preserve this response.');
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('malssi-garden-v2')).profiles[0].run.draft==='Browser draft: preserve this response.');
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  console.log((await snapshot(page,{interactive:true})).diff);
+  assert(await page.locator('#response-draft').inputValue()==='Browser draft: preserve this response.','Draft survives reload');
+  assert(await page.locator('#sample-response').count()===0,'Model remains hidden before reveal');
+  await page.locator('[data-action="reveal"]').click();
+  await page.waitForFunction(()=>document.querySelector('#sample-response'));
+  console.log((await snapshot(page,{interactive:true})).diff);
+  assert(await page.locator('#sample-response').isVisible(),'Model is visible after reveal');
+  assert(await page.locator('.model-answer li').count()>=3,'Self-review criteria appear');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'320px response overflow');
+  await page.locator('[data-action="self-yes"]').click();
+  console.log((await snapshot(page,{interactive:true})).diff);
+  await page.locator('[data-action="next"]').click();
+  console.log((await snapshot(page,{interactive:true})).diff);
+  assert(await page.locator('.result-page').isVisible(),'Single-task result appears');
+  const result=await page.evaluate(()=>JSON.parse(localStorage.getItem('malssi-garden-v2')).profiles[0].result);
+  assert(result.length===1 && result.practice.production===taskId && !result.paper,'Self-review is separate from timed scores');
+  await page.locator('[data-go="home"]:visible').first().click();
+  console.log((await snapshot(page,{interactive:true})).diff);
+  await page.locator('[data-go="papers"]:visible').first().click();
+  console.log((await snapshot(page,{interactive:true})).diff);
+  assert(await page.locator('[data-production]').count()===total,'Can return to the picker');
+  checked.push({course,groupLabel,taskId});
+}
+await page.setViewportSize({width:1280,height:800});
+assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Desktop picker overflow');
+console.log(JSON.stringify({result:'PRODUCTION_BROWSER_OK',checked},null,2));
+await closeTab(page);

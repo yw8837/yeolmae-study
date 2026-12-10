@@ -6,12 +6,13 @@ import json
 from pathlib import Path
 import re
 from zipfile import ZipFile, ZIP_DEFLATED
+from eleven_audio import build_bindings, recording_bindings_source
 
 root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 assets = ['index.html','privacy/index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-lexicon.js','word-memory.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
-assets += ["campaign.js", "share/index.html", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
+assets += ["ja-readings.js", "campaign.js", "share/index.html", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 
 def uri(path, mime):
     return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
@@ -62,6 +63,9 @@ self.addEventListener('fetch', event => {
     html=html.replace('<link rel="stylesheet" href="style.css">','<style>\n'+(site/'style.css').read_text(encoding='utf-8-sig')+'\n</style>')
     def inline(match):
         source=(site/match[1]).read_text(encoding='utf-8-sig')
+        if match[1] == "ui.js":
+            notice = (site/"vocab-licenses/JMDICT-READINGS.txt").read_text(encoding="utf-8")
+            source = "window.portableReadingNotice = " + json.dumps(notice) + ";\n" + source
         if match[1] == "vendor/wanakana-5.3.1.min.js":
             source = "/*\n" + (site/"vendor/WanaKana-LICENSE.txt").read_text(encoding="utf-8") + "\n*/\n" + source
         return '<script>\n'+source.replace('</script','<\\/script')+'\n</script>'
@@ -73,7 +77,16 @@ self.addEventListener('fetch', event => {
     return {site/'sw.js':worker,root/'열매스터디.html':html}
 parser=argparse.ArgumentParser()
 parser.add_argument('--check',action='store_true')
+parser.add_argument('--hide-paid-audio-attribution',action='store_true',
+                    help='Confirm your ElevenLabs agreement permits omission; applies only to matched paid-generation evidence.')
 args=parser.parse_args()
+recordings=site/'recordings.js'
+current_recordings=recordings.read_text(encoding='utf-8-sig')
+bound_recordings=recording_bindings_source(current_recordings,build_bindings(root,hide_paid_attribution=args.hide_paid_audio_attribution))
+if args.check:
+    if current_recordings!=bound_recordings: raise SystemExit('stale: recordings.js advanced audio bindings')
+elif current_recordings!=bound_recordings:
+    recordings.write_text(bound_recordings,encoding='utf8',newline='\n')
 for path,value in outputs().items():
     if args.check:
         if path.read_text(encoding='utf-8-sig')!=value: raise SystemExit('stale: '+path.name)
@@ -83,7 +96,7 @@ archive=root/'열매스터디-배포.zip'
 package_files=['site/'+n for n in assets+['sw.js']]+['wrangler.jsonc','README.md','docs/배포.md','docs/학습설계.md']
 # Ship the reproducible sources and checks alongside the deployable site.
 package_files += [path.relative_to(root).as_posix() for folder in ('tools','tests')
-                  for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs')]
+                  for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs','.js')]
 package_files += sorted(p.relative_to(root).as_posix() for folder in ('migrations','server') for p in (root/folder).glob('*') if p.is_file())
 package_files += ['docs/검증결과.md','docs/개발기록.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
 if not args.check:

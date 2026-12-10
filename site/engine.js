@@ -126,11 +126,29 @@
     value !== null && typeof value === "object" && !Array.isArray(value);
   const dateKey = (value) =>
     typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const paperKey = (course,level,form) => course + ":" + level + ":" + form;
+  const validPaperAttempt = a => plain(a) && dateKey(a.day) &&
+    [a.score,a.answered,a.total].every(validCount) && a.answered > 0 && a.score <= a.answered && a.answered <= a.total;
+  const validPaperHistory = h => h === undefined || (plain(h) && Object.keys(h).length <= 250 &&
+    Object.entries(h).every(([key,v]) => /^[a-z-]+:\d+:[AB]$/.test(key) && plain(v) &&
+      validCount(v.attempts) && v.attempts > 0 && validPaperAttempt(v.first) && validPaperAttempt(v.last)));
   const validSkillScores = scores => Array.isArray(scores) && scores.length <= 100 &&
     scores.every(s=>plain(s) && typeof s.skill==="string" && s.skill.length<=150 &&
       validCount(s.answered) && validCount(s.correct) && s.correct<=s.answered);
   const validResult = result => result === null || (plain(result) &&
     [result.score,result.length,result.xp].every(validCount) &&
+    (result.paper === undefined || (
+      ["A","B"].includes(result.paper) && result.mode === "exam" &&
+      validCount(result.answeredCount) && result.answeredCount <= result.length &&
+      result.unansweredCount === result.length - result.answeredCount &&
+      result.score <= result.answeredCount && Array.isArray(result.paperItems) &&
+      result.paperItems.length === result.length && new Set(result.paperItems).size === result.length &&
+      result.paperItems.every(id => {
+        const entry = bank.get(id);
+        return entry?.item.advancedPaper === result.paper && entry.course.id === result.courseId &&
+          entry.index === result.levelIndex && entry.item.options?.length;
+      }) && Array.isArray(result.missed) && result.missed.every(id => result.paperItems.includes(id))
+    )) &&
     (result.skillScores === undefined || validSkillScores(result.skillScores)));
   const validWordDraft = draft => draft === undefined || draft === null ||
     (plain(draft) && words.some(w => w.id === draft.id) &&
@@ -154,6 +172,12 @@
     )
       return false;
     if (r.skillScores !== undefined && !validSkillScores(r.skillScores)) return false;
+    if (r.paper !== undefined && (!["A","B"].includes(r.paper) || r.mode !== "exam" ||
+        !validCount(r.deadline) || !r.queue.every(id => {
+          const entry = bank.get(id);
+          return entry.course.id === r.courseId && entry.index === r.levelIndex &&
+            entry.item.advancedPaper === r.paper && entry.item.options?.length;
+        }))) return false;
     if (r.mode === "exam" && r.queue.some(id => isConversation(bank.get(id).course.id))) return false;
     if ((r.carriedAnswered !== undefined && !validCount(r.carriedAnswered)) ||
         (r.carriedScore !== undefined && (!validCount(r.carriedScore) ||
@@ -227,6 +251,7 @@
         !Array.isArray(p.days) ||
         !p.days.every(dateKey) ||
         !plain(p.cards) ||
+        !validPaperHistory(p.paperHistory) ||
         !plain(p.daily) ||
         !memory.valid(p.wordMemory) ||
         (p.studyLang !== undefined && !languages.includes(p.studyLang)) ||
@@ -446,7 +471,7 @@
         "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
     }
   }
-  const views = ["lobby", "pictures", "basics",
+  const views = ["lobby", "account", "kanji", "papers", "pictures", "basics",
     "home",
     "courses",
     "words",
@@ -481,6 +506,33 @@
   }
   function examSet(item) {
     return item.setId || item.audio || item.context || item.id;
+  }
+  function advancedPapers(course) {
+    return course.levels.flatMap((level,index) => ["A","B"].flatMap(form => {
+      const items = level.items.filter(q => q.advancedPaper === form && q.options?.length);
+      if (!items.length) return [];
+      return [{courseId:course.id,courseName:course.name,index,level:level.name,form,
+        minutes:items.length * 2,items}];
+    }));
+  }
+  function advancedProduction(course) {
+    return course.levels.flatMap((level,index) => {
+      const paperBySet = new Map(level.items.filter(q => q.advancedPaper).map(q => [examSet(q),q.advancedPaper]));
+      return level.items.filter(q => !q.options?.length && ["write","speak"].includes(q.kind) &&
+        (q.advancedPaper || paperBySet.has(examSet(q)))).map(q => ({
+          id:q.id,courseId:course.id,courseName:course.name,index,level:level.name,
+          skill:examSkill(q),kind:q.kind,form:q.advancedPaper || paperBySet.get(examSet(q)),
+          label:q.scenario || q.context?.split("\n").find(line => line.trim()) || q.prompt,
+          prompt:q.prompt
+        }));
+    });
+  }
+  function readingSet(p,level) {
+    const due = level.items.filter(q => p.cards[q.id]?.due <= Date.now())
+      .sort((a,b) => p.cards[a.id].due - p.cards[b.id].due);
+    const unseen = level.items.filter(q => !p.cards[q.id]);
+    const first = due.slice(0, unseen.length ? 3 : 8);
+    return [...first, ...unseen.slice(0,8-first.length), ...due.slice(first.length)].slice(0,8);
   }
   function practiceGroups(p, course, levelIndex) {
     if (!isExamCourse(course.id)) return [];
@@ -608,6 +660,20 @@
         courses:visibleCourses,
         course,
         level,
+        readingLessons: view === "kanji" ? (byCourse.get("ja-readings")?.levels || []).map(l => ({
+          name:l.name,total:l.items.length,seen:l.items.filter(q => p.cards[q.id]).length,
+          next:readingSet(p,l).map(q => ({term:q.headword,reading:q.model,gloss:q.gloss,
+            koGloss:q.koGloss,koGlossSource:q.koGlossSource}))
+        })) : [],
+        papers: view === "papers" ? visibleCourses.flatMap(advancedPapers).map(paper => ({
+          ...paper, items: undefined, count: paper.items.length,
+          skills: [...new Set(paper.items.map(q => q.readingType || examSkill(q)))],
+          history: p.paperHistory?.[paperKey(paper.courseId,paper.index,paper.form)],
+          seen: paper.items.filter(q => p.cards[q.id]?.seen).length
+        })) : [],
+        productionTasks: view === "papers" ? visibleCourses.flatMap(advancedProduction).map(task => ({
+          ...task,seen:!!p.cards[task.id]?.seen
+        })) : [],
         due: due.length,
         weakSkills: view==="records" ? visibleCourses.filter(c=>isExamCourse(c.id)).flatMap(c=>
           c.levels.flatMap((l,levelIndex)=>practiceGroups(p,c,levelIndex).filter(g=>g.missed).map(g=>({
@@ -717,7 +783,9 @@
     const commit = () => {
       if (!sync()) return {ok:false,reason:"changed"};
       notice = "";
-      const result = fn(learner());
+      const current = learner();
+      const expired = view === "quiz" && current.run?.paper && Date.now() >= current.run.deadline;
+      const result = expired ? finish(current) : fn(current);
       write();
       render();
       return writable ? result : {ok:false,reason:"storage"};
@@ -739,6 +807,7 @@
   }
   function plan(p, mode) {
     const level = byCourse.get(p.courseId).levels[p.levelIndex];
+    if (p.courseId === "ja-readings" && mode === "lesson") return readingSet(p,level).map(q=>q.id);
     const due = dueEntries(p).map(([id]) => id);
     let candidates;
     if (mode === "exam") {
@@ -828,6 +897,7 @@
       due: Date.now() + intervals[Math.min(streak, 6)] * DAY,
     };
     r.grade = { index, correct, correctIndex };
+    if (r.paper) (r.paperPicks ||= {})[id] = (bank.get(id).item.options || []).indexOf(r.options[index]);
     if (wordSources.has(id)) memory.noteExposure(p, wordSources.get(id), Date.now());
     if (!correct && r.missed && !r.missed.includes(id)) r.missed.push(id);
     if (!correct && r.branchIndex !== undefined) (r.missedBranches ||= {})[id] = r.branchIndex;
@@ -849,7 +919,7 @@
     const r = p.run;
     if (!r) return;
     const attempted = (r.carriedAnswered || 0) + r.position + Number(!!r.grade);
-    if (!attempted) {
+    if (!attempted && !r.paper) {
       p.run = null;
       if (navigate) go("home");
       return;
@@ -861,19 +931,28 @@
     const first = bank.get(r.queue[0]);
     p.result = {
       score,
-      length: attempted,
+      length: r.paper ? r.queue.length : attempted,
       xp,
-      missed: [...(r.missed || [])],
+      missed: [...(r.missed || []), ...(r.paper ? r.queue.slice(attempted) : [])],
+      ...(r.paper ? {paper:r.paper, answeredCount:attempted, paperItems:[...r.queue],
+        paperPicks:r.paperPicks || {}} : {}),
       ...(r.practice ? {practice:r.practice} : {}),
       ...(r.skillScores ? {skillScores:r.skillScores} : {}),
       ...(r.missedBranches ? {branches:r.missedBranches} : {}),
-      unansweredCount: 0,
-      expired: false,
+      unansweredCount: r.paper ? r.queue.length - attempted : 0,
+      expired: Boolean(r.paper && Date.now() >= r.deadline),
       mode: r.mode,
       courseId: r.courseId || first.course.id,
       levelIndex: r.levelIndex ?? first.index,
       ...(r.legacyMixed ? {legacyTotals:true,legacySource:r.legacySource} : {}),
     };
+    if (r.paper && attempted) {
+      const key = paperKey(r.courseId,r.levelIndex,r.paper);
+      const history = p.paperHistory ||= {};
+      const previous = history[key];
+      const attempt = {day:date(),score,answered:attempted,total:r.queue.length};
+      history[key] = {attempts:(previous?.attempts || 0) + 1, first:previous?.first || attempt, last:attempt};
+    }
     p.run = null;
     if (navigate) go("result");
   }
@@ -1003,10 +1082,43 @@
     return size;
   }
   const actions = {
+    startReading: index => change(p => {
+      const course = byCourse.get("ja-readings"), level = course?.levels[index];
+      if (!level) return;
+      switchStudy(p,"ja");
+      startFocused(p,course,index,readingSet(p,level).map(q=>q.id),{readingWords:true});
+    }),
+    startPaper: (courseId,index,form) => change(p => {
+      const course = byCourse.get(courseId);
+      if (!course || courseLang(courseId) !== p.studyLang) return;
+      const paper = advancedPapers(course).find(x => x.index === index && x.form === form);
+      if (!paper) return;
+      if (p.run) {
+        if (!confirm("진행 중인 학습을 여기서 마치고 이 세트를 시작할까요? 제출한 답은 기록에 남아요.")) return;
+        finish(p,false);
+      }
+      p.courseId = courseId;
+      p.levelIndex = index;
+      beginRun(p,"exam",paper.items.map(item => item.id));
+      p.run.paper = form;
+      p.run.deadline = Date.now() + paper.minutes * 60000;
+      go("quiz");
+    }),
+    startProduction: id => change(p => {
+      const entry = bank.get(id);
+      if (!entry || courseLang(entry.course.id) !== p.studyLang ||
+          !advancedProduction(entry.course).some(task => task.id === id)) return;
+      startFocused(p,entry.course,entry.index,[id],{production:id,skill:examSkill(entry.item)});
+    }),
+    expirePaper: id => {
+      const run = learner().run;
+      if (view === "quiz" && run?.id === id && run.paper && Date.now() >= run.deadline)
+        return change(() => {});
+    },
     go,
     switchLanguage: lang => change(p => {
       switchStudy(p,lang);
-      if (view === "pictures" && lang !== "ko") go("home");
+      if ((view === "pictures" && lang !== "ko") || (view === "kanji" && lang !== "ja")) go("home");
     }),
     enterLanguage: (lang, destination) => change(p => {
       if (!languages.includes(lang)) return;
@@ -1259,6 +1371,7 @@
       });
     },
     continueLearning: () => {
+      if (learner().courseId === "ja-readings") { go("kanji"); return; }
       const mode = learner().result?.mode;
       actions.start(mode === "exam" && isExamCourse(learner().courseId) ? "exam" :
         mode === "review" && dueEntries(learner()).length ? "review" : "lesson");
@@ -1307,7 +1420,8 @@
             .toLowerCase()
             .replace(/[.!?]+$/, "");
         p.run.draft = String(text).slice(0, 6000);
-        grade(p, null, normalize(p.run.draft) === normalize(item.model), 0);
+        const response = item.readingWord ? window.wanakana.toHiragana(p.run.draft.normalize("NFKC").trim()) : p.run.draft;
+        grade(p, null, normalize(response) === normalize(item.model), 0);
       }),
     unknownType: () => change(p => {
       const item = resolvedRun()?.item;
@@ -1335,7 +1449,8 @@
     finishRun: () => {
       if (
         learner().run &&
-        confirm("여기서 마칠까요? 지금까지 푼 답은 기록에 남아요.")
+        confirm(learner().run.paper ? "답안을 제출할까요? 남은 문제는 미응답으로 채점해요." :
+          "여기서 마칠까요? 지금까지 푼 답은 기록에 남아요.")
       )
         change((p) => finish(p));
     },
@@ -1468,6 +1583,7 @@
     extraWord = false;
     view = views.includes(requested()) ? requested() : "lobby";
     if (view === "pictures") switchStudy(learner(),"ko");
+    if (view === "kanji") switchStudy(learner(),"ja");
     window.speechSynthesis?.cancel();
     render();
   });
@@ -1500,6 +1616,7 @@
     } catch { /* Minimal test hosts and file viewers may not implement browser URLs. */ }
   }
   if (view === "pictures") switchStudy(learner(),"ko");
+  if (view === "kanji") switchStudy(learner(),"ja");
   write();
   render();
 })();

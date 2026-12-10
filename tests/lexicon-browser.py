@@ -1,5 +1,6 @@
 """Real search/enroll/answer/save/delayed-check flow, plus full-catalog storage."""
 from datetime import datetime, timezone, timedelta
+import gzip
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -129,6 +130,10 @@ def verify(base, browser, lang):
         assert len(state()['records'])==bulk['records']
         assert not errors,errors
         bulk['exportUTF8Bytes']=len(exported)
+        snapshot=page.evaluate("studyCloudLocal.snapshot()")
+        payload=json.dumps(snapshot,ensure_ascii=False,separators=(',',':')).encode()
+        bulk['accountGzipBytes']=len(gzip.compress(payload,compresslevel=6))
+        assert len(payload) < 8*1024*1024 and bulk['accountGzipBytes'] < 1900000,bulk
         print(json.dumps({'result':'FULL_CATALOG_STORAGE_RELOAD_OK',**bulk}))
     ctx.close()
 

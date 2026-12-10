@@ -1,0 +1,109 @@
+"""Exercise timed papers, early submission and the deadline across browser restarts."""
+import sys
+from playwright.sync_api import expect, sync_playwright
+from browser import BROWSER_CHANNEL, KEY, serving
+
+
+def verify(base):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
+        page = browser.new_page(viewport={"width": 320, "height": 700})
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.set_default_timeout(10000)
+
+        def profile():
+            return page.evaluate("(key) => JSON.parse(localStorage.getItem(key)).profiles[0]", KEY)
+
+        def action(name):
+            return page.locator('[data-action="' + name + '"]:visible').first
+
+        page.goto(base)
+        page.locator('[data-go="account"]').click()
+        expect(page.locator('study-account')).to_be_visible()
+        page.goto(base + "?lang=ko#papers")
+        korean_writing = page.locator('[data-production-course="topik"] details').last
+        korean_writing.locator('summary').click()
+        korean_writing.locator('[data-production]').first.click()
+        writing_context = page.locator('.question-context')
+        expect(writing_context).to_be_visible()
+        assert len(writing_context.inner_text().strip()) >= 20
+        expect(page.locator('.conversation-setting')).to_have_count(0)
+        action('finishRun').click()
+        expect(page.locator('.page-home')).to_be_visible()
+        for lang, course in (("ko", "korean"), ("en", "toeic"), ("ja", "jlpt")):
+            page.goto(base + "?lang=" + lang + "#papers")
+            expect(page).to_have_title("고급 실전 세트 · 열매스터디")
+            start = page.locator(f'[data-paper="A"][data-owner="{course}"]').last
+            expect(start).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+        start.click()
+        expect(page.get_by_role("timer")).to_be_visible()
+        first_run = profile()["run"]
+        answers = page.locator('[data-answer]')
+        length = len(first_run["queue"])
+        assert length == 14
+        for step in range(length):
+            expect(page.locator(".question-meta")).to_contain_text(f"{step + 1}번째 문제")
+            state = profile()["run"]
+            q = page.evaluate("""id => MALSSI_COURSES.flatMap(c=>c.levels.flatMap(l=>l.items))
+                .find(q=>q.id===id)""", state["queue"][step])
+            if q.get("kind") == "listen":
+                expect(action("speak")).to_be_visible()
+                expect(page.locator("main")).not_to_contain_text(q["audio"])
+            idx = state["options"].index(q["options"][0 if step != 1 else 1])
+            answers.nth(idx).click()
+            expect(action("next")).to_be_visible()
+            expect(page.locator(".answer-feedback")).not_to_contain_text(q["explain"])
+            if step == 1:
+                page.reload()
+                expect(action("next")).to_be_visible()
+                assert profile()["run"]["deadline"] == first_run["deadline"]
+            action("next").click()
+        result = page.locator(".result-page")
+        expect(result).to_be_visible()
+        assert profile()["result"]["score"] == length - 1
+        expect(result.locator(".paper-answer")).to_have_count(length)
+        result.locator(".paper-answer summary").nth(1).click()
+        expect(result.locator(".paper-answer").nth(1)).to_contain_text("내 답")
+        snapshot = page.evaluate("studyCloudLocal.snapshot()")
+        expect(result.locator(".paper-answer").last).to_contain_text("정답")
+        page.locator('[data-go="papers"]:visible').click()
+        expect(page.locator('.paper-history')).to_contain_text('14문제 중 13개 정답')
+        page.locator('[data-paper="B"][data-owner="jlpt"]').click()
+        action("finishRun").click()
+        expect(result).to_contain_text("미응답 14개")
+        before = profile()["sessions"]
+        page.reload()
+        expect(result).to_be_visible()
+        assert profile()["sessions"] == before
+        restored = page.evaluate("s => studyCloudLocal.restore(s)", snapshot)
+        assert restored["ok"] and profile()["result"]["paper"] == "A"
+        assert profile()["paperHistory"]["jlpt:4:A"]["attempts"] == 1
+
+        page.goto(base + "?lang=ja#papers")
+        page.locator('[data-paper="B"][data-owner="jlpt"]').click()
+        expect(page.get_by_role("timer")).to_be_visible()
+        deadline = profile()["run"]["deadline"]
+        action_count = profile()["answered"]
+        page.add_init_script(f"Date.now = () => {deadline - 500};")
+        page.reload()
+        expect(page.get_by_role("timer")).to_contain_text("0:01")
+        page.evaluate(f"Date.now = () => {deadline};")
+        expect(result).to_contain_text("제한 시간이 끝났어요.")
+        state = profile()
+        assert state["answered"] == action_count and state["result"]["score"] == 0
+        assert state["result"]["unansweredCount"] == 14 and not state["run"]
+        assert not errors, errors
+        browser.close()
+    print("PAPERS_BROWSER_OK", base)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        verify(sys.argv[1])
+    else:
+        with serving() as url:
+            verify(url)

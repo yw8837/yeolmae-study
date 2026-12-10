@@ -10,6 +10,7 @@ def verify(base, browser):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("dialog", lambda dialog: dialog.dismiss())
     page.goto(base)
+    page.locator('.subject-row[data-enter-language="en"]').click()
     nav = lambda dest: page.locator(f'[data-go="{dest}"]:visible').first
     switch = lambda lang: page.locator(f'[data-lang="{lang}"]:visible')
     action = lambda key: page.locator(f'[data-action="{key}"]:visible').first
@@ -61,7 +62,7 @@ def verify(base, browser):
     assert profile()["run"]==japanese
 
     nav("courses").click()
-    assert set(page.locator("[data-course]").evaluate_all("els=>els.map(e=>e.dataset.course)"))=={"japanese","jlpt","conv-ja"}
+    assert set(page.locator("[data-course]").evaluate_all("els=>els.map(e=>e.dataset.course)"))=={"japanese","jlpt","conv-ja","ja-readings"}
     choose("en")
     assert set(page.locator("[data-course]").evaluate_all("els=>els.map(e=>e.dataset.course)"))=={"english","vocab","toeic","toefl","conv-en"}
 

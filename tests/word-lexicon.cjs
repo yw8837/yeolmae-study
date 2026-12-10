@@ -8,7 +8,7 @@ for(const name of ['words.js','word-deck.js','core-en.js','core-ja.js','word-lex
   vm.runInContext(fs.readFileSync(path.join(root,'site',name),'utf8'),context,{filename:name});
 const loadMs=performance.now()-loadStart,W=context.window.WordMemory,entries=context.window.MALSSI_WORDS;
 const lexicon=context.window.MALSSI_LEXICON,DAY=86400000,WEEK=7*DAY,START=Date.UTC(2026,10,28,9);
-assert.equal(entries.length-lexicon.length,520,'Authored English and Japanese context entries');
+assert.equal(entries.length-lexicon.length,580,'Authored English and Japanese context entries');
 assert.equal(new Set(entries.map(e=>e.id)).size,entries.length);
 assert.equal(new Set(entries.map(e=>e.lang+'|'+e.term.normalize('NFKC'))).size,entries.length);
 for(const lang of ['en','ja']) {

@@ -18,13 +18,13 @@ const summary={}; let total=0, productive=0;
 for(const [courseId,expected] of Object.entries(baseline)) {
   const course=sandbox.window.MALSSI_COURSES.find(c=>c.id===courseId);
   assert.equal(course.levels.length,expected.levels,'Existing level order/length is preserved');
-  const original=course.levels.flatMap(l=>l.items).filter(q=>!q.id.startsWith('exam-'));
+  const original=course.levels.flatMap(l=>l.items).filter(q=>!q.id.startsWith('exam-')&&!q.advancedPaper);
   assert.equal(original.length,expected.count,courseId+' original item count');
   assert.equal(crypto.createHash('sha256').update(original.map(q=>q.id).join('\n')).digest('hex'),expected.hash,courseId+' preserves every original ID and its level/order');
   let added=0; const sets=new Map(), stages=[];
   for(const [levelIndex,level] of course.levels.entries()) {
-    assert.equal(level.items.filter(q=>!q.id.startsWith('exam-')).length,expected.perLevel,courseId+' stage '+levelIndex+' preserves its original items');
-    const fresh=level.items.filter(q=>q.id.startsWith('exam-'));
+    assert.equal(level.items.filter(q=>!q.id.startsWith('exam-')&&!q.advancedPaper).length,expected.perLevel,courseId+' stage '+levelIndex+' preserves its original items');
+    const fresh=level.items.filter(q=>q.id.startsWith('exam-')&&!q.advancedPaper);
     const objective=fresh.filter(q=>q.options?.length);
     assert.equal(objective.length,16,courseId+' stage '+levelIndex+' has 16 new objective questions');
     const expectedSkills=courseId==='toefl'?['문맥 어휘','독해 세부 정보','독해 추론','청해 맥락 이해']:['문법·어법','독해 세부 정보','독해 추론','청해 맥락 이해'];
@@ -80,6 +80,6 @@ for(const [courseId,expected] of Object.entries(baseline)) {
 }
 assert.equal(total,286);
 assert.equal(productive,14);
-const production=sandbox.window.MALSSI_COURSES.find(c=>c.id==='toefl').levels.flatMap(l=>l.items).filter(q=>q.id.startsWith('exam-')&&!q.options);
+const production=sandbox.window.MALSSI_COURSES.find(c=>c.id==='toefl').levels.flatMap(l=>l.items).filter(q=>q.id.startsWith('exam-')&&!q.advancedPaper&&!q.options);
 for(const skill of ['따라 말하기','이메일 쓰기','인터뷰 응답','학술 토론'])assert.ok(production.filter(q=>q.skill===skill).length>=2,skill+' needs alternate original topics');
 console.log(JSON.stringify({result:'EXAM_CONTENT_OK',added:total,objective:total-productive,productive,summary},null,2));

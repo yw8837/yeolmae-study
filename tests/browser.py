@@ -42,6 +42,7 @@ def main():
         page.set_default_timeout(4500)
         page.set_default_navigation_timeout(45000)
         page.goto(base)
+        page.locator('.subject-row[data-enter-language="en"]').click()
         def action(name):return page.locator(f'[data-action="{name}"]:visible').first
         def go(name):page.locator(f'[data-go="{name}"]:visible').first.click()
         def state():return page.evaluate('(k)=>JSON.parse(localStorage.getItem(k))',KEY)
@@ -249,6 +250,8 @@ def main():
         page.on('dialog',lambda dialog:dialog.accept())
         page.add_init_script("localStorage.getItem('malssi-garden-v1')||localStorage.setItem('malssi-garden-v1',JSON.stringify({id:0,users:[{name:'이전 가족',c:0,m:10,xp:65,days:['2026-1-1'],cards:{'0-0':1},run:{c:0,queue:[0,1,2],i:1,score:1,pick:null}}]}))")
         page.goto((ROOT/'열매스터디.html').as_uri())
+        if page.locator('.subject-row[data-enter-language="en"]').is_visible():
+            page.locator('.subject-row[data-enter-language="en"]').click()
         expect(page.locator('[data-action=resume]:visible').first).to_be_visible()
         page.locator('[data-action=resume]:visible').first.click()
         assert state()['profiles'][0]['xp']==65 and active()['run']['position']==1

@@ -9,6 +9,12 @@ def check(browser, base):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("dialog", lambda dialog: dialog.accept())
+    page.goto(base + "#lobby")
+    expect(page).to_have_title("열매스터디")
+    for view in ("papers", "words", "settings", "account"):
+        page.goto(base + "#" + view)
+        expect(page.locator('audio[title$="elevenlabs.io"]')).to_have_count(0)
+        assert "elevenlabs.io" not in page.title(), (view, page.title())
 
     def profile():
         return page.evaluate("""() => {
@@ -51,7 +57,10 @@ def check(browser, base):
         home()
         audio = page.locator(".foundation-audio audio")
         expect(audio).to_have_attribute("controls", "")
-        expect(page.locator(".foundation-audio")).to_contain_text("ElevenLabs")
+        expect(page.locator(".foundation-audio")).not_to_contain_text("음성 제작")
+        expect(audio).to_have_attribute("title", "예문 전체 녹음 · elevenlabs.io")
+        assert audio.get_attribute("aria-label").endswith(" · elevenlabs.io")
+        assert page.title().endswith(" · elevenlabs.io")
         page.wait_for_function("document.querySelector('.foundation-audio audio').duration > 1")
         page.locator("[data-foundation-audio]").click()
         page.wait_for_function("document.querySelector('.foundation-audio audio').currentTime > 0")

@@ -12,9 +12,12 @@ assert.equal(course.levels.length,6);
 assert.match(course.description,/not official/);
 assert.match(course.description,/TOPIK I covers listening and reading; TOPIK II also includes writing/,'test sections distinguished from the teaching activities');
 assert.match(course.description,/do not map to official levels 1–6/,'teaching tiers never imply official certification');
-const items=course.levels.flatMap(l=>l.items), ids=new Set(), sets=new Map();
+// The original four scenarios remain first in each tier; extensions have their
+// own deeper content checks in korean-advanced.cjs.
+const originalLevels=course.levels.map(level=>({...level,items:level.items.filter(q=>!q.id.includes('-deep-'))}));
+const items=originalLevels.flatMap(l=>l.items), ids=new Set(), sets=new Map();
 assert.equal(items.length,240);
-for(const [index,level] of course.levels.entries()) {
+for(const [index,level] of originalLevels.entries()) {
   assert.equal(level.items.length,40,`tier ${index+1}: bounded substantial workload`);
   assert.match(level.goal,/[A-Za-z]/);
   assert.equal(new Set(level.items.map(q=>q.setId)).size,4);
@@ -84,5 +87,5 @@ assert.equal(new Set(items.filter(q=>q.skill==='어휘').map(q=>q.prompt.match(/
 assert.equal(audio.size,24);assert.equal(passages.size,24);
 // Sources become longer and reasoning more qualified beyond the beginner tiers.
 const readingSize=level=>level.items.filter(q=>q.skill==='읽기').reduce((n,q)=>n+q.context.split('\n\n')[0].length,0)/8;
-assert.ok(readingSize(course.levels[5])>readingSize(course.levels[0])*2);
+assert.ok(readingSize(originalLevels[5])>readingSize(originalLevels[0])*2);
 console.log(JSON.stringify({result:'TOPIK_CONTENT_OK',levels:6,scenarios:24,activities:240,vocabulary:72,grammar:24,listening:48,reading:48,speaking:24,writing:24,independentAudio:audio.size,independentReading:passages.size,referenceAnswers:Object.keys(anchors).length},null,2));
