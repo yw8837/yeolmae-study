@@ -51,7 +51,13 @@ def verify(base):
             q = page.evaluate("""id => MALSSI_COURSES.flatMap(c=>c.levels.flatMap(l=>l.items))
                 .find(q=>q.id===id)""", state["queue"][step])
             if q.get("kind") == "listen":
-                expect(action("speak")).to_be_visible()
+                if q.get("recording"):
+                    player = page.locator(".page-quiz audio")
+                    expect(player).to_have_attribute("src", "audio/"+q["recording"]+".mp3")
+                    player.evaluate("el => el.play()")
+                    page.wait_for_function("document.querySelector('.page-quiz audio').currentTime > 0")
+                else:
+                    expect(action("speak")).to_be_visible()
                 expect(page.locator("main")).not_to_contain_text(q["audio"])
             idx = state["options"].index(q["options"][0 if step != 1 else 1])
             answers.nth(idx).click()
