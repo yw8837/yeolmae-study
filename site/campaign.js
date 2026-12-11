@@ -7,7 +7,7 @@
   const options = {
     source: ["threads","instagram","kakao","naver","google","discord","github","newsletter","qr","qa"],
     medium: ["social","messenger","referral","organic","email","print","cpc","test"],
-    campaign: ["launch","hangul","english","jlpt","qa"],
+    campaign: ["launch","hangul","english","jlpt","picture-ko","picture-en","picture-ja","qa"],
     content: ["","profile","post","story","poster","message"]
   };
   const tags = Object.fromEntries(Object.keys(options).map(key => [key,

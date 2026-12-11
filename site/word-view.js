@@ -1,4 +1,14 @@
-/* The exercise never renders the headword, reading, or audio before submission. */
+/* Unassisted checks hide answers; guided early-word lessons teach before choices. */
+window.MalssiYoungWords = Object.freeze({
+  "나비":{description:"날개를 펼친 작은 곤충 그림",meaning:"꽃 사이를 날아다니는 작은 곤충이에요.",question:"꽃 사이를 날아다니는 친구는?",hint:"작은 날개를 펄럭이며 날아요."},
+  "모자":{description:"챙이 달린 머리에 쓰는 물건 그림",meaning:"머리에 쓰는 물건이에요.",question:"머리에 쓰는 물건은?",hint:"햇볕이 눈부실 때 머리에 써요."},
+  "우산":{description:"손잡이가 있고 둥글게 펼쳐진 물건 그림",meaning:"비를 맞지 않게 가려 줘요.",question:"비가 올 때 펴는 것은?",hint:"펼쳐서 머리 위로 들어요."},
+  "바다":{description:"푸른 물과 작은 섬이 넓게 펼쳐진 풍경",meaning:"넓고 짠물이 있는 곳이에요.",question:"넓고 짠물이 있는 곳은?",hint:"배가 다니고 물고기가 살아요."},
+  "사자":{description:"목 둘레에 긴 갈기가 있는 큰 동물 그림",meaning:"목 둘레에 긴 털이 있는 큰 동물이에요.",question:"목 둘레에 긴 털이 있는 동물은?",hint:"큰 소리로 어흥 하고 울어요."},
+  "하마":{description:"물에 몸을 담근 입이 큰 동물 그림",meaning:"입이 크고 물에서 지내는 동물이에요.",question:"입이 크고 물에서 지내는 동물은?",hint:"연못에서 커다란 입을 벌려요."},
+  "이마":{description:"눈썹 위와 머리카락 사이를 가리킨 얼굴 그림",meaning:"눈썹 위와 머리카락 사이예요.",question:"얼굴에서 눈썹 위에 있는 곳은?",hint:"열이 나는지 손으로 짚는 곳이에요."},
+  "파도":{description:"하얀 거품을 일으키며 밀려오는 물결 그림",meaning:"바닷물이 밀려오는 물결이에요.",question:"바닷물이 밀려오는 물결은?",hint:"바닷가에서 철썩철썩 밀려와요."}
+});
 window.wordViews = function ({esc, icon, button, go, number}) {
   const posLabels={n:"명사",v:"동사",a:"형용사",s:"형용사",r:"부사"};
   let knownIds=new Set();
@@ -62,13 +72,62 @@ window.wordViews = function ({esc, icon, button, go, number}) {
     }).join("");
     return `<details class="kana-keys"><summary>히라가나 자판</summary><select data-kana-layout aria-label="자판 글자 종류">${options}</select><button type="button" class="kana-delete" data-kana-back>한 글자 지우기</button>${panels}</details>`;
   }
+  function youngPicture(term) {
+    const description=window.MalssiYoungWords[term]?.description || "낱말 그림";
+    return '<span class="picture-tile tile-'+esc(term)+'" role="img" aria-label="'+esc(description)+'"></span>';
+  }
+  function youngQuestion(task,draft) {
+    const {entry,phase,assisted,position,total}=task, material=window.MalssiYoungWords[entry.term];
+    const progress='<p class="young-position">낱말 '+number(position)+' / '+number(total)+'</p>';
+    const writeOption='<details class="young-write-option"><summary>직접 써 볼래요</summary><p>쓰기는 하고 싶을 때만 해요.</p>'+
+      button(task.mode==="check"&&!assisted?"도움 없이 떠올리기":"낱말 써 보기","writeYoungWord","button quiet")+'</details>';
+    if(phase==="ready")return '<section class="word-exercise young-word" data-young-phase="ready">'+progress+
+      '<h2>듣고, 그림을 찾아요</h2><p class="young-instruction">낱말과 짧은 이야기를 먼저 들어요.</p>'+
+      '<div class="young-start-picture" aria-hidden="true">'+icon("sound")+'</div>'+
+      button(icon("sound")+" 듣고 보기","startYoungWord","button primary young-primary")+writeOption+'</section>';
+    if(phase==="teach")return '<section class="word-exercise young-word" data-young-phase="teach">'+progress+
+      '<div class="young-teaching-picture">'+youngPicture(entry.term)+'</div><h2 class="young-term">'+esc(entry.term)+'</h2>'+
+      '<p class="young-meaning">'+esc(material.meaning)+'</p><p class="young-example">'+esc(entry.example)+'</p>'+
+      '<div class="word-actions">'+button("그림 찾아보기 "+icon("arrow"),"findYoungWord","button primary young-primary")+
+      button(icon("sound")+" 한 번 더 듣기","hearWord","button quiet")+'</div>'+writeOption+'</section>';
+    if(phase==="choice")return '<section class="word-exercise young-word" data-young-phase="choice">'+progress+
+      '<h2 class="young-question">'+esc(material.question)+'</h2>'+
+      '<div class="young-choices">'+task.choices.map((choice,index)=>'<button type="button" class="young-choice" data-action="youngWordChoice'+index+'" data-young-choice="'+esc(choice.id)+'"'+(task.wrong.includes(choice.id)?' disabled':'')+'>'+
+        youngPicture(choice.term)+'</button>').join("")+'</div>'+
+      '<p class="young-choice-help" role="status">'+(task.wrong.length?'한 번 더 살펴봐요. '+esc(material.hint):'그림을 하나 골라요.')+'</p>'+
+      button(icon("sound")+" 다시 듣기","hearWord","button quiet")+'</section>';
+    if(phase==="write"&&assisted)return '<section class="word-exercise young-word" data-young-phase="write">'+progress+
+      '<h2>보고 써 봐요</h2><p class="young-writing-model">'+esc(entry.term)+'</p><p>아래에 같은 낱말을 써도 좋아요.</p>'+
+      '<form id="word-answer" data-id="'+esc(entry.id)+'"><label for="word-input">우리말 낱말</label><input id="word-input" name="answer" lang="ko" autocomplete="off" maxlength="120" value="'+esc(draft)+'" required>'+
+      '<div class="word-actions"><button class="button primary" type="submit">써 봤어요</button>'+button("그림으로 돌아가기","findYoungWord","button quiet")+'</div></form></section>';
+    return null;
+  }
+  function youngAnswer(feedback) {
+    const {entry,mode,correct,assisted}=feedback, material=window.MalssiYoungWords[entry.term];
+    const status=mode==="guided"?"찾았어요!":correct?"잘 써 봤어요!":"함께 읽어 봐요.";
+    return '<article class="word-exercise young-word" data-word-feedback tabindex="-1"><p class="word-feedback-status" role="status">'+status+'</p>'+
+      youngPicture(entry.term)+'<h2 class="young-term">'+esc(entry.term)+'</h2><p class="young-meaning">'+esc(material.meaning)+'</p>'+
+      '<p class="young-feedback-line">'+esc(entry.example)+'</p>'+
+      '<div class="word-actions">'+button((feedback.last?"놀이 마치기":"다음 낱말")+" "+icon("arrow"),"nextWord","button primary young-primary")+
+      button(icon("sound")+" 다시 듣기","hearWord","button quiet")+'</div>'+
+      '<details class="young-record-note"><summary>이 연습의 기록</summary><p>'+
+      (mode==="check"&&!assisted?'도움 없이 새 문장에서 떠올린 첫 답을 7일 뒤 확인에 기록했어요.':
+       mode==="learn"&&!assisted?'보거나 듣기 전 직접 쓴 첫 시도예요. 7일 뒤 확인과는 달라요.':
+       '낱말을 보고 듣거나 그림을 고르는 연습이에요. 도움 없는 회상 점수에는 더하지 않아요.')+
+      '</p></details></article>';
+  }
   function question(task,draft="") {
+    if(task.young) {
+      const guided=youngQuestion(task,draft);
+      if(guided)return guided;
+    }
     const {entry,mode} = task;
     const japanese = entry.lang === "ja";
     const dictionary=entry.type==="dictionary";
     const sentence = dictionary?entry.definition:mode === "check" ? entry.probe : entry.gap;
     const [before, after] = dictionary?[sentence,""]:sentence.split("___");
     return `<div class="word-exercise" data-word-mode="${mode}">
+      ${task.young?`<p class="word-caption">${mode==="check"?"도움 없이 새 문장에서 떠올리기":"직접 써 보는 선택 연습"}</p>`:""}
       ${dictionary?`<p class="word-caption">공개사전 · ${esc(posLabels[entry.pos]||"뜻 항목")}${mode==="check"?" · 7일 뒤 같은 풀이 확인":" · 표제어·동의어 인출"}</p>`:""}
       <h2 class="word-prompt" lang="${entry.lang}">${esc(before)}${dictionary?"":'<span class="word-blank" aria-label="빈칸">___</span>'}${esc(after)}</h2>
       <p class="word-gloss"><span>뜻</span> ${esc(entry.meaning)}</p>${dictionary?'<p class="word-caption">이 뜻에 해당하는 표제어나 같은 항목의 동의어 하나를 써 보세요. 원문 사전 풀이이며 예문·시험 등급 자료가 아닙니다.</p>':""}
@@ -77,11 +136,28 @@ window.wordViews = function ({esc, icon, button, go, number}) {
         <input id="word-input" name="answer" lang="${entry.lang}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="120" value="${esc(draft)}" required>
         ${japanese ? `<button type="button" class="button quiet" data-action="convertRomaji" ${/[a-z]/i.test(draft) ? "" : "hidden"}>로마자를 히라가나로 바꾸기</button>${kanaKeys()}` : ""}
         <div class="word-actions"><button class="button primary" type="submit">답 확인</button><button class="button quiet" type="button" data-unknown="${esc(entry.id)}">모르겠어요</button></div>
-      </form>
+      </form>${task.young?button("듣고 그림으로 배우기","startYoungWord","button quiet"):""}
     </div>`;
   }
   function answer(feedback) {
+    if(feedback.young)return youngAnswer(feedback);
     const {entry,mode,correct,input} = feedback;
+    // Match the taught sense by its stable deck ID, never by a polysemous headword.
+    const pictures={
+      'deck-en-book':['book','book','파란 표지의 책 한 권'],
+      'deck-en-water':['water','water','잔에 담긴 맑은 물'],
+      'deck-en-bread':['bread','bread','식빵과 잘라 놓은 빵'],
+      'deck-en-milk':['milk','milk','우유병과 잔에 담긴 우유'],
+      'deck-en-apple':['apple','apple','빨간 사과 한 개'],
+      'deck-en-chair':['chair','chair','등받이가 있는 의자'],
+      'deck-en-school':['school','school','학교 건물'],
+      'deck-ja-n5-01':['水','water','잔에 담긴 맑은 물'],
+      'deck-ja-n5-02':['本','book','파란 표지의 책 한 권'],
+      'deck-ja-n5-03':['学校','school','학교 건물'],
+      'deck-ja-n5-07':['電車','train','철로 위의 전철']
+    };
+    const picture=pictures[entry.id];
+    const illustration=picture && picture[0]===entry.term ? `<figure class="word-picture" data-word-picture="${esc(entry.id)}"><span class="picture-tile tile-${picture[1]}" role="img" aria-label="${esc(picture[2])}"></span></figure>` : "";
     const message = mode === "browse" ? "다시 보기" : `${mode==="learn"?"첫 시도 · ":mode==="check"?"7일 확인 · ":""}${correct?"정답":input?"오답":"모름"}`;
     const dictionary=entry.type==="dictionary";
     const translation = mode==="check" ? entry.probeTranslation : entry.translation;
@@ -91,6 +167,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       <div class="word-head"><h2 lang="${entry.lang}">${esc(entry.term)}</h2>
        ${button("발음 듣기","hearWord","button quiet")}</div>
       <p class="word-gloss">${entry.reading && entry.reading !== entry.term ? `<span lang="ja">${esc(entry.reading)}</span> · ` : ""}${esc(entry.meaning)}</p>
+      ${illustration}
       <blockquote lang="${entry.lang}">${esc(model)}</blockquote>
       ${translation ? `<p class="word-translation">${esc(translation)}</p>` : ""}
       ${dictionary?`${mode==="check"?'<p class="word-caption">7일 뒤 같은 뜻풀이로 확인했어요.</p>':""}<details class="word-original"><summary>등록된 표제어·동의 표기 ${number(entry.answers.length)}개</summary><p lang="${entry.lang}">${entry.answers.map(esc).join(" · ")}</p><p>이 항목에 실린 표기 중 하나를 쓰면 정답이에요.</p></details>`:mode === "check" ? `<details class="word-original"><summary>처음 배운 예문</summary><p lang="${entry.lang}">${esc(entry.example)}</p><p>${esc(entry.translation)}</p></details>` : ""}
@@ -115,13 +192,13 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       ? `JLPT N${5-level} 준비용 예문 · 자체 선정 어휘` : levels[level];
     knownIds=new Set(vm.wordPage.learnedWords.map(e=>e.id));
     const levelSelect = levels.map((v,i)=>`<option value="${i}" ${i===level?"selected":""}>${v.includes("확장 사전")?esc(v):i+1+" · "+esc(v)}</option>`).join("");
-    const empty = `<section class="word-exercise"><h2>${vm.wordPage.dictionary?"원하는 사전 항목을 찾아 학습에 담아 보세요.":"지금 풀 단어를 마쳤어요."}</h2>${vm.wordPage.dictionary?'<p class="word-caption">사전 순서는 학습 순서가 아니므로 미학습 항목을 자동으로 내지 않습니다. 아래 검색에서 직접 담은 항목만 간격을 두고 떠올립니다.</p>':""}${stats.nextDue ? `<p class="word-caption">다음 단어 복습은 ${esc(new Date(stats.nextDue).toLocaleString("ko-KR",{month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}))}부터 열려요.</p>` : ""}
+    const empty = `<section class="word-exercise ${vm.wordPage.young?"young-word":""}"><h2>${vm.wordPage.young?"여덟 낱말을 함께 봤어요!":vm.wordPage.dictionary?"원하는 사전 항목을 찾아 학습에 담아 보세요.":"지금 풀 단어를 마쳤어요."}</h2>${vm.wordPage.young?'<p>오늘은 여기까지 해도 좋아요.</p>':vm.wordPage.dictionary?'<p class="word-caption">사전 순서는 학습 순서가 아니므로 미학습 항목을 자동으로 내지 않습니다. 아래 검색에서 직접 담은 항목만 간격을 두고 떠올립니다.</p>':""}${!vm.wordPage.young&&stats.nextDue ? `<p class="word-caption">다음 단어 복습은 ${esc(new Date(stats.nextDue).toLocaleString("ko-KR",{month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}))}부터 열려요.</p>` : ""}
       <div class="word-actions">${vm.wordPage.canAdd ? button("새 단어 하나 더","addWord") : ""}${go("학습으로 돌아가기","home","button secondary")}</div></section>`;
     return `<header class="word-title"><h1>단어장</h1></header>
       <div class="word-level"><label for="word-level">새 단어 자료</label><select id="word-level" data-lang-code="${lang}">${levelSelect}</select><span>${number(total)}항목</span></div>
-      <p class="word-stage-progress">${esc(levelGuide)} · 만난 단어 ${number(seenAtLevel)} / ${number(total)}개</p>
-      ${feedback ? answer(feedback) : task ? question(task,vm.wordPage.draft || "") : empty}${measurement(stats)}${lookup(vm.wordPage.learnedWords,lang)}
-      <details class="word-catalog"><summary>전체 단어·사전에서 찾기 · ${number(vm.wordPage.catalogTotal||total)}항목</summary><p>뜻·표기를 검색하고 항목을 열면 표제어를 확인해 학습에 담습니다. 이미 배운 항목을 열면 마지막 노출 시점이 갱신됩니다.</p><malssi-lexicon lang="ko" data-lang-code="${lang}" data-mode="catalog"></malssi-lexicon></details>${sources()}`;
+      <p class="word-stage-progress">${vm.wordPage.young?`이번 그림 낱말 놀이 · ${number(total)}개 중 ${number(vm.wordPage.youngCompleted)}개 살펴봤어요.`:`${esc(levelGuide)} · 만난 단어 ${number(seenAtLevel)} / ${number(total)}개`}</p>
+      ${feedback ? answer(feedback) : task ? question(task,vm.wordPage.draft || "") : empty}${vm.wordPage.young?'<details class="young-caregiver"><summary>학습 기록·다른 단어 찾기</summary>':""}${measurement(stats)}${lookup(vm.wordPage.learnedWords,lang)}
+      <details class="word-catalog"><summary>전체 단어·사전에서 찾기 · ${number(vm.wordPage.catalogTotal||total)}항목</summary><p>뜻·표기를 검색하고 항목을 열면 표제어를 확인해 학습에 담습니다. 이미 배운 항목을 열면 마지막 노출 시점이 갱신됩니다.</p><malssi-lexicon lang="ko" data-lang-code="${lang}" data-mode="catalog"></malssi-lexicon></details>${sources()}${vm.wordPage.young?"</details>":""}`;
   }
   function summary(vm) {
     return `<section class="word-record"><div class="section-title"><h2>일주일 뒤 단어 기억</h2>${go("단어장 열기 "+icon("arrow"),"words")}</div>

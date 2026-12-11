@@ -104,7 +104,7 @@ def main():
         preview_answer(False)
         assert active()['answered']==1
         first_correct=page.evaluate('MALSSI_COURSES[0].levels[0].items[0].options[0]')
-        first_explain=page.evaluate('MALSSI_COURSES[0].levels[0].items[0].explain')
+        first_explain=page.evaluate('MALSSI_COURSES[0].levels[0].items[0].lessonHelp.feedback')
         expect(page.locator('.answer-feedback')).to_contain_text(first_correct)
         expect(page.locator('.answer-feedback')).to_contain_text(first_explain)
         r=active()['run']
@@ -125,7 +125,9 @@ def main():
         finish()
         assert active()['sessions']==1 and active()['result']['score']==1
         assert active()['result']['length']==2
-        expect(page.locator('.result-stats')).to_contain_text(re.compile(r'1\s*/\s*2'))
+        expect(page.locator('.round-heading')).to_contain_text('2문제 중 1개를 맞혔어요')
+        expect(page.locator('.round-receipt details')).to_have_count(2)
+        expect(page.locator('.round-receipt details[open]')).to_have_count(1)
         go('records')
         shown=page.locator('.record-stats strong').all_inner_texts()
         assert [int(re.search(r'\d+',v).group()) for v in shown[:3]]==[1,2,50],shown
@@ -165,6 +167,9 @@ def main():
         choose_course('vocab',0)
         start_selected('vocab',0)
         for _ in range(20):
+            page.wait_for_selector('[data-action="continueLearning"], [data-answer]:enabled, #response-draft')
+            if action('continueLearning').is_visible():
+                action('continueLearning').click()
             expect(page.locator('[data-answer]:enabled, #response-draft').first).to_be_visible()
             if page.locator('#response-draft').count():break
             choice();action('next').click()
@@ -174,6 +179,9 @@ def main():
         expect(action('next')).to_be_visible()
         assert active()['run']['grade']['correct']
         action('next').click()
+        page.wait_for_selector('[data-action="continueLearning"], [data-action="unknownType"]:visible')
+        if action('continueLearning').is_visible():
+            action('continueLearning').click()
         expect(action('unknownType')).to_be_visible()
         action('unknownType').click()
         expect(page.locator('.answer-feedback')).to_contain_text('정답')

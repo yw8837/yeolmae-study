@@ -37,6 +37,29 @@
     };
   });
   const hira = sounds.map((s,i) => ({id:`ja-hira-${i+1}`,prompt:`히라가나 ${s[0]}에 해당하는 소리는?`,options:[`${s[2]} · ${s[3]}`,...[s[4],s[5],sounds[(i+11)%sounds.length][0]].map(c=>{const x=sounds.find(t=>t[0]===c);return x?`${x[2]} · ${x[3]}`:({が:'ga · 가',ぜ:'ze · 제',ど:'do · 도',べ:'be · 베'}[c]||c);})],explain:`${s[0]}는 ${s[2]}입니다. 한국어 '${s[3]}' 표기는 소리의 길잡이이며 실제 일본어 음성을 함께 따라 하세요.${s[0]==='を'?' 현대 표준어에서 조사 を는 보통 お와 같은 소리로 읽습니다.':''}${s[0]==='ん'?' ん은 독립된 한 박이며 뒤의 소리에 따라 입 모양이 달라집니다.':''}`,audio:s[0],kind:'listen'}));
+
+  // Teach a nearby example first; reveal this glyph's own reading in help/feedback.
+  hira.forEach((item,index)=>{
+    const [glyph,kata,roman,korean]=sounds[index];
+    const rowIndex=index<35?Math.floor(index/5):index<38?7:index<43?8:9;
+    const rowStart=[0,5,10,15,20,25,30,35,38,43][rowIndex];
+    const rowLength=[5,5,5,5,5,5,5,3,5,3][rowIndex];
+    const other=sounds[rowStart+(index-rowStart+1)%rowLength];
+    const special=glyph==='を'?'を는 로마자로 wo라고 적지만, 말을 이어 주는 글자로 쓸 때는 お와 같은 ‘오’ 소리로 읽어요.':
+      glyph==='ん'?'ん은 뒤의 소리와 이어지는 ‘ㄴ/ㅇ’ 같은 소리예요. 한국어 받침과 똑같지는 않고, 혼자서도 한 박을 차지해요.':'';
+    item.lessonHelp={concept:special?'ja-hiragana-'+roman:'ja-hiragana-row-'+rowIndex,
+      title:special?'조금 다른 소리도 있어요':'히라가나를 소리와 연결해요',
+      rule:special || '히라가나는 일본어 소리를 적는 글자예요. 보기의 a, ka 같은 영어 글자는 발음을 알려 주는 표시이고, 가운데 점 뒤에는 한국어 소리 길잡이가 있어요.',
+      example:other[0]+' → '+other[2]+' · '+other[3]+' / 글자를 보고 소리를 내어 봐요.',
+      hint:'먼저 듣기 버튼으로 ‘'+glyph+'’ 소리를 들어요. 글자 모양만 추측하지 말고 소리와 보기의 한국어 길잡이를 이어 보세요.',
+      feedback:special || '‘'+glyph+'’는 '+roman+' 소리예요. 한국어로는 ‘'+korean+'’를 길잡이로 삼고, 일본어 음성을 다시 따라 해 봐요.',
+      choiceNotes:Object.fromEntries([...item.options,...sounds.map(s=>s[2]+' · '+s[3])].map(option=>{
+        const selectedRoman=option.split(' · ')[0],selected=sounds.find(s=>s[2]===selectedRoman);
+        const selectedGlyph=selected?.[0] || ({ga:'が',ze:'ぜ',do:'ど',be:'べ'})[selectedRoman];
+        return [option,selectedGlyph?'고른 '+selectedRoman+'는 ‘'+selectedGlyph+'’의 소리예요. 문제의 ‘'+glyph+'’와 모양·소리를 나란히 비교해 봐요.':'고른 소리와 문제 글자의 음성을 다시 비교해 봐요.'];
+      }))};
+  });
+
   // Use visually distinct but plausible distractors; enforce unique answers below.
   for (const [i,item] of hira.entries()) {
     const pool=sounds.filter(s=>`${s[2]} · ${s[3]}`!==item.options[0]).map(s=>`${s[2]} · ${s[3]}`);

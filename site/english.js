@@ -343,6 +343,189 @@
   campusTasks.forEach((task, index) => {
     toefl.levels[index].items.push({...task, id: 'toefl-campus-2026-' + (index + 1)});
   });
+
+  // First lessons explain the idea before asking beginners to recognize it.
+  const beginnerEnglish = [
+  [
+    "en-greeting",
+    "아침에 인사해요",
+    "아침에 만났을 때는 Good morning이라고 해요. Good은 ‘좋은’, morning은 ‘아침’이에요.",
+    "Good afternoon. = 오후에 만났을 때 하는 인사",
+    "하루 중 언제 만났는지 보세요. 아침을 뜻하는 morning이 들어간 말을 찾아요.",
+    "Good morning.은 아침 인사예요. 밤에 헤어질 때는 Good night.이라고 해요.",
+    {
+      "Good night.": "Good night.은 밤에 헤어지거나 잠자리에 들 때 하는 말이에요.",
+      "See you tomorrow.": "See you tomorrow.는 ‘내일 만나요’예요. 만났을 때보다 헤어질 때 써요.",
+      "You are welcome.": "You are welcome.은 누가 고맙다고 했을 때 하는 대답이에요."
+    }
+  ],
+  [
+    "en-i-am",
+    "‘나는 ~예요’라고 말해요",
+    "I는 ‘나’, am은 I 뒤에서 나의 이름이나 상태를 이어 주는 말이에요. I am을 한 덩어리로 읽어 보세요.",
+    "I am happy. = 나는 기뻐요.",
+    "맨 앞 I는 ‘나’예요. ‘나는 ~예요’라고 말하는 I am 짝을 떠올려 보세요.",
+    "I am Joon.은 ‘나는 준이에요’예요. I 다음에 am, 그 뒤에 이름 Joon을 놓아요.",
+    {
+      "is": "is는 She is Mina.처럼 she나 he 등과 써요. I와는 am을 짝지어요.",
+      "are": "are는 You are kind.처럼 you 등과 써요. I 뒤에는 am을 써요.",
+      "be": "이 문장에서 be를 그대로 쓰지 않아요. I 뒤에서는 am이라는 모습으로 써요."
+    }
+  ],
+  [
+    "en-this",
+    "하나를 가리켜 말해요",
+    "This is는 가까이에 있는 하나를 가리키며 ‘이것은 ~예요’라고 말하는 짝이에요.",
+    "This is a book. = 이것은 책이에요.",
+    "‘이것은’ This, ‘~예요’ is를 먼저 찾고, 뒤에 사과를 뜻하는 말을 이어 보세요.",
+    "This is an apple.은 ‘이것은 사과예요’예요. This is 뒤에 an apple을 이어 말해요.",
+    {
+      "This an apple is.": "영어에서는 이 문장을 This → is → an apple 순서로 말해요.",
+      "These is an apple.": "These는 가까이에 여러 개가 있을 때 써요. 사과 하나는 This로 가리켜요.",
+      "This are apple.": "This 뒤에는 is를 짝지어요. 사과 하나는 an apple이라고 해요."
+    }
+  ],
+  [
+    "en-thanks",
+    "고맙다는 말에 답해요",
+    "Thank you.는 ‘고마워요’예요. 그 말을 들으면 You are welcome.으로 ‘천만에요’라고 답할 수 있어요.",
+    "A: Thank you. / B: You are welcome.",
+    "상대가 고맙다고 했어요. 이름·시간을 말하기보다 감사에 답하는 말을 찾아요.",
+    "You are welcome.은 누군가 고맙다고 할 때 하는 대답이에요.",
+    {
+      "My name is Kim.": "My name is Kim.은 ‘내 이름은 김이에요’예요. 지금은 감사에 답할 차례예요.",
+      "It is three.": "It is three.는 수나 시각이 3이라고 말할 때 써요. 감사에 답하는 말은 아니에요.",
+      "Goodbye, apple.": "Goodbye는 헤어질 때 하는 인사예요. 고맙다는 말에는 You are welcome.으로 답해요."
+    }
+  ],
+  [
+    "en-numbers",
+    "숫자를 차례로 읽어요",
+    "영어로도 숫자에 정해진 순서가 있어요. 뜻과 소리를 함께 읽어 보세요.",
+    "one(1) → two(2) → three(3)",
+    "three는 3이에요. 3보다 하나 큰 수를 떠올리고 보기에서 그 영어 이름을 찾아요.",
+    "three(3) 다음은 four(4)예요. one → two → three → four 순서로 읽어 보세요.",
+    {
+      "two": "two는 2예요. three(3)보다 하나 앞에 있어요.",
+      "five": "five는 5예요. three(3) 다음 한 칸은 4예요.",
+      "one": "one은 1이에요. 지금은 three(3) 다음 수를 찾고 있어요."
+    }
+  ],
+  [
+    "en-my-name",
+    "내 이름을 알려 줘요",
+    "My name is 뒤에 내 이름을 붙이면 ‘내 이름은 ~예요’가 돼요. My는 ‘나의’, name은 ‘이름’이에요.",
+    "My name is Hana. = 내 이름은 하나예요.",
+    "‘내 이름’은 My name이에요. 뒤에 is와 이름을 이어 보세요.",
+    "My name is Sua.에서 My name은 ‘내 이름’, is Sua는 ‘수아예요’예요.",
+    {
+      "Your name is Sua.": "Your는 ‘너의’예요. 내 이름을 말하려면 My를 써요.",
+      "Her names are Sua.": "Her는 ‘그녀의’예요. 이 문제는 나의 이름 하나를 말하므로 My name is를 써요.",
+      "Me name Sua.": "‘내 이름은 ~예요’라는 말은 My name is를 함께 써요. Me name으로 시작하지 않아요."
+    }
+  ],
+  [
+    "en-one-object",
+    "하나 앞에 a 또는 an을 붙여요",
+    "셀 수 있는 물건이나 동물 하나를 말할 때 a나 an을 앞에 붙여요. 입에서 처음 나는 소리에 맞춰 골라요.",
+    "a book = 책 한 권 / an orange = 오렌지 한 개",
+    "cat은 ‘캣’처럼 시작해요. book 앞에 쓴 것과 같은 말을 붙여요.",
+    "고양이 한 마리는 a cat이에요. cat의 첫소리는 orange의 ‘오’ 같은 소리가 아니어서 a를 써요.",
+    {
+      "an": "an은 an orange처럼 처음에 모음 소리가 나는 말 앞에 써요. cat 앞에는 a를 써요.",
+      "two": "two는 2예요. 이 문제에서는 한 마리를 말해요.",
+      "are": "are는 You are kind.에서 쓰는 말이에요. 여기서는 한 마리라는 뜻의 a가 필요해요."
+    }
+  ],
+  [
+    "en-are-you",
+    "상대에게 물어봐요",
+    "You are는 ‘너는 ~야’예요. 상대가 그런지 물을 때는 Are you 순서로 바꿔 말해요.",
+    "You are ready. → Are you ready? = 준비됐니?",
+    "상대에게 묻는 말이므로 Are you로 시작하는지 살펴보세요.",
+    "Are you okay?는 ‘너는 괜찮니?’예요. Are → you → okay 순서예요.",
+    {
+      "You is okay?": "you와 짝을 이루는 말은 are예요. 질문은 Are you로 시작해요.",
+      "Am you okay?": "am은 I와 짝지어요. you에게 물을 때는 Are you를 써요.",
+      "Okay are I?": "상대 ‘너’는 you예요. Are you okay? 순서로 물어요."
+    }
+  ],
+  [
+    "en-word-meaning",
+    "단어와 뜻을 연결해요",
+    "영어 단어는 물건이나 색깔에 붙인 또 다른 이름이에요. 단어 하나와 그 뜻 하나를 짝지어 익혀요.",
+    "milk = 우유 / green = 초록",
+    "물 한 잔을 떠올려 보세요. 물을 뜻하는 water와 뜻이 맞게 짝지어진 보기를 찾아요.",
+    "water는 물이에요. book은 책, chair는 의자, red는 빨강이에요.",
+    {
+      "book / 신발": "book은 ‘책’이에요. ‘신발’과 짝지으면 뜻이 달라져요.",
+      "chair / 우유": "chair는 앉는 ‘의자’예요. 우유는 milk예요.",
+      "red / 파랑": "red는 ‘빨강’이에요. 파랑은 blue예요."
+    }
+  ],
+  [
+    "en-not",
+    "‘아니에요’라고 말해요",
+    "I am 뒤에 not을 넣으면 ‘나는 ~가 아니에요’가 돼요. not이 앞말을 ‘아니다’로 바꿔 줘요.",
+    "I am not hungry. = 나는 배고프지 않아요.",
+    "tired는 ‘피곤한’이에요. 피곤하지 않다고 하려면 ‘아니다’라는 not이 필요해요.",
+    "I am not tired.는 ‘나는 피곤하지 않아요’예요. am과 tired 사이에 not을 넣어요.",
+    {
+      "a": "a는 물건 하나를 말할 때 써요. ‘아니다’라는 뜻은 없어요.",
+      "is": "I와 짝인 am이 이미 있어요. 여기에는 ‘아니다’라는 not을 더해요.",
+      "you": "you는 ‘너’예요. ‘피곤하지 않다’라는 뜻을 만들려면 not을 넣어요."
+    }
+  ],
+  [
+    "en-hear-name",
+    "이름을 소개하는 말을 들어요",
+    "My name is 다음에 이름이 나와요. 뒤에서 한 글자씩 말해 주면 이름의 영어 글자도 확인할 수 있어요.",
+    "My name is Amy. A, M, Y. = 내 이름은 에이미예요.",
+    "듣기를 누르고 My name is 바로 다음 소리를 들어요. 뒤에 읽는 영어 글자도 함께 확인해요.",
+    "이름은 Ben이에요. My name is Ben 뒤에 B, E, N이라고 영어 글자를 하나씩 알려 줘요.",
+    {
+      "Dan": "Dan은 D로 시작해요. 음성에서는 이름을 B, E, N이라고 알려 줘요.",
+      "Jane": "Jane은 J로 시작하는 이름이에요. 이 음성에서 소개한 이름은 Ben이에요.",
+      "Ken": "Ken은 K로 시작해요. 음성에서 첫 글자로 알려 준 것은 B예요."
+    }
+  ],
+  [
+    "en-hear-number",
+    "들은 수를 물건 수와 연결해요",
+    "I have는 ‘나는 가지고 있어요’예요. 그 뒤의 숫자에 귀를 기울이면 몇 개인지 알 수 있어요.",
+    "I have three books. = 나는 책 세 권이 있어요.",
+    "듣기를 누르고 pencils 앞의 숫자를 들어요. two는 2, three는 3이에요.",
+    "음성의 two pencils는 연필 두 자루예요. two를 들었으므로 연필 2자루를 골라요.",
+    {
+      "연필 3자루": "3은 three예요. 음성에서 나온 숫자는 two(2)예요.",
+      "연필 4자루": "4는 four예요. 음성에서는 two pencils라고 두 자루를 말해요.",
+      "연필 1자루": "1은 one이에요. 들린 two는 두 자루라는 뜻이에요."
+    }
+  ],
+  [
+    "en-introduce",
+    "인사와 이름을 이어 말해요",
+    "먼저 Hello나 Hi로 인사하고, 다음 문장에서 내 이름을 알려 주면 돼요. 천천히 두 문장을 이어 말해요.",
+    "Hello. I am Hana. = 안녕. 나는 하나예요.",
+    "Hello.라고 인사한 뒤 My name is와 자기 이름을 말해 보세요. 예시 속 사람 이름은 자기 이름으로 바꿔요.",
+    "인사 한 문장, 내 이름 한 문장을 말하면 돼요. 이름이나 발음을 완벽하게 외우지 못해도 예시를 보며 다시 말해 보세요.",
+    {}
+  ],
+  [
+    "en-introduce",
+    "인사와 이름을 이어 써요",
+    "Hello나 Hi로 인사하고, I am 뒤에 내 이름을 쓰면 짧은 소개가 돼요.",
+    "Hello. My name is Hana. = 안녕. 내 이름은 하나예요.",
+    "Hi.라고 쓴 뒤 I am과 자기 이름을 이어 써 보세요. 문장이 끝나면 점을 찍어요.",
+    "인사 한 문장과 내 이름 한 문장을 쓰면 돼요. 예시 이름을 그대로 쓸 필요는 없고, 자기 이름으로 바꾸면 좋아요.",
+    {}
+  ]
+];
+  window.MALSSI_COURSES.find(c=>c.id==='english').levels[0].items.forEach((item,index)=>{
+    const [concept,title,rule,example,hint,feedback,choiceNotes] = beginnerEnglish[index];
+    item.lessonHelp={concept,title,rule,example,hint,feedback,choiceNotes};
+  });
+
   // These are original learning tracks, not official exam replicas or score guarantees.
 })();
 

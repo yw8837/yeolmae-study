@@ -110,6 +110,13 @@
       };
       this.render();
     }
+    picture(lesson) {
+      const picture=lesson.picture, escape=this.escape;
+      if (!picture) return "";
+      const visual=picture.scene==="morning" ? `<img src="morning.webp" width="920" height="613" alt="${escape(picture.alt)}">` :
+        ["apple","우산"].includes(picture.tile) ? `<span class="picture-tile tile-${picture.tile}" role="img" aria-label="${escape(picture.alt)}"></span>` : "";
+      return visual ? `<figure class="foundation-picture">${visual}<figcaption lang="${this.locale}">${escape(picture.label)}</figcaption></figure>` : "";
+    }
     render(trying=false) {
       const panel=this.querySelector("[data-foundation-panel]");
       const lesson=this.material.lessons[this.position], escape=this.escape;
@@ -118,7 +125,7 @@
         panel.querySelector("button").focus();
         return;
       }
-      panel.innerHTML=`<p class="lesson-position">읽기 예시 ${this.position+1} / ${this.material.lessons.length}</p><h3 tabindex="-1">${escape(lesson.title)}</h3><p>${escape(lesson.explain)}</p><p lang="${this.locale}"><strong>${escape(lesson.worked)}</strong></p>${trying?`<div data-foundation-question><h4>${escape(lesson.prompt)}</h4><div class="letter-actions">${lesson.choices.map((choice,index)=>`<button type="button" class="button secondary" data-foundation-pick="${index}">${escape(choice)}</button>`).join("")}</div><p data-foundation-feedback role="status"></p><div data-foundation-followup></div></div>`:'<button type="button" class="button primary" data-foundation-try>읽어 보고 연습하기</button>'}`;
+      panel.innerHTML=`<p class="lesson-position">읽기 예시 ${this.position+1} / ${this.material.lessons.length}</p><h3 tabindex="-1">${escape(lesson.title)}</h3><p>${escape(lesson.explain)}</p><p lang="${this.locale}"><strong>${escape(lesson.worked)}</strong></p>${trying?"":this.picture(lesson)}${trying?`<div data-foundation-question><h4>${escape(lesson.prompt)}</h4><div class="letter-actions">${lesson.choices.map((choice,index)=>`<button type="button" class="button secondary" data-foundation-pick="${index}">${escape(choice)}</button>`).join("")}</div><p data-foundation-feedback role="status"></p><div data-foundation-followup></div></div>`:'<button type="button" class="button primary" data-foundation-try>읽어 보고 연습하기</button>'}`;
       if (trying) panel.querySelector("[data-foundation-pick]").focus();
       else if (this.position) panel.querySelector("h3").focus();
     }
@@ -129,16 +136,13 @@
       this.querySelectorAll("[data-foundation-pick]").forEach(item=>item.disabled=true);
       this.querySelector("[data-foundation-feedback]").textContent=(correct?"맞았어요. ":"예시를 한 번 더 살펴보세요. ")+lesson.feedback;
       const followup=this.querySelector("[data-foundation-followup]");
-      followup.innerHTML=correct?`<button type="button" class="button primary" data-foundation-next>${this.position+1===this.material.lessons.length?"읽기 연습 마치기":"다음 예시 배우기"}</button>`:'<button type="button" class="button secondary" data-foundation-try>다시 고르기</button>';
+      followup.innerHTML=this.picture(lesson)+(correct?`<button type="button" class="button primary" data-foundation-next>${this.position+1===this.material.lessons.length?"읽기 연습 마치기":"다음 예시 배우기"}</button>`:'<button type="button" class="button secondary" data-foundation-try>다시 고르기</button>');
       followup.querySelector("button").focus();
     }
   }
   customElements.define("foundation-reading",FoundationReading);
 
-  const pictures = new Map([
-    ["나비","🦋"], ["모자","🧢"], ["우산","☂️"],
-    ["사자","🦁"], ["하마","🦛"], ["파도","🌊"]
-  ]);
+  const pictures = new Map(Object.entries(window.MalssiYoungWords).map(([term,material])=>[term,material.description]));
   class PictureWords extends HTMLElement {
     connectedCallback() {
       this.words = window.MALSSI_WORDS.filter(word => word.lang === "ko" && word.level === 0 && pictures.has(word.term));
@@ -149,7 +153,13 @@
       this.draw();
       this.onclick = event => {
         const choice = event.target.closest("[data-picture-choice]");
-        if (choice) this.choose(choice);
+        if (choice) {
+          // This component owns ID-valued choices. The separate picture-card
+          // screen delegates numeric choices at the app root.
+          event.stopPropagation();
+          this.choose(choice);
+          return;
+        }
         if (event.target.closest("[data-picture-next]")) {
           this.index++;
           this.draw();
@@ -162,7 +172,7 @@
       const others = shuffled(this.words.filter(w => w !== word)).slice(0,2);
       this.innerHTML = `<h2>듣고 그림 찾기</h2><p>소리를 듣고 그림을 콕 눌러요. <small>${this.index + 1} / ${this.round.length}</small></p>
         <button class="button primary picture-listen" type="button" data-picture-sound><span aria-hidden="true">🔊</span> 낱말 듣기</button>
-        <div class="picture-options">${shuffled([word,...others]).map(w => `<button type="button" data-picture-choice="${w.id}" aria-label="${w.term}">${pictures.get(w.term)}</button>`).join("")}</div>
+        <div class="picture-options">${shuffled([word,...others]).map(w => `<button type="button" data-picture-choice="${w.id}" aria-label="${pictures.get(w.term)} 고르기"><span class="picture-tile tile-${w.term}" role="img" aria-label="${pictures.get(w.term)}"></span></button>`).join("")}</div>
         <p role="status"></p><div class="picture-next"></div><details><summary>글자로 보기</summary><p>${word.term}</p></details>`;
       this.querySelector("[data-picture-sound]").onclick = () => {
         const status = this.querySelector('[role="status"]');

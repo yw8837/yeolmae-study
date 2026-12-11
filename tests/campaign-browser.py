@@ -14,6 +14,11 @@ def verify(base, live=False):
         page.select_option("#destination", "hangul")
         link = urlsplit(page.locator("#output").input_value())
         assert "utm_source=threads" in link.query and link.fragment == "pictures"
+        for lang in ("ko", "en", "ja"):
+            page.select_option("#destination", "picture-"+lang)
+            link = urlsplit(page.locator("#output").input_value())
+            assert f"lang={lang}" in link.query and f"utm_campaign=picture-{lang}" in link.query
+            assert link.fragment == "picturecards"
         visits = []
         page.on("request", lambda req: visits.append(req.post_data_json) if req.url.endswith("/api/campaign-visit") else None)
         if not live:

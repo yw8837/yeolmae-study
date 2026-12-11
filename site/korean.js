@@ -259,6 +259,77 @@
     const [context,task,answers,explain]=set.transfer;
     levels[set.stage].items.push({id:setId+"-transfer-1",setId:setId+"-transfer",advancedPaper,kind:"choice",skill:"독립 전이",scenario:set.title+" · 새 상황",context,prompt:task,options:answers.split("|"),explain,transferOf:setId});
   }
+
+  // Concrete examples and targeted feedback for the first literacy stage.
+  const letterCards = jamo.flatMap(([name,text])=>text.split('|').map(row=>{
+    const [glyph,reading,word]=row.split(' ');return {glyph,reading,word};
+  }));
+  const namedLetter = new Map(letterCards.map(card=>[card.glyph,card]));
+  for (const item of levels[0].items) {
+    const nameMatch=/^ko-letters-jamo-(back-)?(\d+)-(\d+)$/.exec(item.id);
+    if(nameMatch) {
+      const group=Number(nameMatch[2]),index=Number(nameMatch[3]),back=!!nameMatch[1];
+      const groupCards=jamo[group][1].split('|').map(row=>{const [glyph,reading,word]=row.split(' ');return {glyph,reading,word};});
+      const card=groupCards[index],other=groupCards[(index+1)%groupCards.length];
+      const rule=[
+        'ㄱ, ㄴ 같은 낱자에도 이름이 있어요. 글자의 모양과 이름을 한 쌍으로 익혀요.',
+        'ㅏ, ㅓ 같은 모음은 입 모양을 바꾸며 내는 소리를 적어요. 모음의 이름은 아, 어처럼 읽어요.',
+        '같은 자음을 두 개 나란히 쓴 글자에는 이름 앞에 ‘쌍’을 붙여요. ‘두 개’라는 뜻이에요.',
+        'ㅘ, ㅝ처럼 여러 모음이 모인 글자도 있어요. 모양과 읽는 이름을 함께 살펴봐요.'
+      ][group];
+      const choiceNotes=Object.fromEntries(item.options.map(option=>{
+        const selected=back?namedLetter.get(option):letterCards.find(c=>c.reading===option);
+        return [option,selected?('‘'+selected.glyph+'’의 이름은 ‘'+selected.reading+'’이에요. 지금 찾는 '+(back?'이름 ‘'+card.reading+'’':'글자 ‘'+card.glyph+'’')+'와 비교해 보세요.'):rule];
+      }));
+      item.lessonHelp={concept:'ko-letter-names-'+group,title:'글자 모양과 이름을 짝지어요',rule,
+        example:other.glyph+' → '+other.reading+' / ‘'+other.word+'’에서 모양을 찾아봐요.',
+        hint:back?'‘'+card.reading+'’은 ‘'+card.glyph+'’의 이름이에요. ‘'+card.word+'’의 첫 글자 안에서도 그 낱자를 찾아봐요.':
+          '‘'+card.glyph+'’의 이름은 ‘'+card.reading+'’이에요. ‘'+card.word+'’의 첫 글자 안에서 같은 모양을 찾아보고 이름을 다시 읽어요.',
+        feedback:'‘'+card.glyph+'’의 이름은 ‘'+card.reading+'’이에요. ‘'+card.word+'’의 첫 글자 안에서도 ‘'+card.glyph+'’ 모양을 찾아보세요.',choiceNotes};
+      continue;
+    }
+    const joinMatch=/^ko-letters-(join|sound)-(\d+)$/.exec(item.id);
+    if(joinMatch) {
+      const index=Number(joinMatch[2]),[letter,first,vowel,word]=syllables[index];
+      const [exampleLetter,exampleFirst,exampleVowel,exampleWord]=syllables[(index+1)%syllables.length];
+      const listening=joinMatch[1]==='sound';
+      item.lessonHelp={concept:listening?'ko-first-sound':'ko-join-'+(vowel==='ㅏ'?'side':'below'),
+        title:listening?'듣고 맨 앞 글자를 찾아요':'낱자를 모아 글자를 만들어요',
+        rule:listening?'낱말을 천천히 읽고 처음에 나는 소리만 따로 들어 봐요. 그 소리에 맞는 글자를 골라요.':
+          vowel==='ㅏ'?'ㅏ처럼 세로로 긴 모음은 자음 오른쪽에 놓아요. 자음과 모음을 한 덩어리로 모아 읽어요.':
+            'ㅗ, ㅜ처럼 가로로 놓인 모음은 자음 아래에 놓아요. 두 낱자를 한 덩어리로 모아 읽어요.',
+        example:listening?'‘'+exampleWord+'’ → 맨 앞 소리 ‘'+exampleLetter+'’':
+          exampleFirst+' + '+exampleVowel+' → '+exampleLetter+' / ‘'+exampleWord+'’의 첫 글자예요.',
+        hint:listening?'듣기를 누른 뒤 낱말의 맨 앞부분을 다시 말해 봐요. 뒤의 소리는 잠시 빼고 생각해요.':
+          '‘'+first+'’과 ‘'+vowel+'’가 모두 들어 있는 모양을 찾아요. 다른 글자가 끼어 있지는 않은지 살펴봐요.',
+        feedback:'‘'+word+'’의 맨 앞 글자는 ‘'+letter+'’예요. ‘'+first+'’과 ‘'+vowel+'’를 모으면 ‘'+letter+'’가 돼요.',
+        choiceNotes:Object.fromEntries(item.options.map(option=>{
+          const selected=syllables.find(row=>row[0]===option);
+          return [option,selected?'‘'+option+'’는 ‘'+selected[1]+'’과 ‘'+selected[2]+'’를 모은 글자예요. 이번에는 ‘'+first+'’과 ‘'+vowel+'’를 함께 찾아봐요.':'보기의 낱자 모양을 다시 살펴봐요.'];
+        }))};
+      continue;
+    }
+    const hearMatch=/^ko-letters-hear-(\d+)$/.exec(item.id);
+    if(hearMatch) {
+      const index=Number(hearMatch[1]),[letter,word]=sounds[index],[otherLetter,otherWord]=sounds[(index+1)%sounds.length];
+      item.lessonHelp={concept:'ko-first-sound',title:'낱말의 첫소리를 들어요',
+        rule:'낱말을 한 글자씩 천천히 읽으면 맨 앞 소리를 따로 들을 수 있어요. 듣기와 천천히 버튼을 눌러 비교해 봐요.',
+        example:'‘'+otherWord+'’ → 처음에는 ‘'+otherLetter+'’ 소리가 나요.',
+        hint:'처음 들리는 소리를 입으로 한 번 따라 해 보세요. 낱말 전체가 아니라 맨 앞 글자 하나를 골라요.',
+        feedback:'‘'+word+'’는 ‘'+letter+'’로 시작해요. ‘'+letter+'’를 먼저 읽고 나머지 소리를 이어 보세요.',
+        choiceNotes:Object.fromEntries(item.options.map(option=>{
+          const selected=sounds.find(row=>row[0]===option);
+          return [option,selected?'‘'+option+'’는 ‘'+selected[1]+'’에서 처음 들리는 소리예요. 이 문제에서 들은 낱말은 ‘'+word+'’예요.':'들은 낱말의 맨 앞 소리를 다시 들어 봐요.'];
+        }))};
+      continue;
+    }
+    item.lessonHelp={concept:'ko-name-an-object',title:'아는 낱말 하나를 말해요',
+      rule:'주변의 물건이나 동물을 떠올리고 이름 하나를 천천히 말해 봐요. 긴 문장을 만들지 않아도 괜찮아요.',
+      example:'모자를 보고 “모자”라고 말해요.',
+      hint:'눈에 보이는 물건 하나를 골라요. 알고 있는 이름을 소리 내어 말하면 돼요.',
+      feedback:'아는 이름 하나를 말하면 돼요. 어렵다면 예시를 듣고 따라 말한 뒤 주변에서 다른 낱말을 찾아봐요.',choiceNotes:{}};
+  }
+
   window.MALSSI_COURSES.push({id:"korean",name:"한글·국어",lang:"ko-KR",levels});
   const vocabulary=[
     ["나비|꽃 사이를 날아다니는 곤충|노란 ___ 한 마리가 날아요.|꽃잎 위에 ___ 한 마리가 앉았어요.","모자|머리에 쓰는 물건|햇볕이 눈부셔서 ___를 써요.|바람이 불어 ___가 날아갔어요.","우산|비를 가리는 물건|비가 와서 ___을 펴요.|현관에 젖은 ___을 세워 두었어요."],

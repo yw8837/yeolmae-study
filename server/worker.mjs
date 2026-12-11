@@ -80,7 +80,7 @@ async function handle(req,env){
    const {source,medium,campaign,content=""}=await body(req,512);
    if(!["threads","instagram","kakao","naver","google","discord","github","newsletter","qr","qa"].includes(source)
      || !["social","messenger","referral","organic","email","print","cpc","test"].includes(medium)
-     || !["launch","hangul","english","jlpt","qa"].includes(campaign)
+     || !["launch","hangul","english","jlpt","picture-ko","picture-en","picture-ja","qa"].includes(campaign)
      || !["","profile","post","story","poster","message"].includes(content))fail(400,"unknown_campaign_tag");
    await env.DB.prepare(`INSERT INTO campaign_visits(day,source,medium,campaign,content,visits)
      VALUES(date('now','+9 hours'),?,?,?,?,1)

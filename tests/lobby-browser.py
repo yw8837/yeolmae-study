@@ -21,6 +21,13 @@ def verify(base):
                 page.locator(f'.subject-row[data-enter-language="{lang}"]').click()
                 expect(page.locator(f".page-home.page-lang-{lang}")).to_be_visible()
                 page.locator(".wordmark").click()
+            page.goto(base + "?lang=ko#pictures")
+            expect(page.locator("picture-words .picture-tile")).to_have_count(3)
+            assert page.locator("[data-picture-choice]").all_text_contents() == ["", "", ""]
+            for image in page.locator("picture-words .picture-tile").all():
+                expect(image).to_have_attribute("role", "img")
+                assert len(image.get_attribute("aria-label")) > 8
+            page.goto(base)
             page.locator('.subject-row[data-enter-language="ja"]').click()
             page.locator('.daily-practice [data-action="start"]').click()
             expect(page.locator(".page-quiz")).to_be_visible()

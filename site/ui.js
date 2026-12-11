@@ -78,6 +78,7 @@ SOFTWARE.
   let paperClock = null;
   let lastView="", lastPosition="", focusLanguage="", examPathLanguage="";
   let readingStage=0;
+  let lastPicturePosition="";
   const courseLanguage = course => /^ko(?:-|$)/i.test(course?.lang || "") || /^(korean|topik)$/.test(course?.id || "") ? "ko" : /^ja(?:-|$)/i.test(course?.lang || "") || /^(japanese|jlpt)$/.test(course?.id || "") ? "ja" : "en";
   const studyLanguage = vm => vm.studyLang === "ko" ? "ko" : vm.studyLang === "ja" ? "ja" : vm.studyLang === "en" ? "en" : courseLanguage(vm.course);
   const languageName = vm => studyLanguage(vm) === "ko" ? "한국어" : studyLanguage(vm) === "ja" ? "일본어" : "영어";
@@ -103,7 +104,7 @@ SOFTWARE.
   applyTheme();
 
   function shell(view, vm, content) {
-    const active = ["quiz","result"].includes(view) ? "home" : view;
+    const active = ["quiz","result","picturecards"].includes(view) ? "home" : view;
     const nav = navigation.map(([id,glyph,label])=>`<a href="#${id}" data-go="${id}" class="nav-link" ${id===active?'aria-current="page"':''}>${icon(glyph)}<span>${bilingual(vm,label,({home:"Learn",words:"Words",courses:"Courses",review:"Review",records:"Progress"})[id])}</span></a>`).join("");
     const settings = `<a class="settings-link" href="#settings" data-go="settings" ${view==="settings"?'aria-current="page"':''}>${icon("settings")}<span>내 설정</span></a>`;
     if (["lobby","pictures","account"].includes(view)) {
@@ -115,7 +116,7 @@ SOFTWARE.
         <main id="main" class="lobby page-${view}" tabindex="-1">${content}</main>
         <div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
     }
-    return `<a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="masthead"><div class="mast-inner"><a class="wordmark" href="#lobby" data-go="lobby">${icon("leaf")}열매스터디</a><nav class="desktop-nav" aria-label="주 메뉴">${nav}</nav>${languageControl(vm)}<a class="learn-korean-link" href="?lang=ko#home" lang="en">Learn Korean / TOPIK</a><div class="mast-tools">${button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`)}${settings}</div></div></header><main id="main" tabindex="-1" class="page page-${view} page-lang-${studyLanguage(vm)} ${view==="quiz" && isMorning(vm.question?.prompt) && vm.run?.mode==="lesson" ? "page-illustrated" : ""}">${content}</main><nav class="mobile-nav" aria-label="모바일 주 메뉴">${nav}</nav><div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
+    return `<a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="masthead"><div class="mast-inner"><a class="wordmark" href="#lobby" data-go="lobby">${icon("leaf")}열매스터디</a><nav class="desktop-nav" aria-label="주 메뉴">${nav}</nav>${languageControl(vm)}<a class="learn-korean-link" href="?lang=ko#home" lang="en">Learn Korean<span class="topik-link-tail"> / TOPIK</span></a><div class="mast-tools">${button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`)}${settings}</div></div></header><main id="main" tabindex="-1" class="page page-${view} page-lang-${studyLanguage(vm)} ${view==="quiz" && isMorning(vm.question?.prompt) && vm.run?.mode==="lesson" ? "page-illustrated" : ""}">${content}</main><nav class="mobile-nav" aria-label="모바일 주 메뉴">${nav}</nav><div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
   }
   function heading(main,aside="") {
     return `<div class="page-heading"><h1>${esc(main)}</h1>${aside}</div>`;
@@ -172,7 +173,7 @@ SOFTWARE.
     const lang=studyLanguage(vm), korean=lang==="ko";
     const routes=currentCourses(vm).filter(({course})=>course.id!=="vocab");
     if (korean) routes.sort((a,b)=>(b.course.id==="topik")-(a.course.id==="topik"));
-    return `<section class="learner-paths" aria-labelledby="path-heading"><div class="workbook-line"><h2 id="path-heading">${korean?"Learn Korean / TOPIK · 한국어 학습":"내 수준에서 바로 시작"}</h2>${go(korean?"All courses · 전체 과정":"전체 과정","courses","course-change")}</div><p>${korean?"Choose a level and start now. Start at any level. Each TOPIK lesson includes English guidance.":"이미 글자를 안다면 원하는 단계에서 시작하세요. 중급·고급과 시험 연습도 바로 열 수 있어요."}</p><div class="pathway-grid">${routes.map(({course})=>`<article class="pathway-card" data-pathway="${esc(course.id)}"><h3>${esc(course.name)}</h3><label for="path-${esc(course.id)}">${korean?"Choose your level · 단계 선택":"단계 선택"}</label><select id="path-${esc(course.id)}" data-path-level="${esc(course.id)}">${course.levels.map((level,index)=>`<option value="${index}" ${course.id===vm.course.id && index===vm.profile.levelIndex?"selected":""}>${esc(title(level))}</option>`).join("")}</select><div class="pathway-actions"><button type="button" class="button secondary" data-start-path="${esc(course.id)}">${korean?"Start practice · 바로 연습":"바로 연습"} ${icon("arrow")}</button>${/toeic|toefl|jlpt|topik/.test(course.id)?`<button type="button" class="text-link" data-start-path="${esc(course.id)}" data-path-mode="exam">${korean?"Exam practice · 실전 연습":"실전 연습"}</button>`:""}${course.id==="jlpt"?'<button type="button" class="text-link" data-start-path="jlpt" data-path-mode="words">이 급수의 연습 어휘</button>':""}</div></article>`).join("")}</div></section>`;
+    return `<details class="learner-paths practice-menu"><summary>${korean?"단계 선택 · Learn Korean / TOPIK":"내 수준에서 시작 · 과정과 단계 선택"}</summary><div class="pathway-grid">${routes.map(({course})=>`<article class="pathway-card" data-pathway="${esc(course.id)}"><h3>${esc(course.name)}</h3><label for="path-${esc(course.id)}">${korean?"Choose your level · 단계 선택":"단계 선택"}</label><select id="path-${esc(course.id)}" data-path-level="${esc(course.id)}">${course.levels.map((level,index)=>`<option value="${index}" ${course.id===vm.course.id && index===vm.profile.levelIndex?"selected":""}>${esc(title(level))}</option>`).join("")}</select><div class="pathway-actions"><button type="button" class="button secondary" data-start-path="${esc(course.id)}">${korean?"Start practice · 바로 연습":"바로 연습"} ${icon("arrow")}</button>${/toeic|toefl|jlpt|topik/.test(course.id)?`<button type="button" class="text-link" data-start-path="${esc(course.id)}" data-path-mode="exam">${korean?"Exam practice · 실전 연습":"실전 연습"}</button>`:""}${course.id==="jlpt"?'<button type="button" class="text-link" data-start-path="jlpt" data-path-mode="words">이 급수의 연습 어휘</button>':""}</div></article>`).join("")}</div></details>`;
   }
   function lobby(vm) {
     const subjects = [
@@ -181,7 +182,7 @@ SOFTWARE.
       ["ja","あ","일본어","가나부터 일상 회화와 JLPT까지"]
     ];
     const shelves = subjects.map(([lang,glyph,name,scope]) => `<a class="subject-row subject-${lang}" href="?lang=${lang}#home" data-enter-language="${lang}">
-      <span class="subject-glyph" aria-hidden="true">${glyph}</span><span><strong>${name}</strong><small>${scope}</small></span>${icon("arrow")}</a>${lang==="ko"?'<a class="picture-entry" href="?lang=ko#pictures" data-enter-language="ko" data-entry-view="pictures"><span aria-hidden="true">🦋</span> 그림 낱말 놀이</a>':""}`).join("");
+      <span class="subject-glyph" aria-hidden="true">${glyph}</span><span><strong>${name}</strong><small>${scope}</small></span>${icon("arrow")}</a>${lang==="ko"?'<a class="picture-entry" href="?lang=ko#pictures" data-enter-language="ko" data-entry-view="pictures"><span aria-hidden="true" class="picture-tile tile-나비"></span> 그림 낱말 놀이</a>':""}`).join("");
     const resume = vm.run ? button(`${icon("book")} ${esc(vm.course.name)} · ${vm.run.grade?"해설 이어 보기":"이어서 풀기"} ${icon("arrow")}`,"resume","button primary lobby-resume") : "";
     return `<section class="study-entry" aria-labelledby="lobby-title">
       <div class="entry-copy"><h1 id="lobby-title">오늘은 어떤 언어를<br>배울까요?</h1>${resume}
@@ -191,17 +192,44 @@ SOFTWARE.
       <div class="lobby-bottom">${growingSeed(vm)}<nav aria-label="내 공부">${go(icon("pencil")+" 단어장","words")}${go(icon("repeat")+" 복습","review")}${go("학습 기록","records")}</nav></div>
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
       <dt>아이가 글자를 아직 모를 때</dt><dd>나비가 있는 ‘그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
-      <dt>글자부터 배울 때</dt><dd>언어를 고르고 ‘기초부터 배우기’를 누르세요. 예시를 듣고 글자 한 묶음씩 따라 해 보세요.</dd>
-      <dt>시험을 준비할 때</dt><dd>공부할 언어에서 ‘내 수준에서 시작’을 누르고 과정과 단계를 고르세요. 일본어는 JLPT 급수를 고른 뒤 그 급수의 어휘나 실전 연습을 열 수 있어요.</dd>
+      <dt>글자부터 배울 때</dt><dd>언어를 고르고 ‘글자부터 배우기’를 누르세요. 예시를 듣고 글자 한 묶음씩 따라 해 보세요.</dd>
+      <dt>시험을 준비할 때</dt><dd>공부방에서 ‘과정 바꾸기’를 누르고 원하는 단계를 고르세요. 일본어는 JLPT 급수를 고른 뒤 그 급수의 어휘나 실전 연습을 열 수 있어요.</dd>
       </dl></details>`;
   }
   function home(vm) {
     const {lang,example,next,done,total}=foundation(vm);
     const clips=(window.studyRecordings || []).filter(r=>vm.courses.some(c=>c.id===r.owner && courseLanguage(c)===lang));
     const paths=lang==="ko"?`<a class="home-path" href="#courses" data-exam-path>TOPIK · 시험 연습 ${icon("arrow")}</a>`:`<a class="home-path" href="#courses" data-exam-path>시험 연습 ${icon("arrow")}</a>${button("회화 연습","openConversation","home-path")}`;
-    const cover = `<section class="foundation-cover"><div class="type-specimen"><strong lang="${lang}">${example.glyph}</strong><span lang="${lang}">${example.detail}</span><button type="button" data-action="letterSound" data-foundation-audio="${lang}" data-sound="${example.sound}" aria-label="${lang==="ko"?"Play Korean example · 한국어 예문 듣기":"예문 전체 듣기"}">${icon("sound")}</button></div><div class="foundation-intro"><small>${languageName(vm)} · 글자 기초</small><h1>${example.title}</h1><p>${example.example}</p>${go((done?"글자 이어 배우기":"기초부터 배우기")+" "+icon("arrow"),"basics","button primary")}<button type="button" class="button quiet" data-action="pickPath">${lang==="ko"?"Choose a level · 수준 선택":"내 수준에서 시작"}</button><div class="foundation-audio"><audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="${lang==="ko"?"Korean example recording · 한국어 예문 녹음":"예문 전체 녹음"} · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio></div><p class="lesson-position">${next.name} · ${done}/${total}묶음 완료</p></div></section>`;
-    const practice = `<section class="daily-practice"><div class="workbook-line"><h2>${esc(vm.course.name)}</h2>${go("과정 바꾸기","courses","course-change")}</div><div class="home-paths"><div class="resume-block" data-resume-question="${esc(vm.resumeQuestion?.id||"")}">${button(vm.run?(vm.run.grade?bilingual(vm,"해설 이어 보기","Resume explanation"):bilingual(vm,"이어서 풀기","Resume practice")):bilingual(vm,"단계 연습 시작","Start practice"),vm.run?"resume":"start","home-path")}</div>${go("단어 익히기","words","home-path")}${paths}</div></section>`;
-    return `${vm.run ? practice + cover : cover + practice}${growingSeed(vm)}${learnerPaths(vm)}${go("고급 실전 세트 "+icon("arrow"),"papers","button secondary")}
+    const beginner = vm.profile.levelIndex === 0 && ["english","korean","japanese"].includes(vm.course.id);
+    const opening = {
+      ko:{glyph:"ㄱ",caption:"기역",title:"가방의 첫소리, ㄱ",line:"‘가방’의 가는 ㄱ과 ㅏ가 만난 글자예요. ㄱ의 이름은 기역이에요."},
+      en:{glyph:"Good morning.",caption:"좋은 아침이에요",title:"아침에 만나면 하는 말",line:"아침에 만난 사람에게는 “Good morning.” 하고 인사해요. 소리 내어 한 번 말해 보세요."},
+      ja:{glyph:"あ",caption:"아",title:"あ를 소리 내어 읽어요",line:"히라가나 あ는 ‘아’에 가깝게 읽어요. ‘아침’이라는 뜻의 あさ도 あ로 시작해요."}
+    }[lang];
+    const firstTopic = beginner && !vm.run && !vm.level.items.slice(0,3).some(item=>vm.profile.cards[item.id]);
+    const saved=vm.resumeQuestion;
+    const special=vm.course.id==="ja-readings" || vm.course.id.startsWith("conv-");
+    const roundLabel=vm.course.id.startsWith("conv-") ? "대화 한 장면 연습" : "단계 연습 시작";
+    const coverTitle = saved ? (saved.graded ? "지난 문제의 해설부터" : "풀던 곳에서 계속해요") :
+      firstTopic ? opening.title : title(vm.level);
+    const description = saved ? saved.prompt : firstTopic ? opening.line :
+      vm.course.id==="ja-readings" ? "다음에 만날 한자어의 읽기와 뜻을 먼저 살펴보세요." :
+      vm.course.id.startsWith("conv-") ? "상대의 말을 듣고 소리 내어 대답해 보세요." : "한 번에 세 문제씩 풀어요. 답을 고르면 이유를 함께 살펴봐요.";
+    const startLabel=vm.run ? (vm.run.grade ? bilingual(vm,"해설 이어 보기","Resume explanation") : bilingual(vm,"이어서 풀기","Resume practice")) :
+      special ? roundLabel : bilingual(vm,"한 판 시작","Try a short round");
+    const startButton=!vm.run && vm.course.id==="ja-readings" ? go("한자어 먼저 보기","kanji","button primary") :
+      button(startLabel+" "+icon("arrow"),vm.run?"resume":"start","button primary");
+    const sample=firstTopic?opening.glyph:({jlpt:vm.level.name,toeic:"TOEIC",toefl:"TOEFL",topik:"TOPIK"})[vm.course.id] || example.glyph;
+    const gloss=firstTopic?opening.caption:({jlpt:"일본어 능력 시험",toeic:"일할 때 쓰는 영어",toefl:"대학에서 쓰는 영어",topik:"한국어 능력 시험"})[vm.course.id] || example.detail;
+    const cover = `<section class="foundation-cover daily-practice lesson-cover"><div class="lesson-visual visual-${lang} ${firstTopic && lang==="en"?"morning-greeting":""}" aria-hidden="true">
+      ${firstTopic && lang==="en"?'<img src="morning.webp" width="920" height="613" alt="">':""}<div><strong lang="${lang}">${esc(sample)}</strong><span>${esc(gloss)}</span></div></div>
+      <div class="lesson-invite resume-block" data-resume-question="${esc(saved?.id || "")}"><small>${esc(vm.course.name)}</small><h1>${esc(coverTitle)}</h1><p>${esc(description)}</p>
+      <div class="invite-actions">${startButton}${go(done?"글자 이어 배우기":"글자부터 배우기","basics","button secondary")}</div>
+      ${lang==="ko"&&beginner ? '<button type="button" class="text-link early-words" data-open-words="ko" data-word-tier="0">그림으로 낱말 배우기 '+icon("arrow")+'</button>' : ""}</div></section>`;
+    const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go("그림 한 판","picturecards","home-path")}${go("단어 익히기","words","home-path")}${paths}${go("과정 바꾸기","courses","home-path")}</nav>`;
+    const audio = `<details class="practice-menu listen-example"><summary>글자와 낱말 발음 듣기</summary><div class="foundation-audio"><p>${esc(example.example)}</p>
+      <audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="${lang==="ko"?"Korean example recording · 한국어 예문 녹음":"예문 전체 녹음"} · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio></div></details>`;
+    return `${cover}${practice}${audio}<p class="lesson-position">${esc(next.name)} · ${done}/${total}묶음 완료</p>${growingSeed(vm)}${learnerPaths(vm)}${go("고급 실전 세트 "+icon("arrow"),"papers","button secondary")}
       ${clips.length?`<details class="practice-menu"><summary>상황별 듣기</summary><div class="practice-choices">${clips.map(c=>`<button type="button" class="practice-choice" data-recording="${c.id}">${esc(c.title)}<small>듣고 두 문제 풀기</small></button>`).join("")}</div></details>`:""}
       <div class="ledger"><div class="ledger-item"><span>오늘 푼 문제</span><b>${number(vm.week.at(-1)?.count||0)}<small>개</small></b></div><div class="ledger-item"><span>연속 학습</span><b>${number(vm.streak)}<small>일</small></b></div>${go(languageName(vm)+" 복습 · "+number(vm.due)+"개","review","ledger-item")}</div>
       ${!vm.run && examAvailable(vm)?button("실전 문제 섞어 풀기","exam","button secondary exam-entry"):""}${skillPractice(vm)}${scenarioMenu(currentCourses(vm).map(c=>c.course).find(c=>c.id.startsWith("conv-")),vm.profile.cards)}`;
@@ -220,25 +248,117 @@ SOFTWARE.
       return `<button class="practice-choice" type="button" data-scenario="${esc(q.id)}">${esc(q.scenarioTitle)}${seen?`<small>${seen}/${turns.length}턴 연습</small>`:""}</button>`;
     }).join("")}</div></details>`).join("")}</details>`;
   }
+
+  const courseCatalog={
+    english:{name:"생활 영어",about:"인사 한마디부터 긴 글을 읽고 의견을 나누는 단계까지 연습해요.",levels:[
+      ["입문 · 인사 한마디","이름을 말하고 처음 만난 사람에게 인사해요.","Hello. My name is Mina."],
+      ["초급 · 하루 일과","시간·위치를 묻고 오늘 한 일을 말해요.","The library opens at nine."],
+      ["초중급 · 경험과 계획","해 본 일과 앞으로의 계획을 문장으로 이어요.","I have visited Japan twice."],
+      ["중급 · 이유를 덧붙이기","글의 핵심을 찾고 내 생각에 이유를 붙여요.","I agree because it saves time."],
+      ["고급 · 주장 살펴보기","글쓴이의 근거가 충분한지, 빠진 조건은 없는지 읽어요.","The numbers tell only part of the story."],
+      ["최상급 · 긴 글 비교하기","여러 관점과 반론을 비교하고 내 판단을 정리해요.","What evidence would change this conclusion?"]
+    ]},
+    toeic:{name:"TOEIC · 일할 때 쓰는 영어",about:"이메일·일정표·공지에서 날짜, 요청, 조건을 찾아요. 업무 상황의 듣기와 문장도 연습해요.",levels:[
+      ["입문 · 사무실 첫걸음","안내 표지와 짧은 업무 표현을 익혀요.","Please keep the door closed."],
+      ["기초 · 예약과 일정","예약 확인과 일정 변경에서 필요한 정보를 찾아요.","Your appointment is on Friday."],
+      ["중급 · 주문과 배송","주문서와 이메일을 함께 보고 바뀐 내용을 확인해요.","The desks will arrive a week later."],
+      ["상급 · 공지와 이용 규칙","시설 안내에서 이용 조건과 예외를 구별해요.","The hall is closed except for staff access."],
+      ["고급 · 비용과 승인","여러 비용을 비교하고 제안이 성립하는 조건을 찾아요.","Approval is subject to a final inspection."],
+      ["최상급 · 여러 업무 자료","계약·수정 공지·답장을 연결해 최종 조건을 판단해요.","Which conditions apply after the amendment?"]
+    ]},
+    toefl:{name:"TOEFL · 대학에서 쓰는 영어",about:"캠퍼스 대화와 학술 글의 핵심·근거를 이해해요. 배운 내용을 쓰고 말하는 보충 과제도 있어요.",levels:[
+      ["입문 · 대학 생활 표현","도서관·수업·학습 지원에 관한 짧은 글을 읽어요.","The writing center helps students."],
+      ["기초 · 설명 따라 읽기","자연과 생물을 설명하는 글에서 사실을 찾아요.","Light seeds can travel through the air."],
+      ["중급 · 근거 찾기","자료가 어떤 설명을 뒷받침하는지 살펴봐요.","Pottery can provide evidence of trade."],
+      ["상급 · 다른 설명 비교","현상의 원인을 설명하는 서로 다른 생각을 비교해요.","Could another factor explain the result?"],
+      ["고급 · 연구 결과 읽기","연구에서 확인한 사실과 아직 모르는 부분을 나눠요.","The study does not establish the cause."],
+      ["최상급 · 학술 주장 검토","연구의 전제·한계를 살피고 다른 관점과 종합해요.","How strongly does the evidence support the model?"]
+    ]},
+    japanese:{name:"생활 일본어",about:"가나를 읽는 연습부터 가족·여행·일상에서 쓰는 말로 이어져요.",levels:[
+      ["글자 1 · 히라가나","기본 글자를 소리와 연결해 읽어요.","あ · a"],
+      ["글자 2 · 가타카나","외래어에 쓰는 글자를 히라가나와 짝지어요.","ア · あ"],
+      ["소리 구별하기","짧은 소리·긴 소리·잠깐 막는 소리의 차이를 들어요.","おばさん / おばあさん"],
+      ["소리를 넓혀 읽기","が·ぱ·きゃ처럼 점이나 작은 글자가 붙은 소리를 읽어요.","か → が · きゃ"],
+      ["입문 · 첫 인사","처음 만나 인사하고 이름을 말해요.","はじめまして。"],
+      ["초급 · 가족과 우리 집","가족을 소개하고 물건의 위치를 말해요.","机の下に猫がいます。"],
+      ["초급 · 하루와 약속","시각·학교생활·날씨에 관한 말을 주고받아요.","今、何時ですか。"],
+      ["초중급 · 여행과 생활","길을 묻고 주문·쇼핑·숙박에 필요한 말을 골라요.","駅はどこですか。"],
+      ["중급 · 정중하게 조율하기","일정을 바꾸거나 다른 방법을 공손히 제안해요.","別の日に変更できますか。"],
+      ["한 걸음 더 · 직접 표현하기","내 상황에 맞게 짧은 글을 쓰고 소리 내 말해요.","週末の予定を話しましょう。"]
+    ]},
+    jlpt:{name:"JLPT · 일본어 시험 준비",about:"N5가 가장 기초이고 N1이 가장 어려워요. 글자를 안다면 N5부터, 익숙한 내용이면 원하는 급수부터 골라요.",levels:[
+      ["N5 · 짧은 생활 문장","기본 조사·시간 표현을 익히고 짧은 안내를 읽어요.","明日は図書館に行きます。"],
+      ["N4 · 일상 이야기","경험·가능 표현과 예약 안내의 순서를 이해해요.","日本へ行ったことがあります。"],
+      ["N3 · 문장 사이의 뜻","이유와 글쓴이의 의도를 연결해 읽고 들어요.","なぜ、この方法を選んだのか。"],
+      ["N2 · 조건과 의견 비교","공지의 예외와 서로 다른 의견의 공통점을 찾아요.","二人の意見に共通する点は何か。"],
+      ["N1 · 복잡한 글과 판단","긴 글의 주장·근거를 검토하고 여러 조건을 함께 판단해요.","筆者が最も言いたいことは何か。"]
+    ]},
+    "ja-readings":{name:"일본어 한자 어휘 읽기",about:"한자 단어의 가나 읽기를 직접 입력해요. 별도 공부 화면에서 여덟 단어의 읽기와 영어 뜻을 먼저 볼 수 있어요.",levels:[
+      ["1단계 · 초등 1~3학년 한자","일본 학교에서 먼저 배우는 한자가 들어간 단어를 읽어요.","大会 → たいかい"],
+      ["2단계 · 초등 4~6학년 한자","학교·사회생활에서 만나는 한자 단어의 읽기를 익혀요.","会議 → かいぎ"],
+      ["3단계 · 중등 상용한자","일반 글과 뉴스에 쓰이는 한자 단어를 읽어요.","企業 → きぎょう"]
+    ]},
+    "conv-en":{name:"영어 상황 대화",about:"카페·숙소·직장 상황에서 상대의 말을 듣고, 내 말로 답한 뒤 예시와 비교해요.",levels:[
+      ["입문 · 필요한 말 꺼내기","카페 주문과 길 묻기처럼 짧은 대화를 시작해요.","A small hot tea, please."],
+      ["중급 · 대화 이어가기","예약을 확인하고 잘못 전달된 내용을 다시 조율해요.","Could I change my reservation?"],
+      ["고급 · 함께 해결하기","수리·청구·업무 문제의 조건을 확인하고 해결책을 제안해요.","Could we agree on a repair schedule?"]
+    ]},
+    "conv-ja":{name:"일본어 상황 대화",about:"주문·예약·문의 상황에서 상대의 말에 답하고, 예시를 보고 다시 말해요.",levels:[
+      ["입문 · 필요한 말 꺼내기","크기·가격을 묻고 주문이나 부탁을 해요.","小さい紅茶をお願いします。"],
+      ["중급 · 오해 풀기","예약·배송·약속을 확인하고 바뀐 내용을 설명해요.","予約を確認していただけますか。"],
+      ["고급 · 함께 해결하기","주거·직장·행정 문제의 조건과 가능한 대안을 말해요.","対応できる範囲を教えてください。"]
+    ]},
+    vocab:{name:"영어 단어를 문장으로",about:"뜻만 고르는 데서 더 나아가, 문장 속 빈칸에 알맞은 단어를 떠올려요.",levels:[
+      ["입문 · 집에서 만나는 말","익숙한 물건과 기본 동작을 문장에서 익혀요.","book · 책"],
+      ["초급 · 하루 일과","일어나고 먹고 이동하는 동작을 표현해요.","wake up · 일어나다"],
+      ["초중급 · 여행과 약속","예약·교통·일정에 필요한 단어를 익혀요.","appointment · 약속"],
+      ["중급 · 일과 학업","과제와 업무를 설명할 단어를 골라 써요.","accurate · 정확한"],
+      ["고급 · 자료와 판단","비교·배분·분석에 쓰는 단어를 문장에서 익혀요.","allocate · 배분하다"],
+      ["최상급 · 뜻을 정확하게","애매함·반론·조건을 나타내는 단어의 차이를 구별해요.","ambiguous · 여러 뜻으로 해석되는"]
+    ]},
+    korean:{name:"한글에서 국어 독해까지",about:"소리와 글자부터 이야기·설명문·긴 글의 판단까지, 익숙한 단계에서 시작해요.",levels:[
+      ["입문 · 소리와 글자","자모 소리를 구별하고 짧은 낱말을 따라 읽어요.","가 · 나 · 다"],
+      ["초급 · 낱말과 짧은 문장","조사를 골라 문장을 완성하고 일상 안내를 읽어요.","동생이 사과를 먹어요."],
+      ["초중급 · 이야기 따라 읽기","인물의 마음과 글에 나타난 까닭을 찾아요.","왜 인물의 생각이 달라졌을까요?"],
+      ["중급 · 표현과 작품 읽기","시와 이야기의 표현을 살피고 문장의 뜻을 비교해요.","이 표현에서 느껴지는 분위기는 무엇일까요?"],
+      ["고급 · 설명과 매체 읽기","기사·설명문의 근거를 살피고 자료를 비교해요.","이 자료로 확인할 수 있는 것은 무엇일까요?"],
+      ["수능 준비 · 여러 조건 연결","글과 자료의 조건을 연결해 낯선 상황에 적용해요.","조건이 바뀌면 결과도 같을까요?"],
+      ["심화 · 비판하며 읽기","주장의 전제와 빠진 근거를 찾고 다른 설명을 검토해요.","이 결과만으로 원인을 말할 수 있을까요?"]
+    ]},
+    topik:{name:"TOPIK · 한국어를 배우는 분",about:"Learn Korean with English guidance. 생활 표현부터 긴 글의 이해까지, 영어 도움말과 함께 연습해요.",levels:[
+      ["TOPIK I 준비 · 첫 생활 표현","이름·장소·시간에 관한 쉬운 문장을 읽고 들어요.","제 이름은 아미나예요."],
+      ["TOPIK I 준비 · 일상과 경험","일정과 경험을 말하고 간단한 이유를 이해해요.","주말에 도예를 배워요."],
+      ["TOPIK II 준비 · 문제 해결","생활에서 생긴 문제를 설명하고 요청을 정리해요.","난방이 안 됩니다. 확인해 주세요."],
+      ["TOPIK II 준비 · 자료와 의견","자료를 요약하고 서로 다른 관점을 비교해요.","두 의견의 공통점은 무엇입니까?"],
+      ["TOPIK II 준비 · 이유와 주장","사회적 쟁점에 관한 주장과 근거를 연결해요.","이 방법의 장점과 한계는 무엇입니까?"],
+      ["TOPIK II 준비 · 긴 글 종합","복잡한 글의 뜻과 숨은 전제를 살펴 판단해요.","필자가 이 사례를 든 이유는 무엇입니까?"]
+    ]}
+  };
+
   function courses(vm) {
-    return (
-      heading(bilingual(vm,"학습 과정","Courses")) + letterPractice(vm) +
-      `<div class="course-list">${currentCourses(vm)
-        .map(
-          ({course,index:ci}) =>
-            `<details class="course-section" data-course-id="${esc(course.id)}" ${/toeic|toefl|jlpt|topik/i.test(course.id)?`data-exam-course="${esc(course.id)}"`:""} ${course.id === vm.course.id ? "open" : ""}><summary class="course-heading"><div><h2>${esc(course.name)}</h2></div>${icon("chevron")}</summary><div class="level-list">${course.levels
-              .map((level, li) => {
-                const selected =
-                  vm.course.id === course.id && vm.profile.levelIndex === li;
-                const n = ((vm.mastery || [])[ci] || [])[li] || 0;
-                return `<button type="button" class="level-row ${selected ? "selected" : ""}" data-course="${esc(course.id)}" data-level="${li}" aria-pressed="${selected}"><span class="level-marker">${n >= (level.items || []).length && n ? icon("check") : li + 1}</span><span class="level-copy"><strong>${esc(title(level))}</strong><small>${number((level.items || []).length)}문제 · 최근 정답 ${number(n)}개</small></span><span class="level-status">${selected ? "선택됨" : "선택하기"}</span>${icon("chevron")}</button>`;
-              })
-              .join("")}</div>${scenarioMenu(course,vm.profile.cards)}</details>`,
-        )
-        .join(
-          "",
-        )}</div><div class="course-bottom"><span>${esc(vm.course.name)} · ${esc(title(vm.level))}</span>${vm.run ? button(bilingual(vm,"저장한 학습 이어서","Resume saved practice") + " " + icon("arrow"), "resume") : button(bilingual(vm,"이 과정으로 학습","Start this course") + " " + icon("arrow"), "start")}${!vm.run && examAvailable(vm) ? button(bilingual(vm,"실전 연습","Exam practice"), "exam", "button secondary") : ""}</div>`
-    );
+    const lang=studyLanguage(vm);
+    const start=lang==="ja"?["japanese",4]:lang==="ko"?["korean",1]:["english",0];
+    const quickStart=go("글자·소리부터 (추천)","basics","button secondary")+
+      `<button type="button" class="button primary" data-course-begin="${start[0]}" data-level="${start[1]}">짧은 문장부터 연습</button>`;
+    const selectedGuide=courseCatalog[vm.course.id];
+    const selectedName=selectedGuide?.levels[vm.profile.levelIndex]?.[0] || title(vm.level);
+    const shortNames={english:"생활 영어",toeic:"TOEIC",toefl:"TOEFL",japanese:"생활 일본어",jlpt:"JLPT N5~N1","ja-readings":"한자 읽기","conv-en":"상황 대화","conv-ja":"상황 대화",vocab:"단어 연습",korean:"한글·국어",topik:"한국어·TOPIK"};
+    const shortcuts=`<nav class="course-shortcuts" aria-label="배우고 싶은 활동">${currentCourses(vm).map(({course})=>`<button type="button" data-course-jump="${esc(course.id)}" aria-controls="course-section-${esc(course.id)}">${esc(shortNames[course.id] || course.name)}</button>`).join("")}</nav>`;
+    const examGuide=lang==="en" ? '<section class="course-exam-guide" aria-labelledby="course-exam-heading"><h2 id="course-exam-heading">시험을 준비한다면</h2><dl><div><dt>TOEIC · 회사와 일상 업무</dt><dd>이메일, 공지, 일정에서 필요한 정보를 찾는 연습이에요.</dd></div><div><dt>TOEFL · 대학 생활과 학술 내용</dt><dd>설명과 강의를 이해하고, 근거를 정리해 쓰고 말하는 연습도 해요.</dd></div></dl><p>둘 다 입문 단계부터 있어요. 내게 익숙한 내용부터 원하는 단계를 골라요.</p></section>' : "";
+    return heading(bilingual(vm,"학습 과정","Courses"))+
+      '<p class="course-intro">무엇을 연습하고 싶은가요? 각 단계의 예시를 보고 골라 보세요. 처음부터 순서대로 끝낼 필요는 없어요.</p>'+
+      `<section class="course-onramp" aria-labelledby="course-onramp-heading"><h2 id="course-onramp-heading">처음이라면 여기부터</h2><p>글자가 낯설면 소리를 듣고 따라 읽는 기초부터 시작하세요. 글자를 읽을 수 있다면 짧은 문장부터 연습해요.</p><div>${quickStart}</div><small>몇 문제만 풀고 멈춰도 제출한 답은 기록에 남아요.</small></section>`+
+      letterPractice(vm)+examGuide+
+      `<div class="course-catalog-heading"><h2>하고 싶은 활동 고르기</h2>${go("고급 실전 A·B 세트","papers","text-link")}</div>${shortcuts}<p class="course-pick-help">과정을 펼쳐 단계를 누르면 학습 화면으로 이동해요. 원할 때 더 쉬운 단계로 바꿀 수 있어요.</p><div class="course-list">${currentCourses(vm).map(({course,index:ci})=>{
+        const guide=courseCatalog[course.id] || {name:course.name,about:course.description,levels:[]};
+        const exam=/toeic|toefl|jlpt|topik/i.test(course.id);
+        return `<details class="course-section" id="course-section-${esc(course.id)}" data-course-id="${esc(course.id)}" ${exam?`data-exam-course="${esc(course.id)}"`:""} ${course.id===vm.course.id?"open":""}><summary class="course-heading"><div><h2>${esc(guide.name)}</h2><p class="course-overview">${esc(guide.about)}</p></div>${icon("chevron")}</summary><div class="level-list">${course.levels.map((level,li)=>{
+          const selected=vm.course.id===course.id && vm.profile.levelIndex===li;
+          const n=((vm.mastery || [])[ci] || [])[li] || 0;
+          const [label,activity,example]=guide.levels[li] || [title(level),"이 단계의 표현을 읽고 문제를 풀어 보세요.",""];
+          return `<button type="button" class="level-row ${selected?"selected":""}" data-course="${esc(course.id)}" data-level="${li}" aria-pressed="${selected}"><span class="level-marker" aria-hidden="true">${n>=(level.items || []).length && n?icon("check"):li+1}</span><span class="level-copy"><strong>${esc(label)}</strong><span class="level-activity">${esc(activity)}</span>${example?`<span class="level-example"><span>예</span> <q lang="${esc(course.lang)}">${esc(example)}</q></span>`:""}<small class="level-progress">학습 기록 · 최근 정답 ${number(n)}개 / 전체 ${number((level.items || []).length)}문항</small></span><span class="level-status">${selected?"선택됨":"고르기"}</span>${icon("chevron")}</button>`;
+        }).join("")}</div>${course.id==="ja-readings"?`<p class="course-extra-path">${go("여덟 단어 먼저 공부하고 읽기 연습","kanji","button secondary")}</p>`:""}${exam?'<p class="course-exam-note">독자 제작 연습 과정이에요. 공식 기출문제나 점수 진단이 아닙니다.</p>':""}${scenarioMenu(course,vm.profile.cards)}</details>`;
+      }).join("")}</div><div class="course-bottom"><span>${esc(selectedGuide?.name || vm.course.name)} · ${esc(selectedName)}</span>${vm.run?button(bilingual(vm,"저장한 학습 이어서","Resume saved practice")+" "+icon("arrow"),"resume"):button(bilingual(vm,"이 과정으로 학습","Start this course")+" "+icon("arrow"),"start")}${!vm.run && examAvailable(vm)?button(bilingual(vm,"실전 연습","Exam practice"),"exam","button secondary"):""}</div>`;
   }
   const reviewDateFormat=new Intl.DateTimeFormat("ko-KR",{dateStyle:"medium",timeStyle:"short"});
   function reviewDate(value) {
@@ -413,6 +533,18 @@ SOFTWARE.
       grade = run.grade,
       exam = run.mode === "exam";
     const audio = q.audio;
+    const firstLevel = ["english","japanese","korean"].includes(vm.course.id) ? vm.course.levels?.[0] : null;
+    const help = !exam && firstLevel?.items.some(item=>item.id===q.id) ? q.lessonHelp : null;
+    const earlier = new Set(run.queue?.slice(0,run.position) || []);
+    const firstConcept = help && !firstLevel.items.some(item=>earlier.has(item.id) && item.lessonHelp?.concept===help.concept);
+    const lessonExample = help && run.mode==="lesson" && !grade && firstConcept ?
+      `<section class="lesson-example" aria-label="먼저 예시로 배워요"><p class="lesson-example-label">먼저 예시로 배워요</p><h2>${esc(help.title)}</h2><p>${esc(help.rule)}</p><p class="lesson-example-sentence">${esc(help.example)}</p><p class="lesson-example-next">이제 아래 문제에서 같은 방법을 써 보세요.</p></section>` : "";
+    const questionHelp = help && !grade ? `<details class="question-help"><summary>잘 모르겠어요 · 도움 받기</summary><p>${esc(help.hint)}</p><p class="question-help-example">다른 예: ${esc(help.example)}</p><p>${esc(help.rule)}</p></details>` : "";
+    const shortRound = !!run.practice?.shortRound;
+    const questionCount = run.length || run.queue?.length || 1;
+    const questionPosition = shortRound ? `${number(run.position+1)} / ${number(questionCount)}` : `${number(run.position+1)}번째 문제${run.paper ? " / "+number(questionCount) : ""}`;
+    const finalQuestion = run.position+1>=questionCount;
+    const nextLabel = shortRound && finalQuestion ? "한 판 마치기" : finalQuestion ? bilingual(vm,"결과 보기","See results") : bilingual(vm,"다음 문제","Next question");
     const questionType=typed?(q.readingWord?"한자 어휘 읽기":"철자 쓰기"):self?(q.kind==="write"?"쓰기":"말하기"):audio?"듣기":"답 고르기";
     const reading=q.scenario && q.role && q.scenarioTitle ? `<div class="conversation-setting"><span>${esc(q.role)} · ${esc(q.scenarioTitle)}</span>${q.before?`<p>${esc(q.before)}</p>`:""}<details><summary>대화 도움말</summary><p>${esc(q.intent)}</p>${q.help?`<p>${esc(q.help)}</p>`:""}</details></div>` : q.context?`<div class="question-context">${esc(q.context)}</div>`:"";
     const branchChoices=q.branches?.length && !grade && !run.revealed ? `<fieldset class="intent-picker"><legend>어떤 말로 이어갈까요?</legend>${q.branches.map((branch,index)=>`<button type="button" class="button secondary" data-branch="${index}" aria-pressed="${(q.branchIndex??0)===index}">${esc(branch.label)}${q.triedBranches?.includes(index)?" · 연습함":""}</button>`).join("")}</fieldset>` : "";
@@ -429,14 +561,25 @@ SOFTWARE.
       response=`<div class="self-response">${q.kind==="speak"&&!grade?`<malssi-recorder data-question="${esc(q.id)}${q.branchIndex===undefined?"":"-"+q.branchIndex}"></malssi-recorder>`:""}${draft}${model}${controls}</div>`;
     } else response=optionRows(q.options,"data-answer",grade,exam);
     const correctAnswer=typed?q.model:q.options?.[grade?.correctIndex];
-    const feedback=grade?`<div class="answer-feedback ${exam||grade.correct?"positive":"practice"}" role="status" tabindex="-1"><h2>${icon(exam||grade.correct?"check":"repeat")}${exam?bilingual(vm,"답을 기록했어요","Answer saved"):self?(grade.correct?"확인했어요":"복습 노트에 넣었어요"):grade.correct?"정답이에요":"다시 기억할 표현"}</h2>${!exam&&!grade.correct&&correctAnswer?`<p><b>정답</b> ${esc(correctAnswer)}</p>`:""}${!exam?`<p>${esc(q.explain)}</p>`:""}${!exam&&q.pronunciation?button(icon("sound")+"예문 듣기","pronounce","text-link"):""}</div>`:"";
+    const chosenNote = help && grade && !grade.correct ? help.choiceNotes?.[q.options?.[grade.index]] : "";
+    const feedback=grade?`<div class="answer-feedback ${exam||grade.correct?"positive":"practice"}" role="status" tabindex="-1"><h2>${icon(exam||grade.correct?"check":"repeat")}${exam?bilingual(vm,"답을 기록했어요","Answer saved"):self?(grade.correct?"확인했어요":"복습 노트에 넣었어요"):grade.correct?"정답이에요":"다시 기억할 표현"}</h2>${!exam&&!grade.correct&&correctAnswer?`<p><b>정답</b> ${esc(correctAnswer)}</p>`:""}${chosenNote?`<p class="choice-explanation">${esc(chosenNote)}</p>`:""}${!exam?`<p>${esc(help?.feedback || q.explain)}</p>`:""}${help && !grade.correct?`<p class="feedback-example">예로 다시 보기: ${esc(help.example)}</p>`:""}${!exam&&q.pronunciation?button(icon("sound")+"예문 듣기","pronounce","text-link"):""}</div>`:"";
     if (isMorning(q.prompt) && run.mode==="lesson") {
-      return `<div class="workbook-line">${courseLine(vm)}${go(bilingual(vm,"잠시 나가기","Save & leave"),"home","course-change")}</div><section class="spread illustrated">${morning}<div class="spread-prompt"><h1>${questionTitle(q.prompt)}</h1></div><div class="spread-answer">${response}${feedback}<div class="question-next">${button(bilingual(vm,"여기서 마치기","Finish here"),"finishRun","button quiet")}${grade?button("다음 문제 "+icon("arrow"),"next"):""}</div></div></section>`;
+      return `<div class="workbook-line">${courseLine(vm)}${go(bilingual(vm,"잠시 나가기","Save & leave"),"home","course-change")}</div><section class="spread illustrated">${morning}<div class="spread-prompt">${shortRound?`<div class="question-meta"><span>입문 한 판</span><span>${questionPosition}</span></div>`:""}${lessonExample}<h1>${questionTitle(q.prompt)}</h1>${questionHelp}</div><div class="spread-answer">${response}${feedback}<div class="question-next">${button(bilingual(vm,"여기서 마치기","Finish here"),"finishRun","button quiet")}${grade?button(nextLabel+" "+icon("arrow"),"next"):""}</div></div></section>`;
     }
-    return `<div class="workbook-line">${courseLine(vm)}${go(bilingual(vm,"잠시 나가기","Save & leave"),"home","course-change")}</div><section class="question-card"><div class="question-meta"><span>${run.mode==="review"?"복습":exam?(run.paper ? run.paper+"형 실전" : "실전 연습"):questionType}</span><span>${number(run.position+1)}번째 문제${run.paper ? " / "+number(run.length) : ""}</span>${run.paper?'<time class="paper-clock" role="timer" aria-label="남은 시간"></time>':""}</div><h1>${questionTitle(q.prompt)}</h1>${vm.course.id==="topik"?`<p class="topik-directions" lang="en">${exam?"Choose the best answer. Answers are reviewed after the practice.":"Read the Korean question and choose the best answer. Check the explanation, then continue."}</p>`:""}${branchChoices}${reading}${listening}${response}${feedback}<div class="question-next">${button(bilingual(vm,"여기서 마치기","Finish here"),"finishRun","button quiet")}${grade?button((run.position+1>=run.length?bilingual(vm,"결과 보기","See results"):bilingual(vm,"다음 문제","Next question"))+" "+icon("arrow"),"next"):""}</div></section>`;
+    return `<div class="workbook-line">${courseLine(vm)}${go(bilingual(vm,"잠시 나가기","Save & leave"),"home","course-change")}</div><section class="question-card"><div class="question-meta"><span>${run.mode==="review"?"복습":exam?(run.paper ? run.paper+"형 실전" : "실전 연습"):shortRound?(help?"입문 한 판":"연습 한 판"):questionType}</span><span>${questionPosition}</span>${run.paper?'<time class="paper-clock" role="timer" aria-label="남은 시간"></time>':""}</div>${lessonExample}<h1>${questionTitle(q.prompt)}</h1>${questionHelp}${vm.course.id==="topik"?`<p class="topik-directions" lang="en">${exam?"Choose the best answer. Answers are reviewed after the practice.":"Read the Korean question and choose the best answer. Check the explanation, then continue."}</p>`:""}${branchChoices}${reading}${listening}${response}${feedback}<div class="question-next">${button(bilingual(vm,"여기서 마치기","Finish here"),"finishRun","button quiet")}${grade?button(nextLabel+" "+icon("arrow"),"next"):""}</div></section>`;
   }
   function result(vm) {
     const r = vm.result;
+    if (r?.practice?.shortRound && Array.isArray(r.roundItems)) {
+      const missed = new Set(r.missed);
+      const responses = r.roundItems.map(id => vm.level.items.find(item => item.id === id)).filter(Boolean);
+      return `<section class="round-result result-page"><div class="round-heading"><small>${esc(vm.course.name)}</small>
+        <h1>${r.length===3?"한 판 마쳤어요":"여기까지 공부했어요"}</h1><p>${r.length}문제 중 ${r.score}개를 맞혔어요.${missed.size?" 틀린 문제를 눌러 이유를 살펴보세요.":""}</p></div>
+        <div class="round-receipt">${responses.map((q,i)=>`<details ${missed.has(q.id)?"open":""}><summary><span>${i+1}</span>
+          <strong>${esc(q.prompt)}</strong><small>${missed.has(q.id)?"다시 보기":"맞혔어요"}</small></summary>
+          ${q.context?`<p>${esc(q.context)}</p>`:""}<p><b>${q.options || q.kind==="type"?"정답":"답안 예시"}</b> ${esc(q.options?.[0]||q.model)}</p><p>${esc(q.lessonHelp?.feedback || q.explain)}</p></details>`).join("")}</div>
+        <div class="result-actions">${vm.canAdvance?button("다음 단계 배우기 "+icon("arrow"),"advance","button primary"):""}${button("한 판 더 "+icon("arrow"),"continueLearning",vm.canAdvance?"button secondary":"button primary")}${go("공부방으로","home","button secondary")}</div></section>`;
+    }
     if (r?.practice?.production) {
       const task = vm.level.items.find(q => q.id === r.practice.production);
       return `<section class="result-page"><h1>${task?.kind === "speak" ? "말하기" : "쓰기"} 자기점검</h1>
@@ -495,7 +638,7 @@ SOFTWARE.
     const app = document.getElementById("app");
     const screens = { lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
       (location.protocol === "file:" ? '<a class="button secondary" href="https://study.studioyeolmae.com/#account">온라인에서 로그인</a>' : "<study-account></study-account>"),
-      pictures:picturePage, home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
+      pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
       review: m => notebook.dueLinks(m) + review(m), records, words: m => (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result };
     const oldScroll = window.scrollY;
     const previousExamFocus=document.activeElement?.matches("[data-exam-course]>summary") ? document.activeElement.parentElement.dataset.examCourse : "";
@@ -521,7 +664,7 @@ SOFTWARE.
       paperClock = setInterval(tick, 500);
       tick();
     }
-    const pageName = ({quiz:"오늘의 학습",settings:"내 설정",account:"내 계정",kanji:"한자 어휘 읽기",
+    const pageName = ({quiz:"오늘의 학습",settings:"내 설정",account:"내 계정",kanji:"한자 어휘 읽기",picturecards:"그림 한 판",
       papers:"고급 실전 세트",result:"학습 결과",pictures:"그림 낱말 놀이",basics:"기초부터 배우기"})[view]
       || navigation.find(x => x[0] === view)?.[2];
     document.title = pageName && view !== "home" ? pageName + " · 열매스터디" : "열매스터디";
@@ -533,10 +676,19 @@ SOFTWARE.
         return;
       }
       const el = event.target.closest(
-        "[data-reading-stage],[data-reading-level-start],[data-production],[data-paper],[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-kana],[data-kana-back],[data-open-words],[data-lookup]",
+        "[data-picture-choice],[data-picture-direction],[data-course-begin],[data-course-jump],[data-reading-stage],[data-reading-level-start],[data-production],[data-paper],[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-kana],[data-kana-back],[data-open-words],[data-lookup]",
       );
       if (!el || !app.contains(el)) return;
-      if (el.hasAttribute("data-reading-stage")) {
+      if (el.hasAttribute("data-picture-choice")) {
+        actions.pictureChoice(Number(el.dataset.pictureChoice));
+      } else if (el.hasAttribute("data-picture-direction")) {
+        actions.pictureDirection(el.dataset.pictureDirection);
+      } else if (el.hasAttribute("data-course-begin")) {
+        actions.startPath(el.dataset.courseBegin,Number(el.dataset.level),"lesson",true);
+      } else if (el.hasAttribute("data-course-jump")) {
+        const target=Array.from(app.querySelectorAll("[data-course-id]")).find(row=>row.dataset.courseId===el.dataset.courseJump);
+        if (target) {target.open=true;target.querySelector("summary")?.focus({preventScroll:true});target.scrollIntoView({block:"start",behavior:"instant"});}
+      } else if (el.hasAttribute("data-reading-stage")) {
         readingStage=Number(el.dataset.readingStage);
         render(view,vm,actions);
         app.querySelector(`[data-reading-stage="${readingStage}"]`)?.focus({preventScroll:true});
@@ -553,7 +705,7 @@ SOFTWARE.
       } else if (el.hasAttribute("data-start-path")) {
         const select=app.querySelector(`[data-path-level="${el.dataset.startPath}"]`);
         if (el.dataset.pathMode === "words") actions.openWords("ja",Number(select.value));
-        else actions.startPath(el.dataset.startPath,Number(select.value),el.dataset.pathMode || "lesson");
+        else actions.startPath(el.dataset.startPath,Number(select.value),el.dataset.pathMode || "lesson",true);
       } else if (el.hasAttribute("data-finish-letters")) {
         const box=el.closest("study-letters"); actions.finishLetters(box.deckIndex,box.groupIndex);
       } else if (el.hasAttribute("data-recording")) {
@@ -579,7 +731,7 @@ SOFTWARE.
       } else if (el.hasAttribute("data-lookup")) {
         actions.openWordCard(el.dataset.lookup);
       } else if (el.hasAttribute("data-open-words")) {
-        actions.openWords(el.dataset.openWords);
+        actions.openWords(el.dataset.openWords,el.hasAttribute("data-word-tier") ? Number(el.dataset.wordTier) : undefined);
       } else if (el.hasAttribute("data-lang")) {
         if (el.dataset.lang !== studyLanguage(vm)) {focusLanguage=el.dataset.lang;actions.switchLanguage(el.dataset.lang);}
       } else if (el.hasAttribute("data-kana") || el.hasAttribute("data-kana-back")) {
@@ -634,7 +786,7 @@ SOFTWARE.
             if (el.isConnected) {el.disabled=false;el.innerHTML=icon("download")+"앱 설치";}
             refreshDevicePanels();
           });
-        } else if (act === "start") actions.start("lesson");
+        } else if (act === "start") actions.start("lesson",true);
         else if (act === "review") actions.start("review");
         else if (act === "exam") actions.start("exam");
         else if (act === "self-yes") actions.self(true);
@@ -655,7 +807,7 @@ SOFTWARE.
           const game = el.closest("picture-words");
           if (game?.finished) actions.finishPictures(game.round.map(word => word.id));
         }
-        else if (act === "pickPath") { const select=app.querySelector(".learner-paths select"); select?.focus(); select?.scrollIntoView({block:"center"}); }
+
         else if (act === "letterSound") {
           const audio=el.hasAttribute("data-foundation-audio") && app.querySelector(".foundation-audio audio");
           if (audio) {
@@ -751,6 +903,13 @@ SOFTWARE.
     if (view==="quiz" && previousBranch!=="" && vm.question?.branchIndex===Number(previousBranch)) {
       app.querySelector(`[data-branch="${Number(previousBranch)}"]`)?.focus({preventScroll:true});
     }
+    const picturePosition=view==="picturecards"?JSON.stringify([vm.studyLang,vm.pictureCards?.round?.seed,vm.pictureCards?.round?.position,vm.pictureCards?.round?.phase]):"";
+    if (view==="picturecards" && picturePosition!==lastPicturePosition) {
+      const phase=vm.pictureCards?.round?.phase;
+      const target=app.querySelector(({feedback:".picture-card-feedback",question:".picture-card-question h2",teach:".picture-study .picture-term",done:".picture-round-result h2"})[phase] || ".picture-round h1");
+      if (target) {target.tabIndex=-1;target.focus({preventScroll:true});}
+    }
+    lastPicturePosition=picturePosition;
     if (restoreLanguageFocus && restoreLanguageFocus===studyLanguage(vm)) {
       app.querySelector(`[data-lang="${restoreLanguageFocus}"]`).focus({preventScroll:true});
       focusLanguage="";

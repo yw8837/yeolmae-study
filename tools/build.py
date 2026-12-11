@@ -13,6 +13,9 @@ site = root / 'site'
 assets = ['index.html','privacy/index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-lexicon.js','word-memory.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
+picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
+assets += picture_atlases
+assets.append("picture-cards.js")
 
 def uri(path, mime):
     return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
@@ -74,6 +77,8 @@ self.addEventListener('fetch', event => {
     html=html.replace('<body>','<body><script>window.portableAudio='+json.dumps(media)+'</script>')
     html=html.replace('morning.webp',uri(site/'morning.webp','image/webp'))
     html=html.replace('study-desk.webp',uri(site/'study-desk.webp','image/webp'))
+    for atlas in picture_atlases:
+        html=html.replace(atlas,uri(site/atlas,'image/webp'))
     return {site/'sw.js':worker,root/'열매스터디.html':html}
 parser=argparse.ArgumentParser()
 parser.add_argument('--check',action='store_true')
@@ -99,6 +104,7 @@ package_files += [path.relative_to(root).as_posix() for folder in ('tools','test
                   for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs','.js')]
 package_files += sorted(p.relative_to(root).as_posix() for folder in ('migrations','server') for p in (root/folder).glob('*') if p.is_file())
 package_files += ['docs/검증결과.md','docs/개발기록.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
+package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png'])
 if not args.check:
     with ZipFile(archive,'w',ZIP_DEFLATED) as bundle:
         for name in package_files: bundle.write(root/name,name)

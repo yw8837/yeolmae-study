@@ -35,4 +35,8 @@
       {title:"새 낱말에도 같은 박자",explain:"め는 ‘메’, か는 ‘카’에 가까워요. あめ(비)는 あ · め, かさ(우산)는 か · さ로 읽어요. 이 낱말에서도 글자마다 한 박씩이에요.",worked:"あめ → あ · め (2박) · かさ → か · さ (2박)",prompt:"かさ를 글자마다 한 박씩 읽으면 모두 몇 박일까요?",choices:["1박","2박","3박"],answer:1,feedback:"か · さ이므로 2박이에요. 첫 글자만 길게 늘이지 않고 두 박을 고르게 읽어 보세요."}
     ]}
   };
+  // Pictures belong to the worked explanation, not the subsequent recall choices.
+  window.foundationReading.en.lessons[0].picture={tile:"apple",alt:"빨간 사과 한 개",label:"apple · 사과"};
+  window.foundationReading.ja.lessons[0].picture={scene:"morning",alt:"해가 뜰 때 대문 앞에서 인사하는 두 이웃",label:"あさ · 아침"};
+  window.foundationReading.ja.lessons[1].picture={tile:"우산",alt:"펼친 우산",label:"かさ · 우산"};
 })();

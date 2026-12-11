@@ -29,6 +29,7 @@ def check(browser, base):
     for lang, course in (("en", "english"), ("ja", "japanese"), ("ko", "topik")):
         page.goto(base + "?lang=" + lang + "#home")
         expect(page.locator(".learn-korean-link")).to_be_visible()
+        page.locator(".learner-paths > summary").click()
         selector = page.locator(f'[data-path-level="{course}"]')
         last = selector.locator("option").count() - 1
         assert last >= 2, (lang, course, last)
@@ -55,6 +56,7 @@ def check(browser, base):
         page.reload()
         assert profile()["run"] == saved
         home()
+        page.locator(".listen-example > summary").click()
         audio = page.locator(".foundation-audio audio")
         expect(audio).to_have_attribute("controls", "")
         expect(page.locator(".foundation-audio")).not_to_contain_text("음성 제작")
@@ -62,12 +64,13 @@ def check(browser, base):
         assert audio.get_attribute("aria-label").endswith(" · elevenlabs.io")
         assert page.title().endswith(" · elevenlabs.io")
         page.wait_for_function("document.querySelector('.foundation-audio audio').duration > 1")
-        page.locator("[data-foundation-audio]").click()
+        audio.evaluate("a=>a.play()")
         page.wait_for_function("document.querySelector('.foundation-audio audio').currentTime > 0")
         source = audio.get_attribute("src")
         assert source.startswith("data:audio/") or f"foundation-{lang}.mp3" in source
 
-    expect(page.locator("#path-heading")).to_contain_text("Learn Korean / TOPIK")
+    expect(page.locator(".learner-paths > summary")).to_contain_text("Learn Korean / TOPIK")
+    page.locator(".learner-paths > summary").click()
     page.locator('[data-path-level="topik"]').select_option("2")
     page.locator('[data-start-path="topik"][data-path-mode="exam"]').click()
     expect(page.locator(".topik-directions")).to_contain_text("Answers are reviewed after the practice")

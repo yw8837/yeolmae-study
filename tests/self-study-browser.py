@@ -21,9 +21,12 @@ def verify(base):
                 term = game.locator("details p").inner_text()
                 assert term not in terms
                 terms.add(term)
-                game.locator(f'[data-picture-choice]:not([aria-label="{term}"])').first.click()
+                word_id = game.evaluate("e=>e.round[e.index].id")
+                game.locator(f'[data-picture-choice]:not([data-picture-choice="{word_id}"])').first.click()
                 expect(game.get_by_role("status")).to_contain_text("다른 그림")
-                game.get_by_role("button", name=term, exact=True).click()
+                expect(game.locator(f'[data-picture-choice="{word_id}"] .picture-tile')).to_have_attribute("role", "img")
+                assert game.locator(f'[data-picture-choice="{word_id}"]').get_attribute("aria-label") != term
+                game.locator(f'[data-picture-choice="{word_id}"]').click()
                 if index < 2:
                     game.locator("[data-picture-next]").click()
             game.get_by_role("button", name="단어장에 담고 마치기").click()
@@ -31,9 +34,19 @@ def verify(base):
         page.reload()
         expect(page.locator(".growing-seed h2")).to_contain_text("새싹")
         page.locator('[data-go="words"]:visible').first.click()
-        expect(page.locator(".word-stage-progress")).to_contain_text("만난 단어 6 /")
+        expect(page.locator(".word-stage-progress")).to_contain_text("그림 낱말 놀이")
+        expect(page.locator('[data-young-phase="ready"]')).to_be_visible()
+        expect(page.locator("#word-input,.word-blank")).to_have_count(0)
+        assert page.evaluate("""() => {
+          const db=JSON.parse(localStorage.getItem("malssi-garden-v2"));
+          const id=sessionStorage.getItem("malssi-active-profile")||db.active;
+          const p=db.profiles.find(p=>p.id===id)||db.profiles[0];
+          const stats=WordMemory.stats(p,MALSSI_WORDS,"ko");
+          return stats.seen===6 && stats.tested===0;
+        }"""), "Six previously met picture words remain recorded separately from this new round and delayed checks"
         page.goto(base + "?lang=ja#home")
         for index in (0, 2, 4):
+            page.locator(".learner-paths > summary").click()
             page.locator('[data-path-level="jlpt"]').select_option(str(index))
             page.locator('[data-start-path="jlpt"][data-path-mode="words"]').click()
             expect(page.locator("#word-level")).to_have_value(str(index))

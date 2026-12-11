@@ -21,6 +21,10 @@
   let wordFeedback = null;
   let shownWord = null;
   let extraWord = false;
+  // A short guided round is separate from WordMemory's unassisted checks.
+  // Runtime state never changes the saved record schema or legacy baselines.
+  let youngWord = null, youngRound = null;
+  const isYoungWord = entry => entry?.lang === "ko" && entry.level === 0 && entry.type !== "dictionary";
   const byCourse = new Map(courses.map((course) => [course.id, course]));
   const courseLang = id => /^ko(?:-|$)/i.test(byCourse.get(id)?.lang || "") || id === "korean" || id === "topik" ? "ko" : /^ja(?:-|$)/i.test(byCourse.get(id)?.lang || "") ? "ja" : "en";
   const conversationId = lang => lang === "ja" ? "conv-ja" : "conv-en";
@@ -254,6 +258,7 @@
         !validPaperHistory(p.paperHistory) ||
         !plain(p.daily) ||
         !memory.valid(p.wordMemory) ||
+        (p.pictureCards !== undefined && (!window.PictureCards || !window.PictureCards.valid(p.pictureCards))) ||
         (p.studyLang !== undefined && !languages.includes(p.studyLang)) ||
         (p.studyLang !== undefined && p.languageStates !== undefined && courseLang(p.courseId) !== p.studyLang) ||
         !validWordDraft(p.wordDraft) ||
@@ -471,7 +476,7 @@
         "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
     }
   }
-  const views = ["lobby", "account", "kanji", "papers", "pictures", "basics",
+  const views = ["lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
     "home",
     "courses",
     "words",
@@ -569,15 +574,43 @@
     go("quiz");
   }
   let previewCache = null;
+  function youngTask(p, now) {
+    if (youngRound?.owner !== p.id) {
+      youngRound = {owner:p.id,completed:new Set()};
+      youngWord = null;
+    }
+    const pool = words.filter(isYoungWord);
+    const records = new Map((p.wordMemory?.records || []).map(r=>[r.id,r]));
+    if (!youngWord || youngWord.owner !== p.id) {
+      const remaining = pool.filter(e=>!youngRound.completed.has(e.id));
+      const entry = remaining.find(e=>!records.has(e.id)) || remaining[0];
+      if (!entry) return null;
+      const record = records.get(entry.id);
+      youngWord = {owner:p.id,id:entry.id,phase:"ready",assisted:false,wrong:[],
+        mode:!record?"learn":now>=record.checkDue?"check":"practice",
+        unscored:!!record && now<record.checkDue};
+    }
+    const entry = pool.find(e=>e.id===youngWord.id);
+    if (!entry) return null;
+    const index = pool.indexOf(entry), others = pool.filter(e=>e!==entry);
+    const choices = [others[index%others.length],others[(index+3)%others.length]];
+    choices.splice(index%3,0,entry);
+    return {entry,mode:youngWord.mode,young:true,phase:youngWord.phase,
+      assisted:youngWord.assisted,unscored:youngWord.unscored,wrong:youngWord.wrong,
+      choices,unassisted:!youngWord.assisted && !youngWord.unscored,
+      position:youngRound.completed.size+1,total:pool.length};
+  }
   function wordPage(p) {
     const {lang,level} = p.wordPrefs;
     const feedback = wordFeedback?.owner === p.id ? wordFeedback : null;
     const now = Date.now();
-    shownWord = feedback ? null : memory.next(p, words, lang, level, now, {extraNew:extraWord});
-    const canAdd = !feedback && !shownWord && !!memory.next(p,words,lang,level,now,{extraNew:true});
+    const young = lang === "ko" && level === 0;
+    shownWord = feedback ? null : young ? youngTask(p,now) : memory.next(p, words, lang, level, now, {extraNew:extraWord});
+    const canAdd = !young && !feedback && !shownWord && !!memory.next(p,words,lang,level,now,{extraNew:true});
     const visited = new Set((p.wordMemory?.records || []).map(r => r.id));
     const learnedWords = words.filter(e => e.lang === lang && visited.has(e.id));
-    return {lang, level, levels: wordLevels[lang], feedback, task: shownWord,
+    return {lang, level, levels: wordLevels[lang], feedback, task: shownWord,young,
+      youngCompleted:youngRound?.owner===p.id?youngRound.completed.size:0,
       draft: shownWord && p.wordDraft?.id === shownWord.entry.id && p.wordDraft.mode === shownWord.mode ? p.wordDraft.text : "",
       canAdd, learnedWords, dictionary:words.some(w => w.lang === lang && w.level === level && w.type === "dictionary"),
       catalogTotal:words.filter(w => w.lang === lang).length,
@@ -656,6 +689,7 @@
         backupArchiveCount: db.profiles.length - 1,
         backupScopeLabel: "현재 개인 기록과 보관 기록 " + (db.profiles.length - 1) + "개를 함께 저장합니다.",
         wordPage: view === "words" ? wordPage(p) : null,
+        pictureCards: view === "picturecards" && window.PictureCards ? window.PictureCards.model(p,p.studyLang) : null,
         wordStats: ["home","review","records"].includes(view) ? languages.map(lang => memory.stats(p, words, lang)) : null,
         courses:visibleCourses,
         course,
@@ -746,6 +780,7 @@
     if (to !== view) {
       wordFeedback = null;
       extraWord = false;
+      youngWord = null; youngRound = null;
       window.speechSynthesis?.cancel();
       history.pushState(null, "", "#" + to);
       window.scrollTo(0, 0);
@@ -758,6 +793,7 @@
     saveLanguage(p);
     restoreLanguage(p,lang);
     wordFeedback = null; shownWord = null; extraWord = false;
+    youngWord = null; youngRound = null;
     window.speechSynthesis?.cancel();
     if ((view === "quiz" && !p.run) || (view === "result" && !p.result)) go("home");
   }
@@ -881,6 +917,19 @@
     setQuestion(p.run);
     if (options) p.run.options = [...options];
   }
+  function beginLesson(p, mode, queue, options, shortRound) {
+    if (shortRound && mode === "lesson" && isConversation(p.courseId)) {
+      const first = bank.get(queue[0]);
+      const scene = first.item.scenario;
+      beginRun(p,mode,first.level.items.filter(q=>q.scenario===scene).map(q=>q.id));
+      p.run.practice = {scene};
+    } else if (shortRound && mode === "lesson" && p.courseId !== "ja-readings") {
+      beginRun(p,mode,queue.slice(0,3),options);
+      p.run.practice = {shortRound:true};
+    } else {
+      beginRun(p,mode,queue,options);
+    }
+  }
   function grade(p, index, correct, correctIndex) {
     const r = p.run,
       id = r.queue[r.position],
@@ -937,6 +986,7 @@
       ...(r.paper ? {paper:r.paper, answeredCount:attempted, paperItems:[...r.queue],
         paperPicks:r.paperPicks || {}} : {}),
       ...(r.practice ? {practice:r.practice} : {}),
+      ...(r.practice?.shortRound ? {roundItems:r.queue.slice(0,attempted)} : {}),
       ...(r.skillScores ? {skillScores:r.skillScores} : {}),
       ...(r.missedBranches ? {branches:r.missedBranches} : {}),
       unansweredCount: r.paper ? r.queue.length - attempted : 0,
@@ -1064,7 +1114,7 @@
   }
   function hasProgress(p) {
     return Object.values(p.foundation || {}).some(groups=>groups.length) || p.answered > 0 || p.xp > 0 || !!Object.keys(p.cards).length ||
-      !!p.wordMemory?.records?.length || [p,...Object.values(p.languageStates || {})]
+      !!p.wordMemory?.records?.length || !!p.pictureCards || [p,...Object.values(p.languageStates || {})]
         .some(s => s.run || s.result || s.wordDraft?.text);
   }
   function backupPayload(profiles = db.profiles, selectedId = learner().id) {
@@ -1081,7 +1131,76 @@
     }
     return size;
   }
+  function youngSpeech(entry, promptOnly=false) {
+    const meaning = window.MalssiYoungWords?.[entry.term]?.meaning || entry.meaning;
+    return promptOnly ? meaning+" 그림을 골라요." : entry.term+". "+meaning+" "+entry.example;
+  }
+  function finishYoung(p, entry, details) {
+    youngRound.completed.add(entry.id);
+    youngWord = null;
+    p.wordDraft = null;
+    if (!p.days.includes(date())) p.days.push(date());
+    wordFeedback = {owner:p.id,entry,young:true,last:youngRound.completed.size===words.filter(isYoungWord).length,...details};
+  }
+  function chooseYoung(index) {
+    const asked = shownWord;
+    return Promise.resolve(change(p => {
+      if (view !== "words" || wordFeedback || asked !== shownWord || !asked?.young ||
+          asked.phase !== "choice" || youngWord?.owner !== p.id || !asked.choices[index]) return;
+      const chosen = asked.choices[index];
+      if (youngWord.wrong.includes(chosen.id)) return;
+      memory.noteExposure(p,asked.entry.id,Date.now());
+      if (chosen.id !== asked.entry.id) {
+        youngWord.wrong.push(chosen.id);
+        return {ok:true,speech:"한 번 더 살펴봐요. "+(window.MalssiYoungWords?.[asked.entry.term]?.hint || "")};
+      }
+      finishYoung(p,asked.entry,{mode:"guided",correct:true,assisted:true,input:chosen.term});
+      return {ok:true,speech:asked.entry.term+". "+(window.MalssiYoungWords?.[asked.entry.term]?.meaning || asked.entry.meaning)};
+    })).then(result=>{if(result?.ok)actions.speak(result.speech,"ko-KR");return result;});
+  }
+  function pictureExposure(p) {
+    const model=window.PictureCards?.model(p,p.studyLang);
+    if (!model?.current) return;
+    const visible=model.round.phase==="question" && model.round.direction==="picture-word" ? model.choices : [model.current];
+    const forms=new Set(visible.map(entry=>entry.term.normalize("NFKC")));
+    // Seeing a known written form is exposure, never evidence of unassisted recall.
+    for (const entry of words) if (entry.lang===p.studyLang && forms.has(entry.term.normalize("NFKC")))
+      memory.noteExposure(p,entry.id,Date.now());
+  }
   const actions = {
+    startPictureRound: () => change(p => {
+      if (view === "picturecards" && window.PictureCards?.start(p,p.studyLang)) pictureExposure(p);
+    }),
+    pictureDirection: direction => change(p => {
+      if (view === "picturecards") window.PictureCards?.setDirection(p,p.studyLang,direction);
+    }),
+    tryPictureCard: () => change(p => {
+      if (view === "picturecards" && window.PictureCards?.learn(p,p.studyLang)) pictureExposure(p);
+    }),
+    relearnPictureCard: () => change(p => {
+      if (view === "picturecards" && window.PictureCards?.relearn(p,p.studyLang)) pictureExposure(p);
+    }),
+    pictureChoice: index => change(p => {
+      if (view !== "picturecards") return;
+      const result=window.PictureCards?.choose(p,p.studyLang,index);
+      if (!result) return;
+      pictureExposure(p);
+      p.answered++;p.correct+=Number(result.correct);
+      const d=date();p.daily[d]=(p.daily[d] || 0)+1;
+      if (!p.days.includes(d)) p.days.push(d);
+    }),
+    nextPictureCard: () => change(p => {
+      if (view !== "picturecards") return;
+      const result=window.PictureCards?.next(p,p.studyLang);
+      if (result?.completed) {p.sessions++;p.xp+=5;}
+      if (result) pictureExposure(p);
+    }),
+    speakPictureCard: () => {
+      if (view !== "picturecards") return;
+      const p=learner(),model=window.PictureCards?.model(p,p.studyLang);
+      if (model?.current && ["teach","feedback"].includes(model.round.phase))
+        actions.speak(model.current.term+". "+model.current.example,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
+    },
     startReading: index => change(p => {
       const course = byCourse.get("ja-readings"), level = course?.levels[index];
       if (!level) return;
@@ -1143,7 +1262,39 @@
       p.wordPrefs = {lang, level};
       wordFeedback = null;
       extraWord = false;
+      youngWord = null; youngRound = null;
     }),
+    startYoungWord: () => {
+      const asked = shownWord;
+      return Promise.resolve(change(p => {
+        if (view !== "words" || wordFeedback || asked !== shownWord || !asked?.young ||
+            youngWord?.owner !== p.id) return;
+        // Teach/expose BEFORE revealing spelling or playing its audio. A guided
+        // answer must never create or replace a blind baseline/first check.
+        memory.teach(p,asked.entry.id,Date.now());
+        youngWord.phase = "teach"; youngWord.assisted = true; youngWord.wrong = [];
+        p.wordDraft = null;
+        return {ok:true,speech:youngSpeech(asked.entry)};
+      })).then(result => {if(result?.ok)actions.speak(result.speech,"ko-KR");return result;});
+    },
+    findYoungWord: () => {
+      const asked = shownWord;
+      return Promise.resolve(change(p => {
+        if (view !== "words" || wordFeedback || asked !== shownWord || !asked?.young ||
+            !["teach","write"].includes(asked.phase) || !asked.assisted || youngWord?.owner !== p.id) return;
+        memory.noteExposure(p,asked.entry.id,Date.now());
+        youngWord.phase = "choice";
+        return {ok:true,speech:youngSpeech(asked.entry,true)};
+      })).then(result => {if(result?.ok)actions.speak(result.speech,"ko-KR");return result;});
+    },
+    writeYoungWord: () => {
+      if (view !== "words" || wordFeedback || !shownWord?.young || youngWord?.owner !== learner().id) return;
+      youngWord.phase = "write";
+      render();
+    },
+    youngWordChoice0: () => chooseYoung(0),
+    youngWordChoice1: () => chooseYoung(1),
+    youngWordChoice2: () => chooseYoung(2),
     answerWord: (text, id) => {
       const asked = shownWord;
       change(p => {
@@ -1151,7 +1302,13 @@
         const {entry, mode} = asked;
         const now = Date.now();
         let correct;
-        if (mode === "learn") {
+        if (asked.young && asked.phase !== "write") return;
+        if (asked.young && (asked.assisted || asked.unscored)) {
+          correct = memory.matches(entry,text);
+          memory.teach(p,id,now);
+          finishYoung(p,entry,{mode:"guided-write",correct,assisted:asked.assisted,input:text.slice(0,120)});
+          return;
+        } else if (mode === "learn") {
           correct = memory.matches(entry, text);
           memory.teach(p, id, now, correct);
         } else {
@@ -1169,12 +1326,16 @@
         extraWord = false;
         p.wordDraft = null;
         wordFeedback = {owner:p.id, entry, mode, correct, input:text.slice(0,120)};
+        if (asked.young) finishYoung(p,entry,{mode,correct,assisted:false,input:text.slice(0,120)});
       });
     },
     nextWord: () => {
+      const continueGuided = wordFeedback?.young && wordFeedback.assisted;
       wordFeedback = null;
+      youngWord = null;
       window.speechSynthesis?.cancel();
       render();
+      if (continueGuided && shownWord?.young) return actions.startYoungWord();
     },
     addWord: () => {
       if (view !== "words" || shownWord || wordFeedback) return;
@@ -1189,11 +1350,29 @@
       p.wordPrefs = {lang:entry.lang,level:entry.level};
       if (p.wordDraft?.id === id) p.wordDraft = null;
       wordFeedback = {owner:p.id,entry,mode:"browse"};
+      youngWord = null;
       window.speechSynthesis?.cancel();
     }),
     hearWord: () => {
-      if (view !== "words" || wordFeedback?.owner !== learner().id) return;
+      if (view !== "words") return;
+      if (!wordFeedback && shownWord?.young && shownWord.assisted) {
+        const asked = shownWord;
+        return Promise.resolve(change(p => {
+          if (asked !== shownWord || youngWord?.owner !== p.id) return;
+          memory.noteExposure(p,asked.entry.id,Date.now());
+          return {ok:true,speech:youngSpeech(asked.entry,asked.phase==="choice")};
+        })).then(result => {if(result?.ok)actions.speak(result.speech,"ko-KR");return result;});
+      }
+      if (wordFeedback?.owner !== learner().id) return;
       const entry = wordFeedback.entry;
+      if (wordFeedback.young) {
+        const feedback = wordFeedback;
+        return Promise.resolve(change(p => {
+          if (wordFeedback !== feedback || feedback.owner !== p.id) return;
+          memory.noteExposure(p,entry.id,Date.now());
+          return {ok:true,speech:youngSpeech(entry)};
+        })).then(result=>{if(result?.ok)actions.speak(result.speech,"ko-KR");return result;});
+      }
       const example = entry.type === "dictionary" ? entry.definition :
         wordFeedback.mode === "check" ? entry.probe.replace("___", entry.term) : entry.example;
       actions.speak(entry.term + (entry.lang === "ja" ? "。 " : ". ") + example,
@@ -1301,7 +1480,7 @@
         p.levelIndex = i;
         go("home");
       }),
-    startPath: (id, index, mode = "lesson") => change(p => {
+    startPath: (id, index, mode = "lesson", shortRound = false) => change(p => {
       const course = byCourse.get(id);
       if (!course?.levels[index] || !Number.isInteger(index) ||
           !["lesson","exam"].includes(mode) || (mode === "exam" && !isExamCourse(id))) return;
@@ -1320,10 +1499,10 @@
       if (isConversation(id)) p.languageStates[p.studyLang].conversationLevel = index;
       const queue = plan(p,mode);
       if (!queue.length) return;
-      beginRun(p,mode,queue);
+      beginLesson(p,mode,queue,undefined,shortRound);
       go("quiz");
     }),
-    start: (mode = "lesson") =>
+    start: (mode = "lesson", shortRound = false) =>
       change((p) => {
         if (!["lesson", "review", "exam"].includes(mode)) return;
         if (mode === "exam" && !isExamCourse(p.courseId)) {
@@ -1340,7 +1519,7 @@
           notice = "오늘 예정된 복습을 모두 마쳤어요.";
           return;
         }
-        beginRun(p, mode, queue, preview?.options);
+        beginLesson(p,mode,queue,preview?.options,shortRound);
         go("quiz");
       }),
     finishAndReview: () => {
@@ -1374,7 +1553,7 @@
       if (learner().courseId === "ja-readings") { go("kanji"); return; }
       const mode = learner().result?.mode;
       actions.start(mode === "exam" && isExamCourse(learner().courseId) ? "exam" :
-        mode === "review" && dueEntries(learner()).length ? "review" : "lesson");
+        mode === "review" && dueEntries(learner()).length ? "review" : "lesson", !!learner().result?.practice?.shortRound);
     },
     answer: (index) =>
       change((p) => {
@@ -1581,6 +1760,7 @@
   window.addEventListener("popstate", () => {
     wordFeedback = null;
     extraWord = false;
+    youngWord = null; youngRound = null;
     view = views.includes(requested()) ? requested() : "lobby";
     if (view === "pictures") switchStudy(learner(),"ko");
     if (view === "kanji") switchStudy(learner(),"ja");
@@ -1591,6 +1771,7 @@
     if (e.key === KEY && e.newValue) {
       try {
         wordFeedback = null;
+        youngWord = null; youngRound = null;
         db = validate(JSON.parse(e.newValue));
         db.profiles.forEach(normalizeProfile);
         active = db.profiles.some(p => p.id === db.active) ? db.active : db.profiles[0].id;
