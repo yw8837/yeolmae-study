@@ -1,0 +1,60 @@
+{
+  "dataset": "StudyVocabEN",
+  "provenance": "Original project-authored editorial compilation",
+  "official_exam_list": false,
+  "externally_validated_cefr": false,
+  "total": 1457,
+  "levels": [
+    {
+      "index": 0,
+      "name": "시작 · A1 기초",
+      "entries": 209,
+      "context_examples": 209
+    },
+    {
+      "index": 1,
+      "name": "기초 · A1–A2",
+      "entries": 215,
+      "context_examples": 215
+    },
+    {
+      "index": 2,
+      "name": "일상 · A2",
+      "entries": 198,
+      "context_examples": 198
+    },
+    {
+      "index": 3,
+      "name": "일상 확장 · B1",
+      "entries": 216,
+      "context_examples": 216
+    },
+    {
+      "index": 4,
+      "name": "실무·TOEIC · B1–B2",
+      "entries": 220,
+      "context_examples": 220
+    },
+    {
+      "index": 5,
+      "name": "학술 준비 · B2",
+      "entries": 192,
+      "context_examples": 192
+    },
+    {
+      "index": 6,
+      "name": "심화·TOEFL · C1",
+      "entries": 207,
+      "context_examples": 207
+    }
+  ],
+  "unique_headwords_casefolded": 1457,
+  "entries_with_context": 1457,
+  "distinct_context_pairs": 807,
+  "local_original_sources": [
+    "tools/build_graded_en.py",
+    "tools/graded_en_contexts.tsv",
+    "site/core-en.js"
+  ],
+  "example_policy": "Original English sentence with original Korean translation for every entry"
+}

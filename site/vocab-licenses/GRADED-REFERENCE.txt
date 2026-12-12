@@ -1,0 +1,26 @@
+단계별 확장 어휘 자료
+
+국립국어원 한국어기초사전 https://krdict.korean.go.kr/
+원본 및 본 서비스가 발췌·배열한 한국어 표제어, 풀이, 문장 예문, 영어와 일본어 번역 자료는 CC BY-SA 2.0 KR로 제공합니다.
+https://creativecommons.org/licenses/by-sa/2.0/kr/
+https://krdict.korean.go.kr/kor/kboardPolicy/copyRightTermsInfo
+원본 XML 사본 https://github.com/spellcheck-ko/korean-dict-nikl/tree/009b480a924c5c4b7ed83635769da6c519fc7ab3/krdict
+제작 시 텍스트만 추출하고 중복 표제어를 정리했습니다. 외국어로서의 한국어는 사전의 초·중·고급 표지를 따르며 중·고급은 학습 주제가 있는 단어를 선별했습니다. 다의어는 한 가지 뜻을 제공합니다.
+
+영어 단어 난도
+CEFR-J Wordlist Version 1.5, compiled by Yukio Tono, Tokyo University of Foreign Studies. Copyright Tono Laboratory, TUFS.
+https://www.cefr-j.org/download.html
+Octanove Vocabulary Profile C1/C2 v1.0, Octanove Labs. Source levels and their adaptation for the C1/C2 index are under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+https://github.com/openlanguageprofiles/olp-en-cefrj/tree/d4e45b75b38f27b30dfc5c44d8c571aec7e7092f
+영어 표제어와 품사를 일치시켜 난도를 연결했습니다. 개별 번역 뜻과 시험 출제 등급은 이 자료가 인증하지 않습니다.
+
+일본어 표기 및 읽기 대조
+JMdict and KANJIDIC2 (Electronic Dictionary Research and Development Group). CC BY-SA 4.0.
+https://www.edrdg.org/edrdg/licence.html
+https://creativecommons.org/licenses/by-sa/4.0/
+한국어기초사전의 일본어 번역에서 표기·읽기 쌍을 추출하고 JMdict의 일반 표기와 대조했습니다. 확장 단계는 KANJIDIC2의 2010년 이전 한자 급수·신문 출현 순위와 원 개념의 난도를 조합한 자체 읽기 단계입니다. 현대 JLPT 어휘의 공식 급수는 아닙니다.
+
+재생성 및 수록 자료
+tools/build_graded_reference.py
+site/graded-ref-ko.js, site/graded-ref-en.js, site/graded-ref-ja.js

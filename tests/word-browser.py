@@ -1,7 +1,7 @@
 """Exercise the real notebook UI with a simulated clock in isolated Edge profiles."""
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright, expect
-from browser import serving
+from browser import BROWSER_CHANNEL, serving
 
 
 def verify(base, browser):
@@ -103,7 +103,7 @@ def verify(base, browser):
 
 if __name__ == "__main__":
     with serving() as base, sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
         verify(base, browser)
         browser.close()
     print("WORD_BROWSER_OK English and Japanese baseline, delayed recall, omissions, unseen context, keyboard, levels, personal progress, layout")

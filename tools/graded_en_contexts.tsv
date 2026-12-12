@@ -1,0 +1,553 @@
+# Original contexts. Several taught words can share one natural sentence.
+# headword~other headword|English context|Korean context
+your~name~what|What is your name?|이름이 무엇인가요?
+you|You are my friend.|너는 내 친구다.
+he~his~bag~black|He put his black bag on the chair.|그는 검은 가방을 의자 위에 놓았다.
+she~her~friend~happy|She is happy to see her friend.|그녀는 친구를 만나서 기쁘다.
+we~our~school~go|We go to our school by bus.|우리는 버스를 타고 학교에 간다.
+they~their~house~big|They live in a big house with their dog.|그들은 개와 함께 큰 집에 산다.
+it~small~box|It is a small box for my keys.|그것은 내 열쇠를 넣는 작은 상자다.
+my~book~new~this|This is my new book.|이것은 내 새 책이다.
+that~old~car|That old car belongs to my father.|저 오래된 자동차는 아버지 것이다.
+those~red|Those red apples are for you.|저 빨간 사과들은 네 것이다.
+who~man|Who is the man by the door?|문 옆에 있는 남자는 누구인가요?
+when~come~tomorrow|When will you come tomorrow?|내일 언제 올 거니?
+why~sad|Why are you sad today?|오늘 왜 슬프니?
+how~make|How do you make this soup?|이 수프는 어떻게 만드나요?
+yes~can|Yes, I can help you.|네, 도와드릴 수 있어요.
+no~not|No, that is not my phone.|아니요, 그것은 제 전화기가 아니에요.
+and~a~pen~pencil~desk|A pen and a pencil are on the desk.|책상 위에 펜 한 자루와 연필 한 자루가 있다.
+or~tea~coffee|Would you like tea or coffee?|차와 커피 중 무엇을 드시겠어요?
+but~hot~cold|The soup is hot, but the bread is cold.|수프는 뜨겁지만 빵은 차갑다.
+in~room~sit|Please sit in this room.|이 방에 앉아 계세요.
+on~table~cup|The cup is on the table.|컵이 탁자 위에 있다.
+with~mother~father|I live with my mother and father.|나는 어머니, 아버지와 함께 산다.
+from~to~walk~home|We walk from school to our home.|우리는 학교에서 집까지 걸어간다.
+at~night~sleep|The baby sleeps at night.|아기는 밤에 잔다.
+for~sister|This cake is for my sister.|이 케이크는 내 여자 형제를 위한 것이다.
+of~milk|I drink a glass of milk every day.|나는 매일 우유 한 잔을 마신다.
+the~door~open|Please open the door for me.|제가 들어가도록 문을 열어 주세요.
+one~two|Put one apple on each of the two plates.|접시 두 개에 사과를 하나씩 놓으세요.
+plate|Put the apple on this plate.|이 접시에 사과를 놓으세요.
+four|We need four chairs for dinner.|저녁 식사에 의자 네 개가 필요하다.
+chair|You can sit on this chair.|이 의자에 앉아도 된다.
+five|There are five eggs in the bowl.|그릇에 달걀이 다섯 개 있다.
+egg|Put one egg in the bowl.|그릇에 달걀 한 개를 넣으세요.
+apple|I eat an apple after lunch.|나는 점심을 먹은 뒤 사과 한 개를 먹는다.
+six~seven|Six boys and seven girls are in the class.|수업에 남자아이 여섯 명과 여자아이 일곱 명이 있다.
+eight~morning|I go to school at eight in the morning.|나는 아침 8시에 학교에 간다.
+nine~ten~people|Nine people are here, but we need ten.|아홉 명이 와 있지만 열 명이 필요하다.
+zero|The temperature is zero today.|오늘 기온은 0도다.
+first~last~day|The first day of school is busy, and the last day is fun.|학교 첫날은 바쁘고 마지막 날은 즐겁다.
+person~woman|The person at the door is a woman from our school.|문 앞에 있는 사람은 우리 학교에서 온 여자분이다.
+boy~girl~play|The boy and the girl play in the park.|남자아이와 여자아이가 공원에서 논다.
+child~baby|The child is looking at the sleeping baby.|아이는 잠든 아기를 바라보고 있다.
+parent~help|A parent can help a child read.|부모는 아이의 읽기를 도와줄 수 있다.
+brother~run|My brother can run very fast.|내 남자 형제는 매우 빨리 달릴 수 있다.
+student~class|Each student writes a name before class.|학생들은 수업 전에 각자 이름을 쓴다.
+write|Please write your name before class.|수업 전에 이름을 써 주세요.
+paper~draw|Draw a bird on the paper.|종이에 새를 그리세요.
+bed~cat|The cat is sleeping on my bed.|고양이가 내 침대에서 자고 있다.
+key~find|I cannot find the key to this door.|이 문 열쇠를 찾을 수 없다.
+phone~call|Call me on my phone after school.|방과 후에 내 휴대전화로 전화해 줘.
+computer~use|You can use this computer to study.|이 컴퓨터로 공부할 수 있다.
+bus~train|We take a bus to the train station.|우리는 버스를 타고 기차역으로 간다.
+bike~ride|I ride my bike to the park.|나는 자전거를 타고 공원에 간다.
+road~street|This road leads to the main street.|이 도로는 큰길로 이어진다.
+park~tree~bird|A bird is in the tree at the park.|공원에 있는 나무에 새가 있다.
+shop~buy|I buy bread at this shop.|나는 이 가게에서 빵을 산다.
+food~eat|We eat hot food on cold days.|우리는 추운 날에 따뜻한 음식을 먹는다.
+bread~rice|Would you like bread or rice with your meal?|식사에 빵과 밥 중 무엇을 드시겠어요?
+banana~orange|I have a banana and an orange for lunch.|점심으로 바나나 한 개와 오렌지 한 개를 먹는다.
+meat~fish|She eats fish but does not eat meat.|그녀는 생선은 먹지만 고기는 먹지 않는다.
+spoon|Use a spoon to eat the soup.|숟가락으로 수프를 드세요.
+head~face~hair|Wash your face and dry the hair on your head.|얼굴을 씻고 머리카락을 말리세요.
+eye~ear|Close one eye and cover one ear with your hand.|한쪽 눈을 감고 한쪽 귀를 손으로 막으세요.
+nose~mouth|The child drew a nose and a mouth on the face.|아이가 얼굴에 코와 입을 그렸다.
+leg~foot~body|The doctor checked my leg and foot before the rest of my body.|의사는 몸의 나머지 부분을 보기 전에 내 다리와 발을 살폈다.
+dog~stand|The dog can stand on its back legs.|그 개는 뒷다리로 설 수 있다.
+flower~look|Look at the red flower by the tree.|나무 옆에 있는 빨간 꽃을 보세요.
+sun~sky~blue|The sun is high in the blue sky.|파란 하늘 높이 해가 떠 있다.
+moon~white|The moon looks white tonight.|오늘 밤 달이 하얗게 보인다.
+snow~winter|We play in the snow in winter.|우리는 겨울에 눈 속에서 논다.
+today~here|My friend is here today.|오늘은 내 친구가 여기 있다.
+yesterday|We went to the park yesterday.|우리는 어제 공원에 갔다.
+now~there|Please go there now.|지금 그곳으로 가 주세요.
+long~short|My coat is long, but yours is short.|내 외투는 길지만 네 것은 짧다.
+good~bad|This is a good day for a walk, but a bad day to stay inside.|오늘은 산책하기에 좋고 실내에만 있기에는 아까운 날이다.
+green~yellow|The green leaves turn yellow in autumn.|초록 잎이 가을에는 노랗게 변한다.
+be~teacher|I want to be a teacher.|나는 선생님이 되고 싶다.
+do|What do you do after school?|방과 후에 무엇을 하니?
+get|I get a book from the library every week.|나는 매주 도서관에서 책을 빌린다.
+say~hello|Say hello to our new student.|새로 온 학생에게 안녕하세요 하고 인사하세요.
+speak|Can you speak slowly, please?|천천히 말씀해 주시겠어요?
+want~love|I love music and want to learn a new song.|나는 음악을 사랑하며 새로운 노래를 배우고 싶다.
+know~think|I think I know the answer.|나는 답을 아는 것 같다.
+close~please|Please close the box.|상자를 닫아 주세요.
+live|We live near the sea.|우리는 바다 근처에 산다.
+thanks|Thanks for the water.|물을 줘서 고마워요.
+goodbye|Say goodbye before you leave.|떠나기 전에 작별 인사를 하세요.
+sorry|I am sorry I broke your cup.|네 컵을 깨뜨려서 미안해.
+very~well|She can sing very well.|그녀는 노래를 매우 잘한다.
+too|This bag is too heavy for me.|이 가방은 내가 들기에 너무 무겁다.
+# Tier 1: routines, places, time, food, and basic descriptions.
+eleven~twelve|The shop opens at eleven and closes at twelve.|가게는 11시에 열고 12시에 닫는다.
+thirteen~fourteen|Thirteen students want tea, and fourteen want juice.|학생 열세 명은 차를, 열네 명은 주스를 원한다.
+fifteen~sixteen|There are fifteen chairs for sixteen people.|열여섯 명이 앉을 의자는 열다섯 개다.
+seventeen~eighteen|We need seventeen plates, but we have eighteen.|접시 열일곱 개가 필요하지만 열여덟 개가 있다.
+nineteen~twenty|The class has nineteen boys and twenty girls.|그 반에는 남자아이 열아홉 명과 여자아이 스무 명이 있다.
+thirty~forty|The bus takes thirty minutes, and the train takes forty.|버스는 30분, 기차는 40분 걸린다.
+fifty~hundred~thousand|Fifty students each paid a hundred won, making five thousand won.|학생 50명이 각각 100원씩 내어 5,000원이 되었다.
+second~third~next|The second bus is full, so we will take the next one, the third.|두 번째 버스는 만원이어서 다음에 오는 세 번째 버스를 탈 것이다.
+Tuesday~Wednesday~Thursday|I work on Tuesday, Wednesday, and Thursday.|나는 화요일, 수요일과 목요일에 일한다.
+Friday~Saturday~Sunday|The shop opens on Friday and Saturday but closes on Sunday.|가게는 금요일과 토요일에 열지만 일요일에는 쉰다.
+week~weekend|I work five days a week and rest at the weekend.|나는 일주일에 닷새 일하고 주말에는 쉰다.
+month~year|We visit our aunt once a month throughout the year.|우리는 일 년 내내 한 달에 한 번 이모를 찾아간다.
+February~March|February is shorter than March.|2월은 3월보다 짧다.
+April~May|Our garden has flowers in April and May.|우리 정원에는 4월과 5월에 꽃이 핀다.
+June~July~August~summer|In June, July, and August, we swim in the summer sun.|우리는 6월, 7월과 8월에 여름 햇살 아래에서 수영한다.
+September~October~November|The leaves change color in September, October, and November.|9월, 10월과 11월에는 나뭇잎이 물든다.
+December~winter|In December, we wear warm coats for winter.|12월에는 겨울에 맞게 따뜻한 외투를 입는다.
+spring~warm|The weather gets warm in spring.|봄에는 날씨가 따뜻해진다.
+afternoon~evening|I study in the afternoon and work in the evening.|나는 오후에 공부하고 저녁에 일한다.
+hour~time|Do you have time for an hour of study?|한 시간 공부할 시간이 있니?
+early~late|Come early so we are not late for the train.|기차에 늦지 않게 일찍 오세요.
+always~after~wash|I always wash my hands after playing outside.|나는 밖에서 놀고 난 후에는 항상 손을 씻는다.
+often~sometimes|We often eat at home and sometimes go to a restaurant.|우리는 집에서 자주 먹고 가끔 식당에 간다.
+soon~then~dinner|Dinner will be ready soon; wash your hands, then sit down.|저녁이 곧 준비되니 손을 씻고 나서 앉으세요.
+meal~fruit~vegetable|This meal has fruit and a fresh vegetable salad.|이 식사에는 과일과 신선한 채소 샐러드가 나온다.
+potato~tomato~carrot~onion|Cut the potato, tomato, carrot, and onion for the soup.|수프에 넣을 감자, 토마토, 당근과 양파를 써세요.
+chicken~beef~pork|Do you want chicken, beef, or pork with your rice?|밥과 함께 닭고기, 쇠고기, 돼지고기 중 무엇을 드시겠어요?
+soup~salad|I ordered a bowl of soup and a salad.|나는 수프 한 그릇과 샐러드를 주문했다.
+sandwich~cheese~butter|Put cheese and a little butter in the sandwich.|샌드위치에 치즈와 버터를 조금 넣으세요.
+sugar~salt|Use sugar in the tea and salt in the soup.|차에는 설탕을, 수프에는 소금을 넣으세요.
+juice~glass|Pour the juice into a clean glass.|주스를 깨끗한 유리잔에 따르세요.
+bowl~fork|There is a fork beside the bowl of salad.|샐러드가 든 그릇 옆에 포크가 있다.
+bedroom~living room|Our bedroom is small, but the living room is big.|우리 침실은 작지만 거실은 크다.
+wall~roof|Paint this wall white and the roof red.|이 벽은 하얗게, 지붕은 빨갛게 칠하세요.
+garden~apartment~building|There is a small garden behind our apartment building.|우리 아파트 건물 뒤에 작은 정원이 있다.
+city~town~village|I work in the city, shop in the town, and live in a village.|나는 도시에서 일하고 읍내에서 장을 보고 마을에서 산다.
+country~travel|I want to travel to another country next year.|내년에 다른 나라로 여행을 가고 싶다.
+airport~drive|Can you drive me to the airport tomorrow?|내일 공항에 차로 데려다줄 수 있니?
+hospital~visit|We will visit our friend in the hospital.|우리는 병원에 있는 친구를 찾아갈 것이다.
+bank~money|I put my money in the bank.|나는 은행에 돈을 넣었다.
+library~study|We study at the library after school.|우리는 방과 후 도서관에서 공부한다.
+restaurant~hotel|The restaurant is inside the hotel.|식당은 호텔 안에 있다.
+supermarket~market|This supermarket is bigger than the market near my home.|이 슈퍼마켓은 집 근처 시장보다 크다.
+office~job~work|My new job is in an office, and I start work at nine.|새 직장은 사무실이며 9시에 일을 시작한다.
+map~number|Find bus number ten on the map.|지도에서 10번 버스 노선을 찾으세요.
+picture~photo|This picture is a photo of our old house.|이 이미지는 우리 옛집의 사진이다.
+music~song~sing|We listen to music and sing our favorite song.|우리는 음악을 듣고 좋아하는 노래를 부른다.
+movie~enjoy|Did you enjoy the movie last night?|어젯밤 영화 재미있었니?
+game~sport~ball|Football is a sport, and we need a ball to play the game.|축구는 운동 경기이고 경기를 하려면 공이 필요하다.
+shirt~T-shirt|I wear a shirt to work and a T-shirt at home.|일할 때는 셔츠를, 집에서는 티셔츠를 입는다.
+pants~skirt~dress|She bought pants for work, a skirt, and a summer dress.|그녀는 출근용 바지와 치마, 여름 원피스를 샀다.
+shoes~hat~umbrella|Take your shoes, hat, and umbrella before you leave.|나가기 전에 신발, 모자와 우산을 챙기세요.
+watch|My watch says it is five o'clock.|내 손목시계는 5시를 가리킨다.
+cool~clean~dirty|Wash the dirty cup with clean, cool water.|더러운 컵을 깨끗하고 시원한 물로 씻으세요.
+easy~difficult|The first question is easy, but the last one is difficult.|첫 번째 문제는 쉽지만 마지막 문제는 어렵다.
+fast~slow|The train is fast, but this bus is slow.|기차는 빠르지만 이 버스는 느리다.
+young~kind~nice|The young teacher is kind and always says nice things.|젊은 선생님은 친절하고 늘 좋은 말을 해 준다.
+beautiful|The flowers in the garden are beautiful.|정원의 꽃들이 아름답다.
+hungry~thirsty|I am hungry and thirsty after the long walk.|오랫동안 걸어서 배가 고프고 목이 마르다.
+busy~free|I am busy today but free tomorrow.|오늘은 바쁘지만 내일은 시간이 있다.
+right~wrong|Your first answer is right, but the second is wrong.|첫 번째 답은 맞지만 두 번째 답은 틀리다.
+left~near|The shop is on the left, near the bank.|가게는 왼쪽의 은행 근처에 있다.
+far~wait|The bus stop is far away, so wait here for me.|버스 정류장이 멀리 있으니 여기서 나를 기다려.
+inside~outside~behind|The children are outside, behind the house, and the cat is inside.|아이들은 집 뒤쪽 밖에 있고 고양이는 안에 있다.
+up~down|Walk up the stairs and come back down slowly.|계단을 걸어 올라갔다가 천천히 내려오세요.
+start~finish|We start at nine and finish at five.|우리는 9시에 시작하고 5시에 끝낸다.
+stop~arrive|The bus will stop here when we arrive.|우리가 도착하면 버스가 여기에 설 것이다.
+meet~hope|I hope to meet your family soon.|곧 당신의 가족을 만나길 바란다.
+teach~dance~swim|Can you teach me to dance or swim?|춤이나 수영을 가르쳐 줄 수 있니?
+ask~understand|Ask the teacher if you do not understand.|이해가 안 되면 선생님께 물어보세요.
+remember~send|Remember to send me a photo.|나에게 사진 보내는 것을 기억해 줘.
+try~lose|Try not to lose your ticket.|표를 잃어버리지 않도록 해 보세요.
+cook~feel|I feel happy when I cook for my friends.|친구들을 위해 요리할 때 기분이 좋다.
+change~become|The leaves change color and become yellow.|나뭇잎의 색이 변해 노랗게 된다.
+sell|They sell fresh bread at the station.|역에서는 갓 만든 빵을 판다.
+# Tier 2: independent daily life, health, movement, and decisions.
+relative~cousin|My cousin is the only relative who lives nearby.|내 사촌은 근처에 사는 유일한 친척이다.
+uncle~aunt|My uncle and aunt invited us to dinner.|삼촌과 숙모가 우리를 저녁 식사에 초대했다.
+grandparent~grandson~granddaughter|Each grandparent brought a gift for the grandson and granddaughter.|조부모 두 분은 손자와 손녀를 위해 각각 선물을 가져오셨다.
+husband~wife~son~daughter|The husband and wife came with their son and daughter.|그 부부는 아들과 딸을 데리고 왔다.
+adult~teenager|The ticket costs more for an adult than for a teenager.|입장권은 십 대 청소년보다 성인에게 더 비싸다.
+guest~visitor~customer|The hotel guest was a visitor to the city and a regular customer at our cafe.|그 호텔 투숙객은 그 도시의 방문객이면서 우리 카페의 단골손님이었다.
+police officer~driver|A police officer asked the driver to stop.|경찰관이 운전자에게 멈추라고 했다.
+doctor~nurse|The nurse checked my temperature before I saw the doctor.|의사를 만나기 전에 간호사가 내 체온을 쟀다.
+dentist|The dentist repaired my broken tooth.|치과 의사가 부러진 이를 치료했다.
+farmer~engineer|Her father is a farmer, and her mother is an engineer.|그녀의 아버지는 농부이고 어머니는 엔지니어다.
+artist~writer|An artist drew the pictures for the writer's new book.|화가가 그 작가의 새 책에 들어갈 그림을 그렸다.
+actor~pilot|The actor played a pilot in the movie.|그 배우는 영화에서 조종사 역을 맡았다.
+waiter~waitress~server|We need one more server, either a waiter or a waitress, for tonight.|오늘 밤에는 남녀에 관계없이 식당 종업원 한 명이 더 필요하다.
+shop assistant~manager|The shop assistant called the manager to approve the refund.|매장 직원이 환불 승인을 받으려고 점장을 불렀다.
+receptionist|The receptionist gave us the key to our room.|접수 직원이 우리에게 객실 열쇠를 주었다.
+cash~coin~bill|I paid in cash with one bill and a coin.|나는 지폐 한 장과 동전 하나로 현금을 내고 계산했다.
+size~color~shape|You can choose the size, color, and shape of the box.|상자의 크기, 색과 모양을 선택할 수 있다.
+weight~height~length|The chart shows each child's weight and height, plus the length of each foot.|표에는 아이마다 몸무게와 키, 발의 길이가 나와 있다.
+pair~piece|I packed a pair of shoes and a piece of soap.|나는 신발 한 켤레와 비누 한 조각을 챙겼다.
+part~half~quarter|I ate half the cake, my brother ate a quarter, and we saved the remaining part.|나는 케이크의 절반을 먹고 남동생은 4분의 1을 먹었으며 남은 부분은 보관했다.
+both~each|Both children received a book each.|아이 둘 다 책을 한 권씩 받았다.
+every~another~other|Every student helped another student check the other answers.|모든 학생이 다른 학생을 도와 나머지 답을 확인했다.
+less~more|This bus takes less time but costs more money.|이 버스는 시간이 덜 걸리지만 돈은 더 든다.
+most~few~little|Most people had a few questions, but we had little time.|대부분 몇 가지 질문이 있었지만 시간이 별로 없었다.
+several~almost|I waited several minutes and almost missed the bus.|몇 분을 기다리다가 하마터면 버스를 놓칠 뻔했다.
+still~just|The shop has just opened, so the floor is still wet.|가게가 막 문을 열어서 바닥이 아직 젖어 있다.
+perhaps~probably|Perhaps we should leave now; the train will probably be busy.|이제 출발하는 게 좋을 것 같다. 기차가 아마 붐빌 것이다.
+really~quite|The room is quite small, but the view is really beautiful.|방은 꽤 작지만 전망은 정말 아름답다.
+together~away~back|We went away together and came back on Sunday.|우리는 함께 여행을 떠났다가 일요일에 돌아왔다.
+straight~across~bridge|Go straight ahead and walk across the bridge.|곧장 가서 다리를 건너세요.
+around~along~river|We walked around the park and then along the river.|우리는 공원을 한 바퀴 돈 뒤 강을 따라 걸었다.
+during~without|Do not leave the building without your key during the night.|밤에는 열쇠 없이 건물을 나가지 마세요.
+against~wind|We walked slowly against the strong wind.|우리는 강한 바람을 맞으며 천천히 걸었다.
+above~below|The shelf above the desk is full, but the space below it is empty.|책상 위 선반은 가득 찼지만 그 아래 공간은 비어 있다.
+opposite~corner|The cafe is opposite the bank, on the corner.|카페는 은행 맞은편 모퉁이에 있다.
+traffic~traffic light|Wait at the traffic light until the traffic stops.|차량 통행이 멈출 때까지 신호등 앞에서 기다리세요.
+sidewalk~careful|Be careful when riding your bike near the sidewalk.|인도 가까이에서 자전거를 탈 때는 조심하세요.
+entrance~exit|The entrance is at the front, and the exit is at the back.|입구는 앞에 있고 출구는 뒤에 있다.
+elevator~subway|Take the elevator down to the subway station.|엘리베이터를 타고 지하철역으로 내려가세요.
+ferry~island|We took a ferry to the island.|우리는 배를 타고 섬에 갔다.
+flight~passport|Show your passport before boarding the flight.|비행기에 탑승하기 전에 여권을 보여 주세요.
+suitcase~backpack|My suitcase is heavy, so I put the books in my backpack.|여행 가방이 무거워서 책은 배낭에 넣었다.
+journey~trip|Our trip included a long train journey through the mountains.|우리 여행에는 산을 통과하는 긴 기차 여정이 포함되었다.
+vacation~holiday|We took a week of vacation around the national holiday.|우리는 공휴일 전후로 일주일의 휴가를 냈다.
+beach~sea~ocean|From the beach, we watched boats sail out to sea toward the open ocean.|우리는 해변에서 배들이 바다로 나가 대양을 향하는 모습을 보았다.
+mountain~forest~lake|The path crosses the forest and reaches a lake below the mountain.|그 길은 숲을 가로질러 산 아래의 호수에 이른다.
+weather~cloud~storm|A dark cloud appeared as the weather changed before the storm.|폭풍을 앞두고 날씨가 바뀌면서 먹구름 하나가 나타났다.
+fog~degree|Fog formed when the temperature fell by one degree.|기온이 1도 내려가자 안개가 끼었다.
+sunny~cloudy~windy|It was sunny in the morning but cloudy and windy by noon.|아침에는 맑았지만 정오쯤에는 흐리고 바람이 불었다.
+wet~dry|Change your wet socks for a dry pair.|젖은 양말을 마른 양말로 갈아 신으세요.
+heavy~carry|This box is too heavy for one person to carry.|이 상자는 한 사람이 나르기에 너무 무겁다.
+soft~hard|The bed is soft, but the chair is hard.|침대는 푹신하지만 의자는 딱딱하다.
+empty~hold|Hold this empty bottle while I fill it.|내가 물을 채울 동안 이 빈 병을 잡고 있어 줘.
+wide~narrow|The wide road becomes a narrow path near the river.|넓은 도로는 강 근처에서 좁은 오솔길이 된다.
+thick~thin|Wear a thick coat over your thin shirt.|얇은 셔츠 위에 두꺼운 외투를 입으세요.
+deep~safe~dangerous|The water is deep here, so swimming is dangerous rather than safe.|이곳은 물이 깊어서 수영하기에 안전하지 않고 위험하다.
+healthy~sick|A healthy diet can help, but you should rest when you are sick.|건강한 식사가 도움이 될 수 있지만 아플 때는 쉬어야 한다.
+pain~headache~stomachache|Tell the nurse whether the pain is a headache or a stomachache.|아픈 곳이 머리인지 배인지 간호사에게 말씀하세요.
+cough~medicine|Ask the doctor before taking medicine for a cough.|기침약을 먹기 전에 의사에게 물어보세요.
+exercise~rest|After exercise, I drink water and rest for a while.|운동을 한 뒤에는 물을 마시고 잠깐 쉰다.
+habit~hobby~interest|Reading became a daily habit after my interest in history grew into a hobby.|역사에 대한 관심이 취미로 이어지면서 독서가 매일의 습관이 되었다.
+favorite~choose|Choose your favorite fruit for the salad.|샐러드에 넣을 가장 좋아하는 과일을 고르세요.
+decide~plan|We need to decide on a date before we plan the trip.|여행 계획을 세우기 전에 날짜를 정해야 한다.
+prepare~practice~improve|We prepare for the concert and practice daily to improve.|우리는 공연을 준비하고 실력이 늘도록 매일 연습한다.
+explain~describe|Describe the problem, and I will explain how to fix it.|문제가 무엇인지 말해 주면 고치는 방법을 설명하겠다.
+agree~disagree|We agree about the price but disagree about the color.|우리는 가격에는 동의하지만 색상에는 의견이 다르다.
+promise~repair~fix|I promise to repair the chair and fix the broken door.|의자를 수리하고 고장 난 문을 고치겠다고 약속한다.
+break|Do not drop the glass; it might break.|유리잔을 떨어뜨리지 마세요. 깨질 수 있어요.
+turn on~turn off|Turn on the light when you enter and turn off the fan when you leave.|들어올 때는 불을 켜고 나갈 때는 선풍기를 끄세요.
+get up~wake up|I wake up at seven but get up at seven thirty.|나는 7시에 잠에서 깨지만 7시 30분에 일어난다.
+put on~go out|Put on your coat before you go out.|외출하기 전에 외투를 입으세요.
+take care of|We take care of our neighbor's plants when she travels.|이웃이 여행할 때 우리는 그 집의 화분을 돌본다.
+get on~come back|Get on the bus here and come back before dinner.|여기서 버스를 타고 저녁 식사 전에 돌아오세요.
+give back|Please give back the book when you finish reading it.|책을 다 읽으면 돌려주세요.
+# Tier 3: experiences, relationships, technology, and explaining choices.
+suggestion~opinion~reason|Give us your suggestion and explain the reason for your opinion.|제안을 해 주고 그렇게 생각하는 이유를 설명해 주세요.
+result~purpose|The purpose of the meeting is to discuss the result of the survey.|회의의 목적은 설문 결과를 논의하는 것이다.
+choice~decision|We had a choice of two routes, but the final decision was hers.|우리는 두 경로 중 선택할 수 있었지만 최종 결정은 그녀가 했다.
+experience~challenge|Living abroad was a valuable experience and a real challenge.|외국에서 사는 것은 값진 경험이자 큰 도전이었다.
+achievement~progress|Finishing the first chapter was an achievement that showed real progress.|첫 장을 끝낸 것은 실질적인 발전을 보여 준 성취였다.
+mistake~failure~success|One mistake does not mean failure, and one good day does not guarantee success.|실수 한 번이 실패를 뜻하지 않으며 하루 잘했다고 성공이 보장되는 것도 아니다.
+patience~respect|Listening with patience shows respect for the speaker.|인내심을 가지고 듣는 것은 말하는 사람에 대한 존중을 보여 준다.
+trust~honesty|Honesty is important if you want to build trust.|신뢰를 쌓으려면 정직함이 중요하다.
+responsibility~relationship~friendship|Keeping a friendship strong is a shared responsibility in any close relationship.|가까운 관계에서 우정을 튼튼하게 유지하는 일은 서로의 책임이다.
+society~culture~tradition|Food is part of a society's culture, and recipes can preserve tradition.|음식은 사회 문화의 일부이며 조리법은 전통을 이어 줄 수 있다.
+custom~celebration~ceremony|It is a local custom to end the celebration with a short ceremony.|짧은 의식으로 축하 행사를 마치는 것이 그 지역의 관습이다.
+generation~childhood~memory|Each generation has a different memory of childhood games.|세대마다 어린 시절 놀이에 대한 기억이 다르다.
+emotion~mood|Music can express an emotion or change your mood.|음악은 감정을 표현하거나 기분을 바꿀 수 있다.
+attitude~behavior~personality|A friendly attitude and helpful behavior are noticeable parts of her personality.|다정한 태도와 남을 돕는 행동은 그녀 성격의 두드러진 부분이다.
+character~quality|Courage is an important quality in the main character.|용기는 주인공에게 중요한 성격적 특성이다.
+skill~ability~knowledge|The job requires practical skill, the ability to listen, and basic technical knowledge.|그 일에는 실무 기술과 경청하는 능력, 기초적인 기술 지식이 필요하다.
+education~subject~lesson|In our education course, one lesson covers how to teach a difficult subject.|우리 교육 강좌에서는 한 수업을 통해 어려운 과목을 가르치는 방법을 다룬다.
+course~exam~grade|Your final grade in this course depends partly on the exam.|이 강좌의 최종 성적은 부분적으로 시험에 달려 있다.
+degree course~qualification|The degree course leads to a professional qualification in nursing.|그 학위 과정은 간호 전문 자격으로 이어진다.
+training~instruction~direction|During training, follow each instruction and ask for direction when needed.|교육 중에는 각 지시를 따르고 필요하면 안내를 요청하세요.
+rule~law~freedom|The law protects freedom of speech, but the school also has a rule against threats.|법은 표현의 자유를 보호하지만 학교에는 위협을 금지하는 규칙도 있다.
+right away~in advance|Book in advance rather than expecting a room right away.|곧바로 방을 얻을 수 있을 거라 기대하기보다 미리 예약하세요.
+by accident~on purpose|I opened your letter by accident, not on purpose.|네 편지를 일부러가 아니라 실수로 열었다.
+at least~at most|Allow at least an hour for the walk, but it should take two hours at most.|걷는 데 최소 한 시간을 잡으세요. 길어도 두 시간 정도면 될 거예요.
+instead of~although|Although it was sunny, we stayed home instead of going to the beach.|맑은 날이었지만 우리는 해변에 가는 대신 집에 있었다.
+however~therefore|The train is cheaper; however, it leaves earlier, and we must therefore get up at six.|기차가 더 저렴하다. 하지만 더 일찍 출발하므로 6시에 일어나야 한다.
+whether~while|While you pack, I will check whether the bus is running.|네가 짐을 싸는 동안 버스가 운행하는지 확인할게.
+as soon as~as well as|As soon as the class ends, we will clean the room as well as the hall.|수업이 끝나자마자 복도뿐 아니라 교실도 청소할 것이다.
+according to~due to|According to the notice, the road is closed due to flooding.|안내문에 따르면 홍수 때문에 도로가 폐쇄되었다.
+belong to~deal with|These files belong to the team that will deal with your request.|이 파일들은 요청을 처리할 팀의 것이다.
+give up~keep up with|Do not give up if you cannot keep up with the class yet.|아직 수업을 따라가지 못하더라도 포기하지 마세요.
+take part in~get along with|You can take part in group activities and learn to get along with new people.|모둠 활동에 참여하면서 새로운 사람들과 잘 지내는 법을 배울 수 있다.
+set up~bring up|We will set up a meeting to bring up the parking problem.|주차 문제를 논의하려고 회의를 마련할 것이다.
+calm down~carry on|Take a moment to calm down, and then carry on with the task.|잠깐 진정한 뒤 하던 일을 계속하세요.
+check out~fill in~form|Fill in this form before you check out of the hotel.|호텔에서 퇴실 수속을 하기 전에 이 양식을 작성하세요.
+service~facility|The sports facility offers a free towel service.|그 체육 시설은 무료 수건 서비스를 제공한다.
+equipment~device|This device is the most expensive piece of equipment in the room.|이 기기는 방 안에 있는 장비 중 가장 비싸다.
+screen~button|Press the green button to turn on the screen.|초록색 버튼을 눌러 화면을 켜세요.
+password~account|Choose a different password for each online account.|온라인 계정마다 다른 비밀번호를 사용하세요.
+message~connection~signal|The weak signal interrupted the connection before I sent the message.|신호가 약해서 메시지를 보내기 전에 연결이 끊어졌다.
+battery~download|Make sure your battery is charged before you download the large file.|큰 파일을 내려받기 전에 배터리가 충전되어 있는지 확인하세요.
+upload~search|Upload your photo, then search for it in the shared folder.|사진을 올린 뒤 공유 폴더에서 찾아보세요.
+delete~share~record|Do not delete the record until you share a copy with the team.|팀에 사본을 공유할 때까지 기록을 삭제하지 마세요.
+recycle~waste|We recycle paper to reduce the amount of waste we produce.|우리는 폐기물을 줄이기 위해 종이를 재활용한다.
+pollution~environment|Reducing traffic pollution helps protect the local environment.|교통으로 인한 오염을 줄이면 지역 환경 보호에 도움이 된다.
+energy~electricity~fuel|We use energy from sunlight to produce electricity and save fuel.|우리는 햇빛 에너지로 전기를 생산하고 연료를 절약한다.
+resource~transport|A shared bicycle can be a useful resource for local transport.|공유 자전거는 지역 교통에 유용한 자원이 될 수 있다.
+population~housing~neighborhood|As the population grows, the neighborhood needs more housing.|인구가 늘면서 그 동네에는 집이 더 필요해진다.
+public~private|This is a public park, not a private garden.|이곳은 개인 정원이 아니라 공원이다.
+local~foreign~international|The international festival brings local residents and foreign visitors together.|국제 축제는 지역 주민과 외국인 방문객이 함께 어울리게 한다.
+convenient~comfortable|The hotel is convenient for the station, and the beds are comfortable.|그 호텔은 역을 이용하기 편리한 위치에 있고 침대도 편안하다.
+expensive~cheap|The coat was expensive, but the shoes were cheap.|외투는 비쌌지만 신발은 저렴했다.
+valuable~useful|Your notes are useful because they contain valuable information.|네 필기에는 값진 정보가 있어서 유용하다.
+necessary~possible~impossible|It is necessary to plan carefully; the trip is possible, not impossible.|신중한 계획이 필요하다. 그 여행은 불가능한 것이 아니라 할 수 있는 일이다.
+unlikely|The package is unlikely to arrive before Monday.|그 소포는 월요일 전에는 도착하기 어려울 것 같다.
+similar~different|The two houses look similar outside but have different kitchens.|두 집은 겉모습은 비슷하지만 부엌은 다르다.
+common~normal|It is common to feel nervous on your first day, and that is normal.|첫날에 긴장하는 것은 흔하고 정상적인 일이다.
+special~ordinary|We made an ordinary dinner feel special with flowers.|우리는 꽃으로 평범한 저녁 식사에 특별한 분위기를 더했다.
+simple~complicated|Start with a simple recipe before trying something complicated.|복잡한 것을 시도하기 전에 간단한 조리법부터 시작하세요.
+serious~worried|She was worried because the problem seemed serious.|문제가 심각해 보여서 그녀는 걱정했다.
+polite~rude|It is polite to wait your turn and rude to interrupt.|차례를 기다리는 것이 예의 바르고 말을 가로막는 것은 무례하다.
+friendly~shy~lonely|A friendly classmate helped the shy student feel less lonely.|다정한 반 친구 덕분에 수줍음이 많은 학생은 외로움을 덜 느꼈다.
+proud~disappointed|He was disappointed with the score but proud of his effort.|그는 점수에는 실망했지만 자신의 노력을 자랑스럽게 여겼다.
+surprised~excited~relaxed|I was surprised by the invitation, excited about the trip, and relaxed when I arrived.|나는 초대를 받고 놀랐고 여행을 앞두고 설렜으며 도착해서는 편안해졌다.
+curious~creative|Curious children often ask creative questions.|호기심 많은 아이들은 종종 창의적인 질문을 한다.
+active~independent~responsible|She is active in the club and independent, but also responsible for younger members.|그녀는 동아리에서 활발하고 독립적이지만 어린 회원들도 책임지고 돌본다.
+allow~accept|The rules allow us to accept late applications until Friday.|규칙상 금요일까지 늦은 지원서를 받을 수 있다.
+refuse|It is fine to refuse an offer if the schedule does not work for you.|일정이 맞지 않으면 제안을 거절해도 괜찮다.
+offer|We can offer a later appointment if you need more time.|시간이 더 필요하시면 더 늦은 시간으로 예약을 잡아 드릴 수 있습니다.
+recommend~encourage|I recommend this course because the teachers encourage everyone to speak.|선생님들이 모든 학생의 발언을 격려하므로 이 강좌를 추천한다.
+support~provide|The library can provide space and support for the reading group.|도서관은 독서 모임에 공간과 도움을 제공할 수 있다.
+contain~involve|The guide will contain activities that involve the whole family.|안내서에는 온 가족이 참여하는 활동이 들어갈 것이다.
+expect~realize|We did not expect to realize so quickly how much help we needed.|우리가 얼마나 많은 도움이 필요한지 이렇게 빨리 깨닫게 될 줄은 몰랐다.
+notice~recognize|I did not notice her at first, but I could soon recognize her voice.|처음에는 그녀를 알아차리지 못했지만 곧 목소리로 누군지 알 수 있었다.
+consider~compare|Consider the travel time when you compare the two hotels.|두 호텔을 비교할 때 이동 시간도 고려하세요.
+discuss~argue|We can discuss different views without starting to argue.|말다툼을 시작하지 않고도 서로 다른 의견을 논의할 수 있다.
+complain~apologize|If customers complain about a delay, apologize and explain the reason.|손님이 지연에 항의하면 사과하고 이유를 설명하세요.
+forgive~celebrate|They decided to forgive the old mistake and celebrate their friendship.|그들은 오래전 실수를 용서하고 우정을 기념하기로 했다.
+organize~continue~develop|We will organize weekly meetings and continue to develop the project.|우리는 매주 회의를 마련하고 프로젝트를 계속 발전시킬 것이다.
+increase~reduce|Walking can increase your activity level and reduce travel costs.|걷기는 활동량을 늘리고 교통비를 줄일 수 있다.
+protect~replace|Protect the table with a cover; you do not need to replace it.|탁자를 덮개로 보호하세요. 교체할 필요는 없습니다.
+remove~solve~manage|Remove unnecessary tasks so the team can manage its time and solve the main problem.|팀이 시간을 관리하고 핵심 문제를 해결할 수 있도록 불필요한 일을 없애세요.
+# Tier 4: commercial correspondence, travel, staffing, and operations.
+meeting room~conference~seminar|The seminar will use the smaller meeting room during the conference.|세미나는 회의 기간 중 작은 회의실에서 진행된다.
+workshop~presentation|The workshop begins with a presentation on workplace safety.|실습 강좌는 작업장 안전에 관한 발표로 시작한다.
+proposal~estimate|The proposal includes an estimate of the construction costs.|제안서에는 공사비 추산이 포함되어 있다.
+purchase order~payment|Please include the purchase order number when making payment.|대금을 지급할 때 구매 주문 번호를 기재해 주세요.
+balance~refund|The refund will be added to your account balance.|환불 금액은 계좌 잔액에 더해집니다.
+expense~profit~loss|A higher delivery expense reduced our profit but did not cause a loss.|배송비 증가로 이익은 줄었지만 손실이 나지는 않았다.
+fee~charge|There is a monthly fee, but no additional charge for delivery.|월 이용료는 있지만 배송에 추가 요금은 없다.
+interest rate~exchange rate~currency|Check the interest rate on the loan and the exchange rate before borrowing foreign currency.|외화를 빌리기 전에 대출 이자율과 환율을 확인하세요.
+tax~deduction~salary|Your salary statement shows the tax deduction for this month.|급여 명세서에는 이번 달 세금 공제액이 나와 있다.
+wage~bonus|The hourly wage will stay the same, but staff will receive a bonus.|시급은 그대로지만 직원들은 상여금을 받을 것이다.
+benefit~insurance|Health insurance is an important employee benefit.|건강 보험은 중요한 직원 복리 후생이다.
+retirement~pension|She began receiving a pension after her retirement.|그녀는 퇴직한 뒤 연금을 받기 시작했다.
+leave of absence~sick leave~annual leave|Ask whether a leave of absence should be recorded as sick leave or annual leave.|휴가를 병가로 기록해야 할지 연차로 기록해야 할지 문의하세요.
+shift~schedule|The shift schedule is posted beside the staff entrance.|교대 근무표가 직원 출입구 옆에 게시되어 있다.
+delay~postpone~reschedule|The delay means we must postpone the inspection and reschedule the training.|지연으로 인해 점검을 미루고 교육 일정을 다시 잡아야 한다.
+confirm~confirmation|Please confirm your attendance so we can send the final confirmation.|최종 확정 안내를 보내 드릴 수 있도록 참석 여부를 확인해 주세요.
+boarding pass~departure|Keep your boarding pass until after departure.|출발 후까지 탑승권을 보관하세요.
+arrival~terminal~baggage claim|After arrival, follow the signs to baggage claim in the main terminal.|도착 후 표지판을 따라 주 터미널의 수하물 찾는 곳으로 가세요.
+shuttle~parking permit|You need a parking permit to leave your car beside the shuttle stop.|셔틀 정류장 옆에 차를 세우려면 주차 허가증이 필요하다.
+access card~identification~security|Show your identification to security to obtain an access card.|출입 카드를 받으려면 경비 담당자에게 신분증을 보여 주세요.
+renovation~inspection|The building will reopen after the renovation passes inspection.|건물은 보수 공사가 검사를 통과한 뒤 다시 문을 열 것이다.
+installation~operation~manual|Read the manual for instructions on installation and safe operation.|설치와 안전한 작동 방법은 설명서를 읽어 보세요.
+defect~malfunction~replacement|A manufacturing defect caused the malfunction, so we will send a replacement.|제조 결함 때문에 오작동이 발생하여 교체품을 보내 드리겠습니다.
+warehouse~shipment~delivery|The shipment will leave the warehouse today for delivery tomorrow.|화물은 오늘 창고를 출발해 내일 배송될 것이다.
+dispatch~tracking number|We will dispatch your order today and email the tracking number.|오늘 주문 상품을 발송하고 배송 조회 번호를 이메일로 보내 드리겠습니다.
+supplier~vendor~manufacturer|The manufacturer asked each supplier and vendor to update its contact details.|제조업체는 각 공급업체와 판매업체에 연락처를 갱신해 달라고 요청했다.
+retailer~wholesaler~distributor|The retailer buys from a wholesaler that uses a regional distributor.|소매업체는 지역 유통업체를 이용하는 도매업체에서 상품을 구매한다.
+merchandise~product line|The store moved older merchandise to make room for the new product line.|매장은 새 제품군을 놓을 공간을 마련하려고 이전 상품들을 옮겼다.
+sample~packaging|The sample arrived without damage because the packaging was strong.|포장이 튼튼해서 견본은 손상 없이 도착했다.
+quantity~bulk order|A bulk order offers a lower price when the quantity exceeds five hundred units.|수량이 500개를 넘는 대량 주문에는 더 낮은 가격이 적용된다.
+in stock~back order|The item is not in stock, but we can place it on back order.|그 상품은 재고가 없지만 입고 대기 주문으로 접수할 수 있다.
+procurement~contract|The procurement team reviewed the contract before ordering the equipment.|조달팀은 장비를 주문하기 전에 계약서를 검토했다.
+agreement~terms and conditions|Read the terms and conditions before signing the agreement.|계약서에 서명하기 전에 거래 조건을 읽어 보세요.
+renewal~termination|The lease states the conditions for renewal and early termination.|임대차 계약서에는 갱신과 조기 해지 조건이 명시되어 있다.
+signature~authorization~approval|Your supervisor's signature provides authorization after budget approval.|예산이 승인된 후 상사의 서명으로 집행 권한이 부여된다.
+compliance~regulation|The annual review checks compliance with each safety regulation.|연례 검토에서는 각 안전 규정의 준수 여부를 확인한다.
+policy~procedure~guideline~requirement|The policy sets a requirement, the procedure explains the steps, and the guideline offers practical advice.|방침은 요건을 정하고 절차는 단계를 설명하며 지침은 실무적인 조언을 제공한다.
+optional~qualified|The extra course is optional for staff who are already qualified.|이미 자격을 갖춘 직원에게 추가 강좌는 선택 사항이다.
+applicant~candidate~recruitment|During recruitment, each applicant is assessed before becoming a final candidate.|채용 과정에서 각 지원자는 평가를 거친 뒤 최종 후보자가 된다.
+vacancy~position|The vacancy is for a full-time position in customer support.|그 공석은 고객 지원 부서의 상근직이다.
+cover letter~interview|Your cover letter should explain why you want an interview for this role.|지원 소개서에는 이 직무의 면접을 원하는 이유를 설명해야 한다.
+orientation~probation|New staff attend orientation before starting the three-month probation period.|신입 직원은 3개월 수습 기간을 시작하기 전에 안내 교육에 참석한다.
+transfer~resignation|She requested a transfer rather than submitting her resignation.|그녀는 사직서를 내는 대신 전근을 신청했다.
+supervisor~colleague|My supervisor asked a colleague to help with the new system.|상사가 동료에게 새 시스템 업무를 도와 달라고 했다.
+employee~employer~department|Each employee should tell the employer which department they prefer.|각 직원은 원하는 부서를 고용주에게 알려야 한다.
+headquarters~subsidiary|The subsidiary sends a financial report to headquarters every month.|자회사는 매달 본사에 재무 보고서를 보낸다.
+organization~executive~board of directors|An executive from the organization presented the plan to the board of directors.|그 조직의 임원이 이사회에 계획을 발표했다.
+stakeholder~client~consumer|The project considers each stakeholder, from the business client to the final consumer.|그 프로젝트는 기업 고객부터 최종 소비자까지 모든 이해관계자를 고려한다.
+target market~market share~competitor|We identified our target market and compared our market share with that of our largest competitor.|우리는 목표 시장을 정하고 시장 점유율을 최대 경쟁사와 비교했다.
+campaign~advertisement|The campaign includes an advertisement in the local newspaper.|홍보 활동에는 지역 신문에 싣는 광고가 포함된다.
+brochure~catalog|The brochure describes our services, and the catalog lists our products.|안내 책자는 서비스를 설명하고 상품 목록은 제품을 나열한다.
+subscription~membership~loyalty|A magazine subscription is included with membership in the loyalty program.|고객 우대 프로그램 회원 자격에는 잡지 구독이 포함된다.
+inquiry~complaint~satisfaction|We respond to every inquiry and complaint to improve customer satisfaction.|고객 만족도를 높이기 위해 모든 문의와 불만에 답한다.
+negotiation~partnership~collaboration|The negotiation led to a partnership that supports long-term collaboration.|협상은 장기적인 공동 작업을 뒷받침하는 협력 관계로 이어졌다.
+commitment~priority~objective|Our commitment to safety makes staff training a priority and a key objective.|안전에 대한 우리의 약속에 따라 직원 교육은 우선 과제이자 핵심 목표가 된다.
+strategy~performance|The new strategy will be assessed against last year's performance.|새 전략은 지난해 실적을 기준으로 평가할 것이다.
+productivity~efficiency|Better tools can improve productivity, while less waste can improve efficiency.|더 나은 도구는 생산성을, 낭비 감소는 효율성을 높일 수 있다.
+capacity~output|The factory increased its capacity, but actual output remained below the target.|공장의 생산 능력은 늘었지만 실제 생산량은 목표에 미치지 못했다.
+quarterly~annual~monthly|Monthly reports feed into the quarterly review and the annual summary.|월간 보고서는 분기별 검토와 연간 요약에 반영된다.
+temporary~permanent|The temporary office will close when the permanent site opens.|임시 사무실은 정식 사무실이 문을 열면 폐쇄된다.
+flexible~reliable|We need a flexible schedule and a reliable delivery service.|우리는 유연한 일정과 믿을 만한 배송 서비스가 필요하다.
+competitive~cost-effective~profitable|A competitive price must also be cost-effective for customers and profitable for the business.|경쟁력 있는 가격은 고객에게 비용 대비 효과적이고 기업에는 수익성이 있어야 한다.
+prompt|We appreciate your prompt response to our request.|저희 요청에 신속하게 답해 주셔서 감사합니다.
+submit~attach~enclose|If you submit the application online, attach your resume; if you post it, enclose a copy.|온라인으로 지원서를 제출하면 이력서를 첨부하고 우편으로 보내면 사본을 동봉하세요.
+forward|Please forward the updated schedule to all team members.|수정된 일정을 모든 팀원에게 전달해 주세요.
+approve~authorize|The director will approve the plan and authorize the payment.|이사는 계획을 승인하고 대금 지급 권한을 부여할 것이다.
+coordinate~monitor|We coordinate deliveries from this office and monitor their progress online.|우리는 이 사무실에서 배송을 조율하고 온라인으로 진행 상황을 점검한다.
+revise~retain|Revise the delivery dates but retain the original payment terms.|납품일은 수정하되 기존 대금 지급 조건은 유지하세요.
+appoint~attend|We will appoint a representative to attend the meeting.|회의에 참석할 대표자를 임명할 것이다.
+participate~conduct~facilitate|Two teams will participate in the exercise, which a trainer will conduct and facilitate.|두 팀이 훈련에 참여하며 강사가 이를 실시하고 진행을 도울 것이다.
+resolve~compensate|We hope to resolve the issue and compensate you for the damaged goods.|문제를 해결하고 손상된 물품에 대해 보상해 드리고자 합니다.
+be responsible for~on behalf of|You will be responsible for signing on behalf of the department.|귀하는 부서를 대신하여 서명하는 일을 맡게 됩니다.
+with regard to~as of|With regard to the new policy, the revised fee applies as of January first.|새 방침과 관련하여 수정된 요금은 1월 1일부로 적용된다.
+# Tier 5: academic reading, methods, and careful interpretation.
+analysis~approach|The analysis uses a different approach to compare changes across regions.|그 분석은 지역별 변화를 비교하기 위해 다른 접근법을 사용한다.
+argument~concept~definition|The argument depends on a clear definition of the concept of fairness.|그 논증은 공정성이라는 개념에 대한 명확한 정의에 달려 있다.
+context~interpretation|The historical context is essential to the interpretation of the speech.|연설을 해석하려면 당시의 역사적 맥락이 반드시 필요하다.
+factor~implication|Cost is one factor, but the policy also has an important social implication.|비용도 하나의 요인이지만 그 정책에는 중요한 사회적 함의도 있다.
+method~principle~process|The method follows a simple principle: keep the collection process the same for every group.|그 방법은 모든 집단에서 수집 과정을 같게 유지한다는 간단한 원칙을 따른다.
+research~theory|Further research is needed before the theory can explain these unusual cases.|그 이론으로 이례적인 사례들을 설명하려면 추가 연구가 필요하다.
+data~dataset|The dataset contains data from schools in five different regions.|그 자료 집합에는 다섯 지역의 학교에서 수집한 자료가 담겨 있다.
+observation~experiment|An unexpected observation led the team to design a second experiment.|예상치 못한 관찰 결과 때문에 연구팀은 두 번째 실험을 설계했다.
+survey~questionnaire~participant|Each participant in the survey completed a questionnaire about travel habits.|설문 조사 참여자는 각자 이동 습관에 관한 설문지를 작성했다.
+sample size~population sample|The report states the sample size and explains how the population sample was selected.|보고서는 표본 크기를 밝히고 모집단에서 표본을 뽑은 방법을 설명한다.
+treatment group|The treatment group received extra reading sessions after school.|실험군은 방과 후에 추가 읽기 수업을 받았다.
+measurement~indicator|This measurement is used as an indicator of soil quality.|이 측정값은 토양의 질을 나타내는 지표로 쓰인다.
+criterion~standard|Each criterion was checked against the same published standard.|각 판단 기준은 동일한 공표 기준에 비추어 점검되었다.
+scale~range|The scale has a range from zero to ten.|그 척도의 범위는 0부터 10까지다.
+distribution~frequency|The table shows the frequency distribution of responses across age groups.|표에는 연령 집단별 응답의 빈도 분포가 나와 있다.
+proportion~ratio~percentage|Report the proportion as a fraction, the ratio as a comparison, and the percentage out of one hundred.|비율은 분수로, 두 양의 비는 비교 형태로, 백분율은 100을 기준으로 제시하세요.
+average~variation|The average hides considerable variation between individual households.|평균은 개별 가구 사이의 상당한 차이를 가린다.
+trend~pattern|The short-term pattern does not necessarily reflect a long-term trend.|단기적인 양상이 반드시 장기적인 추세를 반영하는 것은 아니다.
+causation~association|An association between screen time and sleep does not by itself prove causation.|화면 이용 시간과 수면의 연관성만으로 인과관계가 증명되지는 않는다.
+relationship between|The study explores the relationship between transport access and employment.|그 연구는 교통 접근성과 고용 사이의 관계를 탐구한다.
+probability~uncertainty|The model assigns a probability to each outcome rather than removing uncertainty.|그 모형은 불확실성을 없애기보다 각 결과에 확률을 부여한다.
+error~accuracy|The team checked for measurement error to assess the accuracy of the readings.|연구팀은 측정값의 정확성을 평가하기 위해 측정 오차를 점검했다.
+constraint~scope|The budget constraint reduced the scope of the survey.|예산 제약 때문에 설문 조사의 범위가 줄었다.
+finding~conclusion|This finding supports the conclusion, but it does not settle every question.|이 연구 결과는 결론을 뒷받침하지만 모든 의문을 해결하지는 않는다.
+summary~introduction~literature review|The introduction gives a summary of the problem before the literature review begins.|서론은 선행 연구 검토에 앞서 문제를 요약해서 제시한다.
+bibliography~appendix|The bibliography lists the sources, while the appendix contains the questionnaire.|참고 문헌 목록에는 출처가 나열되어 있고 부록에는 설문지가 들어 있다.
+publication~journal|The journal accepted the article for publication after several revisions.|학술지는 여러 차례 수정한 뒤 그 논문의 게재를 승인했다.
+thesis~dissertation|Her master's thesis examined one village, while her doctoral dissertation compared several regions.|그녀의 석사 논문은 마을 한 곳을 살폈고 박사 논문은 여러 지역을 비교했다.
+discipline~fieldwork|In this discipline, fieldwork often complements analysis of written records.|이 학문 분야에서는 현장 조사가 문헌 기록의 분석을 보완하는 경우가 많다.
+laboratory~archive~document|The team used a document from the archive to guide tests in the laboratory.|연구팀은 기록 보관소의 문서를 바탕으로 실험실 검사를 진행했다.
+historical~contemporary|The article compares historical accounts with contemporary news coverage.|그 글은 역사적 기록과 오늘날의 뉴스 보도를 비교한다.
+chronological~secondary|The secondary sources are arranged in chronological order by publication date.|이차 자료는 출판일에 따라 시간순으로 정리되어 있다.
+quantitative~theoretical|The quantitative results were compared with predictions from the theoretical model.|정량적 결과를 이론 모형의 예측과 비교했다.
+experimental~statistical|The experimental design was reviewed before the statistical analysis began.|통계 분석을 시작하기 전에 실험 설계를 검토했다.
+systematic~consistent|A systematic review requires a consistent method of selecting studies.|체계적 문헌 고찰에는 연구를 선정하는 일관된 방법이 필요하다.
+relevant~specific|Include only information that is relevant to the specific question being asked.|다루는 구체적인 질문과 관련 있는 정보만 포함하세요.
+substantial~general|A substantial increase in visits supports the general claim that longer hours improve access.|방문 횟수의 상당한 증가는 운영 시간 연장이 접근성을 높인다는 일반적 주장을 뒷받침한다.
+explicit~implicit~underlying|The paper makes its underlying assumption explicit rather than leaving it implicit.|그 논문은 근저의 가정을 암묵적으로 두지 않고 명시한다.
+complex~diverse|The complex pattern reflects the diverse needs of different communities.|그 복잡한 양상은 여러 지역 사회의 다양한 필요를 반영한다.
+distinct~equivalent|The two categories are distinct, so the measures should not be treated as equivalent.|두 범주는 서로 다르므로 측정값을 동등하게 취급해서는 안 된다.
+approximate~random|A random sample can provide an approximate picture of the whole population.|무작위 표본은 전체 모집단의 모습을 대략적으로 보여 줄 수 있다.
+observable~measurable|The theory links an observable behavior to a measurable change in attention.|그 이론은 관찰 가능한 행동을 측정 가능한 주의력 변화와 연결한다.
+feasible~applicable|The method is feasible in small schools but may not be applicable in every setting.|그 방법은 소규모 학교에서 실행 가능하지만 모든 환경에 적용할 수 있는 것은 아닐 수 있다.
+credible~controversial|A controversial conclusion still requires credible evidence.|논란이 되는 결론에도 신뢰할 만한 근거가 필요하다.
+ethical~neutral|The ethical review asked whether the supposedly neutral procedure could harm participants.|윤리 심의에서는 중립적이라고 여겨지는 절차가 참여자에게 해를 줄 수 있는지 물었다.
+objective assessment~critical|An objective assessment includes a critical examination of the method, not just the result.|객관적 평가에는 결과뿐 아니라 방법에 대한 비판적 검토도 포함된다.
+logical~comprehensive|The review is comprehensive, but its final argument is not entirely logical.|그 검토는 포괄적이지만 최종 논증은 완전히 논리적이지는 않다.
+identify~define|First identify the main problem and define the terms used to describe it.|먼저 핵심 문제를 찾아내고 그 문제를 설명하는 용어를 정의하세요.
+derive~establish|The authors derive a prediction from the model and establish conditions under which it holds.|저자들은 모형에서 예측을 이끌어 내고 그 예측이 성립하는 조건을 확립한다.
+imply~interpret|A small difference does not imply that the groups are identical, so interpret it carefully.|차이가 작다고 두 집단이 같다는 뜻은 아니므로 신중하게 해석하세요.
+examine~explore|We examine attendance records to explore why participation declined.|참여가 줄어든 이유를 탐구하기 위해 출석 기록을 자세히 살펴본다.
+observe~measure~calculate|Observe each trial, measure the distance, and calculate the average.|각 실험을 관찰하고 거리를 측정한 뒤 평균을 계산하세요.
+categorize~contrast|The researchers categorize the responses by topic and contrast the two age groups.|연구진은 응답을 주제별로 분류하고 두 연령 집단을 대조한다.
+summarize~propose~predict|The authors summarize past work, propose a new model, and predict a different outcome.|저자들은 선행 연구를 요약하고 새 모형을 제안하며 다른 결과를 예측한다.
+verify~reproduce|Independent analysts will verify the calculations and attempt to reproduce the results.|독립 분석가들이 계산을 검증하고 결과를 재현해 볼 것이다.
+cite~refer to|Cite the original study when you refer to its findings.|연구 결과를 언급할 때는 원래 연구를 인용하세요.
+contribute to~result in~result from|Poor sleep can contribute to mistakes that result in delays, while poor sleep itself may result from stress.|수면 부족은 지연을 일으키는 실수에 영향을 줄 수 있고 수면 부족 자체는 스트레스에서 비롯될 수 있다.
+consist of~correspond to|The test will consist of three sections that correspond to the three course topics.|시험은 강좌의 세 주제에 해당하는 세 부분으로 구성될 것이다.
+in contrast~in addition|In contrast, rural visits declined; in addition, travel times increased.|대조적으로 농촌의 방문 횟수는 줄었으며 이동 시간도 늘었다.
+for instance~in particular|Some animals adapt well to cities; foxes, for instance, can thrive in urban parks in particular.|일부 동물은 도시에 잘 적응한다. 예를 들어 여우는 특히 도시 공원에서 잘 살아갈 수 있다.
+in terms of~to some extent|The programs differ in terms of cost, but their aims overlap to some extent.|프로그램들은 비용 측면에서는 다르지만 목표는 어느 정도 겹친다.
+on the other hand~as a result|The new road reduced travel time; on the other hand, traffic increased as a result.|새 도로는 이동 시간을 줄였다. 다른 한편으로는 그 결과 교통량이 늘었다.
+nevertheless~furthermore|The sample was small; nevertheless, the pattern was clear. Furthermore, it appeared in both regions.|표본은 작았지만 그 양상은 분명했다. 더 나아가 그 양상은 두 지역 모두에서 나타났다.
+moreover~consequently|The route is longer; moreover, buses are infrequent. Consequently, fewer people use it.|그 경로는 더 길고 버스도 드물게 온다. 그 결과 이용자가 더 적다.
+subsequently~ultimately|The team subsequently revised the model and ultimately rejected the original explanation.|연구팀은 이후 모형을 수정했고 결국 원래의 설명을 기각했다.
+initially~previously|Initially, the researchers relied on measurements that had previously been collected by local staff.|처음에 연구진은 이전에 지역 직원들이 수집한 측정값에 의존했다.
+approximately~primarily|Approximately half the participants traveled primarily by bus.|참여자의 약 절반은 주로 버스로 이동했다.
+relatively~potentially|The change is relatively cheap and potentially useful for small clinics.|그 변화는 비교적 비용이 적고 소규모 진료소에 유용할 가능성이 있다.
+largely~notably|The result was largely unchanged, although costs were notably lower.|비용은 눈에 띄게 낮아졌지만 결과는 대체로 변하지 않았다.
+# Tier 6: nuanced argument, social science, ecology, and research inference.
+abstraction~analogy|The model is an abstraction, while the analogy offers an accessible way to explain it.|그 모형은 추상화의 결과이며 비유는 이를 쉽게 설명할 방법을 제공한다.
+arbitrary~benchmark|An arbitrary benchmark can make weak performance appear acceptable.|자의적인 평가 기준은 저조한 실적을 괜찮은 것처럼 보이게 할 수 있다.
+articulate~assertion|The author must articulate the reasoning behind the assertion.|저자는 그 단언을 뒷받침하는 논리를 명확히 표현해야 한다.
+autonomy~contingent|The institution's financial autonomy is contingent on continued public funding.|그 기관의 재정적 자율성은 공적 자금 지원이 계속되는지에 달려 있다.
+causal inference~causal mechanism|Strong causal inference does not always reveal the causal mechanism.|설득력 있는 인과 추론이 언제나 인과 기제까지 밝혀 주는 것은 아니다.
+cohort~homogeneous|The cohort shared a birth year but was not socially homogeneous.|그 집단은 출생 연도는 같았지만 사회적으로 동질적이지는 않았다.
+counterargument~counterexample|The counterargument uses a counterexample to challenge the universal claim.|그 반론은 보편적 주장에 이의를 제기하기 위해 반례를 사용한다.
+deductive~inductive|Deductive reasoning applies a general rule, whereas inductive reasoning develops a rule from observations.|연역적 추론은 일반 규칙을 적용하고 귀납적 추론은 관찰에서 규칙을 발전시킨다.
+epistemic~inherent|The paper examines the epistemic uncertainty inherent in reconstructing the distant past.|그 논문은 먼 과거를 재구성할 때 본래 따르는 지식의 불확실성을 검토한다.
+identification strategy|The identification strategy uses the policy boundary to separate the effect from regional trends.|그 식별 전략은 정책의 적용 경계를 이용해 효과를 지역 추세와 구분한다.
+intrinsic~extrinsic|The study distinguishes intrinsic motivation from extrinsic rewards such as payment.|그 연구는 내적 동기와 보수 같은 외적 보상을 구별한다.
+latent~cross-sectional|The cross-sectional survey cannot show how latent attitudes change over time.|그 횡단면 설문은 드러나지 않은 태도가 시간에 따라 어떻게 바뀌는지 보여 줄 수 없다.
+mediator~moderator|The model treats sleep as a mediator of stress effects and age as a moderator.|그 모형은 수면을 스트레스 효과의 매개 요인으로, 나이를 조절 요인으로 다룬다.
+multivariate~null hypothesis|The multivariate analysis tested a null hypothesis involving several outcomes.|그 다변량 분석은 여러 결과와 관련된 귀무가설을 검정했다.
+paradigm~parameter|Within this paradigm, a parameter represents a stable feature of the population.|이 연구 틀에서 모수는 모집단의 안정적인 특성을 나타낸다.
+plausibility~premise~proposition|The plausibility of the proposition depends on whether its central premise is defensible.|그 명제의 개연성은 핵심 전제를 방어할 수 있는지에 달려 있다.
+robustness~threshold|The team tested robustness by changing the threshold used to classify a household as low-income.|연구팀은 가구를 저소득으로 분류하는 기준점을 바꾸어 결과의 견고성을 점검했다.
+statistical power~effect size|Statistical power depends partly on the effect size and the number of observations.|통계적 검정력은 부분적으로 효과 크기와 관측치 수에 달려 있다.
+triangulation|Triangulation combined interview accounts, administrative records, and direct observation.|여러 방법을 통한 교차 검토는 면담 진술, 행정 기록과 직접 관찰을 종합했다.
+variance~standard deviation|The variance is the square of the standard deviation when both use the same convention.|같은 계산 기준을 쓰면 분산은 표준편차의 제곱이다.
+survivorship bias|Studying only firms that remain in business can introduce survivorship bias.|계속 영업 중인 기업만 연구하면 생존자 편향이 생길 수 있다.
+regression~randomization|Regression can adjust for measured differences, but it does not automatically replace randomization.|회귀 분석으로 측정된 차이를 조정할 수 있지만 무작위 배정을 자동으로 대체하지는 못한다.
+preregister~systematic review|The team will preregister the selection criteria for its systematic review.|연구팀은 체계적 문헌 고찰의 연구 선정 기준을 사전에 등록할 것이다.
+meta-analysis|The meta-analysis combined effect estimates rather than simply counting positive findings.|그 메타 분석은 긍정적 결과의 개수만 세지 않고 효과 추정값들을 종합했다.
+consensus~divergence~convergence|Despite convergence on the method, divergence over interpretation prevented a full consensus.|방법에 관한 의견은 가까워졌지만 해석의 차이로 완전한 합의에는 이르지 못했다.
+discrepancy~inconsistency|The discrepancy between the records exposed an inconsistency in the reporting procedure.|기록 간의 차이는 보고 절차의 일관성 문제를 드러냈다.
+contradiction~paradox|The apparent contradiction may be a paradox that disappears once the terms are defined clearly.|겉으로 보이는 모순은 용어를 명확히 정의하면 사라지는 역설일 수 있다.
+nuance~qualification of a claim|An important nuance is that the qualification of a claim narrows its scope without abandoning it.|중요한 미묘한 차이는 주장에 단서를 달면 그 주장을 버리지 않으면서 범위를 좁힌다는 점이다.
+refutation~substantiation|A refutation needs evidence, just as substantiation of the original claim does.|원래 주장을 뒷받침할 때와 마찬가지로 반증에도 근거가 필요하다.
+scrutiny~rigor|Independent scrutiny can reveal where an analysis lacks methodological rigor.|독립적인 정밀 검토는 분석에서 방법론적 엄밀성이 부족한 부분을 드러낼 수 있다.
+transparency~accountability~legitimacy|Greater transparency can strengthen accountability and the legitimacy of public decisions.|투명성이 높아지면 공적 의사 결정의 책임성과 정당성을 강화할 수 있다.
+equality~disparity|Formal equality under the rules can coexist with a substantial disparity in access.|규칙상 형식적 평등과 실제 접근성의 큰 격차는 함께 존재할 수 있다.
+marginalization~stratification~hierarchy|The study links social stratification and institutional hierarchy to the marginalization of migrant workers.|그 연구는 사회 계층화와 제도적 위계를 이주 노동자의 주변화와 연결한다.
+institution~governance|The institution revised its governance rules to give local members a stronger voice.|그 기관은 지역 회원의 발언권을 강화하도록 운영 규칙을 수정했다.
+jurisdiction~sovereignty|The dispute concerns legal jurisdiction within a wider debate about national sovereignty.|그 분쟁은 국가 주권에 관한 더 큰 논쟁 속에서 법적 관할권을 다룬다.
+legislation~enforcement|New legislation will have limited impact without consistent enforcement.|일관된 집행이 없으면 새로운 법률의 영향은 제한적일 것이다.
+incentive~opportunity cost|The incentive may be too small to cover the opportunity cost of attending training.|그 장려금은 교육에 참석하는 기회비용을 충당하기에 너무 적을 수 있다.
+scarcity~allocation~redistribution|Scarcity makes allocation difficult, while redistribution changes who receives existing resources.|희소성은 배분을 어렵게 하고 재분배는 기존 자원을 받는 대상을 바꾼다.
+aggregate~marginal|The aggregate cost rose, but the marginal cost of producing one more unit fell.|총비용은 늘었지만 한 단위를 더 생산하는 한계비용은 줄었다.
+elasticity~product differentiation|Product differentiation can affect the price elasticity of demand.|제품 차별화는 수요의 가격 탄력성에 영향을 줄 수 있다.
+asymmetric information|Asymmetric information arises when the seller knows more about quality than the buyer.|판매자가 구매자보다 품질에 대해 더 많이 알 때 정보 비대칭이 발생한다.
+collective action~common resource|Protecting a common resource often requires collective action by its users.|공동 이용 자원을 보호하려면 이용자들의 집단행동이 필요한 경우가 많다.
+sustainability~vulnerability|Long-term sustainability requires reducing the system's vulnerability to water shortages.|장기적인 지속 가능성을 위해서는 물 부족에 대한 시스템의 취약성을 줄여야 한다.
+adaptation~mitigation|Coastal planning combines adaptation to higher seas with mitigation of future climate change.|해안 계획은 해수면 상승에 대한 적응과 미래 기후 변화의 완화를 함께 다룬다.
+biodiversity~ecosystem|Greater biodiversity can support some forms of ecosystem resilience.|생물 다양성이 높으면 생태계의 일부 회복 능력을 뒷받침할 수 있다.
+habitat~ecological niche|Two species may share a habitat while occupying a different ecological niche.|두 종은 같은 서식지에서 살면서도 서로 다른 생태적 지위를 차지할 수 있다.
+conservation~degradation|The conservation plan aims to prevent further degradation of the wetland.|그 보전 계획은 습지의 추가 훼손을 막는 것을 목표로 한다.
+depletion~emission|The model tracks both resource depletion and the emission of greenhouse gases.|그 모형은 자원 고갈과 온실가스 배출을 모두 추적한다.
+renewable~finite|Renewable energy can reduce dependence on finite fuel reserves.|재생 에너지는 한정된 연료 매장량에 대한 의존을 줄일 수 있다.
+irreversible~cumulative|The cumulative damage could become irreversible if habitat loss continues.|서식지 감소가 계속되면 누적된 피해를 되돌릴 수 없게 될 수 있다.
+exponential~abrupt~gradual|An exponential increase can look gradual at first and then seem abrupt.|기하급수적 증가는 처음에는 점진적으로 보이다가 갑작스러워 보일 수 있다.
+transient~persistent|The researchers distinguish transient stress responses from persistent changes in behavior.|연구진은 일시적인 스트레스 반응과 지속적인 행동 변화를 구별한다.
+pervasive~unprecedented|The crisis caused unprecedented disruption, revealing pervasive weaknesses in the supply network.|그 위기는 전례 없는 혼란을 일으켜 공급망 곳곳의 취약점을 드러냈다.
+disproportionate~negligible|A seemingly negligible policy change can place a disproportionate burden on small firms.|사소해 보이는 정책 변화가 소기업에 과도한 부담을 줄 수 있다.
+provisional~definitive|The figures are provisional, so they should not be treated as a definitive account.|그 수치는 잠정적이므로 최종적인 기록으로 취급해서는 안 된다.
+equivocal~unequivocal|The evidence remains equivocal, despite the report's unequivocal recommendation.|보고서의 단호한 권고에도 불구하고 근거는 여전히 단정하기 어렵다.
+plausible~tenable~untenable|The explanation seems plausible, but it becomes untenable unless its assumptions are tenable.|그 설명은 그럴듯하지만 가정들을 방어할 수 없다면 유지하기 어려워진다.
+contentious~descriptive~prescriptive|The contentious passage moves from a descriptive account to a prescriptive recommendation.|논쟁을 부르는 그 대목은 현상에 대한 기술에서 행동을 규정하는 권고로 넘어간다.
+reductionist~holistic|A holistic account considers social context rather than relying on a reductionist explanation.|전체적인 설명은 지나치게 단순화된 설명에 의존하기보다 사회적 맥락을 고려한다.
+interdisciplinary~empirically|The interdisciplinary team tested the explanation empirically using field observations.|여러 학문 분야의 연구팀은 현장 관찰로 그 설명을 경험적으로 검증했다.
+arguably~purportedly|The purportedly neutral reform is arguably favorable to larger institutions.|중립적이라고 주장되는 개혁은 논거를 들어 보면 규모가 큰 기관에 유리하다고 할 수 있다.
+inadvertently~intrinsically|The rule may inadvertently reward speed, although speed is not intrinsically a sign of quality.|그 규칙은 속도를 의도치 않게 보상할 수 있지만 속도 자체가 품질의 징표는 아니다.
+invariably~conversely|Higher spending does not invariably improve outcomes; conversely, lower spending does not prove efficiency.|지출이 늘어난다고 언제나 결과가 개선되는 것은 아니다. 반대로 지출이 적다고 효율적인 것도 아니다.
+thereby~whereby|The council created a process whereby residents could review plans, thereby increasing public oversight.|의회는 주민들이 계획을 검토할 절차를 마련했고 그렇게 하여 공적 감시를 늘렸다.
+albeit|The results support the claim, albeit with considerable uncertainty.|그 결과는 상당한 불확실성이 있기는 하지만 그 주장을 뒷받침한다.
+elucidate~explicate|The lecture will elucidate the broader issue and explicate the author's central argument.|강의에서는 더 넓은 쟁점을 명확히 설명하고 저자의 핵심 논증을 자세히 해설할 것이다.
+disentangle~delineate|The study tries to disentangle overlapping effects and delineate the limits of each explanation.|그 연구는 겹치는 효과를 구분하고 각 설명의 한계를 명확히 밝히려 한다.
+contextualize~conceptualize|To conceptualize access more carefully, we must contextualize it within local institutions.|접근성을 더 신중하게 개념화하려면 지역 제도의 맥락 안에서 살펴봐야 한다.
+problematize~reconcile|The essay seeks to problematize neutrality and reconcile two competing accounts of fairness.|그 글은 중립성이라는 개념을 문제로 검토하고 공정성에 대한 두 경쟁적 설명을 조화시키려 한다.
+rebut~undermine~reinforce|New records may rebut the objection, undermine the earlier explanation, and reinforce the revised account.|새로운 기록은 이의를 반박하고 이전 설명을 약화시키며 수정된 설명을 강화할 수 있다.
+corroborate~invalidate|Independent records may corroborate one part of the account without being sufficient to invalidate the rest.|독립된 기록이 진술의 일부를 뒷받침하더라도 나머지를 무효화하기에는 충분하지 않을 수 있다.
+interpolate~disaggregate|Analysts will disaggregate the regional data before attempting to interpolate missing yearly values.|분석가들은 빠진 연간 수치를 보간하기 전에 지역 자료를 세분할 것이다.
+disseminate~assimilate|A university can disseminate findings quickly, but readers need time to assimilate unfamiliar ideas.|대학은 연구 결과를 신속하게 알릴 수 있지만 독자들이 낯선 생각을 받아들이려면 시간이 필요하다.
+accommodate~entail|Changing the model to accommodate these cases may entail revising its central assumption.|이 사례들을 수용하도록 모형을 바꾸려면 핵심 가정을 수정해야 할 수 있다.
+preclude~constrain|Limited funding can constrain fieldwork without necessarily being severe enough to preclude it.|제한된 예산은 현장 조사를 제약할 수 있지만 반드시 불가능하게 할 만큼 심각한 것은 아니다.
+attenuate~amplify|Vegetation can attenuate noise, whereas hard surfaces may amplify it.|식생은 소음을 줄일 수 있는 반면 단단한 표면은 소음을 증폭시킬 수 있다.
+exacerbate~alleviate~offset|Poor drainage can exacerbate flooding; wetlands may alleviate it but cannot always offset every risk.|배수 불량은 홍수를 악화시킬 수 있다. 습지는 이를 완화할 수 있지만 언제나 모든 위험을 상쇄하지는 못한다.
+supersede~constitute|The new regulation will supersede the old rule, and any breach will constitute a violation.|새 규정은 기존 규칙을 대체하며 이를 어기면 위반에 해당한다.
+encompass~pertain to|The review will encompass several issues that pertain to the distribution of public funds.|그 검토는 공적 자금의 배분에 관련된 여러 쟁점을 포괄할 것이다.
+hinge on~stem from|The outcome may hinge on differences that stem from earlier policy choices.|결과는 이전의 정책 선택에서 비롯된 차이에 달려 있을 수 있다.
+give rise to~in light of|In light of the new findings, the proposal may give rise to further debate.|새로운 연구 결과를 고려하면 그 제안은 추가 논쟁을 일으킬 수 있다.
+in the absence of|In the absence of independent evidence, the explanation remains speculative.|독립적인 근거가 없는 상황에서 그 설명은 여전히 추측에 머문다.

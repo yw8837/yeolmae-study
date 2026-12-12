@@ -104,7 +104,7 @@ SOFTWARE.
   applyTheme();
 
   function shell(view, vm, content) {
-    const active = ["quiz","result","picturecards"].includes(view) ? "home" : view;
+    const active = view==="graded" ? "words" : ["quiz","result","picturecards"].includes(view) ? "home" : view;
     const nav = navigation.map(([id,glyph,label])=>`<a href="#${id}" data-go="${id}" class="nav-link" ${id===active?'aria-current="page"':''}>${icon(glyph)}<span>${bilingual(vm,label,({home:"Learn",words:"Words",courses:"Courses",review:"Review",records:"Progress"})[id])}</span></a>`).join("");
     const settings = `<a class="settings-link" href="#settings" data-go="settings" ${view==="settings"?'aria-current="page"':''}>${icon("settings")}<span>내 설정</span></a>`;
     if (["lobby","pictures","account"].includes(view)) {
@@ -173,7 +173,7 @@ SOFTWARE.
     const lang=studyLanguage(vm), korean=lang==="ko";
     const routes=currentCourses(vm).filter(({course})=>course.id!=="vocab");
     if (korean) routes.sort((a,b)=>(b.course.id==="topik")-(a.course.id==="topik"));
-    return `<details class="learner-paths practice-menu"><summary>${korean?"단계 선택 · Learn Korean / TOPIK":"내 수준에서 시작 · 과정과 단계 선택"}</summary><div class="pathway-grid">${routes.map(({course})=>`<article class="pathway-card" data-pathway="${esc(course.id)}"><h3>${esc(course.name)}</h3><label for="path-${esc(course.id)}">${korean?"Choose your level · 단계 선택":"단계 선택"}</label><select id="path-${esc(course.id)}" data-path-level="${esc(course.id)}">${course.levels.map((level,index)=>`<option value="${index}" ${course.id===vm.course.id && index===vm.profile.levelIndex?"selected":""}>${esc(title(level))}</option>`).join("")}</select><div class="pathway-actions"><button type="button" class="button secondary" data-start-path="${esc(course.id)}">${korean?"Start practice · 바로 연습":"바로 연습"} ${icon("arrow")}</button>${/toeic|toefl|jlpt|topik/.test(course.id)?`<button type="button" class="text-link" data-start-path="${esc(course.id)}" data-path-mode="exam">${korean?"Exam practice · 실전 연습":"실전 연습"}</button>`:""}${course.id==="jlpt"?'<button type="button" class="text-link" data-start-path="jlpt" data-path-mode="words">이 급수의 연습 어휘</button>':""}</div></article>`).join("")}</div></details>`;
+    return `<details class="learner-paths practice-menu"><summary>${korean?"단계 선택 · Learn Korean / TOPIK":"내 수준에서 시작 · 과정과 단계 선택"}</summary><div class="pathway-grid">${routes.map(({course})=>`<article class="pathway-card" data-pathway="${esc(course.id)}"><h3>${esc(course.name)}</h3><label for="path-${esc(course.id)}">${korean?"Choose your level · 단계 선택":"단계 선택"}</label><select id="path-${esc(course.id)}" data-path-level="${esc(course.id)}">${course.levels.map((level,index)=>`<option value="${index}" ${course.id===vm.course.id && index===vm.profile.levelIndex?"selected":""}>${esc(title(level))}</option>`).join("")}</select><div class="pathway-actions"><button type="button" class="button secondary" data-start-path="${esc(course.id)}">${korean?"Start practice · 바로 연습":"바로 연습"} ${icon("arrow")}</button>${/toeic|toefl|jlpt|topik/.test(course.id)?`<button type="button" class="text-link" data-start-path="${esc(course.id)}" data-path-mode="exam">${korean?"Exam practice · 실전 연습":"실전 연습"}</button>`:""}${course.id==="jlpt"?'<button type="button" class="text-link" data-start-path="jlpt" data-path-mode="words">이 급수의 연습 어휘</button><button type="button" class="text-link" data-start-path="jlpt" data-path-mode="graded">급수별 단어장</button>':""}</div></article>`).join("")}</div></details>`;
   }
   function lobby(vm) {
     const subjects = [
@@ -226,7 +226,7 @@ SOFTWARE.
       <div class="lesson-invite resume-block" data-resume-question="${esc(saved?.id || "")}"><small>${esc(vm.course.name)}</small><h1>${esc(coverTitle)}</h1><p>${esc(description)}</p>
       <div class="invite-actions">${startButton}${go(done?"글자 이어 배우기":"글자부터 배우기","basics","button secondary")}</div>
       ${lang==="ko"&&beginner ? '<button type="button" class="text-link early-words" data-open-words="ko" data-word-tier="0">그림으로 낱말 배우기 '+icon("arrow")+'</button>' : ""}</div></section>`;
-    const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go("그림 한 판","picturecards","home-path")}${go("단어 익히기","words","home-path")}${paths}${go("과정 바꾸기","courses","home-path")}</nav>`;
+    const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go("그림 한 판","picturecards","home-path")}${go("단계별 어휘","graded","home-path")}${go("문장 단어장","words","home-path")}${paths}${go("과정 바꾸기","courses","home-path")}</nav>`;
     const audio = `<details class="practice-menu listen-example"><summary>글자와 낱말 발음 듣기</summary><div class="foundation-audio"><p>${esc(example.example)}</p>
       <audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="${lang==="ko"?"Korean example recording · 한국어 예문 녹음":"예문 전체 녹음"} · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio></div></details>`;
     return `${cover}${practice}${audio}<p class="lesson-position">${esc(next.name)} · ${done}/${total}묶음 완료</p>${growingSeed(vm)}${learnerPaths(vm)}${go("고급 실전 세트 "+icon("arrow"),"papers","button secondary")}
@@ -636,10 +636,13 @@ SOFTWARE.
   function render(view, vm, actions) {
 
     const app = document.getElementById("app");
-    const screens = { lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
+    const screens = { graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
       (location.protocol === "file:" ? '<a class="button secondary" href="https://study.studioyeolmae.com/#account">온라인에서 로그인</a>' : "<study-account></study-account>"),
       pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
-      review: m => notebook.dueLinks(m) + review(m), records, words: m => (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result };
+      review: m => {
+        const due=window.GradedVocab?.dueCount(m.profile,m.studyLang) || 0;
+        return (due?`<p><button class="button primary" data-graded="due">단계별 어휘 복습 · ${number(due)}단어</button></p>`:"")+notebook.dueLinks(m)+review(m);
+      }, records, words: m => `<p>${go("단계별 어휘 공부","graded","button primary")}</p>` + (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result };
     const oldScroll = window.scrollY;
     const previousExamFocus=document.activeElement?.matches("[data-exam-course]>summary") ? document.activeElement.parentElement.dataset.examCourse : "";
     const expandedExams=previousExamFocus?Array.from(app.querySelectorAll("[data-exam-course][open]"),e=>e.dataset.examCourse):[];
@@ -664,7 +667,7 @@ SOFTWARE.
       paperClock = setInterval(tick, 500);
       tick();
     }
-    const pageName = ({quiz:"오늘의 학습",settings:"내 설정",account:"내 계정",kanji:"한자 어휘 읽기",picturecards:"그림 한 판",
+    const pageName = ({graded:"단계별 어휘",quiz:"오늘의 학습",settings:"내 설정",account:"내 계정",kanji:"한자 어휘 읽기",picturecards:"그림 한 판",
       papers:"고급 실전 세트",result:"학습 결과",pictures:"그림 낱말 놀이",basics:"기초부터 배우기"})[view]
       || navigation.find(x => x[0] === view)?.[2];
     document.title = pageName && view !== "home" ? pageName + " · 열매스터디" : "열매스터디";
@@ -676,10 +679,16 @@ SOFTWARE.
         return;
       }
       const el = event.target.closest(
-        "[data-picture-choice],[data-picture-direction],[data-course-begin],[data-course-jump],[data-reading-stage],[data-reading-level-start],[data-production],[data-paper],[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-kana],[data-kana-back],[data-open-words],[data-lookup]",
+        "[data-graded],[data-picture-choice],[data-picture-direction],[data-course-begin],[data-course-jump],[data-reading-stage],[data-reading-level-start],[data-production],[data-paper],[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-kana],[data-kana-back],[data-open-words],[data-lookup]",
       );
       if (!el || !app.contains(el)) return;
-      if (el.hasAttribute("data-picture-choice")) {
+      if (el.hasAttribute("data-graded")) {
+        const op=el.dataset.graded;
+        if(op==="due") actions.openGradedDue();
+        else if(op==="retry") {window.GradedVocab.retry(vm.studyLang);actions.refreshGraded();}
+        else if(op==="sound" || op==="example") actions.gradedSound(op==="example");
+        else actions.gradedAction(op,el.dataset.value);
+      } else if (el.hasAttribute("data-picture-choice")) {
         actions.pictureChoice(Number(el.dataset.pictureChoice));
       } else if (el.hasAttribute("data-picture-direction")) {
         actions.pictureDirection(el.dataset.pictureDirection);
@@ -704,7 +713,8 @@ SOFTWARE.
         actions.enterLanguage(el.dataset.enterLanguage,el.dataset.entryView);
       } else if (el.hasAttribute("data-start-path")) {
         const select=app.querySelector(`[data-path-level="${el.dataset.startPath}"]`);
-        if (el.dataset.pathMode === "words") actions.openWords("ja",Number(select.value));
+        if (el.dataset.pathMode === "graded") actions.openGraded(Number(select.value));
+        else if (el.dataset.pathMode === "words") actions.openWords("ja",Number(select.value));
         else actions.startPath(el.dataset.startPath,Number(select.value),el.dataset.pathMode || "lesson",true);
       } else if (el.hasAttribute("data-finish-letters")) {
         const box=el.closest("study-letters"); actions.finishLetters(box.deckIndex,box.groupIndex);
@@ -849,16 +859,31 @@ SOFTWARE.
       if (event.target.id === "response-draft" && actions.draft)
         actions.draft(event.target.value);
     };
+    const writePanel=app.querySelector(".graded-write");
+    if(writePanel) {
+      const wasOpen=writePanel.open;
+      writePanel.ontoggle=()=>{
+        if(writePanel.isConnected && writePanel.open!==wasOpen)
+          actions.gradedAction("writing",String(writePanel.open));
+      };
+    }
     app.onchange = function (event) {
       if (event.target.hasAttribute("data-kana-layout")) {
         for (const panel of event.target.closest(".kana-keys").querySelectorAll("[data-kana-panel]")) panel.hidden=panel.dataset.kanaPanel!==event.target.value;
       }
       if (event.target.id === "import-data" && event.target.files[0])
         actions.importData(event.target.files[0]);
+      if (event.target.id === "graded-level") actions.gradedAction("level",event.target.value);
       if (event.target.id === "word-level")
         actions.wordFilter(event.target.dataset.langCode, Number(event.target.value));
     };
     app.onsubmit = function (event) {
+      if (event.target.id === "graded-answer") {
+        event.preventDefault();
+        const answer=event.target.elements.answer.value.trim();
+        if(answer) actions.gradedAction("type",answer);
+        return;
+      }
       if (event.target.id === "word-answer") {
         event.preventDefault();
         const value = event.target.elements.answer.value.trim();
@@ -910,6 +935,12 @@ SOFTWARE.
       if (target) {target.tabIndex=-1;target.focus({preventScroll:true});}
     }
     lastPicturePosition=picturePosition;
+    if(view==="graded" && !changed && !restoreLanguageFocus) {
+      const target=app.querySelector("[data-graded-focus]");
+      target?.focus({preventScroll:true});
+      if(target && (target.getBoundingClientRect().top<0 || target.getBoundingClientRect().top>window.innerHeight-90))
+        target.scrollIntoView({block:"center",behavior:"instant"});
+    }
     if (restoreLanguageFocus && restoreLanguageFocus===studyLanguage(vm)) {
       app.querySelector(`[data-lang="${restoreLanguageFocus}"]`).focus({preventScroll:true});
       focusLanguage="";

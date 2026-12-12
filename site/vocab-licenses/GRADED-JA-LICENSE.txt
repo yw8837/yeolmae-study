@@ -1,0 +1,30 @@
+Japanese graded study vocabulary: attribution and redistribution
+
+The adapted dataset site/graded-ja.js, its authored Korean learning cues,
+original examples/translations, and editorial level assignments are provided
+under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Reading source: JMdict, Electronic Dictionary Research and Development Group
+(EDRDG), CC BY-SA 4.0. Credit EDRDG, retain license/source information, identify
+adaptations, and share further adaptations under the same license.
+https://www.edrdg.org/edrdg/licence.html
+Pinned distribution: scriptin/jmdict-simplified 3.6.2+20261208010459
+Archive SHA-256: e7c338cdec0beea69fc26d6274a41ad9db1a94719ad9b3285df9f2efd41419d0
+
+Some Korean cues come from Korean Wiktionary contributors (CC BY-SA 4.0),
+via Kaikki/Wiktextract, and from the existing reviewed OMW/WordNet mapping.
+Their exact headword links and source IDs are provided in
+GRADED-JA-PROVENANCE.json and JMDICT-KOREAN-GLOSSES.json.
+Retain JMDICT-READINGS.txt, OMW-WIKTIONARY-LICENSE.txt,
+JAPANESE-WORDNET-LICENSE.txt, PRINCETON-WORDNET-LICENSE.txt and CC-BY-SA-3.0.txt
+for the small identified OMW subset. Original copyrights remain with holders.
+
+Changes: selected headwords/readings; authored or selected concise Korean cues;
+assigned approximate editorial teaching bands; added contextual examples and
+Korean translations. These are not official JLPT word lists. No endorsement by
+EDRDG, Wikimedia, Kaikki or OMW is implied.
+
+Rebuild/source inputs: tools/build_graded_ja.py and tools/data/graded-ja-*.
+Detailed scope, license/source references and verification: docs/vocab-ja.md.

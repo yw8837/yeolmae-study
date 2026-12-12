@@ -16,6 +16,8 @@ assets += ["ja-readings.js", "campaign.js", "share/index.html", "study-desk.webp
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
 assets += picture_atlases
 assets.append("picture-cards.js")
+graded_data = [f"graded-{prefix}{lang}.js" for lang in ("ko","en","ja") for prefix in ("","ref-")]
+assets.extend(graded_data + ["graded-practice.js","graded-view.js"])
 
 def uri(path, mime):
     return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
@@ -66,6 +68,8 @@ self.addEventListener('fetch', event => {
     html=html.replace('<link rel="stylesheet" href="style.css">','<style>\n'+(site/'style.css').read_text(encoding='utf-8-sig')+'\n</style>')
     def inline(match):
         source=(site/match[1]).read_text(encoding='utf-8-sig')
+        if match[1] == "graded-practice.js":
+            source = "\n".join((site/name).read_text(encoding="utf8") for name in graded_data) + "\n" + source
         if match[1] == "ui.js":
             notice = (site/"vocab-licenses/JMDICT-READINGS.txt").read_text(encoding="utf-8")
             source = "window.portableReadingNotice = " + json.dumps(notice) + ";\n" + source
@@ -103,7 +107,10 @@ package_files=['site/'+n for n in assets+['sw.js']]+['wrangler.jsonc','README.md
 package_files += [path.relative_to(root).as_posix() for folder in ('tools','tests')
                   for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs','.js')]
 package_files += sorted(p.relative_to(root).as_posix() for folder in ('migrations','server') for p in (root/folder).glob('*') if p.is_file())
+package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools/data').glob('graded-*') if p.is_file())
+package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools').glob('graded_*.tsv') if p.is_file())
 package_files += ['docs/검증결과.md','docs/개발기록.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
+package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs").glob("vocab-*.md")))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png'])
 if not args.check:
     with ZipFile(archive,'w',ZIP_DEFLATED) as bundle:

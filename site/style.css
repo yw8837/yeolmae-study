@@ -876,3 +876,36 @@ picture-words .picture-next button { min-height:52px }
 .foundation-picture img { display:block;width:min(100%,320px);height:auto;border-radius:8px }
 .learner-paths > summary { padding-block:12px;cursor:pointer }
 .learner-paths .pathway-grid { padding-block:12px }
+
+/* Stage vocabulary notebook */
+.graded {max-width:690px;margin-inline:auto}
+.graded-level {display:flex;gap:14px;align-items:center;margin:8px 0 18px}
+.graded-level label,.graded-step,.graded-shelf {color:var(--muted);font-size:.9rem}
+.graded-level select {min-height:44px;max-width:100%;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--answer);color:var(--ink);font:inherit}
+.graded-panel {border:1px solid var(--line);border-top:4px solid var(--forest);background:var(--answer);border-radius:8px;padding:clamp(18px,4vw,36px)}
+.graded-panel h2 {font-size:clamp(1.35rem,4vw,2rem);line-height:1.3;margin:0 0 12px;letter-spacing:-.04em}
+.graded-step {margin:0 0 18px;font-weight:650}
+.graded-preview,.graded-clue {font-size:1.15rem;line-height:1.65}
+.graded-definition h2 {font-size:clamp(2rem,7vw,3rem);margin-bottom:6px}
+.graded-reading {color:var(--muted);margin:0}
+.graded-example {margin:18px 0;padding:4px 0 4px 16px;border-left:3px solid var(--line)}
+.graded-example p {margin:.3em 0}
+.graded-example p+p {color:var(--muted);font-size:.95rem}
+.graded-example .button {margin-top:8px}
+.graded-picture {display:block;font-size:4rem;line-height:1.3}
+.graded-feedback {font-weight:700;color:var(--forest)}
+.graded-definition+.button {margin-top:16px}
+.graded-write,.graded-options {margin:16px 0}
+.graded-write summary {cursor:pointer;color:var(--forest);padding:8px 0}
+.graded-write[open]~.graded-options {display:none}
+.graded-write form {display:grid;gap:8px;justify-items:start}
+.graded-options {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.graded-options button {min-height:54px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit;padding:12px;cursor:pointer}
+.graded-options .graded-emoji {font-size:2.5rem}
+.graded-options button:hover {border-color:var(--forest);background:var(--soft)}
+.graded-shelf {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0}
+.graded-shelf b {color:var(--forest);margin-left:4px}
+.graded-recap {list-style:none;padding:0;margin:18px 0}
+.graded-recap li {display:flex;align-items:baseline;gap:.65rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}
+.graded-recap small {color:var(--accent)}
+@media(max-width:460px){.graded-level{align-items:flex-start;flex-direction:column;gap:5px}.graded-level select{width:100%}}

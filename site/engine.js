@@ -258,6 +258,7 @@
         !validPaperHistory(p.paperHistory) ||
         !plain(p.daily) ||
         !memory.valid(p.wordMemory) ||
+        (p.gradedVocab !== undefined && !window.GradedVocab?.valid(p.gradedVocab)) ||
         (p.pictureCards !== undefined && (!window.PictureCards || !window.PictureCards.valid(p.pictureCards))) ||
         (p.studyLang !== undefined && !languages.includes(p.studyLang)) ||
         (p.studyLang !== undefined && p.languageStates !== undefined && courseLang(p.courseId) !== p.studyLang) ||
@@ -476,7 +477,7 @@
         "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
     }
   }
-  const views = ["lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
+  const views = ["graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
     "home",
     "courses",
     "words",
@@ -1114,7 +1115,8 @@
   }
   function hasProgress(p) {
     return Object.values(p.foundation || {}).some(groups=>groups.length) || p.answered > 0 || p.xp > 0 || !!Object.keys(p.cards).length ||
-      !!p.wordMemory?.records?.length || !!p.pictureCards || [p,...Object.values(p.languageStates || {})]
+      !!p.wordMemory?.records?.length || !!p.pictureCards || !!Object.keys(p.gradedVocab?.runs || {}).length ||
+      [p,...Object.values(p.languageStates || {})]
         .some(s => s.run || s.result || s.wordDraft?.text);
   }
   function backupPayload(profiles = db.profiles, selectedId = learner().id) {
@@ -1167,7 +1169,64 @@
     for (const entry of words) if (entry.lang===p.studyLang && forms.has(entry.term.normalize("NFKC")))
       memory.noteExposure(p,entry.id,Date.now());
   }
+  function gradedExposure(p) {
+    if(!p.wordMemory?.records.length) return;
+    const api=window.GradedVocab, lang=p.studyLang, round=api.current(p,lang);
+    if(!round) return;
+    const visible=api.visibleWords(p,lang);
+    const displayed=new Set(visible.map(entry=>entry.term));
+    const now=Date.now();
+    for(const entry of words) {
+      if(entry.lang===lang && displayed.has(entry.term)) memory.noteExposure(p,entry.id,now);
+    }
+  }
   const actions = {
+    openGraded: level => change(p => {
+      window.GradedVocab.select(p,p.studyLang,level);
+      go("graded");
+    }),
+    refreshGraded: () => {if(view==="graded") render();},
+    openGradedDue: async () => {
+      const p=learner(), lang=p.studyLang, origin=view;
+      try {
+        await window.GradedVocab.load(lang);
+        if(view!==origin || learner().id!==p.id || learner().studyLang!==lang) return;
+        actions.openGraded(window.GradedVocab.dueLevel(learner(),lang));
+      } catch { if(view===origin) go("graded"); }
+    },
+    gradedSound: example => {
+      if(view!=="graded") return;
+      const p=learner(), text=window.GradedVocab.speech(p,p.studyLang,example);
+      if(text) actions.speak(text,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
+    },
+    gradedAction: (action,value) => change(p => {
+      if(view!=="graded") return;
+      const lang=p.studyLang, api=window.GradedVocab;
+      if(action==="writing") api.setWriting(p,lang,value==="true");
+      if(action==="hint") api.pictureHint(p,lang);
+      if(action==="auto") {api.toggleSpeech(p);window.speechSynthesis?.cancel();}
+      if(action==="level") api.select(p,lang,Number(value));
+      if(action==="start") api.start(p,lang,Date.now());
+      if(action==="next" && api.advance(p,lang)) {p.sessions++;p.xp+=5;}
+      if(action==="answer" || action==="type") {
+        const result=api.assess(p,lang,value,action==="type",Date.now());
+        if(result?.first) {
+          p.answered++; p.correct+=Number(result.correct);
+          const key=date(); p.daily[key]=(p.daily[key] || 0)+1;
+          if(!p.days.includes(key)) p.days.push(key);
+        }
+      }
+      if(["start","next","answer","type","level","hint","writing"].includes(action)) gradedExposure(p);
+      if(lang==="ko" && api.levelFor(p,lang)===0 && p.gradedVocab?.readAloud!==false) {
+        const r=api.current(p,lang);
+        if(r && r.phase!=="done") {
+          const word=api.entryFor(r);
+          if(r.phase==="teach") return {speech:word.term+". "+word.example};
+          if(r.phase==="ask") return {speech:word.term+". 그림을 골라요."};
+          if(r.phase==="feedback") return {speech:(r.correct?"맞았어요. ":"다시 들어봐요. ")+word.term};
+        }
+      }
+    }).then(result=>{if(result?.speech && view==="graded" && learner().studyLang==="ko") actions.speak(result.speech,"ko-KR");}),
     startPictureRound: () => change(p => {
       if (view === "picturecards" && window.PictureCards?.start(p,p.studyLang)) pictureExposure(p);
     }),
@@ -1667,7 +1726,7 @@
         } catch { /* Voice enumeration is optional; use the system default. */ }
       }
       u.onerror = (e) => {
-        if (!["interrupted", "canceled"].includes(e.error) && ["quiz","words"].includes(view)) {
+        if (!["interrupted", "canceled"].includes(e.error) && ["quiz","words","graded"].includes(view)) {
           notice = "음성을 재생할 수 없어요.";
           render();
         }

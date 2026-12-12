@@ -1,0 +1,223 @@
+/* Short vocabulary rounds. Profiles store headwords so catalog reordering preserves progress. */
+(() => {
+  "use strict";
+  const labels = {
+    ko: ["유아", "초등 저학년", "초등 고학년", "중학", "고등", "수능", "수능 이후"],
+    en: ["첫 영어", "생활 기초", "일상 표현", "일상 심화", "업무 · TOEIC", "학술 영어", "심화 · TOEFL"],
+    ja: ["N5 입문", "N4 초급", "N3 중급", "N2 중상급", "N1 고급"]
+  };
+  const coreLevels = Object.fromEntries(Object.entries(labels).map(([lang,names])=>[lang,names.length]));
+  const extraLabels = {ko:["Learn Korean · 초급","Learn Korean · 중급","Learn Korean · 고급"],
+    en:["A1","A2","B1","B2","C1","C2"].map(name=>"확장 어휘 · "+name),
+    ja:["입문","초급","중급","중상급","고급"].map(name=>"한자어 확장 · "+name)};
+  const limit = 5, day = 86400000;
+  const intervals = [1, 3, 7, 14, 30, 60];
+  const cardId = (lang, term) => lang + "/" + term;
+  const bands = new Map(), cards = new Map();
+  for(const lang of Object.keys(labels)) labels[lang].push(...extraLabels[lang]);
+  const validBands = new Set(Object.entries(labels).flatMap(([lang,names])=>names.map((_,i)=>lang+i)));
+  const loads = new Map(), failures = new Set();
+  const ready = lang => bands.has(lang+0);
+  function loadScript(file, name) {
+    if(window[name]) return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src=file;
+      script.onload=()=>window[name]?resolve():reject(Error(file));
+      script.onerror=()=>{script.remove();reject(Error(file));};
+      document.head.append(script);
+    });
+  }
+  function load(lang) {
+    if(!loads.has(lang)) {
+      const code=lang.toUpperCase();
+      const request=Promise.all([loadScript("graded-"+lang+".js","StudyVocab"+code),
+        loadScript("graded-ref-"+lang+".js","StudyRef"+code)])
+        .then(()=>index(lang,window["StudyVocab"+code],window["StudyRef"+code]))
+        .catch(error=>{failures.add(lang);loads.delete(lang);throw error;});
+      loads.set(lang,request);
+    }
+    return loads.get(lang);
+  }
+  function index(lang,levels,reference) {
+    const originalTerms = new Set(levels.flat().map(row=>row[0].normalize("NFKC").toLowerCase()));
+    const extra = reference.map(rows => rows.filter(row =>
+      lang==="ko" || !originalTerms.has(row[0].normalize("NFKC").toLowerCase())));
+    for (const [level, rows] of [...levels,...extra].entries()) {
+      const band = lang + level;
+      const items = rows.map(([term, meaning, reading, example, translation, picture, gloss, definition]) => {
+        const entry = {id: cardId(lang==="ko" && level>=coreLevels.ko ? "learn-ko" : lang,term), term, meaning, reading, example, translation, picture, gloss, definition, band};
+        if (cards.has(entry.id)) throw Error("Repeated vocabulary headword: " + entry.id);
+        cards.set(entry.id, entry);
+        return entry;
+      });
+      bands.set(band, items);
+    }
+  }
+  const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  const between = (value, low, high) => Number.isSafeInteger(value) && value >= low && value <= high;
+  const isId = id => typeof id==="string" && /^(?:ko|en|ja|learn-ko)\/[^\u0000-\u001f]{1,140}$/u.test(id);
+  function valid(data) {
+    if (data === undefined) return true;
+    if (data?.readAloud!==undefined && typeof data.readAloud!=="boolean") return false;
+    if (!plain(data) || data.version !== 1 || !plain(data.levels) || !plain(data.runs) || !plain(data.cards)) return false;
+    for (const [lang,level] of Object.entries(data.levels))
+      if (!validBands.has(lang+level) || !Number.isInteger(level)) return false;
+    for (const [id,record] of Object.entries(data.cards))
+      if (!isId(id) || !Array.isArray(record) || record.length !== 2 ||
+          !between(record[0],0,intervals.length) || !between(record[1],0,8640000000000000)) return false;
+    for (const [band, r] of Object.entries(data.runs)) {
+      if (!validBands.has(band) || !plain(r) || !Array.isArray(r.queue) || !Array.isArray(r.fresh) ||
+          !Array.isArray(r.missed) || !between(r.seed,0,0xffffffff) || !between(r.size,1,limit) ||
+          r.queue.length < r.size || r.queue.length > 2*r.size ||
+          !between(r.pos,0,r.queue.length) || !between(r.taught,0,r.fresh.length) ||
+          !["teach","ask","feedback","done"].includes(r.phase)) return false;
+      const original = new Set(r.queue.slice(0,r.size));
+      if (original.size!==r.size || [...original].some(id=>!isId(id)) ||
+          [r.fresh,r.missed].some(list=>list.length>r.size || new Set(list).size!==list.length || list.some(id=>!original.has(id))) ||
+          r.queue.slice(r.size).some((id,i)=>id!==r.missed[i]) || r.queue.length!==r.size+r.missed.length ||
+          (r.phase==="done") !== (r.pos===r.queue.length) || (r.phase==="teach") !== (r.taught<r.fresh.length) ||
+          (r.phase==="feedback" && typeof r.correct!=="boolean")) return false;
+    }
+    return true;
+  }
+  function dataFor(p) {
+    return p.gradedVocab ??= {version:1, levels:{}, runs:{}, cards:{}};
+  }
+  function levelFor(p, lang) { return p.gradedVocab?.levels[lang] ?? 0; }
+  function summary(p, lang, level, now=Date.now()) {
+    const rows = bands.get(lang+level);
+    let due=0, seen=0;
+    for (const {id} of rows) {
+      const record = p.gradedVocab?.cards[id];
+      if (record) { seen++; if (record[1]<=now) due++; }
+    }
+    return {total:rows.length, due, seen};
+  }
+  function dueCount(p,lang,now=Date.now()) {
+    const prefixes=lang==="ko"?["ko/","learn-ko/"]:[lang+"/"];
+    return Object.entries(p.gradedVocab?.cards || {}).filter(([id,r])=>
+      prefixes.some(prefix=>id.startsWith(prefix)) && r[1]<=now).length;
+  }
+  function dueLevel(p,lang,now=Date.now()) {
+    const earliest=Object.entries(p.gradedVocab?.cards || {}).filter(([id,r])=>
+      cards.get(id)?.band.startsWith(lang) && r[1]<=now).sort((a,b)=>a[1][1]-b[1][1])[0];
+    return earliest ? Number(cards.get(earliest[0]).band.slice(lang.length)) : levelFor(p,lang);
+  }
+  function select(p,lang,level) {
+    if (Number.isInteger(level) && validBands.has(lang+level)) dataFor(p).levels[lang] = level;
+  }
+  function start(p,lang,now) {
+    const data=dataFor(p), band=lang+levelFor(p,lang), old=current(p,lang);
+    if (old && old.phase!=="done") return;
+    const rows=bands.get(band);
+    const due=rows.filter(e=>data.cards[e.id]?.[1]<=now).sort((a,b)=>data.cards[a.id][1]-data.cards[b.id][1]).slice(0,limit);
+    const fresh=rows.filter(e=>!data.cards[e.id]).slice(0,limit-due.length);
+    const queue=[...due,...fresh].map(e=>e.id);
+    if (!queue.length) return;
+    data.runs[band]={queue,size:queue.length,fresh:fresh.map(e=>e.id),missed:[],seed:Math.floor(Math.random()*0x100000000),
+      phase:fresh.length?"teach":"ask", taught:0, pos:0};
+  }
+  function current(p,lang) {
+    const band=lang+levelFor(p,lang), r=p.gradedVocab?.runs[band];
+    return r && r.queue.every(id=>cards.get(id)?.band===band) ? r : null;
+  }
+  function entryFor(r) {return cards.get(r.phase==="teach" ? r.fresh[r.taught] : r.queue[r.pos]);}
+  function advance(p,lang) {
+    const r=current(p,lang);
+    if (r?.phase==="teach") {
+      if (++r.taught===r.fresh.length) r.phase="ask";
+    } else if (r?.phase==="feedback") {
+      delete r.hint;
+      delete r.writing;
+      r.phase=++r.pos===r.queue.length ? "done" : "ask";
+      return r.phase==="done";
+    }
+  }
+  const normalize = text => String(text || "").normalize("NFKC").toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s+/gu," ");
+  const hira = text => normalize(text).replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-96));
+  function cloze(e, lang) {
+    const sentence=e.example || "", at=sentence.indexOf(e.term);
+    if(at<0 || sentence.lastIndexOf(e.term)!==at || sentence.trim()===e.term) return "";
+    const before=sentence[at-1] || "", after=sentence[at+e.term.length] || "";
+    if(lang==="en" && (/[a-z]/i.test(before) || /[a-z]/i.test(after))) return "";
+    if(lang==="ko" && /[가-힣]/u.test(before)) return "";
+    if(lang==="ja" && (/[一-鿿]/u.test(before) || /[一-鿿]/u.test(after))) return "";
+    return sentence.slice(0,at)+"＿＿"+sentence.slice(at+e.term.length);
+  }
+  function modeFor(p, lang, r, e) {
+    if(lang==="ko" && e.picture && e.band==="ko0") return "picture";
+    const box=p.gradedVocab?.cards[e.id]?.[0] || 0;
+    if(lang==="ja" && e.reading && e.term!==e.reading && box%3===1) return "reading";
+    if(box%3===2 && cloze(e,lang)) return "context";
+    if(box%3===2 && e.definition && !normalize(e.definition).includes(normalize(e.term)) &&
+        (!e.reading || !e.definition.includes(e.reading))) return "definition";
+    if(box>=1 && (lang!=="ja" || box>=3) && box%3!==2) return "meaning";
+    return "term";
+  }
+  function optionValue(e,mode) {return mode==="picture"?e.picture:mode==="reading"?e.reading:mode==="meaning"?e.meaning:e.term;}
+  function choices(p,lang,r,e,mode) {
+    const rows=bands.get(e.band), options=[e], labelsSeen=new Set([optionValue(e,mode)]), meanings=new Set([e.meaning]);
+    // Seeded traversal keeps choices stable after a page reload.
+    let random=(r.seed ^ Math.imul(r.pos+1,2654435761))>>>0;
+    const pick=n=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return Math.floor(random/4294967296*n);};
+    for (let i=0, offset=pick(rows.length); i<rows.length && options.length<4; i++) {
+      const item=rows[(offset+i)%rows.length], display=optionValue(item,mode);
+      if (!display || labelsSeen.has(display) || meanings.has(item.meaning) || item.term===e.term) continue;
+      labelsSeen.add(display); meanings.add(item.meaning); options.push(item);
+    }
+    for(let i=options.length-1;i>0;i--){const j=pick(i+1);[options[i],options[j]]=[options[j],options[i]];}
+    return options;
+  }
+  function assess(p,lang,value,typed,now) {
+    const r=current(p,lang);
+    if(r?.phase!=="ask") return;
+    const e=entryFor(r), mode=modeFor(p,lang,r,e);
+    let correct;
+    if(typed) {
+      correct = mode==="reading" ? hira(value)===hira(e.reading) : normalize(value)===normalize(e.term) ||
+        (lang==="ja" && !!e.reading && hira(value)===hira(e.reading));
+    } else {
+      const option=choices(p,lang,r,e,mode).find(item=>item.id===value);
+      if(!option && value!=="") return;
+      correct=option?.id===e.id;
+    }
+    const independent=correct && !r.hint;
+    if(!independent && !r.missed.includes(e.id)){r.missed.push(e.id);r.queue.push(e.id);}
+    if(r.pos<r.size) {
+      const data=dataFor(p), previous=data.cards[e.id]?.[0] || 0;
+      const box=independent?Math.min(previous+1,intervals.length):0;
+      data.cards[e.id]=[box,now+(intervals[Math.max(0,box-1)]*day)];
+    }
+    r.correct=correct; r.phase="feedback";
+    return {correct:independent, first:r.pos<r.size};
+  }
+  function speech(p,lang,example=false) {
+    const r=current(p,lang);
+    if(!r || r.phase==="done") return "";
+    const e=entryFor(r);
+    if(r.phase==="ask") return ["picture","meaning"].includes(modeFor(p,lang,r,e)) ? (e.reading || e.term) : "";
+    return example ? e.example || "" : lang==="ja" ? e.reading || e.term : e.term;
+  }
+  function writing(r,word) {return r.writing ?? !r.fresh.includes(word.id);}
+  function setWriting(p,lang,value) {const r=current(p,lang); if(r?.phase==="ask") r.writing=value;}
+  function visibleWords(p,lang) {
+    const r=current(p,lang);
+    if(!r) return [];
+    if(r.phase==="done") return r.queue.slice(0,r.size).map(id=>cards.get(id));
+    const e=entryFor(r);
+    if(r.phase!=="ask") return [e];
+    const mode=modeFor(p,lang,r,e);
+    if(mode==="picture") return r.hint?[e]:[];
+    if(mode==="meaning") return [e];
+    if(!writing(r,e)) return choices(p,lang,r,e,mode);
+    return mode==="reading"?[e]:[];
+  }
+  function pictureHint(p,lang) {
+    const r=current(p,lang);
+    if(r?.phase==="ask" && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=true;
+  }
+  function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
+  window.GradedVocab = {labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,modeFor,optionValue,assess,
+    valid,speech,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),getEntry:id=>cards.get(id)};
+})();

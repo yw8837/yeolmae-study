@@ -1,0 +1,26 @@
+Original graded English vocabulary supplement
+===========================================
+
+Dataset: window.StudyVocabEN (site/graded-en.js)
+Editorial sources:
+  tools/build_graded_en.py
+  tools/graded_en_contexts.tsv
+  site/core-en.js (same-sense original project contexts only)
+Detailed provenance and teaching notes: docs/vocab-en.md
+
+This compilation, its Korean glosses, and its bilingual learning contexts were
+prepared as original content for this project. No third-party dictionary
+definitions, commercially published word lists, examination items, or web
+example sentences were copied into this supplement. Ordinary English words
+and expressions are included as learning headwords.
+
+This material was created for the project owner's use, modification, and
+redistribution in the application, including commercial distribution. There
+is no additional third-party dictionary attribution, noncommercial restriction,
+or share-alike obligation introduced by this original supplement. This notice
+records provenance; it does not relicense pre-existing code or other datasets.
+
+Teaching tiers and CEFR labels are editorial approximations. This is not an
+official CEFR, TOEIC, or TOEFL vocabulary list. Multiple entries may share an
+illustrative context; coverage counts must not be described as counts of
+distinct sentences.
