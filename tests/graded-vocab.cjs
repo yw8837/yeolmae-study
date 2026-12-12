@@ -18,15 +18,16 @@ async function main() {
       counts[lang].push(total);
       api.start(profile,lang,startTime);
       const r=api.current(profile,lang);
-      assert.equal(r.fresh.length,5,name);
-      for(let i=0;i<5;i++){
+      const size=lang==="ko" && level===0?3:5;
+      assert.equal(r.fresh.length,size,name);
+      for(let i=0;i<size;i++){
         const e=api.entryFor(r);
         assert.ok(e.meaning.trim() && e.term.trim());
         if(lang==="ja")assert.ok(e.reading,e.term);
         api.advance(profile,lang);
       }
       const first=r.queue[0];
-      for(let i=0;i<5;i++){
+      for(let i=0;i<size;i++){
         assert.equal(r.phase,"ask");
         const e=api.entryFor(r), mode=api.modeFor(profile,lang,r,e);
         const choices=api.choices(profile,lang,r,e,mode);
@@ -38,15 +39,16 @@ async function main() {
         assert.equal(api.valid(JSON.parse(JSON.stringify(profile.gradedVocab))),true);
         api.advance(profile,lang);
       }
-      assert.equal(r.queue.length,6);
+      assert.equal(r.queue.length,size+1);
       assert.equal(api.entryFor(r).id,first);
       assert.deepEqual(api.assess(profile,lang,first,false,startTime),{first:false,correct:true});
+      assert.deepEqual(r.recalled,[first],"retry success recorded separately");
       assert.equal(api.advance(profile,lang),true);
       assert.equal(r.phase,"done");
       assert.equal(profile.gradedVocab.cards[first][0],0,"same-round retry must not promote");
       assert.equal(api.valid(profile.gradedVocab),true);
       assert.equal(api.summary(profile,lang,level,startTime+day-1).due,0);
-      assert.equal(api.summary(profile,lang,level,startTime+day).due,5);
+      assert.equal(api.summary(profile,lang,level,startTime+day).due,size);
       const copy=structuredClone(profile);
       api.start(copy,lang,startTime+day);
       assert.equal(api.current(copy,lang).fresh.length,0,"due first");
@@ -68,6 +70,17 @@ async function main() {
   assert.equal(api.cloze({term:"apple",example:"I bought an apple."},"en"),"I bought an ＿＿.");
   assert.equal(api.cloze({term:"국",example:"한국에 갔어요."},"ko"),"");
   assert.equal(api.valid({version:1,levels:{},runs:{},cards:{garbage:[1,2]}}),false);
+  const retryProfile={};
+  api.start(retryProfile,"en",startTime);
+  const retryRound=api.current(retryProfile,"en");
+  while(retryRound.phase==="teach") api.advance(retryProfile,"en");
+  const target=api.entryFor(retryRound);
+  while(retryRound.pos<retryRound.size) {
+    api.assess(retryProfile,"en",retryRound.pos===0?"":api.entryFor(retryRound).id,false,startTime);
+    api.advance(retryProfile,"en");
+  }
+  assert.ok(api.cloze(target,"en"));
+  assert.equal(api.modeFor(retryProfile,"en",retryRound,target),"context");
   const child={};
   api.start(child,"ko",startTime);
   const round=api.current(child,"ko");

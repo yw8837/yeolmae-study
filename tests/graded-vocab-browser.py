@@ -2,7 +2,7 @@
 import sys
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright, expect
-from browser import BROWSER_CHANNEL, serving
+from browser import BROWSER_CHANNEL, ROOT, serving
 
 def verify(browser, base):
     ctx=browser.new_context(viewport={"width":360,"height":800},reduced_motion="reduce")
@@ -37,32 +37,45 @@ def verify(browser, base):
     assert state()==before
     # A different language has an independent selected tier and unfinished round.
     page.locator('[data-lang="ja"]:visible').first.click()
+    page.wait_for_function("document.documentElement.dataset.studyLang==='ja'")
     select.select_option("4")
     click("start"); expect(page.locator("[data-graded-focus]")).to_be_visible()
     assert state()["level"]==4
     page.locator('[data-lang="ko"]:visible').first.click()
+    page.wait_for_function("document.documentElement.dataset.studyLang==='ko'")
     expect(page.locator(".graded-step")).to_be_visible()
     assert state()==before
-    for _ in range(4): click("next")
+    for _ in range(2): click("next")
     expect(page.locator(".graded-emoji")).to_have_count(4)
     assert page.evaluate('gradedSpeech.some(s=>s.includes("그림을 골라요"))')
     click("hint")
     expect(page.locator(".graded-clue .graded-picture")).to_be_visible()
-    page.locator('[data-graded="answer"][data-value=""]').click()
+    target=state()["answer"]
+    wrong=page.locator(".graded-emoji").evaluate_all("(els,id)=>els.find(el=>el.dataset.value!==id).dataset.value",target)
+    page.locator(f'.graded-emoji[data-value="{wrong}"]').click()
+    expect(page.locator(".graded-mixup")).to_contain_text(wrong.split("/",1)[1])
     click("next")
-    for _ in range(5):
+    for index in range(3):
         expect(page.locator(".graded-emoji")).to_have_count(4)
         correct=state()["answer"]
         page.locator('[data-graded="answer"]').evaluate_all("(els,id)=>els.find(e=>e.dataset.value===id).click()",correct)
-        expect(page.locator(".graded-feedback")).to_contain_text("맞혔어요")
+        expect(page.locator(".graded-feedback")).to_contain_text("다시 떠올렸어요" if index==2 else "맞혔어요")
         click("next")
-    expect(page.locator(".graded-recap li")).to_have_count(5)
-    assert state()["score"]==5
+    expect(page.locator(".graded-recap li")).to_have_count(3)
+    expect(page.locator(".graded-panel .growing-seed")).to_contain_text("새싹")
+    expect(page.locator(".graded-panel")).to_contain_text("다시 도전해 1개")
+    (ROOT/"output").mkdir(exist_ok=True)
+    page.locator(".graded-panel").screenshot(path=ROOT/"output"/"graded-round-result.png")
+    page.get_by_role("link",name="오늘은 여기까지").click()
+    page.locator('[data-go="graded"]:visible').first.click()
+    expect(page.locator(".graded-recap li")).to_have_count(3)
+    assert state()["score"]==3
     page.clock.set_fixed_time(now+timedelta(days=1,seconds=1))
     click("start")
     expect(page.locator(".graded-emoji")).to_have_count(4)
     assert state()["phase"]=="ask"
     page.locator('[data-lang="en"]:visible').first.click()
+    page.wait_for_function("document.documentElement.dataset.studyLang==='en'")
     select.select_option("12") # C2 source-matched extension.
     click("start")
     for _ in range(5): click("next")

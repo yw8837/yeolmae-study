@@ -908,4 +908,11 @@ picture-words .picture-next button { min-height:52px }
 .graded-recap {list-style:none;padding:0;margin:18px 0}
 .graded-recap li {display:flex;align-items:baseline;gap:.65rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}
 .graded-recap small {color:var(--accent)}
+.graded-step,.graded-exits{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem}
+.graded-trail{display:inline-flex;gap:.3rem;margin-inline-start:auto}
+.graded-trail b{display:grid;place-items:center;width:1.55rem;height:1.55rem;border-radius:50%;border:1px solid var(--line);font-size:1rem}
+.graded-trail [data-mark="✓"]{color:var(--forest);background:var(--soft)}
+.graded-trail [data-mark="↻"]{color:var(--accent);background:var(--wash)}
+.graded-mixup{border-left:3px solid var(--accent);padding-inline-start:.75rem}
+.graded-panel .growing-seed{margin-block:1rem}
 @media(max-width:460px){.graded-level{align-items:flex-start;flex-direction:column;gap:5px}.graded-level select{width:100%}}

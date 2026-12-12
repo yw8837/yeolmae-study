@@ -636,7 +636,7 @@ SOFTWARE.
   function render(view, vm, actions) {
 
     const app = document.getElementById("app");
-    const screens = { graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
+    const screens = { graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,growingSeed,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
       (location.protocol === "file:" ? '<a class="button secondary" href="https://study.studioyeolmae.com/#account">온라인에서 로그인</a>' : "<study-account></study-account>"),
       pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
       review: m => {

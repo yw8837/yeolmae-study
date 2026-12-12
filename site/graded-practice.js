@@ -72,6 +72,9 @@
           r.queue.length < r.size || r.queue.length > 2*r.size ||
           !between(r.pos,0,r.queue.length) || !between(r.taught,0,r.fresh.length) ||
           !["teach","ask","feedback","done"].includes(r.phase)) return false;
+      if(r.chosen!==undefined && !isId(r.chosen)) return false;
+      if(r.recalled!==undefined && (!Array.isArray(r.recalled) || r.recalled.length>r.size ||
+          new Set(r.recalled).size!==r.recalled.length || r.recalled.some(id=>!r.missed.includes(id)))) return false;
       const original = new Set(r.queue.slice(0,r.size));
       if (original.size!==r.size || [...original].some(id=>!isId(id)) ||
           [r.fresh,r.missed].some(list=>list.length>r.size || new Set(list).size!==list.length || list.some(id=>!original.has(id))) ||
@@ -111,8 +114,9 @@
     const data=dataFor(p), band=lang+levelFor(p,lang), old=current(p,lang);
     if (old && old.phase!=="done") return;
     const rows=bands.get(band);
-    const due=rows.filter(e=>data.cards[e.id]?.[1]<=now).sort((a,b)=>data.cards[a.id][1]-data.cards[b.id][1]).slice(0,limit);
-    const fresh=rows.filter(e=>!data.cards[e.id]).slice(0,limit-due.length);
+    const roundSize=band==="ko0" ? 3 : limit;
+    const due=rows.filter(e=>data.cards[e.id]?.[1]<=now).sort((a,b)=>data.cards[a.id][1]-data.cards[b.id][1]).slice(0,roundSize);
+    const fresh=rows.filter(e=>!data.cards[e.id]).slice(0,roundSize-due.length);
     const queue=[...due,...fresh].map(e=>e.id);
     if (!queue.length) return;
     data.runs[band]={queue,size:queue.length,fresh:fresh.map(e=>e.id),missed:[],seed:Math.floor(Math.random()*0x100000000),
@@ -129,6 +133,7 @@
       if (++r.taught===r.fresh.length) r.phase="ask";
     } else if (r?.phase==="feedback") {
       delete r.hint;
+      delete r.chosen;
       delete r.writing;
       r.phase=++r.pos===r.queue.length ? "done" : "ask";
       return r.phase==="done";
@@ -149,7 +154,7 @@
     if(lang==="ko" && e.picture && e.band==="ko0") return "picture";
     const box=p.gradedVocab?.cards[e.id]?.[0] || 0;
     if(lang==="ja" && e.reading && e.term!==e.reading && box%3===1) return "reading";
-    if(box%3===2 && cloze(e,lang)) return "context";
+    if((box%3===2 || (r.pos>=r.size && box===0)) && cloze(e,lang)) return "context";
     if(box%3===2 && e.definition && !normalize(e.definition).includes(normalize(e.term)) &&
         (!e.reading || !e.definition.includes(e.reading))) return "definition";
     if(box>=1 && (lang!=="ja" || box>=3) && box%3!==2) return "meaning";
@@ -181,6 +186,7 @@
       const option=choices(p,lang,r,e,mode).find(item=>item.id===value);
       if(!option && value!=="") return;
       correct=option?.id===e.id;
+      if(option && !correct) r.chosen=option.id;
     }
     const independent=correct && !r.hint;
     if(!independent && !r.missed.includes(e.id)){r.missed.push(e.id);r.queue.push(e.id);}
@@ -189,6 +195,7 @@
       const box=independent?Math.min(previous+1,intervals.length):0;
       data.cards[e.id]=[box,now+(intervals[Math.max(0,box-1)]*day)];
     }
+    if(r.pos>=r.size && independent) (r.recalled ??= []).push(e.id);
     r.correct=correct; r.phase="feedback";
     return {correct:independent, first:r.pos<r.size};
   }

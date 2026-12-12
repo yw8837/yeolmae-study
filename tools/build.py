@@ -111,7 +111,9 @@ package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools/dat
 package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools').glob('graded_*.tsv') if p.is_file())
 package_files += ['docs/검증결과.md','docs/개발기록.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs").glob("vocab-*.md")))
-package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png'])
+package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
+                      'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',
+                      '.agents/skills/yeolmae-study-harness/SKILL.md'])
 if not args.check:
     with ZipFile(archive,'w',ZIP_DEFLATED) as bundle:
         for name in package_files: bundle.write(root/name,name)

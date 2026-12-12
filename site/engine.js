@@ -1223,7 +1223,12 @@
           const word=api.entryFor(r);
           if(r.phase==="teach") return {speech:word.term+". "+word.example};
           if(r.phase==="ask") return {speech:word.term+". 그림을 골라요."};
-          if(r.phase==="feedback") return {speech:(r.correct?"맞았어요. ":"다시 들어봐요. ")+word.term};
+          if(r.phase==="feedback") {
+            const chosen=api.getEntry(r.chosen);
+            const cue=r.correct?(r.hint?"그림을 보고 찾았어요. ":r.pos>=r.size?"다시 떠올렸어요. ":"맞았어요. "):
+              chosen?"고른 그림은 "+chosen.term+". 다시 들어봐요. ":"다시 들어봐요. ";
+            return {speech:cue+word.term};
+          }
         }
       }
     }).then(result=>{if(result?.speech && view==="graded" && learner().studyLang==="ko") actions.speak(result.speech,"ko-KR");}),
