@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import sys
 from playwright.sync_api import expect, sync_playwright
-from browser import wait_until, BROWSER_CHANNEL, serving, ROOT
+from browser import choose_language, wait_until, BROWSER_CHANNEL, serving, ROOT
 
 def check(browser, url):
     context = browser.new_context(viewport={"width": 360, "height": 800}, reduced_motion="reduce")
@@ -13,7 +13,7 @@ def check(browser, url):
     page.clock.set_fixed_time(now)
     page.set_default_timeout(6500)
     page.goto(url)
-    page.locator("#trial-round select").select_option("ja")
+    choose_language(page,"ja")
     page.locator(".trip-invite").click()
     expect(page.locator("#trip-choice")).to_have_value("0")
 

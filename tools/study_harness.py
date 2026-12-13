@@ -12,7 +12,7 @@ PORTABLE = (ROOT / "열매스터디.html").as_uri()
 
 def checks(suite):
     if suite == "live":
-        return [[PY, "tools/verify_deployment.py"], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
+        return [[PY, "tools/verify_deployment.py"], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
@@ -26,7 +26,7 @@ def checks(suite):
         return commands
     if suite in ("all", "round"):
         commands.extend([["node", "tests/account-worker.mjs"], [PY, "tests/account-browser.py"], [PY, "tests/harvest-browser.py"]])
-        commands.extend([[PY, "tests/share-preview.py"], [PY, "tests/mobile-sounds.py"], [PY, "tests/study-desk.py"], [PY, "tests/lobby-browser.py"], ["node", "tests/graded-vocab.cjs"], [PY, "tests/graded-vocab-browser.py"],
+        commands.extend([[PY, "tests/share-preview.py"], [PY, "tests/mobile-sounds.py"], [PY, "tests/study-desk.py"], [PY, "tests/return-browser.py"], [PY, "tests/lobby-browser.py"], ["node", "tests/graded-vocab.cjs"], [PY, "tests/graded-vocab-browser.py"],
                          [PY, "tests/graded-vocab-browser.py", PORTABLE],
                          ["node", "tests/trip.cjs"], [PY, "tests/trip-browser.py"],
                          [PY, "tests/hangul-audio.py"], [PY, "tests/picture-cards-browser.py"], [PY, "tests/basics-transfer.py", "--portable"],
@@ -55,8 +55,14 @@ def main():
         for command in commands[:split]:
             if code:=run(command):
                 return code
+        # Chromium installs the complete offline bundle into a persistent profile.
+        # Keep its disk writes separate from the other browser sessions.
+        install=[PY,str(Path("tests")/"pwa-browser.py")]
+        remaining=commands[split:]
+        remaining.remove(install)
+        results=[run(install)]
         with ThreadPoolExecutor(max_workers=3) as pool:
-            results=list(pool.map(run,commands[split:]))
+            results.extend(pool.map(run,remaining))
         if any(results):
             return 1
     else:

@@ -2,7 +2,7 @@
 import sys
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright, expect
-from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
+from browser import choose_language, wait_until, BROWSER_CHANNEL, ROOT, serving
 
 def verify(browser, base):
     ctx=browser.new_context(viewport={"width":360,"height":800},reduced_motion="reduce")
@@ -17,7 +17,7 @@ def verify(browser, base):
     page.clock.set_fixed_time(now)
     page.goto(base)
     expect(page.locator("#trial-round")).to_be_visible()
-    page.locator('#trial-round select').select_option('ko')
+    choose_language(page,"ko")
     page.get_by_role("button",name="무료 한 판 시작").click()
     select=page.locator("#graded-level")
     expect(select).to_be_visible()

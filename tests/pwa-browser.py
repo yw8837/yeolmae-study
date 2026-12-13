@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from playwright.sync_api import expect, sync_playwright
-from browser import wait_until, BROWSER_CHANNEL, serving
+from browser import choose_language, wait_until, BROWSER_CHANNEL, serving
 
 
 def verify(base):
@@ -35,7 +35,17 @@ def verify(base):
         }""")
         ctx.set_offline(True)
         page.reload()
-        page.locator('.subject-row[data-enter-language="en"]').click()
+        choose_language(page,"ja")
+        page.locator("[data-quick][data-entry-view=flash]").click()
+        term=page.locator(".flash-sheet h2").inner_text()
+        page.locator("[data-flash=flip]").click()
+        page.locator("[data-flash=again]").click()
+        page.locator(".wordmark").click()
+        page.reload()
+        page.locator("[data-go=marked]").click()
+        expect(page.locator(".flash-sheet h2")).to_have_text(term)
+        page.locator(".wordmark").click()
+        choose_language(page,"en",enter=True)
         for lang in ["en", "ja"]:
             page.locator(f'[data-lang="{lang}"]:visible').click()
             page.locator('[data-exam-path]:visible').first.click()

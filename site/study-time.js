@@ -1,7 +1,7 @@
 /* One local clock per learner. Never interrupt a timed paper. */
 (() => {
   "use strict";
-  const learning = new Set(["basics","flash","graded","trip","picturecards","pictures","words","quiz","kanji"]);
+  const learning = new Set(["basics","flash","marked","graded","trip","picturecards","pictures","words","quiz","kanji"]);
   const localDay = () => new Date().toDateString();
   const memo = new Map();
   let key, state, active=false, last=Date.now(), touched=last, actions, dialog, temporary=false;

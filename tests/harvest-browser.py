@@ -1,7 +1,7 @@
 """Real rounds, no writes from bonus play. CSS and navigation checks use a disposable profile."""
 import sys
 from datetime import datetime, timedelta, timezone
-from browser import BROWSER_CHANNEL, ROOT, serving, sync_playwright, expect
+from browser import choose_language, BROWSER_CHANNEL, ROOT, serving, sync_playwright, expect
 
 sizes = [(320,568),(360,800),(390,844),(768,1024),(1280,800),(844,390)]
 
@@ -21,7 +21,7 @@ def verify(browser, url):
         return page.evaluate("studyCloudLocal.snapshot()")
     for lang,n in [("ko",3),("ja",5),("en",5)]:
         page.goto(url)
-        page.locator("#trial-round select").select_option(lang)
+        choose_language(page,lang)
         page.locator("#trial-round [type=submit]").click()
         for _ in range(n):
             expect(page.locator(".graded-definition")).to_be_visible()
@@ -34,6 +34,7 @@ def verify(browser, url):
             page.locator('[data-graded="next"]').click()
         play=page.locator("[data-harvest]")
         expect(play).to_be_visible()
+        expect(page.locator(".graded-panel .study-week span:last-child .ripe")).to_have_count(1)
         before=snapshot()
         assert before["profiles"][0]["answered"]==sum({"ko":[3],"ja":[3,5],"en":[3,5,5]}[lang])
         play.focus()

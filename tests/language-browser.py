@@ -1,6 +1,6 @@
 """Verify language switching through the same controls a learner uses."""
 from playwright.sync_api import sync_playwright, expect
-from browser import wait_until, BROWSER_CHANNEL, serving
+from browser import choose_language, wait_until, BROWSER_CHANNEL, serving
 
 
 def verify(base, browser):
@@ -10,7 +10,7 @@ def verify(base, browser):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("dialog", lambda dialog: dialog.dismiss())
     page.goto(base)
-    page.locator('.subject-row[data-enter-language="en"]').click()
+    choose_language(page,"en",enter=True)
     nav = lambda dest: page.locator(f'[data-go="{dest}"]:visible').first
     switch = lambda lang: page.locator(f'[data-lang="{lang}"]:visible')
     action = lambda key: page.locator(f'[data-action="{key}"]:visible').first

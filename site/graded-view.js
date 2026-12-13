@@ -2,7 +2,7 @@
   "use strict";
   const api = window.GradedVocab;
   const names = {ko:"한글·국어",en:"영어",ja:"일본어"};
-  window.renderGradedVocab = (vm,{esc,go,icon,number,growingSeed,refresh,sheet}) => {
+  window.renderGradedVocab = (vm,{esc,go,icon,number,growingSeed,studyWeek,refresh,sheet}) => {
     if (!api.ready(vm.studyLang)) {
       if(api.failed(vm.studyLang)) return '<h1>단계별 어휘</h1><p>단어장을 열지 못했어요.</p><button class="button primary" data-graded="retry">다시 열기</button>';
       api.load(vm.studyLang).then(refresh,refresh);
@@ -59,7 +59,7 @@
         ${go("학습 계정 열기","account","button secondary")} ${go("무료·플러스 이용 안내","plans","text-link")}</details>`:"";
       panel=`<section class="graded-panel"><h2 data-graded-focus tabindex="-1">${finish?`낱말 ${r.size}개를 연습했어요`:esc(api.labels[lang][level])}</h2>
         ${finish?recent:`<p class="graded-preview" lang="${lang}">${preview}</p>`}
-        ${finish?growingSeed(vm):""}${projection}
+        ${finish?studyWeek(vm)+growingSeed(vm):""}${projection}
         ${!finish || !more?`<p>${more?roundIntro:"이 단계의 단어를 모두 연습했어요. 복습 날짜가 되면 여기에 다시 나와요."}</p>`:""}
         ${finish?"":exits}${finish?go(icon("leaf")+" "+window.StudyTrip.label(p,vm.today),"trip","trip-invite"):""}${accountLinks}</section>`;
     } else {

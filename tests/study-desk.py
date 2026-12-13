@@ -1,6 +1,6 @@
 """Independent recall, language changes, daily stop and notification."""
 import sys
-from browser import serving, BROWSER_CHANNEL, expect, sync_playwright, wait_until
+from browser import choose_language, serving, BROWSER_CHANNEL, expect, sync_playwright, wait_until
 
 def verify(url):
     with sync_playwright() as pw:
@@ -20,7 +20,7 @@ def verify(url):
             p.fill("#clock-min",str(minutes))
             tap(f'input[value="{mode}"]')
             tap(".time-panel [type=submit]")
-        p.select_option("#trial-round select","ja")
+        choose_language(p,"ja")
         tap('[data-quick][data-entry-view=flash]')
         expect(p.locator(".page-lang-ja .flash-sheet")).to_be_visible()
         first=p.locator(".flash-sheet h2").inner_text()
@@ -87,7 +87,7 @@ def verify(url):
         p.clock.run_for(5000)
         assert clock()["elapsed"]==stopped
         tap(".wordmark")
-        p.select_option("#trial-round select","ja")
+        choose_language(p,"ja")
         tap('[data-quick][data-entry-view=courses]')
         expect(p.locator("[data-exam-course=jlpt]")).to_have_attribute("open","")
         assert not errors,errors

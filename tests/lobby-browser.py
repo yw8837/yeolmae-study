@@ -2,7 +2,7 @@
 import sys
 
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, serving
+from browser import choose_language, BROWSER_CHANNEL, serving
 
 
 def verify(base):
@@ -12,13 +12,13 @@ def verify(base):
             page = browser.new_page(viewport={"width": width, "height": height})
             page.goto(base)
             expect(page.locator("#lobby-title")).to_be_visible()
-            shelves = page.locator(".subject-row")
-            assert shelves.evaluate_all("els => els.map(e=>e.dataset.enterLanguage)") == ["ko","en","ja"]
+            shelves = page.locator(".desk-tabs [data-lang]")
+            assert shelves.evaluate_all("els => els.map(e=>e.dataset.lang)") == ["ko","en","ja"]
             assert page.locator(".entry-still img").evaluate("img => img.complete && img.naturalWidth > 0")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert shelves.last.bounding_box()["y"] + shelves.last.bounding_box()["height"] <= height
             for lang in ("ko", "en", "ja"):
-                page.locator(f'.subject-row[data-enter-language="{lang}"]').click()
+                choose_language(page,lang,enter=True)
                 expect(page.locator(f".page-home.page-lang-{lang}")).to_be_visible()
                 page.locator(".wordmark").click()
             page.goto(base + "?lang=ko#pictures")
@@ -43,7 +43,7 @@ def verify(base):
             learned=page.evaluate("studyCloudLocal.snapshot().profiles[0].wordMemory.records.map(r=>r.id)")
             assert set(ids).issubset(learned)
             page.goto(base)
-            page.locator('.subject-row[data-enter-language="ja"]').click()
+            choose_language(page,"ja",enter=True)
             page.locator('.daily-practice [data-action="start"]').click()
             expect(page.locator(".page-quiz")).to_be_visible()
             page.goto(base)

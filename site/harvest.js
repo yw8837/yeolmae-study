@@ -28,11 +28,11 @@
     }
     return copy;
   }
-  function bind(app,vm,{esc,icon,speak}) {
+  function bind(app,vm,{esc,icon,speak,round}) {
     const launch=app.querySelector("[data-harvest]");
     if(!launch) return;
     const lang=vm.studyLang;
-    const cards=pairs(window.GradedVocab.current(vm.profile,lang));
+    const cards=pairs(round || window.GradedVocab.current(vm.profile,lang));
     if(cards.length<2) {launch.remove();return;}
     const game=document.createElement("dialog");
     game.className="harvest";
@@ -43,7 +43,7 @@
     const missed=new Set();
     const pictures=cards.every(card=>card.image);
     const read=(i,explicit=false)=>{
-      if(explicit || lang!=="ko" || vm.profile.gradedVocab.readAloud!==false)
+      if(explicit || lang!=="ko" || vm.profile.gradedVocab?.readAloud!==false)
         speak(cards[i].sound,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang],undefined,!explicit);
     };
     function tile(i,side) {

@@ -11,11 +11,12 @@ def beginners(page, base):
         for i in range(3):
             choices=page.locator("[data-answer]")
             expect(choices.first).to_be_visible()
+            expect(page.locator(".question-meta")).to_contain_text(f"{i+1} / 3")
             before=learner(page)
             run=before["run"]
+            assert run["position"]==i and not run.get("grade"), run
             assert len(run["queue"])==3 and run["practice"]["shortRound"]
             item=page.evaluate("""id=>MALSSI_COURSES.flatMap(c=>c.levels.flatMap(l=>l.items)).find(q=>q.id===id)""",run["queue"][i])
-            expect(page.locator(".question-meta")).to_contain_text(f"{i+1} / 3")
             expect(page.locator(".lesson-example")).to_have_count(int(language=="en" or i==0))
             page.locator(".question-help summary").click()
             expect(page.locator(".question-help")).to_contain_text(item["lessonHelp"]["hint"])

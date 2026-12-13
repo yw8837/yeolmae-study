@@ -139,7 +139,8 @@ package_files += ['docs/검증결과.md','docs/개발기록.md','docs/단어학�
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs").glob("vocab-*.md")))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/'tools/data/alphabet').glob('*.mp3')))
 package_files.extend(['docs/수업-점검.md','tools/share-card.html'])
-package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','clock'))
+package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','clock','return','ko-finish'))
+package_files.append('docs/ui-qa/lobby-1280.png')
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',

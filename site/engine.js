@@ -486,7 +486,7 @@
         "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
     }
   }
-  const views = ["flash", "trip", "plans", "graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
+  const views = ["marked", "flash", "trip", "plans", "graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
     "home",
     "courses",
     "words",
@@ -1233,7 +1233,7 @@
         return;
       }
       await change(p => {
-        if (p.id !== id || view !== "lobby") return;
+        if (p.id !== id || view !== "lobby" || p.studyLang!==lang) return;
         switchStudy(p,lang);
         api.start(p,lang,Date.now());
         gradedExposure(p);
@@ -1243,13 +1243,16 @@
           return api.entryFor(round).term + ". " + api.entryFor(round).example;
       }).then(text => { if (typeof text === "string" && view === "graded") actions.speak(text,"ko-KR"); });
     },
+    deskLevel: level => change(p=>{
+      if(view==="lobby") window.GradedVocab.select(p,p.studyLang,level);
+    }),
     openGraded: level => change(p => {
       window.GradedVocab.select(p,p.studyLang,level);
       go("graded");
     }),
     flashSeen: (lang,term) => {
       const owner=learner();
-      if(view!=="flash" || owner.studyLang!==lang) return;
+      if(!["flash","marked"].includes(view) || owner.studyLang!==lang) return;
       // Exposure in a different exercise invalidates a blind recall measurement.
       const tracked=new Set((owner.wordMemory?.records || []).map(r=>r.id));
       const matches=tracked.size ? words.filter(w=>w.lang===lang && tracked.has(w.id) &&
