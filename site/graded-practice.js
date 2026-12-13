@@ -252,6 +252,6 @@
     if(r?.phase==="ask" && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,
+  window.GradedVocab = {deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,
     valid,speech,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),getEntry:id=>cards.get(id)};
 })();

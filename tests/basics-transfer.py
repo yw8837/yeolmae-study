@@ -27,6 +27,9 @@ def verify(browser, base):
             assert demo.locator(".hangul-sounds button").evaluate_all("els=>els.map(el=>el.dataset.sound)")==["기역","아","가"]
             demo.locator(".hangul-sounds button").first.click()
             expect(demo.locator("[data-letter-status]")).to_be_empty()
+        elif lang=="en":
+            expect(lesson.locator("audio")).to_have_count(0)
+            assert lesson.locator(".alphabet-demo [data-sound]").evaluate_all("els=>els.map(el=>el.dataset.sound)")==["A","apple","ant"]
         else:
             audio = lesson.locator("audio")
             expect(audio).to_have_attribute("controls", "")

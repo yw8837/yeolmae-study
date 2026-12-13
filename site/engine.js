@@ -486,7 +486,7 @@
         "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
     }
   }
-  const views = ["trip", "plans", "graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
+  const views = ["flash", "trip", "plans", "graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
     "home",
     "courses",
     "words",
@@ -1247,6 +1247,19 @@
       window.GradedVocab.select(p,p.studyLang,level);
       go("graded");
     }),
+    flashSeen: (lang,term) => {
+      const owner=learner();
+      if(view!=="flash" || owner.studyLang!==lang) return;
+      // Exposure in a different exercise invalidates a blind recall measurement.
+      const tracked=new Set((owner.wordMemory?.records || []).map(r=>r.id));
+      const matches=tracked.size ? words.filter(w=>w.lang===lang && tracked.has(w.id) &&
+        w.term.normalize("NFKC")===term.normalize("NFKC")) : [];
+      if(matches.length || !owner.days.includes(date())) return change(p=>{
+        if(p.id!==owner.id || p.studyLang!==lang) return;
+        if(!p.days.includes(date())) p.days.push(date());
+        for(const entry of matches) memory.noteExposure(p,entry.id,Date.now());
+      });
+    },
     refreshGraded: () => {if(view==="graded") render();},
     openGradedDue: async () => {
       const p=learner(), lang=p.studyLang, origin=view;
@@ -1324,11 +1337,12 @@
       if (result?.completed) {p.sessions++;p.xp+=5;}
       if (result) pictureExposure(p);
     }),
-    speakPictureCard: () => {
+    pictureExample: () => actions.speakPictureCard(true),
+    speakPictureCard: (example=false) => {
       if (view !== "picturecards") return;
       const p=learner(),model=window.PictureCards?.model(p,p.studyLang);
       if (model?.current && ["teach","feedback"].includes(model.round.phase))
-        actions.speak(model.current.term+". "+model.current.example,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
+        actions.speak(example?model.current.example:model.current.reading || model.current.term,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
     },
     startReading: index => change(p => {
       const course = byCourse.get("ja-readings"), level = course?.levels[index];
@@ -1371,7 +1385,8 @@
     enterLanguage: (lang, destination) => change(p => {
       if (!languages.includes(lang)) return;
       switchStudy(p,lang);
-      go(lang === "ko" && destination === "pictures" ? "pictures" : "home");
+      const screens=["flash","basics","graded","trip","papers","courses","words","picturecards"];
+      go(lang==="ko" && destination==="pictures" ? "pictures":screens.includes(destination)?destination:"home");
     }),
     wordDraft: saveWordDraft,
     openWords: (lang, level) => change(p => {
@@ -1482,7 +1497,8 @@
       youngWord = null;
       window.speechSynthesis?.cancel();
     }),
-    hearWord: () => {
+    hearExample: () => actions.hearWord(true),
+    hearWord: (sentence=false) => {
       if (view !== "words") return;
       if (!wordFeedback && shownWord?.young && shownWord.assisted) {
         const asked = shownWord;
@@ -1504,7 +1520,7 @@
       }
       const example = entry.type === "dictionary" ? entry.definition :
         wordFeedback.mode === "check" ? entry.probe.replace("___", entry.term) : entry.example;
-      actions.speak(entry.term + (entry.lang === "ja" ? "。 " : ". ") + example,
+      actions.speak(sentence?example:entry.reading || entry.term,
         entry.lang === "ko" ? "ko-KR" : entry.lang === "ja" ? "ja-JP" : "en-US");
     },
     resume: () => {
@@ -1768,14 +1784,21 @@
       }),
     speak: (text, lang, rate, optional=false) => {
       const q = resolvedRun();
-      if (!window.speechSynthesis || (!q && !lang)) {
-        notice =
-          "이 기기에서는 음성을 재생할 수 없어요.";
-        render();
+      const locale=lang || q?.course.lang;
+      if(!locale || !text) return;
+      const language=locale.split("-")[0];
+      if(window.hangulAudio?.play(null,language,String(text))) return;
+      window.hangulAudio?.stop();
+      const report=()=>{
+        const hint=window.document?.querySelector(".harvest[open] [role=status],.notice");
+        if(hint) hint.textContent="소리를 재생하지 못했어요. 기기의 음성 출력 언어와 미디어 음량을 확인해 주세요.";
+      };
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance==="undefined") {
+        report();
         return;
       }
       const u = new SpeechSynthesisUtterance(String(text));
-      u.lang = lang || q.course.lang;
+      u.lang = locale;
       u.rate = rate === 0.72 ? 0.72 : 0.92;
       if (navigator.onLine === false) {
         // Prefer an installed voice offline, retaining the system fallback if
@@ -1790,13 +1813,11 @@
         } catch { /* Voice enumeration is optional; use the system default. */ }
       }
       u.onerror = (e) => {
-        if (!optional && !["interrupted", "canceled"].includes(e.error) && ["quiz","words","graded","trip"].includes(view)) {
-          notice = "음성을 재생할 수 없어요.";
-          render();
-        }
+        if (!["interrupted","canceled"].includes(e.error) && !optional) report();
       };
       window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(u);
+      if(window.speechSynthesis.paused) window.speechSynthesis.resume();
+      try { window.speechSynthesis.speak(u); } catch { report(); }
     },
     exportData: () => {
       const url = URL.createObjectURL(

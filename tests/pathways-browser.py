@@ -63,6 +63,9 @@ def check(browser, base):
             assert demo.locator(".hangul-sounds button").evaluate_all("els=>els.map(el=>el.dataset.sound)")==["기역","아","가"]
             demo.locator(".hangul-sounds button").first.click()
             expect(demo.locator("[data-letter-status]")).to_be_empty()
+        elif lang=="en":
+            expect(page.locator(".foundation-audio audio")).to_have_count(0)
+            expect(page.locator(".foundation-audio [data-sound=apple]")).to_be_visible()
         else:
             audio = page.locator(".foundation-audio audio")
             expect(audio).to_have_attribute("controls", "")

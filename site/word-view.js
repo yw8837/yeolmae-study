@@ -169,6 +169,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       <p class="word-gloss">${entry.reading && entry.reading !== entry.term ? `<span lang="ja">${esc(entry.reading)}</span> · ` : ""}${esc(entry.meaning)}</p>
       ${illustration}
       <blockquote lang="${entry.lang}">${esc(model)}</blockquote>
+      ${button(dictionary?"풀이 듣기":"예문 듣기","hearExample","button quiet")}
       ${translation ? `<p class="word-translation">${esc(translation)}</p>` : ""}
       ${dictionary?`${mode==="check"?'<p class="word-caption">7일 뒤 같은 뜻풀이로 확인했어요.</p>':""}<details class="word-original"><summary>등록된 표제어·동의 표기 ${number(entry.answers.length)}개</summary><p lang="${entry.lang}">${entry.answers.map(esc).join(" · ")}</p><p>이 항목에 실린 표기 중 하나를 쓰면 정답이에요.</p></details>`:mode === "check" ? `<details class="word-original"><summary>처음 배운 예문</summary><p lang="${entry.lang}">${esc(entry.example)}</p><p>${esc(entry.translation)}</p></details>` : ""}
       ${!correct && input ? `<p class="muted word-caption">내가 쓴 답 · ${esc(input)}</p>` : ""}

@@ -9,14 +9,14 @@
   for (let i=0;i<26;i+=5) {
     const cards=words.slice(i,i+5).map((word,j)=>{
       const n=i+j, upper=String.fromCharCode(65+n);
-      return {glyph:upper+" "+upper.toLowerCase(),reading:names[n],sound:upper+". "+word,note:word+" · "+meanings[n]+" · "+sounds[n]};
+      return {glyph:upper+" "+upper.toLowerCase(),reading:names[n],sound:upper,word,meaning:meanings[n],phoneme:sounds[n],note:word+" · "+meanings[n]+" · "+sounds[n]};
     });
     groups.push({name:cards[0].glyph[0]+" ~ "+cards.at(-1).glyph[0],cards});
   }
   window.studyLetters.en=[{name:"알파벳",groups}];
   window.foundationExamples={
     ko:{title:"글자가 되는 소리",glyph:"가",detail:"ㄱ + ㅏ",example:"ㄱ에 모음 ㅏ를 붙이면 ‘가’예요. ‘가방’의 첫 글자를 읽어 보세요.",sound:"가"},
-    en:{title:"알파벳과 첫 단어",glyph:"Aa",detail:"apple",example:"A의 이름은 ‘에이’예요. apple에서는 짧은 /æ/ 소리가 나요. 두 소리를 차례로 들어 보세요.",sound:"A. Apple."},
+    en:{title:"알파벳과 첫 단어",glyph:"Aa",detail:"apple",example:"A의 이름은 ‘에이’예요. apple에서는 짧은 /æ/ 소리가 나요. A와 apple을 따로 눌러 들어 보세요.",sound:"A"},
     ja:{title:"히라가나부터 한 글자씩",glyph:"あ",detail:"あさ · 아침",example:"あ는 한 박으로 ‘아’에 가깝게 읽어요. あ와 さ를 이어 읽으면 ‘아침’이라는 뜻의 あさ예요.",sound:"あ。あさ。"}
   };
   window.foundationAudio={en:"audio/foundation-en.mp3",ja:"audio/foundation-ja.mp3"};

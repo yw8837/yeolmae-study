@@ -43,8 +43,8 @@
     const missed=new Set();
     const pictures=cards.every(card=>card.image);
     const read=(i,explicit=false)=>{
-      if(window.speechSynthesis && (explicit || lang!=="ko" || vm.profile.gradedVocab.readAloud!==false))
-        speak(cards[i].sound,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang],undefined,true);
+      if(explicit || lang!=="ko" || vm.profile.gradedVocab.readAloud!==false)
+        speak(cards[i].sound,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang],undefined,!explicit);
     };
     function tile(i,side) {
       const {term,image,clue}=cards[i];
@@ -118,7 +118,7 @@
       }
       else if(b.hasAttribute("data-pair")) pick(b);
     };
-    game.onclose=()=>{window.speechSynthesis?.cancel();launch.focus({preventScroll:true});};
+    game.onclose=()=>{window.hangulAudio?.stop();window.speechSynthesis?.cancel();launch.focus({preventScroll:true});};
     launch.onclick=()=>{start();game.showModal();game.querySelector("[data-pair]").focus();};
   }
   window.Harvest={bind,fruit};
