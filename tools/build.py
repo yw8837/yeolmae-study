@@ -13,6 +13,7 @@ site = root / 'site'
 assets = ['index.html','privacy/index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-lexicon.js','word-memory.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
+assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt"])
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
 assets += picture_atlases
 assets.extend(["letter-bank.js","study-time.js","flash.js","picture-cards.js","trip-scenes.js","trip.js","corrections.js","trip.webp"])
@@ -85,6 +86,10 @@ self.addEventListener('fetch', event => {
     html=re.sub(r'  <link rel="manifest"[^>]+>\n','',html)
     html=html.replace('href="icon-192.png"', 'href="'+uri(site/'icon-192.png','image/png')+'"')
     html=html.replace('<link rel="stylesheet" href="style.css">','<style>\n'+(site/'style.css').read_text(encoding='utf-8-sig')+'\n</style>')
+    # Keep the variable font and its OFL together in the single-file edition.
+    font_license=(site/'fonts/SUIT-OFL.txt').read_text(encoding='utf8')
+    html=html.replace('fonts/SUIT-Variable.woff2',uri(site/'fonts/SUIT-Variable.woff2','font/woff2'))
+    html=html.replace('@font-face{font-family:SUIT;', '/* '+font_license+' */\n@font-face{font-family:SUIT;')
     def inline(match):
         source=(site/match[1]).read_text(encoding='utf-8-sig')
         if match[1] == "graded-practice.js":
@@ -140,7 +145,7 @@ package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs"
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/'tools/data/alphabet').glob('*.mp3')))
 package_files.extend(['docs/수업-점검.md','tools/share-card.html'])
 package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','clock','return','ko-finish'))
-package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-1280','account-360','preferences-360'))
+package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-1280','account-360','preferences-360','correction-phone','picture-390'))
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',

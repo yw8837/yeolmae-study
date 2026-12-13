@@ -1,5 +1,7 @@
 """End-to-end checks in a disposable browser profile. No personal browser data is opened."""
+import errno
 import os
+import secrets
 import time
 from contextlib import contextmanager
 from functools import partial
@@ -34,7 +36,18 @@ class QuietHandler(SimpleHTTPRequestHandler):
             super().do_GET()
 @contextmanager
 def serving():
-    srv=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=ROOT/'site'))
+    # Some Windows ephemeral ranges include browser-blocked ports (e.g. 6669).
+    # Bind the server directly, avoiding a check-then-bind race across QA workers.
+    handler=partial(QuietHandler,directory=ROOT/'site')
+    for _ in range(24):
+        try:
+            srv=ThreadingHTTPServer(('127.0.0.1',20000+secrets.randbelow(20000)),handler)
+            break
+        except OSError as error:
+            if error.errno not in (errno.EADDRINUSE,errno.EACCES):
+                raise
+    else:
+        raise RuntimeError("Unable to bind the local study test server")
     worker=Thread(target=srv.serve_forever,daemon=True)
     worker.start()
     try: yield 'http://127.0.0.1:'+str(srv.server_port)+'/'

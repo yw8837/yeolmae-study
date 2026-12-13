@@ -19,8 +19,13 @@ def verify(base):
         def action(name):
             return page.locator('[data-action="' + name + '"]:visible').first
 
-        page.goto(base)
-        page.locator('[data-go="account"]').click()
+        # Exercise the first usable control without waiting for decorative images.
+        # Separate a cold document request from the ten-second action deadline.
+        page.goto(base, wait_until="domcontentloaded", timeout=30000)
+        account=page.locator('[data-go="account"]')
+        account.wait_for(state="visible")
+        print("PAPERS_ENTRY_MS", round(page.evaluate("performance.now()")), flush=True)
+        account.click()
         expect(page.locator('study-account')).to_be_visible()
         page.goto(base + "?lang=ko#papers")
         korean_writing = page.locator('[data-production-course="topik"] details').last

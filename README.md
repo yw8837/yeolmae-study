@@ -16,9 +16,9 @@
 
 첫 화면에서 **한글 · 영어 · 일본어**를 누르면 공부할 언어가 바뀌어요. 처음이라면 풍경 그림 아래에서 단계를 고르세요. 다시 들어오면 풀던 문제나 남은 카드부터 이어갈 수 있어요. 다른 수업을 찾을 때는 열매 아래 **공부방**을 누르세요.
 
-[첫 화면](docs/ui-qa/lobby-390.png) · [내 공부 설정](docs/ui-qa/preferences-360.png) · [내 계정](docs/ui-qa/account-360.png) · [일본어 이어하기](docs/ui-qa/return-390.png) · [한글 한 판 결과](docs/ui-qa/ko-finish-390.png) · [PC 화면](docs/ui-qa/lobby-1280.png)
+[첫 화면](docs/ui-qa/lobby-390.png) · [내 공부 설정](docs/ui-qa/preferences-360.png) · [내 계정](docs/ui-qa/account-360.png) · [일본어 이어하기](docs/ui-qa/return-390.png) · [한글 한 판 결과](docs/ui-qa/ko-finish-390.png) · [틀린 문제 다시 풀기](docs/ui-qa/correction-phone.png) · [PC 화면](docs/ui-qa/lobby-1280.png)
 
-- **단어만**을 누르면 [한글](https://study.studioyeolmae.com/?lang=ko#flash)·[영어](https://study.studioyeolmae.com/?lang=en#flash)·[일본어](https://study.studioyeolmae.com/?lang=ja#flash)에서 원하는 단계를 고를 수 있어요. 다섯 단어씩 뜻을 떠올린 뒤 확인하세요. 단계를 바꿔도 ‘다시 볼래요’를 누른 단어는 남아요.
+- **단어만**을 누르면 [한글](https://study.studioyeolmae.com/?lang=ko#flash)·[영어](https://study.studioyeolmae.com/?lang=en#flash)·[일본어](https://study.studioyeolmae.com/?lang=ja#flash)에서 원하는 단계를 고를 수 있어요. 다섯 단어씩 뜻을 떠올린 뒤 확인하세요. 단계를 바꿔도 ‘다시 볼래요’를 누른 단어는 남아요. 첫 화면과 **복습 노트**에서 이 단어들을 다시 열 수 있어요.
 - **다시 볼 단어**에서는 같은 언어에서 자주 표시한 단어를 최대 세 장씩 먼저 보여 줘요. ‘알아요’를 누르면 목록에서 빠져요. 다 보고 나면 방금 본 단어로 짝을 맞춰 보세요. 복습하는 동안 원래 카드 위치와 시험 점수는 그대로예요.
 - 상단의 **하루 타이머**(시계 그림)에 1~180분 중 원하는 시간을 적으세요. 목표를 채웠을 때 알림만 받거나 오늘 공부를 멈출 수 있어요. 기본값은 꺼짐입니다. 세 언어를 합산해 기기의 자정에 초기화해요. 실전 시험, 화면을 닫은 시간, 90초 이상 조작이 없는 시간은 제외합니다. 타이머는 현재 브라우저에만 남아요.
 - **글자·발음**에서 ㄱ을 누르면 기역만, A를 누르면 에이만 나와요. apple은 낱말 버튼에서 따로 들으세요. **회화**를 누르면 말하기 여행으로, **시험 준비**를 누르면 선택한 언어의 시험 과정으로 이동해요.

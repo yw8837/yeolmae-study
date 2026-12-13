@@ -8,6 +8,17 @@ from browser import choose_language, BROWSER_CHANNEL, serving
 def verify(base):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
+        # A stalled first visit must be recoverable before the learning engine loads.
+        cold = browser.new_page(viewport={"width": 320, "height": 568}, service_workers="block")
+        cold.route("**/engine.js", lambda route: route.abort("connectionfailed"), times=1)
+        cold.goto(base+"?lang=ja#home")
+        expect(cold.locator("#opening-message")).to_contain_text("열지 못했어요")
+        expect(cold.locator("#opening-retry")).to_be_visible()
+        assert cold.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        cold.locator("#opening-retry").click()
+        expect(cold.locator(".page-home.page-lang-ja")).to_be_visible()
+        expect(cold.locator("#opening-message")).to_have_count(0)
+        cold.context.close()
         for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 800)]:
             page = browser.new_page(viewport={"width": width, "height": height})
             page.goto(base)

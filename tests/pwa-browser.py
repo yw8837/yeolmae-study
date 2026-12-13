@@ -16,7 +16,10 @@ def verify(base):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("dialog", lambda dialog: dialog.accept())
         page.goto(base)
-        wait_until(page, "!!navigator.serviceWorker.controller")
+        # First install writes the entire lesson library to the disposable disk profile.
+        # Track activation separately from the individual interaction deadlines.
+        wait_until(page, "!!navigator.serviceWorker.controller", timeout=45)
+        print("PWA_ACTIVATION_MS",round(page.evaluate("performance.now()")),flush=True)
         cdp = ctx.new_cdp_session(page)
         manifest = cdp.send("Page.getAppManifest")
         assert not manifest["errors"] and json.loads(manifest["data"])["display"] == "standalone"
@@ -35,6 +38,11 @@ def verify(base):
         }""")
         ctx.set_offline(True)
         page.reload()
+        assert page.evaluate("""async () => {
+          const faces=await document.fonts.load('700 16px SUIT', '한글 영어 일본어');
+          const asset=await caches.match(new URL('fonts/SUIT-Variable.woff2',location.href));
+          return faces.length>0 && faces.every(face=>face.status==='loaded') && asset?.ok;
+        }""")
         choose_language(page,"ja")
         page.locator("[data-quick][data-entry-view=flash]").click()
         term=page.locator(".flash-sheet h2").inner_text()

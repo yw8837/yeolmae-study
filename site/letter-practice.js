@@ -293,7 +293,7 @@
       const word = this.targets[this.index];
       const others = shuffled(this.words.filter(w => w !== word)).slice(0,2);
       this.innerHTML = `<h2>${this.targets===this.round?"듣고 그림 찾기":"헷갈린 그림 다시 찾기"}</h2><p>소리를 듣고 그림을 콕 눌러요. <small>${this.index + 1} / ${this.targets.length}</small></p>
-        <button class="button primary picture-listen" type="button" data-picture-sound><span aria-hidden="true">🔊</span> 낱말 듣기</button>
+        <button class="button primary picture-listen" type="button" data-picture-sound><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg> 낱말 듣기</button>
         <div class="picture-options">${shuffled([word,...others]).map(w => `<button type="button" data-picture-choice="${w.id}" aria-label="${pictures.get(w.term)} 고르기"><span class="picture-tile tile-${w.term}" role="img" aria-label="${pictures.get(w.term)}"></span></button>`).join("")}</div>
         <p role="status"></p><div class="picture-next"></div><details><summary>글자로 보기</summary><p>${word.term}</p></details>`;
       this.querySelector("[data-picture-sound]").onclick = () => {

@@ -30,8 +30,20 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="app"></div>
-  <noscript>열매스터디에서 문제를 풀려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
+  <div id="app">
+    <div class="opening">
+      <svg viewBox="0 0 48 50" width="62" height="65" aria-hidden="true">
+        <path d="M24 16Q24 6 14 6Q15 12 24 16M24 16Q26 2 41 4Q40 14 24 16" fill="#56814b"/>
+        <path d="M24 15C12 12 4 20 5 31C6 43 15 47 25 46C37 47 43 40 43 29C43 20 35 12 24 15Z" fill="#ffa737" stroke="#be641e" stroke-width="1.8"/>
+        <path d="M11 25Q12 21 16 20" fill="none" stroke="#ffdf8b" stroke-width="3" stroke-linecap="round"/>
+        <g fill="#58381c"><circle cx="18" cy="30" r="1.8"/><circle cx="31" cy="30" r="1.8"/><path d="M21 33Q24 38 28 33" stroke="#58381c" fill="none" stroke-width="1.5" stroke-linecap="round"/></g>
+      </svg>
+      <strong>열매스터디</strong>
+      <p id="opening-message" role="status">공부할 내용을 불러오고 있어요.</p>
+      <button id="opening-retry" type="button" hidden>다시 열기</button>
+      <noscript>열매스터디에서 문제를 풀려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
+    </div>
+  </div>
   <script src="campaign.js"></script>
   <script src="english.js"></script>
   <script src="japanese.js"></script>

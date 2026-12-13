@@ -77,7 +77,9 @@ def verify(browser, url):
     expect(page.locator(".flash-sheet h2")).to_have_text(old)
     main()
     choose_language(page,"ja")
-    tap("[data-go=marked]")
+    tap(".desk-links [data-go=review]")
+    expect(page.locator(".review-saved")).to_contain_text(f"다시 볼 단어 {len(terms)}개")
+    tap(".review-saved [data-go=marked]")
     assert rate("know")==terms[0]
     assert rate("again")==terms[1]
     main()
