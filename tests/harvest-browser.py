@@ -1,5 +1,6 @@
 """Real rounds, no writes from bonus play. CSS and navigation checks use a disposable profile."""
 import sys
+from time import monotonic
 from datetime import datetime, timedelta, timezone
 from browser import choose_language, BROWSER_CHANNEL, ROOT, serving, sync_playwright, expect
 
@@ -20,8 +21,14 @@ def verify(browser, url):
     def snapshot():
         return page.evaluate("studyCloudLocal.snapshot()")
     for lang,n in [("ko",3),("ja",5),("en",5)]:
-        page.goto(url)
+        # Time the document and the usable language switch separately. Background
+        # artwork is not required for a round, but keep the 7 s interaction limit.
+        start=monotonic()
+        page.goto(url,wait_until="domcontentloaded",timeout=30000)
+        ready=monotonic()
         choose_language(page,lang)
+        print("HARVEST_ENTRY_MS",lang,round((ready-start)*1000),
+              "SWITCH_MS",round((monotonic()-ready)*1000),flush=True)
         page.locator("#trial-round [type=submit]").click()
         for _ in range(n):
             expect(page.locator(".graded-definition")).to_be_visible()
