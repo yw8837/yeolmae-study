@@ -41,7 +41,10 @@ async function result(path,options,status=200) {
   const response=await request(path,options);
   assert.equal(response.status,status,`${options?.method||"GET"} ${path}: ${await response.clone().text()}`);
   assert.equal(response.headers.get("Cache-Control"),"no-store");
-  return response.json();
+  const value=await response.json();
+  if(path==="/api/account" && (options?.method||"GET")==="GET" && status===200)
+    assert.deepEqual(value.access,{plan:"free",billingEnabled:false},"account access must always remain free with billing disabled");
+  return value;
 }
 const cookies=response=>response.headers.getSetCookie();
 const cookiePair=(response,name)=>{
@@ -85,9 +88,13 @@ async function login(provider="google",identity="learner-a") {
   const cookie=cookiePair(callback,"session");
   const account=await result("/api/account",{cookie});
   assert.equal(account.user.provider,provider);
+  assert.equal(Object.hasOwn(account.user,"subject"),false,"external provider subjects must remain server-only");
+  assert.match(account.user.localKey,/^[a-f0-9]{64}$/);
+  assert.notEqual(account.user.localKey,String(account.user.id));
+  assert.notEqual(account.user.localKey,identity);
   assert.match(account.user.viewTag,/^[a-f0-9]{64}$/);
   viewTags.set(cookie,account.user.viewTag);
-  return {cookie,id:account.user.id};
+  return {cookie,id:account.user.id,localKey:account.user.localKey};
 }
 
 try {
@@ -107,8 +114,30 @@ try {
   assert.match(mismatch.headers.get("Location"),/account=cancelled/);
   assert.equal(providerCalls.length,before);
 
+  for(const provider of ["google","kakao"]){
+    const cancelledStart=await request("/api/auth/"+provider);
+    const state=new URL(cancelledStart.headers.get("Location")).searchParams.get("state");
+    for(const code of ["","&code=ignored"]){
+      const cancelled=await request(`/api/auth/${provider}/callback?state=${state}&error=access_denied${code}`,{cookie:cookiePair(cancelledStart,"flow")});
+      assert.equal(cancelled.headers.get("Location"),"/?account=cancelled#account");
+      assert.equal(cookiePair(cancelled,"flow"),"__Host-flow=");
+      assert.equal(providerCalls.length,before,"a cancelled flow must not exchange even a supplied code");
+    }
+    const key=provider.toUpperCase()+"_CLIENT_SECRET",secret=env[key];
+    try {
+      delete env[key];
+      await result("/api/auth/"+provider,{},503);
+      const disabled=await request(`/api/auth/${provider}/callback?state=${state}&code=unused`,{cookie:cookiePair(cancelledStart,"flow")});
+      assert.equal(disabled.headers.get("Location"),"/?account=unavailable#account");
+      assert.equal(cookiePair(disabled,"flow"),"__Host-flow=");
+      assert.equal(providerCalls.length,before);
+    } finally {env[key]=secret;}
+  }
+
   const a=await login(),b=await login("google","learner-b"),k=await login("kakao","learner-a");
   assert.notEqual(a.id,b.id);
+  assert.notEqual(a.localKey,b.localKey,"different learners must have different local profile keys");
+  assert.notEqual(a.localKey,k.localKey,"provider namespaces must have different local profile keys");
   for(const [path,method] of [["progress","GET"],["progress","PUT"],["account","DELETE"],["logout","POST"],["league","POST"],["challenge","POST"]]){
     const stale=await result("/api/"+path,{cookie:b.cookie,method,headers:{"X-Study-View":viewTags.get(a.cookie)}},412);
     assert.equal(stale.error,"session_changed");
@@ -122,7 +151,10 @@ try {
   assert.equal(failed.headers.get("Location"),"/?account=failed#account");
   assert.ok(cookiePair(failed,"flow").endsWith("="));
   assert.notEqual(a.id,k.id,"provider namespaces must isolate identical external subjects");
-  assert.equal((await login()).id,a.id,"repeat sign-in must retain the same learner");
+  const aAgain=await login();
+  assert.equal(aAgain.id,a.id,"repeat sign-in must retain the same learner");
+  assert.notEqual(aAgain.cookie,a.cookie,"repeat sign-in must issue a fresh session");
+  assert.equal(aAgain.localKey,a.localKey,"local profile keys must survive session rotation");
   const stored=sqlite.prepare("SELECT digest FROM sessions WHERE learner=?").get(a.id).digest;
   assert.equal(stored.length,64);
   assert.ok(!a.cookie.includes(stored),"session storage must hash the cookie token");
@@ -145,6 +177,56 @@ try {
   assert.ok(["first","second"].includes(winner.snapshot.marker));
   assert.equal((await request("/api/progress",{method:"PUT",cookie:a.cookie})).status,415);
   assert.equal((await request("/api/progress",{method:"PUT",cookie:a.cookie,headers:{"content-type":"application/json","content-length":"9000000"}})).status,413);
+
+  // Kakao uses the same save/restore contract, including a fresh browser session.
+  const kakaoSnapshot={version:2,active:"local-k",profiles:[{id:"local-k",answered:8,cards:{hello:{attempts:2}},name:"Kakao learner"}]};
+  assert.deepEqual(await result("/api/progress",{method:"PUT",cookie:k.cookie,data:{revision:0,snapshot:kakaoSnapshot}}),{revision:1});
+  const kakaoAgain=await login("kakao","learner-a");
+  assert.equal(kakaoAgain.id,k.id);
+  assert.equal(kakaoAgain.localKey,k.localKey);
+  assert.deepEqual(await result("/api/progress",{cookie:kakaoAgain.cookie}),{revision:1,snapshot:kakaoSnapshot});
+  assert.equal((await result("/api/progress",{cookie:a.cookie})).revision,2);
+  assert.deepEqual(await result("/api/progress",{cookie:b.cookie}),{revision:0,snapshot:null});
+
+  // Provider failures must clear only the pending flow and preserve a signed-in learner.
+  for(const provider of ["google","kakao"]){
+    const originalFetch=globalThis.fetch;
+    for(const failure of ["token-rejected","empty-token","profile-rejected","invalid-subject"]){
+      const started=await request("/api/auth/"+provider),state=new URL(started.headers.get("Location")).searchParams.get("state");
+      let calls=0;
+      globalThis.fetch=async url=>{
+        calls++;
+        if(String(url).endsWith("/token"))return failure==="token-rejected"?new Response(null,{status:400}):Response.json({access_token:failure==="empty-token"?"":"test-access-token"});
+        if(failure==="profile-rejected")return new Response(null,{status:401});
+        return Response.json(provider==="google"?{sub:null}:{id:null});
+      };
+      let failed;
+      try {failed=await request(`/api/auth/${provider}/callback?state=${state}&code=test`,{cookie:cookiePair(started,"flow")+"; "+k.cookie});}
+      finally {globalThis.fetch=originalFetch;}
+      assert.equal(failed.headers.get("Location"),"/?account=failed#account");
+      assert.equal(cookiePair(failed,"flow"),"__Host-flow=");
+      assert.equal(cookies(failed).some(value=>value.startsWith("__Host-session=")),false);
+      assert.equal(calls,["token-rejected","empty-token"].includes(failure)?1:2);
+      assert.equal((await result("/api/account",{cookie:k.cookie})).user.id,k.id);
+      assert.deepEqual(await result("/api/progress",{cookie:k.cookie}),{revision:1,snapshot:kakaoSnapshot});
+    }
+  }
+
+  const expired=await login("google","expired-learner");
+  sqlite.prepare("UPDATE sessions SET expires=0 WHERE learner=?").run(expired.id);
+  assert.equal((await result("/api/account",{cookie:expired.cookie})).user,null);
+  await result("/api/progress",{cookie:expired.cookie},401);
+  await result("/api/progress",{method:"PUT",cookie:expired.cookie,data:{revision:0,snapshot}},401);
+
+  // SQLite can reuse a deleted INTEGER PRIMARY KEY. A new identity must never
+  // inherit that former learner's browser profile key even when the id matches.
+  const former=await login("google","deleted-identity");
+  await result("/api/progress",{method:"PUT",cookie:former.cookie,data:{revision:0,snapshot}});
+  await result("/api/account",{method:"DELETE",cookie:former.cookie});
+  const replacement=await login("google","replacement-identity");
+  assert.equal(replacement.id,former.id,"regression setup must actually reuse the deleted database id");
+  assert.notEqual(replacement.localKey,former.localKey,"reused ids with different subjects must have distinct local profile keys");
+  assert.deepEqual(await result("/api/progress",{cookie:replacement.cookie}),{revision:0,snapshot:null});
 
   let league=await result("/api/league?lang=en",{cookie:a.cookie});
   assert.deepEqual(league.board,[]);
@@ -203,7 +285,7 @@ try {
   assert.equal(sqlite.prepare("SELECT count(*) AS n FROM challenges WHERE learner=?").get(a.id).n,0);
   assert.equal((await result("/api/account",{cookie:a.cookie})).user,null);
   assert.ok((await result("/api/account",{cookie:b.cookie})).user);
-  console.log("ACCOUNT_WORKER_OK OAuth state/cookies, provider isolation, CSRF, compressed progress/conflicts, opt-in ranking, daily attempts, signout, account deletion");
+  console.log("ACCOUNT_WORKER_OK Google/Kakao mock roundtrips, cancellation/failures, provider isolation, CSRF, compressed progress/conflicts/restore, session expiry, opt-in ranking, daily attempts, signout, account deletion");
 } finally {
   globalThis.fetch=realFetch;
   sqlite.close();

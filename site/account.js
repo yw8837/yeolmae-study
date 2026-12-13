@@ -1,56 +1,141 @@
 (() => {
   const escape=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   async function api(path,method="GET",data,viewTag){
-    const response=await fetch("/api/"+path,{method,cache:"no-store",credentials:"same-origin",
+    const response=await fetch("/api/"+path,{method,
+      ...(method==="GET" && typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(12000)}:{}),cache:"no-store",credentials:"same-origin",
       headers:{...(viewTag?{"X-Study-View":viewTag}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},
       body:JSON.stringify(data)});
     if(!response.ok){const err=new Error();err.status=response.status;throw err;}
     return response.json();
   }
+  window.StudySession={
+    async current() {
+      const {user}=await api("account");
+      if(user && !user.localKey) throw Error("account");
+      return user?.localKey || "";
+    }
+  };
+  const local=()=>window.studyCloudLocal;
+  const providerName=user=>user.provider==="kakao"?"카카오":"Google";
+  const initials=user=>user.localKey.slice(0,6).toUpperCase();
+  const identity=user=>providerName(user)+" · "+initials(user);
+  const labels={ko:"한글",en:"영어",ja:"일본어"};
+  function description(p) {
+    const lang=p.studyLang || "en";
+    const count=Number.isSafeInteger(p.answered)?p.answered:0;
+    const days=Array.isArray(p.days)?p.days.length:0;
+    const cards=p.flashCards?.[lang];
+    const level=cards?.last==="flash"?(cards.level??p.gradedVocab?.levels?.[lang]??0):p.gradedVocab?.levels?.[lang];
+    const title=window.GradedVocab.labels[lang]?.[level];
+    const run=cards?.[cards.level??p.gradedVocab?.levels?.[lang]??0];
+    const parts=[labels[lang]||"학습",title];
+    if(days) parts.push(days+"일 공부");
+    if(count) parts.push(count+"문제");
+    if(run?.queue?.length) parts.push("단어 카드 "+run.pos+"/"+run.queue.length+"장");
+    if(cards?.saved?.length) parts.push("다시 볼 단어 "+cards.saved.length+"개");
+    if(!days && !count && !run) parts.push("아직 공부한 기록이 없어요.");
+    return parts.filter(Boolean).join(" · ");
+  }
+  function providerButtons(providers) {
+    return ["google","kakao"].map(key=>{
+      const name=key==="google"?"Google":"카카오";
+      const mark=key==="google"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.08 5.08 0 0 1-2.2 3.34v2.77h3.58c2.1-1.94 3.26-4.8 3.26-8.12Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.3-2.63l-3.58-2.77c-.98.66-2.23 1.05-3.72 1.05a6.59 6.59 0 0 1-6.18-4.56H2.13v2.85A11.01 11.01 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.82 14.09a6.56 6.56 0 0 1 0-4.18V7.06H2.13a11 11 0 0 0 0 9.88Z"/><path fill="#EA4335" d="M12 5.35c1.62 0 3.07.56 4.2 1.64l3.16-3.16A10.6 10.6 0 0 0 12 1a11 11 0 0 0-9.87 6.06l3.69 2.85A6.59 6.59 0 0 1 12 5.35Z"/></svg>':
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C5.9 2 1 5.9 1 10.6c0 3.1 2.1 5.8 5.2 7.3L5 21.8c-.1.5.2.6.6.4l4.8-3.1 1.6.1c6.1 0 11-3.9 11-8.6S18.1 2 12 2Z"/></svg>';
+      return providers[key]?`<a class="button login-${key}" href="/api/auth/${key}">${mark}${name}로 로그인</a>`:
+        `<button class="button secondary" disabled>${name} 로그인 준비 중</button>`;
+    }).join("");
+  }
+  function league(user) {
+    return `<details class="practice-menu"><summary>주간 낱말 도전</summary><div class="account-league">
+      <p>하루 한 문제, 정답을 맞히면 1점이에요. 매주 월요일에 새로 시작해요.</p>
+      ${user.joined?`<p>참여 이름 · ${escape(user.nickname)}</p>
+        <button class="button secondary" data-account="board">오늘의 문제와 순위 보기</button>
+        <button class="button quiet" data-account="leave">순위표에서 빠지기</button>`:
+        `<label>순위표에 표시할 이름<input name="league-name" maxlength="16" placeholder="2~16자" autocomplete="off"></label>
+        <button class="button secondary" data-account="join">이 이름으로 참여</button>`}
+      <div data-board></div></div></details>`;
+  }
+  function progressRow(title,detail,when="") {
+    return `<div class="account-progress"><strong>${title}</strong><div>${escape(detail)}
+      ${when?`<small>${escape(when)}</small>`:""}</div></div>`;
+  }
+  function transfer(user,remote,previewFailed,undo) {
+    const hasCloud=!!user.revision;
+    const stamp=user.updated?new Date(user.updated).toLocaleString("ko-KR",{dateStyle:"medium",timeStyle:"short"})+" 저장":"";
+    const preferRestore=hasCloud && !local().hasProgress();
+    const row=progressRow("계정",remote?description(remote):hasCloud?"저장한 기록을 확인해 주세요.":"아직 저장한 진도가 없어요.",stamp);
+    const save=`<button class="button ${preferRestore?"secondary":"primary"}" data-account="save" ${preferRestore?"disabled":""}>이 기기 진도를 계정에 저장</button>`;
+    const restore=hasCloud?`<button class="button ${preferRestore?"primary":"secondary"}" data-account="restore">계정 진도를 이 기기로 불러오기</button>`:"";
+    return row+`<div class="account-actions">${previewFailed?
+      '<button class="button secondary" data-account="retry">진도 다시 확인</button>':
+      (preferRestore?restore+save:save+restore)}
+      ${undo?'<button class="button secondary" data-account="undo">불러오기 전 진도로 돌아가기</button>':""}</div>`;
+  }
   class StudyAccount extends HTMLElement {
     connectedCallback(){
       if(location.protocol==="file:")return;
-      this.lang=document.documentElement.dataset.studyLang||"ko";
       this.onclick=e=>this.act(e);
-      const url = new URL(location.href);
-      const code = url.searchParams.get("account");
-      const message = {cancelled:"로그인을 마치지 않았어요. 이 기기의 학습 기록은 그대로예요.",
-        unavailable:"이 로그인 방법은 아직 사용할 수 없어요.",failed:"로그인 연결이 끊겼어요. 다시 시도해 주세요."}[code];
-      if (message) {
+      const url=new URL(location.href);
+      const code=url.searchParams.get("account");
+      const notices={cancelled:"로그인을 마치지 않았어요. 이 기기의 학습 기록은 그대로예요.",
+        unavailable:"이 로그인 방법은 아직 사용할 수 없어요.",failed:"로그인 연결이 끊겼어요. 다시 시도해 주세요."};
+      const message=Object.hasOwn(notices,code)?notices[code]:"";
+      if(message) {
         url.searchParams.delete("account");
         history.replaceState(history.state,"",url);
       }
+      this.innerHTML='<p role="status">계정을 확인하고 있어요.</p>';
       this.refresh(message);
     }
-    async refresh(message=""){
-      const sectionTitle = this.closest(".page-account") ? "" : "<h2>내 학습 계정</h2>";
-      try{
-        const {user,providers}=await api("account");
-        if(!this.isConnected)return;
-        this.user=user;
-        let content="";
-        if(!user){
-          content='<p>로그인하면 개인 진도를 계정에 저장하고 다른 기기에서 열 수 있어요.</p><div class="account-actions">'+
-            Object.entries({google:"Google",kakao:"카카오"}).map(([key,name])=>providers[key]?
-              '<a class="button secondary" href="/api/auth/'+key+'">'+name+'로 로그인</a>':
-              '<button type="button" class="button secondary" disabled aria-disabled="true">'+name+' 로그인 준비 중</button>').join("")+'</div>';
-        }else{
-          const time=user.updated?new Date(user.updated).toLocaleString("ko-KR"):"아직 저장한 기록이 없어요.";
-          content='<p>'+escape(user.provider==="kakao"?"카카오":"Google")+' 계정으로 로그인했어요.</p><p>계정에 마지막으로 저장한 기록 · '+escape(time)+'</p>'+
-            '<div class="account-actions"><button class="button primary" data-account="save">이 기기의 진도 저장</button>'+
-            (user.revision?'<button class="button secondary" data-account="restore">계정의 진도 불러오기</button>':'')+
-            '<button class="button quiet" data-account="logout">로그아웃</button></div>'+
-            '<details class="practice-menu"><summary>주간 낱말 도전</summary><div class="account-league"><p>한국 시간으로 하루 한 문제, 정답당 1점이에요. 매주 월요일부터 점수를 모아요.</p>'+
-            (user.joined?'<p>참여 이름 · '+escape(user.nickname)+'</p><button class="button secondary" data-account="board">오늘의 문제와 순위 보기</button> <button class="button quiet" data-account="leave">순위표에서 빠지기</button>':
-            '<label>순위표에 표시할 이름<input name="league-name" maxlength="16" placeholder="2~16자" autocomplete="off"></label><button class="button secondary" data-account="join">이 이름으로 참여</button>')+'<div data-board></div></div></details>';
+    async refresh(message="",undo=null){
+      const ticket=this.ticket=(this.ticket||0)+1;
+      const current=()=>this.isConnected && ticket===this.ticket;
+      const sectionTitle=this.closest(".page-account")?"":"<h2>내 학습 계정</h2>";
+      try {
+        const {user,providers,access}=await api("account");
+        if(!current()) return;
+        const key=user?.localKey || "";
+        if((user && !key) || !await local().useAccount(key)) {
+          if(current()) this.innerHTML='<p role="status">학습 기록을 바꿀 수 없어요. 기기 저장 공간을 확인해 주세요.</p><button class="button secondary" data-account="retry">다시 확인</button>';
+          return;
         }
-        this.innerHTML='<section class="settings-backup">'+sectionTitle+content+
-          '<p class="device-note">여럿이 쓰는 기기에서는 개인 브라우저 프로필을 사용하세요. 로그아웃해도 이 기기의 학습 기록은 남아요.</p>'+
-          '<p role="status" aria-live="polite">'+escape(message)+'</p><details><summary>학습 기록과 공개 범위</summary><p>로그인 제공자의 계정 식별자로 내 기록을 구분합니다. 저장을 누르면 현재 개인 진도가 계정에 복사됩니다. 순위표에 참여하면 닉네임과 도전 점수가 보입니다. 참여를 해제하면 순위표에서 사라집니다. 녹음은 기기 안에서만 재생됩니다. <a href="/privacy/">개인정보처리방침</a></p>'+
-          (user?'<button class="button quiet" data-account="erase">계정과 서버 기록 삭제</button>':'')+'</details></section>';
-      }catch{
-        if(!this.isConnected)return;
-        this.innerHTML='<section class="settings-backup">'+sectionTitle+'<p role="status" aria-live="polite">계정 서버에 연결하지 못했어요. 이 기기에서는 계속 공부할 수 있어요.</p><div class="account-actions"><button type="button" class="button secondary" disabled>Google 로그인 연결 대기</button><button type="button" class="button secondary" disabled>카카오 로그인 연결 대기</button><button type="button" class="button quiet" data-account="retry">연결 다시 확인</button></div></section>';
+        if(!current()) return;
+        this.user=user;
+        this.undo=undo?.key===key?undo:null;
+        const profile=local().snapshot().profiles[0];
+        this.lang=profile.studyLang || "ko";
+        let remote=null,previewFailed=false;
+        if(user?.revision) {
+          try {
+            const data=await api("progress","GET",undefined,user.viewTag);
+            remote=data.snapshot?.profiles?.[0];
+            if(!remote || (data.revision!==undefined && data.revision!==user.revision)) previewFailed=true;
+          } catch {previewFailed=true;}
+        }
+        if(!current()) return;
+        this.remote=remote;
+        const subtitle=user?providerName(user)+" 계정으로 로그인했어요.":"다른 기기에서도 이어서 공부해요";
+        const caption=user?"저장 버튼을 누를 때만 계정에 복사돼요.":"처음 로그인하면 이 기기 진도를 이어받아요. 계정에 저장하려면 로그인 후 저장을 눌러 주세요.";
+        const details=user?transfer(user,remote,previewFailed,this.undo):
+          `<div class="account-actions">${providerButtons(providers)}</div>`;
+        const status=previewFailed?"계정 진도를 확인하지 못했어요. 저장하기 전에 다시 확인해 주세요.":message;
+        this.innerHTML=`<section class="account-space">${sectionTitle}
+          <div class="account-heading">${window.Harvest.fruit(true)}<div>
+          <h2>${subtitle}</h2>${user?`<span class="account-code">계정 구분 번호 · ${initials(user)}${access?.plan==="free"?"　무료":""}</span>`:""}
+          <p>${caption}</p></div></div>
+          <div role="status" aria-live="polite">${escape(status)}</div>
+          ${progressRow("이 기기",description(profile))}
+          ${details}
+          ${user?league(user):'<a class="account-skip" href="#lobby" data-go="lobby">로그인 없이 공부하기</a>'}
+          <details><summary>학습 기록과 공개 범위</summary>
+          <p>단어 카드와 다시 볼 단어도 저장돼요. 타이머와 녹음은 이 기기에서만 사용해요. 순위표에 참여하면 닉네임과 점수가 공개돼요.</p>
+          <p>공용 기기에서는 별도의 브라우저 프로필을 사용하세요. 로그아웃하면 계정별 기기 기록은 다음 로그인까지 따로 보관돼요.</p>
+          <a href="/privacy/">개인정보처리방침</a>
+          ${user?'<button class="button quiet" data-account="erase">계정과 서버 기록 삭제</button>':""}</details>
+          ${user?'<button class="button quiet" data-account="logout">로그아웃</button>':""}</section>`;
+      } catch {
+        if(!current()) return;
+        this.innerHTML='<section class="account-space">'+sectionTitle+'<p role="status">계정 서버에 연결하지 못했어요. 이 기기에서는 계속 공부할 수 있어요.</p><div class="account-actions"><button class="button secondary" disabled>Google 로그인 연결 대기</button><button class="button secondary" disabled>카카오 로그인 연결 대기</button><button class="button quiet" data-account="retry">연결 다시 확인</button></div><a class="account-skip" href="#lobby" data-go="lobby">공부하러 가기</a></section>';
       }
     }
     note(text){const p=this.querySelector('[role=status]');if(p)p.textContent=text;}
@@ -61,24 +146,39 @@
       try{
         const request=(path,method,data)=>api(path,method,data,this.user?.viewTag);
         const action=button.dataset.account;
+        const key=this.user?.localKey;
+        if(action!=="retry" && (!key || local().ownerKey()!==key)) return await this.refresh("계정이 바뀌었어요. 기록을 확인해 주세요.");
         if(action==="retry"){
           await this.refresh();
         }else if(action==="save"){
-          if(this.user.revision && !confirm("계정에 저장한 진도를 현재 기기의 진도로 바꿀까요?"))return;
-          const snapshot=window.studyCloudLocal.snapshot();
+          const snapshot=local().snapshot();
+          if(this.user.revision && (!local().hasProgress() || !this.remote)) return;
+          if(this.user.revision && !confirm(identity(this.user)+" 계정의 진도를 바꿀까요? 확실하지 않으면 취소하세요(추천).\n\n기존 기록　"+description(this.remote)+"\n저장할 기록　"+description(snapshot.profiles[0]))) return;
+          this.note("계정에 저장하고 있어요.");
           await request("progress","PUT",{revision:this.user.revision,snapshot});
           await this.refresh("진도를 계정에 저장했어요.");
-        }else if(action==="restore"){
-          const {snapshot}=await request("progress");
-          if(!snapshot)return;
-          const res=await window.studyCloudLocal.restore(snapshot);
+        }else if(action==="restore" || action==="undo"){
+          const previous=local().snapshot();
+          const result=action==="restore"?await request("progress"):this.undo;
+          if(!this.isConnected || local().ownerKey()!==key) return;
+          if(!result?.snapshot || (result.revision!==undefined && result.revision!==this.user.revision))
+            return await this.refresh("다른 기기에서 기록이 바뀌었어요. 최신 진도를 확인해 주세요.");
+          if(local().snapshot().active!==previous.active) return await this.refresh("공부 중인 기록이 바뀌었어요. 다시 확인해 주세요.");
+          const res=await local().restore(result.snapshot,key);
+          if(local().ownerKey()!==key) return;
           const panel=document.querySelector("study-account");
-          if(panel)await panel.refresh(res.ok?"계정의 진도를 불러왔어요.":res.reason==="cancelled"?"불러오기를 취소했어요.":"이 기기로 기록을 불러오지 못했어요.");
-        }else if(action==="logout"){
-          await request("logout","POST",{});await this.refresh("로그아웃했어요. 이 브라우저의 학습 기록은 기기에 남아요.");
-        }else if(action==="erase"){
-          if(!confirm("계정과 서버에 저장한 학습 기록, 도전 점수를 삭제할까요? 복구할 수 없습니다."))return;
-          await request("account","DELETE",{});await this.refresh("서버의 계정과 기록을 삭제했어요.");
+          const success=action==="restore"?"계정의 진도를 불러왔어요.":"불러오기 전 진도로 돌아왔어요.";
+          const text=res.ok?success:res.reason==="cancelled"?"불러오기를 취소했어요.":"이 기기로 기록을 불러오지 못했어요. 저장 공간과 기록을 확인해 주세요.";
+          if(panel) await panel.refresh(text,res.ok && action==="restore"?{key,snapshot:previous}:!res.ok?this.undo:null);
+        }else if(action==="logout" || action==="erase"){
+          const erase=action==="erase";
+          if(erase && !confirm("이 계정과 서버 진도, 이 브라우저의 해당 계정 기록을 삭제할까요? 복구할 수 없습니다."))return;
+          await request(erase?"account":"logout",erase?"DELETE":"POST",erase?undefined:{});
+          if(local().ownerKey()===key && !await local().useAccount("",erase)) {
+            this.note("서버 연결은 종료됐어요. 기기 기록을 분리하려면 저장 공간을 확인하고 새로고침해 주세요.");
+            return;
+          }
+          await this.refresh(erase?"계정과 기록을 삭제했어요.":"로그아웃했어요. 같은 계정으로 로그인하면 이 기기의 기록을 다시 열 수 있어요.");
         }else if(action==="join"||action==="leave"){
           const nickname=this.querySelector('[name=league-name]')?.value||"";
           await request("league","POST",{joined:action==="join",nickname});
@@ -94,6 +194,7 @@
           await this.refresh(result.correct?"맞았어요. 주간 도전에 1점을 더했어요.":"오늘의 정답은 ‘"+result.solution+"’예요.");
         }
       }catch(error){
+        if(error.status===409 && button.dataset.account==="save") return await this.refresh("다른 기기에서 기록이 바뀌었거나 새로 저장됐어요. 두 진도를 확인해 주세요.");
         if(error.status===412 || error.status===401) {
           await this.refresh(error.status===412?"다른 창에서 로그인 정보가 바뀌어 작업을 멈췄어요. 계정을 확인해 주세요.":"로그인이 만료됐어요. 다시 로그인해 주세요.");
           return;
@@ -106,10 +207,18 @@
   class StudyAccountLabel extends HTMLElement {
     async connectedCallback(){
       try {
-        const {user} = await api("account");
-        if(this.isConnected) this.textContent = user ? "내 계정" : "로그인";
+        const {user}=await api("account");
+        if(!this.isConnected) return;
+        const key=user?.localKey || "";
+        if((!user || key) && local().ownerKey()!==key && await local().useAccount(key)) {
+          local().refresh();
+          return;
+        }
+        this.textContent=user?"내 계정":"로그인";
+        const link=document.querySelector(".desk-backup span");
+        if(link) link.textContent=user?"내 진도 확인하고 계정에 저장":"로그인하고 진도 보관하기";
       } catch {
-        if(this.isConnected) this.textContent = "내 계정";
+        if(this.isConnected) this.textContent="내 계정";
       }
     }
   }

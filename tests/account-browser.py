@@ -26,7 +26,7 @@ def check(browser, base):
         if path != "account" and state["user"] and request.headers.get("x-study-view") != state["user"]["viewTag"]:
             status = 412
         elif path == "account":
-            result = {"user": state["user"], "providers": state["providers"]}
+            result = {"access":{"plan":"free","billingEnabled":False},"user": state["user"], "providers": state["providers"]}
         elif path == "progress" and request.method == "PUT":
             if state["conflict"]:
                 status = 409
@@ -71,7 +71,7 @@ def check(browser, base):
     page.evaluate("document.querySelector('study-account').refresh()")
     expect(panel.locator('a[href="/api/auth/kakao"]')).to_have_text("카카오로 로그인")
 
-    state["user"] = {"provider": "kakao", "viewTag": "session-a", "revision": 0, "updated": None,
+    state["user"] = {"provider": "kakao","localKey":"a"*64, "viewTag": "session-a", "revision": 0, "updated": None,
                      "joined": False, "nickname": ""}
     page.evaluate("document.querySelector('study-account').refresh()")
     expect(panel).to_contain_text("카카오 계정으로 로그인했어요")
@@ -93,6 +93,12 @@ def check(browser, base):
     assert restored["active"] == original["active"]
     assert restored["profiles"][0]["xp"] == original["profiles"][0]["xp"] + 10
     assert page.evaluate("JSON.parse(localStorage.getItem('malssi-garden-v2')).profiles.length") >= 2
+    panel.locator('[data-account="undo"]').click()
+    expect(panel.get_by_role("status")).to_have_text("불러오기 전 진도로 돌아왔어요.")
+    assert page.evaluate("studyCloudLocal.snapshot()")==original
+    panel.locator('[data-account="restore"]').click()
+    expect(panel.get_by_role("status")).to_have_text("계정의 진도를 불러왔어요.")
+    assert page.evaluate("studyCloudLocal.snapshot()")==restored
     state["conflict"] = True
     panel.locator('[data-account="save"]').click()
     expect(panel.get_by_role("status")).to_contain_text("다른 기기에서 기록이 바뀌었거나")
@@ -132,8 +138,28 @@ def check(browser, base):
     expect(panel.locator('[data-account="join"]')).to_be_visible()
     panel.locator('[data-account="logout"]').click()
     expect(panel.get_by_role("status")).to_contain_text("로그아웃했어요")
-    assert page.evaluate("studyCloudLocal.snapshot()") == restored
+    guest=page.evaluate("studyCloudLocal.snapshot()")
+    assert guest["active"]!=restored["active"] and guest["profiles"][0]["answered"]==0
+    assert not page.evaluate("studyCloudLocal.ownerKey()")
     expect(panel.locator('a[href="/api/auth/google"]')).to_be_visible()
+    # A second identity must never start with the first learner's data.
+    state["user"]={"provider":"kakao","localKey":"b"*64,"viewTag":"session-c",
+                   "revision":1,"updated":None,"joined":False,"nickname":""}
+    a_snapshot=state["snapshot"]
+    state["snapshot"]=deepcopy(guest)
+    state["snapshot"]["profiles"][0]["answered"]=40
+    page.evaluate("document.querySelector('study-account').refresh()")
+    expect(panel).to_contain_text("BBBBBB")
+    expect(panel.locator('[data-account="save"]')).to_be_disabled()
+    expect(panel.locator(".account-progress").last).to_contain_text("40문제")
+    assert page.evaluate("studyCloudLocal.snapshot()")==guest
+    state["user"].update(localKey="a"*64,viewTag="session-d")
+    state["snapshot"]=a_snapshot
+    page.evaluate("document.querySelector('study-account').refresh()")
+    expect(panel).to_contain_text("AAAAAA")
+    assert page.evaluate("studyCloudLocal.snapshot()")==restored
+    panel.locator('[data-account="logout"]').click()
+    expect(panel.get_by_role("status")).to_contain_text("로그아웃했어요")
 
     # Static preview servers and offline pages still expose account status/retry.
     state["offline"] = True
@@ -148,6 +174,25 @@ def check(browser, base):
     for width in (320, 390, 768, 1280):
         page.set_viewport_size({"width": width, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    # Storage failure must leave both the old on-screen and durable record intact.
+    saved_before=page.evaluate("studyCloudLocal.snapshot()")
+    incoming=deepcopy(saved_before)
+    incoming["profiles"][0]["xp"]+=123
+    result=page.evaluate("""async data=>{
+       const set=Storage.prototype.setItem;
+       try {
+         Storage.prototype.setItem=function(k,v) {
+           if(k==='malssi-garden-v2') throw new DOMException('Full','QuotaExceededError');
+           return set.call(this,k,v);
+         };
+         return await studyCloudLocal.restore(data);
+       } finally {Storage.prototype.setItem=set;}
+    }""",incoming)
+    assert result=={"ok":False,"reason":"storage"},result
+    assert page.evaluate("studyCloudLocal.snapshot()")==saved_before
+    page.reload()
+    expect(panel.locator('a[href="/api/auth/google"]')).to_be_visible()
+    assert page.evaluate("studyCloudLocal.snapshot()")==saved_before
     assert not errors, errors
     assert sum(path == "challenge" for path, _, _ in calls) == 1
     ctx.close()

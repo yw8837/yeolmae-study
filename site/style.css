@@ -652,11 +652,6 @@ picture-words .picture-next button { min-height:52px }
 .paper-answer b { color:var(--forest) }
 .page-account { max-width:36rem;padding-block:clamp(24px,6vh,64px) }
 .page-account .page-heading { margin:20px 0 12px }
-.page-account .account-actions { margin:20px 0 24px }
-.page-account .account-actions a[href^="/api/auth/"] { background:var(--forest);color:var(--paper) }
-.page-account study-account details { border-top:1px solid var(--line);padding:12px 0 }
-.page-account study-account summary { cursor:pointer;min-height:44px;align-content:center }
-@media (max-width:520px) { .page-account .account-actions > * { width:100% } }
 @media (max-width:520px) { .paper-shelf article { align-items:flex-start; flex-direction:column } }
 
 /* Japanese reading study: choose one stage, then study eight aligned entries. */
@@ -1106,10 +1101,9 @@ study-letters[data-code=ko] .letter-cards button.playing b { color:inherit }
 [data-theme=dark] :is(.page-lobby,.page-flash,.page-marked){--tangerine:#ffb26a;--pulp:#28372e;--sprout:#c5e5bb}
 .desk-tabs,.flash-head,.flash-progress,.flash-room footer,.study-week header,.desk-links,.desk-review,.desk-line,.desk-room{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .desk-tabs{margin-bottom:20px;border-bottom:1px solid var(--line)}
-.desk-tabs .study-languages{width:min(460px,60%);max-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;background:none;padding:0}
+.desk-tabs .study-languages{width:100%;max-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;background:none;padding:0}
 .desk-tabs .study-languages button{font-size:1.04rem;min-width:0;padding:8px 2px;box-shadow:none;background:none;border-radius:0;border-bottom:3px solid transparent;min-height:52px}
 .desk-tabs .study-languages button[aria-pressed=true]{color:var(--sprout);border-color:currentColor;font-weight:850}
-.desk-room{min-height:48px;color:var(--forest);font-weight:700;font-size:.95rem;gap:3px}
 .desk-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(22px,4vw,54px);align-items:center}
 .desk-lesson{overflow:hidden;border-radius:24px;background:var(--pulp);box-shadow:0 0 0 1px var(--line)}
 .page-lobby .desk-lesson .entry-still{grid-area:auto;min-height:0;width:100%;height:clamp(210px,21vw,275px);border-radius:0}
@@ -1136,10 +1130,10 @@ study-letters[data-code=ko] .letter-cards button.playing b { color:inherit }
 .quick-study a{display:grid;justify-items:center;gap:7px;padding:10px 0;font-size:clamp(.86rem,2.6vw,1rem);font-weight:700;letter-spacing:-.035em;border-radius:12px;text-align:center}
 .quick-study a:hover,.quick-study a:active,[data-clock]:hover,.desk-line:hover,.desk-room:hover,.desk-review:hover{background:var(--soft)}
 .quick-study svg{width:clamp(45px,6vw,57px)}
-.desk-tools .study-week{padding:18px 0;border-block:1px solid var(--line)}
+.desk-tools .study-week{padding:9px 0 16px;border-block:1px solid var(--line)}
 .study-week header small{color:var(--muted);font-weight:600}
 .desk-tools .study-week h2{font-size:1.12rem}
-.desk-tools .study-week>div{margin-top:15px}
+.desk-tools .study-week>div{margin-top:6px}
 .desk-tools .study-week svg{width:min(86%,38px)}
 .desk-tools .growing-seed{margin:0;padding:18px 0 0;border:0;gap:12px}
 .desk-tools .growing-seed h2{font-size:1.05rem}
@@ -1154,7 +1148,6 @@ study-letters[data-code=ko] .letter-cards button.playing b { color:inherit }
 .word-jumps{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:900px){
  .desk-grid{grid-template-columns:1fr 1fr}
- .desk-tabs .study-languages{width:70%}
  .desk-more .desk-line{font-size:.9rem}
 }
 @media(max-width:740px){
@@ -1171,8 +1164,6 @@ study-letters[data-code=ko] .letter-cards button.playing b { color:inherit }
  .desk-tabs .study-languages{flex:1;gap:3px}
  .desk-tabs .study-languages button{font-size:.98rem;min-height:46px}
  .desk-tabs .language-glyph{display:none}
- .desk-room{font-size:.84rem;gap:0;padding-left:8px}
- .desk-room .icon{width:15px}
  .page-lobby .desk-lesson .entry-still{height:auto;aspect-ratio:2.42}
  .page-lobby .desk-lesson .trial-entry{padding:8px 18px 18px}
  .desk-lesson .trial-entry>.primary{min-height:51px;font-size:1.03rem;margin-top:14px}
@@ -1181,8 +1172,8 @@ study-letters[data-code=ko] .letter-cards button.playing b { color:inherit }
  .desk-lesson progress{margin-top:10px}
  .desk-review{min-height:62px}
  .quick-study{margin:8px 0 12px}
- .desk-tools .study-week{padding:16px 0}
- .desk-tools .study-week>div{margin-top:10px}
+ .desk-tools .study-week{padding:6px 0 14px}
+ .desk-tools .study-week>div{margin-top:4px}
  .desk-more{margin-top:16px;gap:9px}
  .desk-links{margin-top:14px}
 }
@@ -1300,4 +1291,66 @@ study-letters[data-code=ko] .letter-cards button.playing b { color:inherit }
  .flash-sheet>small{margin-bottom:4px}
  .flash-answer{margin-top:4px;padding-top:6px}
  .flash-buttons{margin-top:12px}
+}
+
+/* Personal starting point */
+.study-week header button,.desk-backup,.account-skip{display:flex;align-items:center;gap:6px;min-height:44px;color:var(--forest);font-weight:700;font-size:.92rem}
+.study-week header button .icon,.desk-backup .icon{width:17px}
+.desk-backup{justify-content:center;margin-top:8px;background:var(--soft);border-radius:12px}
+.plan-dialog{border:none;border-radius:22px;padding:22px;width:min(410px,94vw);background:var(--paper);color:var(--ink);max-height:92svh;overflow:auto}
+.plan-dialog::backdrop{background:#0d271d80}
+.plan-dialog header{display:flex;align-items:center;justify-content:space-between}
+.plan-dialog header button{margin-right:-10px;width:44px;height:44px}
+.plan-dialog fieldset{border:0;padding:0;min-width:0;margin:16px 0}
+.plan-dialog legend{font-size:1.04rem;font-weight:750;margin-bottom:8px}
+.plan-dialog fieldset p{font-size:.88rem;color:var(--muted);margin-top:8px}
+.start-choices,.week-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.week-choices{grid-template-columns:repeat(3,1fr)}
+.plan-dialog label{position:relative;cursor:pointer}
+.plan-dialog label input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.plan-dialog label span{min-height:48px;border:1px solid var(--line);display:grid;place-items:center;text-align:center;background:var(--answer);border-radius:12px;font-weight:650;font-size:.93rem}
+.plan-dialog input:checked+span{border-color:var(--forest);box-shadow:inset 0 0 0 1px var(--forest);background:var(--soft);color:var(--forest)}
+.plan-dialog input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.plan-dialog .button{width:100%;min-height:52px}
+/* Account and explicit transfers */
+.account-space{max-width:35rem;margin:15px auto 28px;overflow-wrap:anywhere}
+.account-heading{display:flex;align-items:flex-start;gap:14px;padding:20px;background:var(--soft);border-radius:18px;margin:16px 0 10px}
+.account-heading>.orchard-fruit{width:48px;flex:none}
+.account-heading h2{font-size:1.16rem}
+.account-heading p,.account-progress small,.account-space details p{font-size:.92rem;color:var(--muted);margin-block:6px}
+.account-heading p{margin-bottom:0}
+.account-code{display:block;color:var(--forest);font-size:.9rem;font-weight:700;margin-top:5px}
+.account-progress{display:grid;grid-template-columns:68px 1fr;gap:9px;align-items:start;padding:17px 2px;border-bottom:1px solid var(--line);font-size:.96rem}
+.account-progress strong{color:var(--forest)}
+.account-progress small{display:block;margin:1px 0 0}
+.account-space .account-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:20px 0 10px}
+.account-space .account-actions .button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;text-align:center;padding:10px 12px}
+.account-space .button svg{width:22px;height:22px}
+.account-space .login-google{background:#fff;border:1px solid #aaa;color:#252a27}
+.account-space .login-kakao{background:#fee500;color:#291e00;border:1px solid #e7d324}
+.account-space .button:disabled{opacity:.65;cursor:default}
+.account-space .button:enabled:hover,.account-space a.button:hover{box-shadow:0 0 0 2px var(--forest)}
+.account-skip{justify-content:center}
+.account-space details{border-top:1px solid var(--line);padding-block:8px;margin:8px 0 0}
+.account-space details summary,.account-space details a,.account-space .quiet{display:flex;align-items:center;min-height:44px;font-weight:650;color:var(--forest);cursor:pointer}
+.account-space details summary{display:list-item;align-content:center}
+.account-space .account-league input{display:block;max-width:100%;width:100%;margin:8px 0}
+.account-space [role=status]:not(:empty){font-weight:650;color:var(--forest);padding:12px 0}
+.account-space [data-account=erase]{color:var(--accent)}
+@media(max-width:420px){
+ .page-account{padding-block:10px 24px}
+ .page-account .page-heading{margin:8px 0}
+ .account-heading{padding:16px 14px;gap:10px}
+ .account-heading>.orchard-fruit{width:38px}
+ .account-heading h2{font-size:1.075rem}
+ .account-progress{grid-template-columns:59px 1fr}
+ .plan-dialog{padding:16px}
+}
+
+.session-check{max-width:28rem;margin:15vh auto;padding:24px;text-align:center}
+.session-check .button{display:flex;justify-content:center;align-items:center;width:100%;margin-top:14px}
+@media(max-height:600px){
+ .plan-dialog{padding-block:10px}
+ .plan-dialog fieldset{margin-block:10px}
+ .plan-dialog label span{min-height:44px}
 }

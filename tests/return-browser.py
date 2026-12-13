@@ -1,7 +1,7 @@
 """Returning from a break, across languages and across the midnight boundary."""
 from datetime import datetime, timedelta, timezone
 import sys
-from browser import BROWSER_CHANNEL, choose_language, expect, serving, sync_playwright
+from browser import BROWSER_CHANNEL, choose_language, expect, serving, sync_playwright, wait_until
 
 
 def verify(browser, url):
@@ -61,8 +61,17 @@ def verify(browser, url):
     expect(page.locator("[data-go=marked]")).to_have_count(0)
     tap("[data-quick][data-entry-view=flash]")
     old=rate("again")
-    page.evaluate("""()=>{for(const k of Object.keys(localStorage))
-        if(k.startsWith('flash-v1:') && k.endsWith(':en:saved')) localStorage.removeItem(k)}""")
+    wait_until(page,"studyCloudLocal.snapshot().profiles[0].flashCards.en.saved?.length===1")
+    page.evaluate("""()=>{
+        const db=JSON.parse(localStorage.getItem('malssi-garden-v2')), p=db.profiles[0];
+        for(const [lang,state] of Object.entries(p.flashCards))
+          for(const [field,value] of Object.entries(state))
+            if(!(lang==='en' && field==='saved')) localStorage.setItem(
+              'flash-v1:'+p.id+':'+lang+(field==='level'?'':':'+field),JSON.stringify(value));
+        delete p.flashCards;
+        localStorage.setItem('malssi-garden-v2',JSON.stringify(db));
+    }""")
+    page.reload()
     main()
     tap("[data-go=marked]")
     expect(page.locator(".flash-sheet h2")).to_have_text(old)

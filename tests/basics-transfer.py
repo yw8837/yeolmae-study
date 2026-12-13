@@ -7,6 +7,9 @@ from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 def verify(browser, base):
     page = browser.new_page(viewport={"width": 320, "height": 740})
     page.set_default_timeout(6000)
+    # The first navigation reads the entire release from disk. Keep the
+    # six-second control deadline independent of that one-time load.
+    page.set_default_navigation_timeout(30000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     expected = {

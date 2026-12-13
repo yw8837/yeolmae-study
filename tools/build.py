@@ -135,12 +135,12 @@ package_files += [path.relative_to(root).as_posix() for folder in ('tools','test
 package_files += sorted(p.relative_to(root).as_posix() for folder in ('migrations','server') for p in (root/folder).glob('*') if p.is_file())
 package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools/data').glob('graded-*') if p.is_file())
 package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools').glob('graded_*.tsv') if p.is_file())
-package_files += ['docs/검증결과.md','docs/개발기록.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
+package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용자-모집.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs").glob("vocab-*.md")))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/'tools/data/alphabet').glob('*.mp3')))
 package_files.extend(['docs/수업-점검.md','tools/share-card.html'])
 package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','clock','return','ko-finish'))
-package_files.append('docs/ui-qa/lobby-1280.png')
+package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-1280','account-360','preferences-360'))
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',

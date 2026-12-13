@@ -1,6 +1,6 @@
 """Compare the deployed app with the exact assets from this checkout, bypassing its service worker."""
 import os
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlsplit, parse_qs, urlencode
 from hashlib import sha256
 from pathlib import Path
 
@@ -24,7 +24,7 @@ def verify():
         api=page.request
         account=api.get(BASE+"api/account")
         assert account.headers["cache-control"]=="no-store"
-        assert account.json()=={"providers":{"google":True,"kakao":True},"user":None}
+        assert account.json()=={"access":{"plan":"free","billingEnabled":False},"providers":{"google":True,"kakao":True},"user":None}
         for provider,host in [("google","accounts.google.com"),("kakao","kauth.kakao.com")]:
             path=BASE+"api/auth/"+provider
             response=api.get(path,max_redirects=0)
@@ -33,7 +33,15 @@ def verify():
             assert target.scheme=="https" and target.hostname==host
             params=parse_qs(target.query)
             assert params["redirect_uri"]==[path+"/callback"] and params["state"]
-        print("LIVE_ENTRY_OK static headers, guest status and Google/Kakao redirect destinations")
+            # No sign-in or consent. Simulate a declined prompt in this isolated browser.
+            assert any(c["name"]=="__Host-flow" and c["secure"] and c["httpOnly"]
+                       for c in page.context.cookies(BASE))
+            query=urlencode({"state":params["state"][0],"error":"access_denied"})
+            denied=api.get(path+"/callback?"+query,max_redirects=0)
+            assert denied.status==303 and denied.headers["location"]=="/?account=cancelled#account"
+            assert not any(c["name"]=="__Host-flow" for c in page.context.cookies(BASE))
+            assert api.get(BASE+"api/account").json()["user"] is None
+        print("LIVE_ENTRY_OK static headers, free guest, Google/Kakao redirect destinations and simulated cancel")
         actual = page.evaluate("""async files => {
           const pairs = await Promise.all(files.map(async name => {
             const response = await fetch(name === "index.html" ? "./" : name, {cache: "no-store"});

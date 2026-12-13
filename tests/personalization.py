@@ -1,0 +1,109 @@
+"""Mobile preferences and account continuity using synthetic sessions only."""
+import sys
+from browser import BROWSER_CHANNEL, choose_language, expect, serving, sync_playwright, wait_until
+
+
+def verify(browser, url):
+    ctx=browser.new_context(viewport=dict(width=360,height=800),has_touch=True,is_mobile=True,
+                            reduced_motion="reduce",service_workers="block")
+    page=ctx.new_page()
+    page.set_default_timeout(10000)
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    account=None
+    # No logins, uploads, or recordings on the public service.
+    def api(route):
+        assert route.request.method=="GET" and route.request.url.endswith("/api/account")
+        route.fulfill(json={"user":account,"providers":{"google":True,"kakao":True},
+                            "access":{"plan":"free","billingEnabled":False}})
+    ctx.route("**/api/**",api)
+    def profile():
+        return page.evaluate("studyCloudLocal.snapshot().profiles[0]")
+    def tap(selector):
+        page.locator(selector).tap()
+    def home():
+        tap(".wordmark")
+        expect(page.locator(".page-lobby")).to_be_visible()
+    def options(first,days=5):
+        tap("[data-action=studyOptions]")
+        tap(f'input[name=first][value="{first}"]')
+        tap(f'input[name=days][value="{days}"]')
+        tap("#study-options [type=submit]")
+        wait_until(page,"mode=>studyCloudLocal.snapshot().profiles[0].startModes?.ja===mode",arg=first)
+    page.goto(url)
+    choose_language(page,"ja")
+    expect(page.locator(".picture-entry")).to_contain_text("일본어")
+    expect(page.locator(".desk-tabs [data-lang]")).to_have_count(3)
+    tap(".picture-entry")
+    expect(page.locator(".page-picturecards.page-lang-ja")).to_be_visible()
+    home()
+    options("flash")
+    page.select_option("#flash-level","4")
+    wait_until(page,"studyCloudLocal.snapshot().profiles[0].flashCards.ja?.level===4")
+    page.reload()
+    expect(page.locator("#flash-level")).to_have_value("4")
+    for width,height in [(320,568),(360,800),(390,844),(768,1024),(1280,800)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        rect=page.locator("#trial-round .primary").bounding_box()
+        assert rect["y"]+rect["height"]<=height
+        tap("[data-action=studyOptions]")
+        dialog=page.locator(".plan-dialog")
+        assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth")
+        assert dialog.locator("label").evaluate_all("ls=>ls.every(l=>l.offsetHeight>=44)")
+        tap("[data-options-close]")
+    page.set_viewport_size(dict(width=360,height=800))
+    tap("#trial-round .primary")
+    tap("[data-flash=flip]")
+    tap("[data-flash=again]")
+    wait_until(page,"studyCloudLocal.snapshot().profiles[0].flashCards.ja['4'].pos===1")
+    expected=page.locator(".flash-sheet h2").inner_text()
+    home()
+    choose_language(page,"ko")
+    expect(page.locator(".picture-entry")).to_contain_text("한글")
+    expect(page.locator("#desk-level")).to_be_visible()
+    choose_language(page,"ja")
+    for mode,view in [("trip","trip"),("courses","courses"),("basics","basics")]:
+        options(mode)
+        tap("#trial-round .primary")
+        expect(page.locator(".page-"+view)).to_be_visible()
+        home()
+    options("flash")
+    assert profile()["gradedVocab"]["practiceDays"]==5
+    assert profile()["startModes"]=={"ja":"flash"}
+    tap(".desk-backup")
+    expect(page.locator(".login-google")).to_be_visible()
+    expect(page.locator(".login-kakao")).to_be_visible()
+    original=profile()
+    account=dict(provider="google",revision=0,localKey="a"*64,viewTag="fake-session")
+    page.reload()
+    expect(page.locator(".account-code")).to_contain_text("AAAAAA")
+    assert profile()==original
+    # A direct learning URL must not leak the prior account after a change.
+    account=dict(provider="google",revision=0,localKey="b"*64,viewTag="another-session")
+    page.goto(url+"?lang=en#records")
+    expect(page.locator(".page-records")).to_be_visible()
+    blank=profile()
+    assert blank["id"]!=original["id"] and not blank.get("flashCards")
+    assert not blank.get("days") and not blank.get("startModes")
+    assert "parked" not in page.evaluate("studyCloudLocal.snapshot()")
+    account.update(localKey="a"*64,viewTag="returning")
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    wait_until(page,"studyCloudLocal.ownerKey()==='a'.repeat(64)")
+    expect(page.locator(".page-lobby")).to_be_visible()
+    tap("#trial-round .primary")
+    expect(page.locator(".flash-sheet h2")).to_have_text(expected)
+    assert profile()["id"]==original["id"]
+    account=None
+    page.reload()
+    expect(page.locator(".flash-sheet h2")).to_be_visible()
+    assert not profile().get("days") and profile()["id"]!=original["id"]
+    assert not errors,errors
+    ctx.close()
+    print("PERSONAL_OK study modes, goals, five viewports, language-specific shortcuts, guest, two accounts, session expiry, direct URL and tab resume (mock identity)")
+
+
+if __name__=="__main__":
+    with serving() as base,sync_playwright() as pw:
+        b=pw.chromium.launch(channel=BROWSER_CHANNEL)
+        verify(b,sys.argv[1] if len(sys.argv)>1 else base)
+        b.close()

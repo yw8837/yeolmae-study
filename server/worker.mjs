@@ -8,6 +8,7 @@ const profileURL={
 const tokenURL={google:"https://oauth2.googleapis.com/token",kakao:"https://kauth.kakao.com/oauth/token"};
 const authorizeURL={google:"https://accounts.google.com/o/oauth2/v2/auth",kakao:"https://kauth.kakao.com/oauth/authorize"};
 const weekMs=7*86400000;
+const accountAccess=Object.freeze({plan:"free",billingEnabled:false});
 const cookie=(name,value,seconds)=>"__Host-"+name+"="+value+"; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age="+seconds;
 const nonce=()=>crypto.randomUUID()+crypto.randomUUID();
 const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
@@ -41,7 +42,7 @@ async function body(req,limit=12000){
 }
 async function oauth(req,env,url,provider,callback){
  const cfg=config(env,provider);
- if(!cfg.id||!cfg.secret) return callback?redirect("/?account=unavailable#account"):json({error:"provider_unavailable"},503);
+ if(!cfg.id||!cfg.secret) return callback?redirect("/?account=unavailable#account",[cookie("flow","",0)]):json({error:"provider_unavailable"},503);
  const redirectURI="https://"+HOST+"/api/auth/"+provider+"/callback";
  if(!callback){
    const state=nonce(),u=new URL(authorizeURL[provider]);
@@ -51,13 +52,13 @@ async function oauth(req,env,url,provider,callback){
    return redirect(u.href,[cookie("flow",provider+"."+state,600)]);
  }
  const state=url.searchParams.get("state");
- if(!state||cookieValue(req,"flow")!==provider+"."+state||!url.searchParams.get("code"))
+ if(url.searchParams.has("error")||!state||cookieValue(req,"flow")!==provider+"."+state||!url.searchParams.get("code"))
    return redirect("/?account=cancelled#account",[cookie("flow","",0)]);
  const token=await fetch(tokenURL[provider],{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),body:new URLSearchParams({grant_type:"authorization_code",
    client_id:cfg.id,client_secret:cfg.secret,redirect_uri:redirectURI,code:url.searchParams.get("code")})});
  if(!token.ok)return redirect("/?account=failed#account",[cookie("flow","",0)]);
  const access=(await token.json()).access_token;
- if(typeof access!=="string")fail(502,"provider_failed");
+ if(typeof access!=="string"||!access.trim())fail(502,"provider_failed");
  const identity=await fetch(profileURL[provider],{redirect:"error",signal:AbortSignal.timeout(10000),headers:{Authorization:"Bearer "+access}});
  if(!identity.ok)fail(502,"provider_failed");
  const person=await identity.json();
@@ -93,10 +94,10 @@ async function handle(req,env){
    catch {return redirect("/?account=failed#account",[cookie("flow","",0)]);}
  }
  const DB=env.DB,sid=cookieValue(req,"session"),hash=sid?await digest(sid):"";
- const user=sid?await DB.prepare("SELECT l.id,l.revision,l.nickname,l.joined,l.updated,l.provider FROM sessions s JOIN learners l ON l.id=s.learner WHERE digest=? AND expires>?").bind(hash,Date.now()).first():null;
+ const user=sid?await DB.prepare("SELECT l.id,l.subject,l.revision,l.nickname,l.joined,l.updated,l.provider FROM sessions s JOIN learners l ON l.id=s.learner WHERE digest=? AND expires>?").bind(hash,Date.now()).first():null;
  if(p==="/api/account"&&req.method==="GET"){
    const providers=Object.fromEntries(["google","kakao"].map(k=>[k,!!(config(env,k).id&&config(env,k).secret)]));
-   return json({providers,user:user?{nickname:user.nickname,joined:!!user.joined,revision:user.revision,updated:user.updated,provider:user.provider,id:user.id,viewTag:await digest("view:"+hash)}:null});
+   return json({providers,access:accountAccess,user:user?{nickname:user.nickname,joined:!!user.joined,revision:user.revision,updated:user.updated,provider:user.provider,id:user.id,localKey:await digest("yeolmae:local-profile:v1:"+JSON.stringify([user.provider,user.id,user.subject])),viewTag:await digest("view:"+hash)}:null});
  }
  if(!user)fail(401,"sign_in");
  // A tab opened before another sign-in must never act on the new session.

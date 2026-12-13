@@ -250,6 +250,8 @@
         typeof p.id !== "string" ||
         !p.id ||
         p.id.length > 100 ||
+        (p.startModes!==undefined && (!plain(p.startModes) || Object.entries(p.startModes).some(([k,v])=>
+          !languages.includes(k) || !["auto","graded","flash","basics","trip","courses"].includes(v)))) ||
         typeof p.name !== "string" ||
         !p.name.trim() ||
         p.name.length > 32 ||
@@ -268,6 +270,7 @@
         !memory.valid(p.wordMemory) ||
         (p.trips !== undefined && !window.StudyTrip?.valid(p.trips)) ||
         (p.gradedVocab !== undefined && !window.GradedVocab?.valid(p.gradedVocab)) ||
+        (p.flashCards !== undefined && (!window.Flash || !window.Flash.valid(p.flashCards))) ||
         (p.pictureCards !== undefined && (!window.PictureCards || !window.PictureCards.valid(p.pictureCards))) ||
         (p.studyLang !== undefined && !languages.includes(p.studyLang)) ||
         (p.studyLang !== undefined && p.languageStates !== undefined && courseLang(p.courseId) !== p.studyLang) ||
@@ -358,6 +361,7 @@
     }
   }
   function normalizeProfile(p, options = {}) {
+    if(window.Flash) window.Flash.normalize(p,{migrate:!!options.migrateFlash});
     const oldLang = courseLang(p.courseId), hadStates = !!p.languageStates;
     const lang = p.studyLang || (p.run && courseLang(bank.get(p.run.queue[p.run.position]).course.id)) ||
       (options.preferWords && p.wordPrefs?.lang) || oldLang;
@@ -466,13 +470,17 @@
     notice =
       "기기의 저장 공간을 읽을 수 없어요. 지금 공부한 기록은 내 설정에서 파일로 보관해 주세요.";
   }
-  db.profiles.forEach(p => normalizeProfile(p,{preferWords:location.hash === "#words"}));
+  db.profiles.forEach(p => normalizeProfile(p,{preferWords:location.hash === "#words",migrateFlash:true}));
   function learner() {
     return db.profiles.find((p) => p.id === active) || db.profiles[0];
   }
   active = learner().id;
   db.active = active;
+  function rememberMode() {
+    if(["graded","quiz","trip"].includes(view)) window.Flash?.remember(learner(),learner().studyLang,view);
+  }
   function write() {
+    rememberMode();
     if (!writable) return;
     try {
       db.profiles.forEach(saveLanguage);
@@ -832,7 +840,7 @@
   }
   // Reject actions from an old screen, including a second click queued behind a write lock.
   let pending = false;
-  function change(fn) {
+  function change(fn,redraw=true) {
     if (pending) return Promise.resolve({ok:false,reason:"busy"});
     pending = true;
     const commit = () => {
@@ -842,8 +850,9 @@
       const expired = view === "quiz" && current.run?.paper && Date.now() >= current.run.deadline;
       const result = expired ? finish(current) : fn(current);
       write();
-      render();
-      return writable ? result : {ok:false,reason:"storage"};
+      if(!writable && result?.rollback) result.rollback();
+      if(redraw || !writable) render();
+      return writable ? (result?.rollback ? {ok:true} : result) : {ok:false,reason:"storage"};
     };
     const fail = () => {
       notice = "기록을 바꾸지 못했어요. 화면을 새로 열어 주세요.";
@@ -1243,25 +1252,39 @@
           return api.entryFor(round).term + ". " + api.entryFor(round).example;
       }).then(text => { if (typeof text === "string" && view === "graded") actions.speak(text,"ko-KR"); });
     },
-    deskLevel: level => change(p=>{
-      if(view==="lobby") window.GradedVocab.select(p,p.studyLang,level);
+    studyPlan: (lang,days,preference) => change(p=>{
+      if (view!=="lobby" || lang!==p.studyLang || ![3,5,7].includes(days) ||
+          !["auto","graded","flash","basics","trip","courses"].includes(preference)) return;
+      const api=window.GradedVocab;
+      api.select(p,lang,api.levelFor(p,lang));
+      p.gradedVocab.practiceDays=days;
+      (p.startModes ??= {})[lang]=preference;
+    }),
+    deskLevel: (level,flash=false) => change(p=>{
+      if(view!=="lobby" || !Number.isInteger(level) || !window.GradedVocab.labels[p.studyLang][level]) return;
+      if(flash) {
+        const state=((p.flashCards ??= {})[p.studyLang] ??= {});
+        state.level=level;
+        state.last="flash";
+      } else window.GradedVocab.select(p,p.studyLang,level);
     }),
     openGraded: level => change(p => {
       window.GradedVocab.select(p,p.studyLang,level);
       go("graded");
     }),
-    flashSeen: (lang,term) => {
+    flashSeen: (lang,term,flashCards,ownerId) => {
       const owner=learner();
-      if(!["flash","marked"].includes(view) || owner.studyLang!==lang) return;
+      if(!["flash","marked"].includes(view) || owner.studyLang!==lang || (ownerId && owner.id!==ownerId)) return;
       // Exposure in a different exercise invalidates a blind recall measurement.
       const tracked=new Set((owner.wordMemory?.records || []).map(r=>r.id));
-      const matches=tracked.size ? words.filter(w=>w.lang===lang && tracked.has(w.id) &&
+      const matches=term && tracked.size ? words.filter(w=>w.lang===lang && tracked.has(w.id) &&
         w.term.normalize("NFKC")===term.normalize("NFKC")) : [];
-      if(matches.length || !owner.days.includes(date())) return change(p=>{
+      if(flashCards || matches.length || !owner.days.includes(date())) return change(p=>{
         if(p.id!==owner.id || p.studyLang!==lang) return;
-        if(!p.days.includes(date())) p.days.push(date());
+        if(flashCards && window.Flash?.valid(flashCards)) p.flashCards=JSON.parse(JSON.stringify(flashCards));
+        if(term && !p.days.includes(date())) p.days.push(date());
         for(const entry of matches) memory.noteExposure(p,entry.id,Date.now());
-      });
+      }, !!term);
     },
     refreshGraded: () => {if(view==="graded") render();},
     openGradedDue: async () => {
@@ -1380,7 +1403,7 @@
       if (view === "quiz" && run?.id === id && run.paper && Date.now() >= run.deadline)
         return change(() => {});
     },
-    go,
+    go: to=>["graded","quiz","trip"].includes(to)?change(()=>go(to)):go(to),
     switchLanguage: lang => change(p => {
       switchStudy(p,lang);
       if ((view === "pictures" && lang !== "ko") || (view === "kanji" && lang !== "ja")) go("home");
@@ -1832,12 +1855,13 @@
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
-    importData: async (file) => {
+    importData: async (file, cloudKey) => {
       try {
         if (!file || file.size > 8 * 1024 * 1024) throw Error();
         const incoming = validate(JSON.parse(await file.text()));
         incoming.profiles.forEach(normalizeProfile);
         return await change(() => {
+          if (cloudKey!==undefined && (cloudKey!==ownerKey() || !writable)) return {ok:false,reason:"changed"};
           const profiles = restorePlan(incoming);
           if (profiles.length > 100) {
             notice = "보관할 이전 기록이 많아 복원하지 못했어요. 현재 기록은 그대로이며 백업 파일도 바뀌지 않았어요.";
@@ -1848,13 +1872,18 @@
             notice = "기존 기록을 모두 보관하면 백업 용량을 넘어 복원하지 못했어요. 현재 기록과 선택한 파일은 그대로예요.";
             return {ok:false,reason:"capacity"};
           }
-          if (hasProgress(learner()) && recordContent(learner(),true) !== recordContent(selected,true) &&
-              !confirm("현재 기록이 바뀝니다. 먼저 취소하고 기록 파일을 저장하세요(추천). 계속하면 기존 기록은 보관하고 백업을 복원합니다. 계속할까요?")) return {ok:false,reason:"cancelled"};
+          if ((hasProgress(learner()) || learner().days.length) && recordContent(learner(),true) !== recordContent(selected,true) &&
+              !confirm(cloudKey!==undefined?"이 기기의 진도를 선택한 진도로 바꿀까요? 지금 기록은 따로 보관돼요. 확실하지 않으면 취소하세요(추천).":"현재 기록이 바뀝니다. 먼저 취소하고 기록 파일을 저장하세요(추천). 계속하면 기존 기록은 보관하고 백업을 복원합니다. 계속할까요?")) return {ok:false,reason:"cancelled"};
+          const previous=db.profiles, previousId=learner().id;
           db.profiles = profiles;
           activateRecord(selected.id);
-          go("settings");
+          if(cloudKey===undefined) go("settings");
           notice = "백업의 개인 기록을 복원했어요. 이전 기록도 다음 백업 파일에 함께 보관됩니다.";
-          return {ok:true};
+          return {ok:true,rollback:()=>{
+            db.profiles=previous;
+            activateRecord(previousId);
+            notice="저장 공간이 부족해 불러오기를 중단했어요. 기존 진도를 유지했어요.";
+          }};
         });
       } catch {
         notice =
@@ -1864,16 +1893,59 @@
       }
     },
   };
+  // Account ownership belongs to this device only. The active workspace and its
+  // parked siblings switch in one localStorage write, never through an import.
+  const ownerKey = () => db.owner || "";
+  async function useAccount(key,erase=false) {
+    if (key!=="" && !/^[a-f0-9]{64}$/.test(key)) return false;
+    if (ownerKey()===key) return true;
+    const swap = () => {
+      if (!writable || !sync()) return false;
+      if (ownerKey()===key) return true;
+      const parked={...db.parked}, current=ownerKey(), destination=key || "guest";
+      let next=parked[destination];
+      if (next) {
+        validate(next);
+        next.profiles.forEach(p=>normalizeProfile(p));
+        delete parked[destination];
+      }
+      db.profiles.forEach(saveLanguage);
+      const local={version:2,active:learner().id,profiles:db.profiles};
+      // First sign-in carries this guest's work into a private local space.
+      // Returning accounts always reopen their own space.
+      if (!current && key && !next) next=local;
+      else if (!erase) parked[current || "guest"]=local;
+      if (!next) {
+        const blank=normalizeProfile(fresh("나"));
+        next={version:2,active:blank.id,profiles:[blank]};
+      }
+      const updated={version:2,active:next.active,profiles:next.profiles,owner:key,parked};
+      const text=JSON.stringify(updated);
+      localStorage.setItem(KEY,text);
+      raw=text;
+      db=updated;
+      activateRecord(next.active);
+      youngWord=null;
+      youngRound=null;
+      return true;
+    };
+    try {
+      return navigator.locks ? await navigator.locks.request(KEY,swap) : swap();
+    } catch { return false; }
+  }
   // Cloud synchronization is manual. Authentication belongs to the account client;
   // a backup never supplies an account identity or selects another local record.
   window.studyCloudLocal = {
+    ownerKey, useAccount,
+    hasProgress: () => hasProgress(learner()) || !!learner().days?.length,
+    refresh: () => render(),
     snapshot: () => {
       const profile = JSON.parse(JSON.stringify(learner()));
       saveLanguage(profile);
       return JSON.parse(JSON.stringify({version:2,active:profile.id,profiles:[profile],
         backup:{scope:"personal",archivedRecords:0}}));
     },
-    restore: async payload => {
+    restore: async (payload, expectedKey=ownerKey()) => {
       try {
         const incoming = JSON.parse(JSON.stringify(payload));
         if (incoming?.version !== 2 || !Array.isArray(incoming.profiles) || incoming.profiles.length !== 1)
@@ -1889,7 +1961,7 @@
         validate(backup);
         const text = JSON.stringify(backup);
         if (bytes(text) > 8*1024*1024) return {ok:false,reason:"capacity"};
-        return await actions.importData({size:bytes(text),text:async()=>text});
+        return await actions.importData({size:bytes(text),text:async()=>text},expectedKey);
       } catch {
         return {ok:false,reason:"invalid"};
       }
@@ -1924,32 +1996,86 @@
       try {
         wordFeedback = null;
         youngWord = null; youngRound = null;
+        const previousOwner=ownerKey();
         db = validate(JSON.parse(e.newValue));
         db.profiles.forEach(normalizeProfile);
         active = db.profiles.some(p => p.id === db.active) ? db.active : db.profiles[0].id;
         raw = e.newValue;
-        render();
+        if(previousOwner!==ownerKey() && view!=="account") go("lobby");
+        else render();
       } catch {
         notice = "다른 탭의 기록을 읽지 못했어요.";
         render();
       }
     }
   });
-  // Consume a launch-only language hint so later manual switches survive reload.
-  if (typeof URL === "function" && typeof location.href === "string") {
-    try {
-      const url = new URL(location.href), lang = url.searchParams.get("lang");
-      if (languages.includes(lang)) {
-        switchStudy(learner(),lang);
-        if (!url.hash) { view = "home"; url.hash = "home"; }
-        url.searchParams.delete("lang");
-        if (typeof history.replaceState === "function")
-          history.replaceState(null,"",url.pathname + url.search + url.hash);
-      }
-    } catch { /* Minimal test hosts and file viewers may not implement browser URLs. */ }
+  function launch() {
+    // Consume a launch-only language hint so later manual switches survive reload.
+    if (typeof URL === "function" && typeof location.href === "string") {
+      try {
+        const url = new URL(location.href), lang = url.searchParams.get("lang");
+        if (languages.includes(lang)) {
+          switchStudy(learner(),lang);
+          if (!url.hash) { view = "home"; url.hash = "home"; }
+          url.searchParams.delete("lang");
+          if (typeof history.replaceState === "function")
+            history.replaceState(null,"",url.pathname + url.search + url.hash);
+        }
+      } catch { /* Minimal test hosts and file viewers may not implement browser URLs. */ }
+    }
+    if (view === "pictures") switchStudy(learner(),"ko");
+    if (view === "kanji") switchStudy(learner(),"ja");
+    write();
+    render();
   }
-  if (view === "pictures") switchStudy(learner(),"ko");
-  if (view === "kanji") switchStudy(learner(),"ja");
-  write();
-  render();
+  // Verify signed-in records before displaying a deep link or resuming a tab.
+  // A guest can still start immediately, even without network access.
+  let verifying=false;
+  async function verifyOwner(first=false) {
+    if(verifying || !ownerKey()) return;
+    const app=document.getElementById("app"), before=ownerKey();
+    verifying=true;
+    app.hidden=true;
+    const gate=document.createElement("section");
+    gate.className="session-check";
+    gate.innerHTML='<p role="status">내 학습 기록을 확인하고 있어요.</p>';
+    app.before(gate);
+    function finish(offline=false) {
+      verifying=false;
+      gate.remove();
+      app.hidden=false;
+      if(first) launch();
+      else if(before!==ownerKey()) go("lobby");
+      else if(!offline && ["account","settings"].includes(view)) render();
+    }
+    try {
+      const key=await window.StudySession.current();
+      if(before===ownerKey() && !await useAccount(key)) throw Error("switch");
+      finish();
+    } catch(error) {
+      gate.innerHTML='<p>계정을 확인할 수 없어요. 연결과 기기 저장 공간을 확인해 주세요.</p>'+
+        '<button class="button primary">다시 확인</button>';
+      gate.querySelector("button").onclick=()=>{
+        verifying=false;
+        gate.remove();
+        verifyOwner(first);
+      };
+      if(error.message!=="switch" && navigator.onLine===false) {
+        const offline=document.createElement("button");
+        offline.className="button secondary";
+        offline.textContent="이 기기 기록으로 오프라인 공부하기";
+        offline.onclick=()=>finish(true);
+        gate.append(offline);
+      }
+    }
+  }
+  if(window.StudySession && location.protocol!=="file:") {
+    document.addEventListener("visibilitychange",()=>{
+      if(!document.hidden && ownerKey()) verifyOwner();
+    });
+    window.addEventListener("pageshow",e=>{if(e.persisted && ownerKey()) verifyOwner();});
+    window.addEventListener("online",()=>{if(ownerKey()) verifyOwner();});
+    if(ownerKey()) {verifyOwner(true);return;}
+  }
+  launch();
 })();

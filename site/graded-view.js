@@ -55,7 +55,7 @@
         <p>52주 동안 <strong>낱말 연습 약 ${number(perDay*days*52)}회</strong></p>
         <small>한 판 ${perDay}개 기준이에요. 같은 낱말을 다시 푸는 횟수도 들어가요.</small></section>`:"";
       const accountLinks=finish?`<details class="after-round"><summary>${shortRound?"보호자용 · 기록 저장과 이용권":"내 기록 저장과 이용권"}</summary>
-        <p>오늘 공부한 기록은 이 기기에 있어요. 계정에 보관하려면 로그인 후 ‘이 기기의 진도 저장’을 눌러 주세요.</p>
+        <p>오늘 공부한 기록은 이 기기에 있어요. 계정에 보관하려면 로그인 후 ‘이 기기 진도를 계정에 저장’을 눌러 주세요.</p>
         ${go("학습 계정 열기","account","button secondary")} ${go("무료·플러스 이용 안내","plans","text-link")}</details>`:"";
       panel=`<section class="graded-panel"><h2 data-graded-focus tabindex="-1">${finish?`낱말 ${r.size}개를 연습했어요`:esc(api.labels[lang][level])}</h2>
         ${finish?recent:`<p class="graded-preview" lang="${lang}">${preview}</p>`}

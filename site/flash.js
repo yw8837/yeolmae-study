@@ -1,69 +1,106 @@
-/* Device-local recall. Self ratings never change a quiz score. */
+/* Personal recall, included in profile backups. Self ratings never change a quiz score. */
 (() => {
   "use strict";
-  const cache=new Map(), size=5;
-  const prefix=(p,lang)=>"flash-v1:"+p.id+":"+lang;
+  const size=5;
   let temporary=false, completedPractice;
-  function read(key) {
-    try { if(!temporary) return JSON.parse(localStorage.getItem(key)); } catch { temporary=true; }
-    return cache.get(key);
+  const plain=v=>v!==null && typeof v==="object" && !Array.isArray(v);
+  const idFor=(id,lang)=>typeof id==="string" && id.length<=155 &&
+    !/[\u0000-\u001f]/u.test(id) &&
+    ((id.startsWith(lang+"/") && id.length>lang.length+1) ||
+     (lang==="ko" && id.startsWith("learn-ko/") && id.length>9));
+  function valid(data) {
+    if(!plain(data) || Object.keys(data).some(lang=>!["ko","en","ja"].includes(lang))) return false;
+    return Object.entries(data).every(([lang,state])=>plain(state) &&
+      Object.entries(state).every(([key,value])=>{
+        if(key==="level") return Number.isInteger(value) && !!window.GradedVocab?.labels[lang][value];
+        if(key==="last") return ["flash","graded","quiz","trip"].includes(value);
+        if(key==="saved") return Array.isArray(value) && value.length<=30000 &&
+          new Set(value).size===value.length && value.every(id=>idFor(id,lang));
+        if(key==="history") return plain(value) && Object.keys(value).length<=30000 &&
+          Object.entries(value).every(([id,n])=>idFor(id,lang) && Number.isSafeInteger(n) && n>0);
+        return (key==="practice" || /^(0|[1-9][0-9]?)$/.test(key) &&
+          !!window.GradedVocab?.labels[lang][Number(key)]) && validRun(value) &&
+          [...value.queue,...value.again].every(id=>idFor(id,lang)) &&
+          (value.review===undefined || typeof value.review==="boolean");
+      }));
   }
-  function save(key,value) {
-    cache.set(key,value);
-    try { localStorage.setItem(key,JSON.stringify(value)); } catch { temporary=true; }
+  function normalize(p,{migrate=false}={}) {
+    if(p.flashCards!==undefined) return;
+    p.flashCards={};
+    if(!migrate) return;
+    for(const lang of ["ko","en","ja"]) {
+      const state={}, key="flash-v1:"+p.id+":"+lang;
+      for(const suffix of ["","saved","history","last","practice",
+          ...window.GradedVocab.labels[lang].map((_,i)=>String(i))]) {
+        try {
+          const raw=localStorage.getItem(key+(suffix?":"+suffix:""));
+          if(raw===null) continue;
+          const field=suffix || "level", value=JSON.parse(raw);
+          if(valid({[lang]:{[field]:value}})) state[field]=value;
+        } catch { temporary=true; }
+      }
+      if(!Object.hasOwn(state,"saved")) state.saved=[...new Set(
+        Object.values(state).filter(validRun).flatMap(r=>[...r.again,...(r.review?r.queue.slice(r.pos):[])]))];
+      if(!state.saved.length) delete state.saved;
+      if(Object.keys(state).length) p.flashCards[lang]=state;
+    }
+  }
+  function read(p,lang,field="level") { return p.flashCards?.[lang]?.[field]; }
+  function save(p,lang,field,value) {
+    p.flashCards ??= {}; p.flashCards[lang] ??= {};
+    p.flashCards[lang][field]=JSON.parse(JSON.stringify(value));
   }
   function validRun(r) {
     const ids=v=>Array.isArray(v) && v.length<=size && new Set(v).size===v.length &&
       v.every(id=>typeof id==="string" && id.length<=155);
-    return Number.isInteger(r?.offset) && r.offset>=0 && ids(r.queue) && r.queue.length>0 &&
+    return Number.isSafeInteger(r?.offset) && r.offset>=0 && ids(r.queue) && r.queue.length>0 &&
       Number.isInteger(r.pos) && r.pos>=0 && r.pos<=r.queue.length && ids(r.again) &&
       r.again.every(id=>r.queue.slice(0,r.pos).includes(id));
   }
   function saved(p,lang) {
-    const key=prefix(p,lang);
-    let ids=read(key+":saved");
+    let ids=read(p,lang,"saved");
     if(!Array.isArray(ids)) {
       // Keep the previous release's pending retries when a learner returns.
       ids=[];
       window.GradedVocab.labels[lang].forEach((_,i)=>{
-        const r=read(key+":"+i);
+        const r=read(p,lang,String(i));
         if(validRun(r)) ids.push(...r.again,...(r.review?r.queue.slice(r.pos):[]));
       });
     }
-    const history=read(key+":history");
+    const history=read(p,lang,"history");
     const misses=id=>Number.isSafeInteger(history?.[id])?history[id]:0;
     return [...new Set(ids.filter(id=>typeof id==="string" && id.length<=155 &&
       (id.startsWith(lang+"/") || (lang==="ko" && id.startsWith("learn-ko/")))))].sort((a,b)=>misses(b)-misses(a));
   }
   function info(p,lang) {
-    const key=prefix(p,lang), labels=window.GradedVocab.labels[lang];
-    let level=read(key) ?? p.gradedVocab?.levels[lang] ?? 0;
+    const labels=window.GradedVocab.labels[lang];
+    let level=read(p,lang) ?? p.gradedVocab?.levels[lang] ?? 0;
     if(!Number.isInteger(level) || !labels[level]) level=0;
-    const r=read(key+":"+level);
-    const ids=saved(p,lang), practice=read(key+":practice");
+    const r=read(p,lang,String(level));
+    const ids=saved(p,lang), practice=read(p,lang,"practice");
     const pending=validRun(practice)?practice.queue.slice(practice.pos):[];
     const batch=pending.length && pending.every(id=>ids.includes(id))?pending.length:Math.min(3,ids.length);
-    return {level,label:labels[level],run:validRun(r)?r:null,count:ids.length,batch,last:read(key+":last")};
+    return {level,label:labels[level],run:validRun(r)?r:null,count:ids.length,batch,last:read(p,lang,"last")};
   }
   function remember(p,lang,mode) {
-    const key=prefix(p,lang)+":last";
-    if(read(key)!==mode) save(key,mode);
+    if(read(p,lang,"last")!==mode) save(p,lang,"last",mode);
   }
   function bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked}) {
+    const p={id:vm.profile.id,gradedVocab:vm.profile.gradedVocab,flashCards:JSON.parse(JSON.stringify(vm.profile.flashCards||{}))};
     if(changed) completedPractice=undefined;
     const root=app.querySelector(".flash-room"), api=window.GradedVocab, lang=vm.studyLang;
-    const key=prefix(vm.profile,lang), locale=({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang];
+    const key=p.id+":"+lang, locale=({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang];
     const labels=api.labels[lang];
-    let {level}=info(vm.profile,lang);
+    let {level}=info(p,lang);
     let deck,run,revealed=false,markedIds;
-    const runKey=()=>key+":"+(marked?"practice":level);
+    const runKey=()=>marked?"practice":String(level);
     const newRun=offset=>({offset,queue:deck.slice(offset,offset+(marked?3:size)).map(e=>e.id),pos:0,again:[],review:false});
     function open() {
       window.hangulAudio.stop();
       window.speechSynthesis?.cancel();
-      markedIds=saved(vm.profile,lang).filter(id=>api.getEntry(id)?.band.startsWith(lang));
+      markedIds=saved(p,lang).filter(id=>api.getEntry(id)?.band.startsWith(lang));
       deck=marked ? markedIds.map(id=>api.getEntry(id)) : api.deck(lang,level);
-      run=read(runKey());
+      run=read(p,lang,runKey());
       if(marked) {
         if(validRun(run) && run.pos===run.queue.length && completedPractice===key &&
           run.queue.every(id=>api.getEntry(id)?.band.startsWith(lang))) {
@@ -82,13 +119,18 @@
       if(!marked) {
         if(advanceFlash && run.pos===run.queue.length) {
           run=newRun(run.offset+size>=deck.length?0:run.offset+size);
-          save(runKey(),run);
+          save(p,lang,runKey(),run);
         }
         advanceFlash=false;
         run.again=run.again.filter(id=>markedIds.includes(id));
-        remember(vm.profile,lang,"flash");
+        remember(p,lang,"flash");
       }
+      save(p,lang,runKey(),run);
       draw();
+      if(JSON.stringify(p.flashCards)!==JSON.stringify(vm.profile.flashCards))
+        setTimeout(()=>{
+          if(root.isConnected) actions.flashSeen(lang,null,p.flashCards,p.id);
+        },0);
     }
     function draw(focus=false) {
       const card=api.getEntry(run.queue[run.pos]);
@@ -124,14 +166,14 @@
         ${temporary?"<p>이 탭에서만 이어 볼 수 있어요.</p>":""}`;
       if(!card) window.Harvest.bind(root,vm,{esc,icon,speak:actions.speak,round:{queue:run.queue,size:run.queue.length}});
       if(focus) {
-        root.querySelector("h2").focus({preventScroll:true});
+        root.querySelector(".flash-sheet>h2").focus({preventScroll:true});
         window.scrollTo({top:0,behavior:"instant"});
       }
       if(!marked) root.querySelector("select").onchange=e=>{
         level=Number(e.target.value);
-        save(key,level);remember(vm.profile,lang,"flash");
+        save(p,lang,"level",level);remember(p,lang,"flash");
         revealed=false;open();
-        root.querySelector("select").focus({preventScroll:true});
+        root.querySelector("select")?.focus({preventScroll:true});
       };
       root.onclick=e=>{
         const op=e.target.closest("[data-flash]")?.dataset.flash;
@@ -144,31 +186,33 @@
         }
         if(op==="again" || op==="know") {
           if(!revealed || !card) return;
-          markedIds=saved(vm.profile,lang).filter(id=>id!==card.id && api.getEntry(id)?.band.startsWith(lang));
-          const history=read(key+":history");
+          markedIds=saved(p,lang).filter(id=>id!==card.id && api.getEntry(id)?.band.startsWith(lang));
+          const history=read(p,lang,"history");
           const counts=history && typeof history==="object" && !Array.isArray(history)?history:{};
           if(op==="again") {
             run.again.push(card.id);
             markedIds.push(card.id);
-            counts[card.id]=(Number.isSafeInteger(counts[card.id])?counts[card.id]:0)+1;
+            counts[card.id]=Math.min(Number.MAX_SAFE_INTEGER,(Number.isSafeInteger(counts[card.id])?counts[card.id]:0)+1);
           } else delete counts[card.id];
-          save(key+":history",counts);
-          save(key+":saved",markedIds);
+          save(p,lang,"history",counts);
+          save(p,lang,"saved",markedIds);
           run.pos++;
         } else if(op==="repeat") {
           run={offset:run.offset,queue:run.again,pos:0,again:[],review:true};
         } else if(op==="next") {
-          if(marked) deck=saved(vm.profile,lang).filter(id=>more.includes(id)).map(id=>api.getEntry(id));
+          if(marked) deck=saved(p,lang).filter(id=>more.includes(id)).map(id=>api.getEntry(id));
           run=newRun(marked || isLast?0:run.offset+size);
         } else return;
         revealed=false;
-        if(!marked) {save(key,level);remember(vm.profile,lang,"flash");}
+        if(!marked) {save(p,lang,"level",level);remember(p,lang,"flash");}
         completedPractice=marked && run.pos===run.queue.length ? key : undefined;
-        save(runKey(),run);
+        save(p,lang,runKey(),run);
         window.hangulAudio.stop();
         window.speechSynthesis?.cancel();
         draw(true);
-        if(card) actions.flashSeen(lang,card.term);
+        Promise.resolve(actions.flashSeen(lang,card?.term,p.flashCards,p.id)).then(()=>{
+          app.querySelector(".flash-room .flash-sheet>h2")?.focus({preventScroll:true});
+        });
       };
     }
     function start() {
@@ -182,5 +226,5 @@
     }
     start();
   }
-  window.Flash={bind,info,remember};
+  window.Flash={bind,info,remember,valid,normalize};
 })();

@@ -64,6 +64,8 @@ def verify(url):
         p.clock.run_for(5000)
         assert clock()["elapsed"]==start
         tap('[data-quick][data-entry-view=flash]')
+        expect(p.locator(".flash-sheet h2")).to_be_visible()
+        expect(p.locator(".session-clock")).to_be_visible()
         p.clock.run_for(61000)
         expect(p.locator("dialog[open]")).to_contain_text("채웠어요")
         tap("[data-clock-end]")
@@ -78,6 +80,8 @@ def verify(url):
         limit("alert")
         assert clock()["elapsed"]<5000
         tap('[data-quick][data-entry-view=flash]')
+        expect(p.locator(".flash-sheet h2")).to_be_visible()
+        expect(p.locator(".session-clock")).to_be_visible()
         p.clock.run_for(61000)
         tap("[data-clock-back]")
         p.clock.run_for(5000)
