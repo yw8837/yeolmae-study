@@ -56,7 +56,7 @@
         ${finish?recent:`<p class="graded-preview" lang="${lang}">${preview}</p>`}
         ${finish?growingSeed(vm):""}${projection}
         ${!finish || !more?`<p>${more?roundIntro:"이 단계의 단어를 모두 연습했어요. 복습 날짜가 되면 여기에 다시 나와요."}</p>`:""}
-        <div class="graded-exits">${more?button(finish?"다음 한 판":shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary"):""}${finish?go("오늘은 여기까지","home","button secondary"):""}</div>${accountLinks}</section>`;
+        <div class="graded-exits">${more?button(finish?"다음 한 판":shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary"):""}${finish?go("오늘은 여기까지","home","button secondary"):""}</div>${finish?go(icon("leaf")+" "+window.StudyTrip.label(p,vm.today),"trip","trip-invite"):""}${accountLinks}</section>`;
     } else {
       const e=api.entryFor(r), step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
         r.pos>=r.size?`틀린 단어 다시 보기 · ${r.pos-r.size+1} / ${r.missed.length}`:`떠올리기 ${r.pos+1} / ${r.size}`;

@@ -938,3 +938,93 @@ picture-words .picture-next button { min-height:52px }
 .billing-terms { display:grid; grid-template-columns:auto 1fr; gap:8px 18px; margin-block:18px }
 .billing-terms dt { font-weight:700 }
 .billing-terms dd { margin:0 }
+
+/* Daily speaking journey */
+.trip-invite {
+  display:flex; gap:10px; align-items:center; width:100%; min-height:52px;
+  padding:10px 14px; border-radius:14px; text-align:left;
+  background:var(--soft); color:var(--forest); font-weight:700;
+}
+.trip-invite small { margin-left:auto; white-space:nowrap; font-weight:550 }
+.trip-invite:hover,.trip-invite:focus-visible { box-shadow:inset 0 0 0 2px var(--forest) }
+.graded-panel .trip-invite { margin-top:14px }
+.entry-copy h1 { font-size:clamp(2rem,4vw,3.6rem); margin-bottom:22px }
+.entry-still { border-radius:28px; background:var(--wash) }
+.entry-still img { object-position:50% 55% }
+.trial-entry > .primary { flex:1 }
+.trial-entry > select { min-width:110px }
+.trip { max-width:700px; margin:auto; padding-bottom:24px; scroll-margin-top:12px }
+.trip article { background:var(--answer); border:1px solid var(--line); border-radius:24px; overflow:hidden }
+.trip-banner { width:100%; height:auto; display:block }
+.trip-content { padding:clamp(18px,4vw,38px); display:grid; gap:16px; grid-template-columns:minmax(0,1fr) }
+.trip-content h1 { font-size:clamp(1.5rem,4vw,2.1rem); line-height:1.28 }
+.trip-content h2 { font-size:1.18rem }
+.trip-content h1:focus { outline:none }
+.trip-content label { font-weight:700; margin-bottom:-10px }
+.trip-content select { width:100%; padding:12px; font:inherit; color:var(--ink); background:var(--paper); border-radius:12px; border:1px solid var(--line) }
+.trip-content small,.trip-note,.trip #trip-goal { color:var(--muted); font-size:.94rem }
+.trip-path { display:flex; gap:6px; margin:6px 0 16px; padding:0; list-style:none }
+.trip-path li { flex:1; text-align:center; font-weight:600; font-size:.88rem; color:var(--muted); padding-bottom:6px; border-bottom:4px solid var(--line) }
+.trip-path .past { border-color:var(--forest) }
+.trip-path [aria-current] { color:var(--accent); border-color:var(--accent) }
+.trip-picture { font-size:clamp(3.8rem,10vw,5rem); line-height:1.14 }
+.trip-picture + p { font-size:1.18rem; margin-top:-4px }
+.trip-sentence { font-size:clamp(1.38rem,4vw,1.85rem); line-height:1.45; font-weight:700; letter-spacing:-.02em }
+.trip-sentence mark { background:var(--soft); color:var(--forest); border-bottom:2px solid var(--accent); padding-inline:2px }
+.trip-content details { border-block:1px solid var(--line) }
+.trip-content summary { cursor:pointer; color:var(--forest); font-weight:650; padding-block:12px }
+.trip-content details > :not(summary) { margin:0 0 12px }
+.trip-content malssi-recorder:not(:empty) { margin:0!important }
+.trip-content malssi-recorder small { display:block; margin-top:6px }
+.trip-content malssi-recorder audio:not([hidden]) { margin-top:10px; width:100% }
+.trip-actions { display:flex; gap:10px; flex-wrap:wrap }
+.trip-actions .button { flex:1; white-space:normal }
+.trip .button,.trial-entry .button,.graded-panel .button { min-height:48px; border-radius:13px; padding:11px 14px }
+.trip-pairs,.trip-listen { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.trip-listen { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.trip-tile { min-height:62px; padding:10px 6px; border-radius:14px; border:1px solid var(--line); border-bottom-width:3px; font-size:1.08rem; font-weight:600; background:var(--paper) }
+.trip-tile[aria-pressed=true],.trip-tile.matched { border-color:var(--forest); color:var(--forest); background:var(--soft) }
+.trip-tile.matched:disabled { opacity:.8 }
+.trip-story { font-size:clamp(1.6rem,5vw,2.15rem) }
+.travel-stamps { border-top:1px dashed var(--line); padding-top:16px }
+.travel-stamps div { display:flex; justify-content:space-between; margin-top:12px }
+.travel-stamps span { width:min(10%,48px); aspect-ratio:1; display:grid; place-items:center; border-radius:50%; border:1px dashed var(--muted) }
+.travel-stamps .earned { background:#ffe4b1; color:#804114; border:2px solid #b06320; transform:rotate(-12deg) }
+.graded-panel { border-radius:20px; border-top-width:1px }
+.graded-options button { border-radius:14px; border-bottom-width:3px }
+.graded-panel .graded-definition .button { margin-top:10px }
+.graded-panel > .button.primary { width:100%; margin-top:16px }
+@media(prefers-reduced-motion:no-preference) {
+  .trip-tile,.trip .button,.trip-invite,.graded-options button { transition:transform .14s ease,background-color .14s ease }
+  .trip-tile:active,.trip .button:active,.trip-invite:active,.graded-options button:active { transform:scale(.97) }
+  .travel-stamps .latest { animation:stamp-in .3s ease-out }
+  @keyframes stamp-in { from { transform:scale(1.4) rotate(15deg); opacity:.4 } }
+}
+@media(max-width:760px) {
+  .page-lobby .entry-copy h1 { margin:0; padding-block:10px; font-size:clamp(1.65rem,6.6vw,2.5rem) }
+  .page-lobby .entry-still { height:clamp(100px,27vw,155px); border-radius:20px }
+  .page-lobby .study-entry { grid-template-columns:minmax(0,1fr) 35% }
+  .page-lobby .trial-entry { grid-column:1/-1; margin:12px 0 0 }
+  .page-lobby .subject-shelf { margin-top:14px }
+  .trip-invite { gap:6px; padding-inline:10px; font-size:.96rem }
+  .page-trip { padding-top:8px; padding-inline:14px }
+  .trip .button { padding-inline:9px }
+  .trip .trip-tile { font-size:1rem }
+  .trip-content .trip-actions .button { min-width:100px }
+  .page-lang-ko .trip-tile[data-trip="pair"],.page-lang-ko .trip-tile[data-trip="answer"] { font-size:2rem }
+}
+@media(max-width:365px) {
+  .page-lobby .subject-row small { display:none }
+  .page-lobby .subject-row { min-height:60px; padding:6px 4px }
+  .trial-entry > select { min-width:88px; padding-inline:8px }
+  .page-lobby .trial-entry { margin-top:8px }
+  .page-lobby .entry-still { height:88px }
+  .page-lobby .entry-copy h1 { font-size:1.48rem }
+  .trip-path li { font-size:.79rem }
+}
+
+.album-line { display:flex; gap:10px; align-items:center; justify-content:space-between }
+.album-line .button { flex:none }
+.album-line p { font-size:.94rem; color:var(--muted) }
+.travel-album details { padding-left:10px }
+.travel-stamps .earned { font-size:clamp(1rem,4.2vw,1.45rem) }

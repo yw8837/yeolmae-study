@@ -11,12 +11,14 @@ PORTABLE = (ROOT / "열매스터디.html").as_uri()
 
 def checks(suite):
     if suite == "live":
-        return [[PY, "tools/verify_deployment.py"], [PY, "tests/graded-vocab-browser.py", LIVE]]
+        return [[PY, "tools/verify_deployment.py"], [PY, "tests/graded-vocab-browser.py", LIVE],
+                [PY, "tests/trip-browser.py", LIVE]]
     commands = [["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
     if suite in ("all", "round"):
         commands.extend([[PY, "tests/lobby-browser.py"], ["node", "tests/graded-vocab.cjs"], [PY, "tests/graded-vocab-browser.py"],
-                         [PY, "tests/graded-vocab-browser.py", PORTABLE]])
+                         [PY, "tests/graded-vocab-browser.py", PORTABLE],
+                         ["node", "tests/trip.cjs"], [PY, "tests/trip-browser.py"]])
     if suite in ("all", "pathways"):
         commands.extend([["node", "tests/conversation.cjs"], [PY, "tests/pathways-browser.py"],
                          [PY, "tests/papers-browser.py"]])

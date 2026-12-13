@@ -2,28 +2,28 @@
   "license": "CC BY-SA 4.0",
   "jmdictRelease": "3.6.2+20261208010459",
   "jmdictArchiveSha256": "e7c338cdec0beea69fc26d6274a41ad9db1a94719ad9b3285df9f2efd41419d0",
-  "outputSha256": "4010652d93fc338c353ba7c0540abbcf4b287292fe1cf841bf64d64b0317e8f8",
+  "outputSha256": "0a2168d997e2a27a0490310bc70e647fc740f64af279e572306821189b280215",
   "reviewedKoreanMappingSha256": "b9f081d3422922febd12d5f863cf1b4c51ef198ebc3260b4a59b1fbdf13ce920",
   "bands": [
-    634,
+    653,
     620,
     682,
     850,
-    625
+    644
   ],
-  "total": 3411,
-  "examples": 1023,
+  "total": 3449,
+  "examples": 1167,
   "gradeConfidence": "Editorial approximate teaching difficulty; not independently validated official JLPT membership",
   "sourcesSha256": {
     "graded-ja-examples.json": "aceda742610b3a7d957b42d23122e1122e63228510f56c0e275e8ccb279c46c3",
-    "graded-ja-extra-examples.txt": "f0eaa1124c83a137c5c75a34136e833049a80b1b030bdfdba27e9a023dd2c154",
+    "graded-ja-extra-examples.txt": "370cb016bbe98d1a26554b880af68149527945dcb1f21e19b786d09eaf230bae",
     "graded-ja-level-review.json": "55673a539e7a4b335dc4b9d854b278e9bb9ed781bc848d591e5ea82333023233",
-    "graded-ja-original.txt": "62f3b0811c70964c3619fa945f8ee9c0f991763a0475484f60333d002b7da74c",
+    "graded-ja-original.txt": "cdbfb12857d8fc0185e4dad32d1cd9f635845805bded9d113339197589f21283",
     "graded-ja-reading-review.json": "5bcc42653ca86c9173172acc169681dc9e9d6178dc3f5c082a6ebfe5018bd908",
     "graded-ja-supplement-levels.txt": "139fc1b7df77610a18785e131eaf778524fd14e8cdc10c29694a0c73f813533b"
   },
   "koreanSources": {
-    "project-authored": 2709,
+    "project-authored": 2747,
     "kowiktionary": 689,
     "omw-wordnet": 13
   },
@@ -27270,6 +27270,401 @@
         "1012640"
       ],
       "readingReview": "explicit"
+    },
+    {
+      "term": "浴びる",
+      "level": 0,
+      "reading": "あびる",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1547450"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "あっち",
+      "level": 0,
+      "reading": "あっち",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1483185"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "おととし",
+      "level": 0,
+      "reading": "おととし",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1576060"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "差す",
+      "level": 0,
+      "reading": "さす",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1291330"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "かかる",
+      "level": 0,
+      "reading": "かかる",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1193110",
+        "1207590",
+        "1249300",
+        "1609500",
+        "2076580",
+        "2841189"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "かける",
+      "level": 0,
+      "reading": "かける",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1207610",
+        "1244720",
+        "1253920",
+        "1444840",
+        "1570710",
+        "2208960",
+        "2872558",
+        "2873522"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "こっち",
+      "level": 0,
+      "reading": "こっち",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1004500",
+        "2843401"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "こんな",
+      "level": 0,
+      "reading": "こんな",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1004880"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "お皿",
+      "level": 0,
+      "reading": "おさら",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1299685"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "お風呂",
+      "level": 0,
+      "reading": "おふろ",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "2220600"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "おまわりさん",
+      "level": 0,
+      "reading": "おまわりさん",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1002120"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "カップ",
+      "level": 0,
+      "reading": "カップ",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1037670"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "かぶる",
+      "level": 0,
+      "reading": "かぶる",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1484330"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "カレンダー",
+      "level": 0,
+      "reading": "カレンダー",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1039220"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "いかが",
+      "level": 0,
+      "reading": "いかが",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "2845606"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "要る",
+      "level": 0,
+      "reading": "いる",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1546640"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "一緒",
+      "level": 0,
+      "reading": "いっしょ",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1163400"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "かばん",
+      "level": 0,
+      "reading": "かばん",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1186150",
+        "1208910",
+        "2856280"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "色々",
+      "level": 0,
+      "reading": "いろいろ",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1587850"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "ごまかす",
+      "level": 4,
+      "reading": "ごまかす",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1271480"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "志す",
+      "level": 4,
+      "reading": "こころざす",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1309060"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "こだわる",
+      "level": 4,
+      "reading": "こだわる",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1004480"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "根気",
+      "level": 4,
+      "reading": "こんき",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1290110"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "好ましい",
+      "level": 4,
+      "reading": "このましい",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1277490"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "冴える",
+      "level": 4,
+      "reading": "さえる",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1297050"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "こじれる",
+      "level": 4,
+      "reading": "こじれる",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1567270"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "語源",
+      "level": 4,
+      "reading": "ごげん",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1271090"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "根本",
+      "level": 4,
+      "reading": "こんぽん",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "2848289"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "採決",
+      "level": 4,
+      "reading": "さいけつ",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1294760"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "試み",
+      "level": 4,
+      "reading": "こころみ",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1312270"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "兼用",
+      "level": 4,
+      "reading": "けんよう",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1256720"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "細やか",
+      "level": 4,
+      "reading": "こまやか",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1295550"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "事柄",
+      "level": 4,
+      "reading": "ことがら",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1314240"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "込める",
+      "level": 4,
+      "reading": "こめる",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1288790"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "小柄",
+      "level": 4,
+      "reading": "こがら",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1348770"
+      ],
+      "readingReview": "explicit"
+    },
+    {
+      "term": "公然",
+      "level": 4,
+      "reading": "こうぜん",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1274190"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "現像",
+      "level": 4,
+      "reading": "げんぞう",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1263800"
+      ],
+      "readingReview": "unique preferred JMdict reading"
+    },
+    {
+      "term": "原典",
+      "level": 4,
+      "reading": "げんてん",
+      "koreanSource": "project-authored",
+      "jmdictIds": [
+        "1262150"
+      ],
+      "readingReview": "unique preferred JMdict reading"
     },
     {
       "term": "十日",

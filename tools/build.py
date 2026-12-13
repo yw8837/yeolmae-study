@@ -15,7 +15,7 @@ assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses")
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
 assets += picture_atlases
-assets.append("picture-cards.js")
+assets.extend(["picture-cards.js","trip-scenes.js","trip.js","trip.webp"])
 graded_data = [f"graded-{prefix}{lang}.js" for lang in ("ko","en","ja") for prefix in ("","ref-")]
 assets.extend(graded_data + ["graded-practice.js","graded-view.js"])
 
@@ -80,7 +80,7 @@ self.addEventListener('fetch', event => {
     media={p.stem:uri(p,'audio/mpeg') for p in (site/'audio').glob('*.mp3')}
     html=html.replace('<body>','<body><script>window.portableAudio='+json.dumps(media)+'</script>')
     html=html.replace('morning.webp',uri(site/'morning.webp','image/webp'))
-    html=html.replace('study-desk.webp',uri(site/'study-desk.webp','image/webp'))
+    html=html.replace('trip.webp',uri(site/'trip.webp','image/webp'))
     for atlas in picture_atlases:
         html=html.replace(atlas,uri(site/atlas,'image/webp'))
     return {site/'sw.js':worker,root/'열매스터디.html':html}

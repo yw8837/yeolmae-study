@@ -258,6 +258,7 @@
         !validPaperHistory(p.paperHistory) ||
         !plain(p.daily) ||
         !memory.valid(p.wordMemory) ||
+        (p.trips !== undefined && !window.StudyTrip?.valid(p.trips)) ||
         (p.gradedVocab !== undefined && !window.GradedVocab?.valid(p.gradedVocab)) ||
         (p.pictureCards !== undefined && (!window.PictureCards || !window.PictureCards.valid(p.pictureCards))) ||
         (p.studyLang !== undefined && !languages.includes(p.studyLang)) ||
@@ -477,7 +478,7 @@
         "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
     }
   }
-  const views = ["plans", "graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
+  const views = ["trip", "plans", "graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
     "home",
     "courses",
     "words",
@@ -687,6 +688,7 @@
       {
         profile: p,
         studyLang: p.studyLang,
+        today: date(),
         backupArchiveCount: db.profiles.length - 1,
         backupScopeLabel: "현재 개인 기록과 보관 기록 " + (db.profiles.length - 1) + "개를 함께 저장합니다.",
         wordPage: view === "words" ? wordPage(p) : null,
@@ -1115,7 +1117,7 @@
   }
   function hasProgress(p) {
     return Object.values(p.foundation || {}).some(groups=>groups.length) || p.answered > 0 || p.xp > 0 || !!Object.keys(p.cards).length ||
-      !!p.wordMemory?.records?.length || !!p.pictureCards || !!Object.keys(p.gradedVocab?.runs || {}).length ||
+      !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
       [p,...Object.values(p.languageStates || {})]
         .some(s => s.run || s.result || s.wordDraft?.text);
   }
@@ -1181,6 +1183,16 @@
     }
   }
   const actions = {
+    openTrip: lang => change(p => {
+      if (view !== "lobby" || !languages.includes(lang)) return;
+      switchStudy(p,lang);
+      go("trip");
+    }),
+    tripAction: (lang, token, op, value) => change(p => {
+      if (view !== "trip" || lang !== p.studyLang) return;
+      window.speechSynthesis?.cancel();
+      window.StudyTrip.act(p,date(),token,op,value);
+    }),
     startGuestRound: async lang => {
       if (view !== "lobby" || !languages.includes(lang)) return;
       const id = learner().id, api = window.GradedVocab;
@@ -1752,7 +1764,7 @@
         } catch { /* Voice enumeration is optional; use the system default. */ }
       }
       u.onerror = (e) => {
-        if (!["interrupted", "canceled"].includes(e.error) && ["quiz","words","graded"].includes(view)) {
+        if (!["interrupted", "canceled"].includes(e.error) && ["quiz","words","graded","trip"].includes(view)) {
           notice = "음성을 재생할 수 없어요.";
           render();
         }
@@ -1842,6 +1854,12 @@
       sessionStorage.setItem(SESSION, id);
     } catch {}
   }
+  // A PWA can resume on a different day without reloading the document.
+  window.document?.addEventListener("visibilitychange", () => {
+    if (document.hidden || !["lobby","home","trip"].includes(view)) return;
+    const trip = learner().trips?.[learner().studyLang];
+    if (trip?.phase === "done" && trip.days.at(-1) < date()) render();
+  });
   window.addEventListener("popstate", () => {
     wordFeedback = null;
     extraWord = false;

@@ -1,0 +1,95 @@
+"""Exercise a whole journey in an isolated browser, including travel after a break."""
+from datetime import datetime, timedelta, timezone
+import sys
+from playwright.sync_api import expect, sync_playwright
+from browser import BROWSER_CHANNEL, serving, ROOT
+
+def check(browser, url):
+    context = browser.new_context(viewport={"width": 360, "height": 800}, reduced_motion="reduce")
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    now = datetime(2026, 12, 13, 5, tzinfo=timezone.utc)
+    page.clock.set_fixed_time(now)
+    page.set_default_timeout(6500)
+    page.goto(url)
+    page.locator("#trial-round select").select_option("ja")
+    page.locator(".trip-invite").click()
+    expect(page.locator("#trip-choice")).to_have_value("0")
+
+    def tap(op, value=None):
+        marker = page.locator(".trip").get_attribute("data-turn")
+        selector = f'[data-trip="{op}"]'
+        if value is not None:
+            selector += f'[data-value="{value}"]'
+        page.locator(selector).click()
+        page.wait_for_function("last=>document.querySelector('.trip')?.dataset.turn!==last", arg=marker)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+
+    tap("begin")
+    expect(page.locator(".trip-content")).to_contain_text("でんしゃ")
+    tap("swap")
+    page.reload()
+    expect(page.locator(".trip-content")).to_contain_text("버스")
+    page.locator(".trip details summary").click()
+    expect(page.locator(".trip-sentence")).to_contain_text("バス")
+    tap("again")
+    page.locator('[data-lang="ko"]:visible').first.click()
+    expect(page.locator("#trip-choice")).to_be_visible()
+    page.locator('[data-lang="ja"]:visible').first.click()
+    expect(page.locator(".trip-content")).to_contain_text("2 / 5")
+    for _ in range(4):
+        tap("swap")
+        tap("next")
+    tap("pick",1)
+    tap("pair",3)
+    expect(page.locator(".trip-content")).to_contain_text("다른 짝")
+    for i in range(5):
+        tap("pick",i)
+        tap("pair",i)
+    for i in range(5):
+        tap("answer",i if i!=2 else 3)
+        tap("next")
+    expect(page.locator(".trip-content")).to_contain_text("30초")
+    if not url.startswith("file:"):
+        page.locator("malssi-recorder button").click()
+        expect(page.locator("malssi-recorder button")).to_have_text("녹음 마치기")
+        page.wait_for_timeout(300)
+        page.locator("malssi-recorder button").click()
+        expect(page.locator("malssi-recorder audio")).to_be_visible()
+    tap("finish")
+    expect(page.locator(".travel-stamps .earned")).to_have_count(1)
+    expect(page.locator(".trip-content")).to_contain_text("막힌 표현 3개")
+    page.locator(".travel-album > summary").click()
+    page.locator(".travel-album details summary").click()
+    expect(page.locator(".album-line")).to_have_count(10)
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.reload()
+    saved = page.evaluate("studyCloudLocal.snapshot()")
+    assert saved["profiles"][0]["answered"] == 5
+    assert saved["profiles"][0]["correct"] == 4
+    assert page.evaluate("async s=>(await studyCloudLocal.restore(s)).ok", saved)
+    page.clock.set_fixed_time(now+timedelta(days=2))
+    if not url.startswith("file:"):
+        page.evaluate("navigator.serviceWorker.ready")
+        page.wait_for_function("!!navigator.serviceWorker.controller")
+        context.set_offline(True)
+    page.goto(url+"?lang=ja#trip")
+    expect(page.locator("#trip-choice")).to_have_value("1")
+    assert page.locator(".trip-banner").evaluate("el=>el.naturalWidth>0")
+    tap("begin")
+    for clue in ["버스", "바다", "지도"]:
+        expect(page.locator(".trip-content")).to_contain_text(clue)
+        tap("next")
+    expect(page.locator(".trip-content")).to_contain_text("빵집")
+    assert not errors,errors
+    context.close()
+
+if __name__ == "__main__":
+    with serving() as local, sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=BROWSER_CHANNEL, args=[
+            "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
+        for target in sys.argv[1:] or [local,(ROOT/"열매스터디.html").as_uri()]:
+            check(browser,target)
+        browser.close()
+    print("TRIP_BROWSER_OK mobile, recording, resume, backup, scoring, offline, delayed recall")

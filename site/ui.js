@@ -104,7 +104,7 @@ SOFTWARE.
   applyTheme();
 
   function shell(view, vm, content) {
-    const active = view==="graded" ? "words" : ["quiz","result","picturecards"].includes(view) ? "home" : view;
+    const active = view==="graded" ? "words" : ["quiz","result","picturecards","trip"].includes(view) ? "home" : view;
     const nav = navigation.map(([id,glyph,label])=>`<a href="#${id}" data-go="${id}" class="nav-link" ${id===active?'aria-current="page"':''}>${icon(glyph)}<span>${bilingual(vm,label,({home:"Learn",words:"Words",courses:"Courses",review:"Review",records:"Progress"})[id])}</span></a>`).join("");
     const settings = `<a class="settings-link" href="#settings" data-go="settings" ${view==="settings"?'aria-current="page"':''}>${icon("settings")}<span>내 설정</span></a>`;
     if (["lobby","pictures","account","plans"].includes(view)) {
@@ -195,11 +195,12 @@ SOFTWARE.
       <span class="subject-glyph" aria-hidden="true">${glyph}</span><span><strong>${name}</strong><small>${scope}</small></span>${icon("arrow")}</a>${lang==="ko"?'<a class="picture-entry" href="?lang=ko#pictures" data-enter-language="ko" data-entry-view="pictures"><span aria-hidden="true" class="picture-tile tile-나비"></span> 그림 낱말 놀이</a>':""}`).join("");
     const resume = vm.run ? button(`${icon("book")} ${esc(vm.course.name)} · ${vm.run.grade?"해설 이어 보기":"이어서 풀기"} ${icon("arrow")}`,"resume","button primary lobby-resume") : "";
     return `<section class="study-entry" aria-labelledby="lobby-title">
-      <div class="entry-copy"><h1 id="lobby-title">오늘의 단어를<br>만나 볼까요?</h1>
-      <form id="trial-round" class="trial-entry"><select name="language" aria-label="무료 한 판 학습 언어">${subjects.map(([lang,,name])=>`<option value="${lang}" ${lang===studyLanguage(vm)?"selected":""}>${name}</option>`).join("")}</select><button type="submit" class="button primary">무료 한 판 시작 ${icon("arrow")}</button></form>${resume}
+      <div class="entry-copy"><h1 id="lobby-title">오늘은 어디로<br>떠나 볼까요?</h1>
+      <form id="trial-round" class="trial-entry"><select name="language" aria-label="학습 언어">${subjects.map(([lang,,name])=>`<option value="${lang}" ${lang===studyLanguage(vm)?"selected":""}>${name}</option>`).join("")}</select><button type="submit" class="button primary">무료 한 판 시작 ${icon("arrow")}</button>
+        <button type="button" class="trip-invite" data-action="openTrip">${icon("leaf")} <span>${window.StudyTrip.label(vm.profile,vm.today)}</span> <small>15~20분</small> ${icon("arrow")}</button></form>${resume}
       <nav class="subject-shelf" aria-label="언어별 공부방">${shelves}</nav>
       </div>
-      <figure class="entry-still"><img src="study-desk.webp" alt="" width="960" height="1200" fetchpriority="high"></figure></section>
+      <figure class="entry-still"><img src="trip.webp" alt="" width="2172" height="724" fetchpriority="high"></figure></section>
       <div class="lobby-bottom">${growingSeed(vm)}<nav aria-label="내 공부">${go(icon("pencil")+" 단어장","words")}${go(icon("repeat")+" 복습","review")}${go("학습 기록","records")}</nav></div>
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
       <dt>아이가 글자를 아직 모를 때</dt><dd>나비가 있는 ‘그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
@@ -237,7 +238,7 @@ SOFTWARE.
       <div class="lesson-invite resume-block" data-resume-question="${esc(saved?.id || "")}"><small>${esc(vm.course.name)}</small><h1>${esc(coverTitle)}</h1><p>${esc(description)}</p>
       <div class="invite-actions">${startButton}${go(done?"글자 이어 배우기":"글자부터 배우기","basics","button secondary")}</div>
       ${lang==="ko"&&beginner ? '<button type="button" class="text-link early-words" data-open-words="ko" data-word-tier="0">그림으로 낱말 배우기 '+icon("arrow")+'</button>' : ""}</div></section>`;
-    const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go("그림 한 판","picturecards","home-path")}${go("단계별 어휘","graded","home-path")}${go("문장 단어장","words","home-path")}${paths}${go("과정 바꾸기","courses","home-path")}</nav>`;
+    const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go(window.StudyTrip.label(vm.profile,vm.today),"trip","home-path")}${go("그림 한 판","picturecards","home-path")}${go("단계별 어휘","graded","home-path")}${go("문장 단어장","words","home-path")}${paths}${go("과정 바꾸기","courses","home-path")}</nav>`;
     const audio = `<details class="practice-menu listen-example"><summary>글자와 낱말 발음 듣기</summary><div class="foundation-audio"><p>${esc(example.example)}</p>
       <audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="${lang==="ko"?"Korean example recording · 한국어 예문 녹음":"예문 전체 녹음"} · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio></div></details>`;
     return `${cover}${practice}${audio}<p class="lesson-position">${esc(next.name)} · ${done}/${total}묶음 완료</p>${growingSeed(vm)}${learnerPaths(vm)}${go("고급 실전 세트 "+icon("arrow"),"papers","button secondary")}
@@ -647,7 +648,7 @@ SOFTWARE.
   function render(view, vm, actions) {
 
     const app = document.getElementById("app");
-    const screens = { plans, graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,growingSeed,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
+    const screens = { trip:m=>window.StudyTrip.render(m,{go,icon,esc,growingSeed}), plans, graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,growingSeed,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
       (location.protocol === "file:" ? '<a class="button secondary" href="https://study.studioyeolmae.com/#account">온라인에서 로그인</a>' : "<study-account></study-account>"),
       pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
       review: m => {
@@ -678,7 +679,7 @@ SOFTWARE.
       paperClock = setInterval(tick, 500);
       tick();
     }
-    const pageName = ({graded:"단계별 어휘",quiz:"오늘의 학습",settings:"내 설정",account:"내 계정",kanji:"한자 어휘 읽기",picturecards:"그림 한 판",
+    const pageName = ({trip:"오늘의 말하기 여행",graded:"단계별 어휘",quiz:"오늘의 학습",settings:"내 설정",account:"내 계정",kanji:"한자 어휘 읽기",picturecards:"그림 한 판",
       papers:"고급 실전 세트",result:"학습 결과",pictures:"그림 낱말 놀이",basics:"기초부터 배우기"})[view]
       || navigation.find(x => x[0] === view)?.[2];
     document.title = pageName && view !== "home" ? pageName + " · 열매스터디" : "열매스터디";
@@ -690,10 +691,34 @@ SOFTWARE.
         return;
       }
       const el = event.target.closest(
-        "[data-graded],[data-picture-choice],[data-picture-direction],[data-course-begin],[data-course-jump],[data-reading-stage],[data-reading-level-start],[data-production],[data-paper],[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-kana],[data-kana-back],[data-open-words],[data-lookup]",
+        "[data-trip],[data-graded],[data-picture-choice],[data-picture-direction],[data-course-begin],[data-course-jump],[data-reading-stage],[data-reading-level-start],[data-production],[data-paper],[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-kana],[data-kana-back],[data-open-words],[data-lookup]",
       );
       if (!el || !app.contains(el)) return;
-      if (el.hasAttribute("data-graded")) {
+      if (el.hasAttribute("data-trip")) {
+        const op = el.dataset.trip;
+        const code = {ko:"ko-KR",en:"en-US",ja:"ja-JP"}[vm.studyLang];
+        if (op === "say") {
+          const mic = app.querySelector("malssi-recorder");
+          if (mic?.recorder?.state === "recording") mic.stop();
+          mic?.player?.pause();
+          actions.speak(el.dataset.voice,code,Number(el.dataset.rate));
+          return;
+        }
+        const token = el.closest(".trip").dataset.turn;
+        const value = op === "begin" ? app.querySelector("#trip-choice").value : el.dataset.value;
+        actions.tripAction(vm.studyLang,token,op,Number(value)).then(()=>{
+          const page = app.querySelector(".trip");
+          if (!page || page.dataset.turn === token) return;
+          if (op === "pick") actions.speak(el.dataset.voice,code);
+          const focus = page.querySelector(op === "pick" ? '[data-trip="pair"]:enabled' :
+            op === "pair" ? '[data-trip="pick"]:enabled' : op === "answer" ? '[data-trip="next"]' : 'h1');
+          const target = focus || page.querySelector("h1");
+          if (target.tagName === "H1") target.tabIndex = -1;
+          target.focus({preventScroll:true});
+          if (target.tagName === "H1") page.scrollIntoView({block:"start"});
+          else target.scrollIntoView({block:"nearest"});
+        });
+      } else if (el.hasAttribute("data-graded")) {
         const op=el.dataset.graded;
         if(op==="due") actions.openGradedDue();
         else if(op==="retry") {window.GradedVocab.retry(vm.studyLang);actions.refreshGraded();}
@@ -784,7 +809,9 @@ SOFTWARE.
         actions.answer(Number(el.dataset.answer));
       else {
         const act = el.dataset.action;
-        if (act === "theme") {
+        if (act === "openTrip") {
+          actions.openTrip(el.form.elements.language.value);
+        } else if (act === "theme") {
           dark = !dark;
           try {
             localStorage.setItem("malssi-theme", dark ? "dark" : "light");
@@ -884,6 +911,12 @@ SOFTWARE.
       }
       if (event.target.id === "import-data" && event.target.files[0])
         actions.importData(event.target.files[0]);
+      if (event.target.id === "trip-choice")
+        app.querySelector("#trip-goal").textContent = window.tripScenes[event.target.value].goal;
+      if (event.target.closest("#trial-round") && event.target.name === "language") {
+        const profile = {...vm.profile,studyLang:event.target.value};
+        app.querySelector(".trip-invite span").textContent = window.StudyTrip.label(profile,vm.today);
+      }
       if (event.target.id === "practice-days")
         actions.gradedAction("frequency",event.target.value).then(()=>app.querySelector("#practice-days")?.focus({preventScroll:true}));
       if (event.target.id === "graded-level") actions.gradedAction("level",event.target.value);
