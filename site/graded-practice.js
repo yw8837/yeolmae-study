@@ -59,6 +59,7 @@
   const isId = id => typeof id==="string" && /^(?:ko|en|ja|learn-ko)\/[^\u0000-\u001f]{1,140}$/u.test(id);
   function valid(data) {
     if (data === undefined) return true;
+    if (data?.practiceDays!==undefined && ![3,5,7].includes(data.practiceDays)) return false;
     if (data?.readAloud!==undefined && typeof data.readAloud!=="boolean") return false;
     if (!plain(data) || data.version !== 1 || !plain(data.levels) || !plain(data.runs) || !plain(data.cards)) return false;
     for (const [lang,level] of Object.entries(data.levels))

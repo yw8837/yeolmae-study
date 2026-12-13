@@ -15,7 +15,7 @@ def checks(suite):
     commands = [["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
     if suite in ("all", "round"):
-        commands.extend([["node", "tests/graded-vocab.cjs"], [PY, "tests/graded-vocab-browser.py"],
+        commands.extend([[PY, "tests/lobby-browser.py"], ["node", "tests/graded-vocab.cjs"], [PY, "tests/graded-vocab-browser.py"],
                          [PY, "tests/graded-vocab-browser.py", PORTABLE]])
     if suite in ("all", "pathways"):
         commands.extend([["node", "tests/conversation.cjs"], [PY, "tests/pathways-browser.py"],

@@ -102,7 +102,7 @@ for path,value in outputs().items():
     else:
         path.write_text(value,encoding='utf8',newline='\n')
 archive=root/'열매스터디-배포.zip'
-package_files=['site/'+n for n in assets+['sw.js']]+['wrangler.jsonc','README.md','docs/배포.md','docs/학습설계.md']
+package_files=['site/'+n for n in assets+['sw.js']]+['wrangler.jsonc','README.md','docs/배포.md','docs/학습설계.md','docs/이용권과첫학습.md']
 # Ship the reproducible sources and checks alongside the deployable site.
 package_files += [path.relative_to(root).as_posix() for folder in ('tools','tests')
                   for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs','.js')]

@@ -477,7 +477,7 @@
         "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
     }
   }
-  const views = ["graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
+  const views = ["plans", "graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
     "home",
     "courses",
     "words",
@@ -1181,6 +1181,25 @@
     }
   }
   const actions = {
+    startGuestRound: async lang => {
+      if (view !== "lobby" || !languages.includes(lang)) return;
+      const id = learner().id, api = window.GradedVocab;
+      try { await api.load(lang); }
+      catch {
+        if (view === "lobby" && learner().id === id) { notice = "단어장을 열지 못했어요. 연결을 확인하고 다시 눌러 주세요."; render(); }
+        return;
+      }
+      await change(p => {
+        if (p.id !== id || view !== "lobby") return;
+        switchStudy(p,lang);
+        api.start(p,lang,Date.now());
+        gradedExposure(p);
+        go("graded");
+        const round = api.current(p,lang);
+        if (lang === "ko" && api.levelFor(p,lang) === 0 && round?.phase === "teach" && p.gradedVocab.readAloud !== false)
+          return api.entryFor(round).term + ". " + api.entryFor(round).example;
+      }).then(text => { if (typeof text === "string" && view === "graded") actions.speak(text,"ko-KR"); });
+    },
     openGraded: level => change(p => {
       window.GradedVocab.select(p,p.studyLang,level);
       go("graded");
@@ -1202,6 +1221,8 @@
     gradedAction: (action,value) => change(p => {
       if(view!=="graded") return;
       const lang=p.studyLang, api=window.GradedVocab;
+      if(action==="frequency" && [3,5,7].includes(Number(value)) && p.gradedVocab)
+        p.gradedVocab.practiceDays = Number(value);
       if(action==="writing") api.setWriting(p,lang,value==="true");
       if(action==="hint") api.pictureHint(p,lang);
       if(action==="auto") {api.toggleSpeech(p);window.speechSynthesis?.cancel();}

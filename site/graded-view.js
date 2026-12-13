@@ -42,11 +42,21 @@
         const due=p.gradedVocab.cards[id]?.[1];
         const reviewLabel=due<=Date.now()?"복습할 차례":"복습 예정";
         return `<li><strong lang="${lang}">${esc(e.term)}</strong><span>${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${reviewLabel}</small>`:""}</li>`;}).join("")}</ul>`:"";
+      const days=p.gradedVocab?.practiceDays || 3;
+      const perDay=shortRound?3:5;
+      const projection=finish?`<section class="practice-plan" aria-labelledby="plan-title">
+        <h3 id="plan-title">일주일에 얼마나 해 볼까요?</h3>
+        <label>하루 한 판씩 <select id="practice-days">${[3,5,7].map(n=>`<option value="${n}" ${n===days?"selected":""}>주 ${n}일</option>`).join("")}</select></label>
+        <p>52주 동안 <strong>낱말 연습 약 ${number(perDay*days*52)}회</strong></p>
+        <small>한 판 ${perDay}개 기준이에요. 같은 낱말을 다시 푸는 횟수도 들어가요.</small></section>`:"";
+      const accountLinks=finish?`<details class="after-round"><summary>${shortRound?"보호자용 · 기록 저장과 이용권":"내 기록 저장과 이용권"}</summary>
+        <p>오늘 공부한 기록은 이 기기에 있어요. 계정에 보관하려면 로그인 후 ‘이 기기의 진도 저장’을 눌러 주세요.</p>
+        ${go("학습 계정 열기","account","button secondary")} ${go("무료·플러스 이용 안내","plans","text-link")}</details>`:"";
       panel=`<section class="graded-panel"><h2 data-graded-focus tabindex="-1">${finish?"이번에 연습한 단어":esc(api.labels[lang][level])}</h2>
         ${finish?recent:`<p class="graded-preview" lang="${lang}">${preview}</p>`}
-        ${finish?growingSeed(vm):""}
+        ${finish?growingSeed(vm):""}${projection}
         ${!finish || !more?`<p>${more?roundIntro:"이 단계의 단어를 모두 연습했어요. 복습 날짜가 되면 여기에 다시 나와요."}</p>`:""}
-        <div class="graded-exits">${more?button(finish?"다음 한 판":shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary"):""}${finish?go("오늘은 여기까지","home","button secondary"):""}</div></section>`;
+        <div class="graded-exits">${more?button(finish?"다음 한 판":shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary"):""}${finish?go("오늘은 여기까지","home","button secondary"):""}</div>${accountLinks}</section>`;
     } else {
       const e=api.entryFor(r), step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
         r.pos>=r.size?`틀린 단어 다시 보기 · ${r.pos-r.size+1} / ${r.missed.length}`:`떠올리기 ${r.pos+1} / ${r.size}`;

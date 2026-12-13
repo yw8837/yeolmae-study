@@ -916,3 +916,25 @@ picture-words .picture-next button { min-height:52px }
 .graded-mixup{border-left:3px solid var(--accent);padding-inline-start:.75rem}
 .graded-panel .growing-seed{margin-block:1rem}
 @media(max-width:460px){.graded-level{align-items:flex-start;flex-direction:column;gap:5px}.graded-level select{width:100%}}
+
+.trial-entry { display:flex; align-items:stretch; flex-wrap:wrap; gap:8px; margin-bottom:16px }
+.trial-entry select,.practice-plan select { font:inherit; color:var(--ink); background:var(--paper); padding:8px 12px; border:1px solid var(--line); border-radius:8px; min-height:44px }
+.practice-plan,.after-round { border-top:1px solid var(--line); padding-block:16px; margin-top:16px }
+.practice-plan h3,.plans-page h2 { margin:0 0 12px }
+.practice-plan p { margin:12px 0 2px }
+.practice-plan small,.plans-page p { color:var(--muted) }
+.after-round summary { cursor:pointer; padding-block:8px; font-weight:650 }
+.plans-page { max-width:620px; margin:auto }
+.plans-page article { padding-block:20px; border-top:1px solid var(--line) }
+.plans-page li { padding-block:4px }
+@media(max-width:700px) { .trial-entry { grid-column:1/-1; margin:10px 0 0 } }
+
+@media(max-width:365px) {
+  .page-lobby { padding-top:12px }
+  .page-lobby .subject-shelf { margin-top:10px }
+  .page-lobby .subject-row { padding-block:8px }
+}
+
+.billing-terms { display:grid; grid-template-columns:auto 1fr; gap:8px 18px; margin-block:18px }
+.billing-terms dt { font-weight:700 }
+.billing-terms dd { margin:0 }

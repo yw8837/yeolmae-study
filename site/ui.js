@@ -107,7 +107,7 @@ SOFTWARE.
     const active = view==="graded" ? "words" : ["quiz","result","picturecards"].includes(view) ? "home" : view;
     const nav = navigation.map(([id,glyph,label])=>`<a href="#${id}" data-go="${id}" class="nav-link" ${id===active?'aria-current="page"':''}>${icon(glyph)}<span>${bilingual(vm,label,({home:"Learn",words:"Words",courses:"Courses",review:"Review",records:"Progress"})[id])}</span></a>`).join("");
     const settings = `<a class="settings-link" href="#settings" data-go="settings" ${view==="settings"?'aria-current="page"':''}>${icon("settings")}<span>내 설정</span></a>`;
-    if (["lobby","pictures","account"].includes(view)) {
+    if (["lobby","pictures","account","plans"].includes(view)) {
       const account = view === "lobby" && location.protocol !== "file:"
         ? go("<study-account-label>로그인</study-account-label>","account","lobby-login") : "";
       return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -175,6 +175,16 @@ SOFTWARE.
     if (korean) routes.sort((a,b)=>(b.course.id==="topik")-(a.course.id==="topik"));
     return `<details class="learner-paths practice-menu"><summary>${korean?"단계 선택 · Learn Korean / TOPIK":"내 수준에서 시작 · 과정과 단계 선택"}</summary><div class="pathway-grid">${routes.map(({course})=>`<article class="pathway-card" data-pathway="${esc(course.id)}"><h3>${esc(course.name)}</h3><label for="path-${esc(course.id)}">${korean?"Choose your level · 단계 선택":"단계 선택"}</label><select id="path-${esc(course.id)}" data-path-level="${esc(course.id)}">${course.levels.map((level,index)=>`<option value="${index}" ${course.id===vm.course.id && index===vm.profile.levelIndex?"selected":""}>${esc(title(level))}</option>`).join("")}</select><div class="pathway-actions"><button type="button" class="button secondary" data-start-path="${esc(course.id)}">${korean?"Start practice · 바로 연습":"바로 연습"} ${icon("arrow")}</button>${/toeic|toefl|jlpt|topik/.test(course.id)?`<button type="button" class="text-link" data-start-path="${esc(course.id)}" data-path-mode="exam">${korean?"Exam practice · 실전 연습":"실전 연습"}</button>`:""}${course.id==="jlpt"?'<button type="button" class="text-link" data-start-path="jlpt" data-path-mode="words">이 급수의 연습 어휘</button><button type="button" class="text-link" data-start-path="jlpt" data-path-mode="graded">급수별 단어장</button>':""}</div></article>`).join("")}</div></details>`;
   }
+  function plans() {
+    return `<section class="plans-page">${go("← 공부로 돌아가기","graded","course-change")}
+      <h1>학습 이용권</h1><p>지금은 무료로 공부할 수 있어요. 플러스는 출시 준비 중이에요.</p>
+      <article><h2>무료</h2><p>기본 어휘와 그림놀이, 틀린 낱말 복습을 계속 이용할 수 있어요. 로그인하면 직접 누른 시점의 진도를 계정에 저장하고 불러올 수 있어요.</p></article>
+      <article><h2>플러스</h2><p>두 이용권에서 같은 기능을 쓸 수 있도록 준비하고 있어요.</p>
+      <dl class="billing-terms"><dt>월간</dt><dd>한 달씩 이용하고 매달 결제</dd><dt>연간</dt><dd>1년 이용료를 한 번에 결제</dd></dl>
+      <ul><li>AI에게 문맥과 오답 이유를 횟수 제한 없이 질문하기</li><li>JLPT·TOPIK·TOEIC 실전 세트 무제한 연습</li><li>틀린 문제를 모아 PDF로 저장하기</li><li>여러 기기에서 최근 진도 자동으로 이어가기</li></ul>
+      <p>가격과 결제 일정은 출시할 때 안내할게요.</p></article>
+      ${go("무료 공부 계속하기","graded","button primary")}</section>`;
+  }
   function lobby(vm) {
     const subjects = [
       ["ko","가","한글","그림 낱말과 자모부터 국어 독해까지"],
@@ -185,7 +195,8 @@ SOFTWARE.
       <span class="subject-glyph" aria-hidden="true">${glyph}</span><span><strong>${name}</strong><small>${scope}</small></span>${icon("arrow")}</a>${lang==="ko"?'<a class="picture-entry" href="?lang=ko#pictures" data-enter-language="ko" data-entry-view="pictures"><span aria-hidden="true" class="picture-tile tile-나비"></span> 그림 낱말 놀이</a>':""}`).join("");
     const resume = vm.run ? button(`${icon("book")} ${esc(vm.course.name)} · ${vm.run.grade?"해설 이어 보기":"이어서 풀기"} ${icon("arrow")}`,"resume","button primary lobby-resume") : "";
     return `<section class="study-entry" aria-labelledby="lobby-title">
-      <div class="entry-copy"><h1 id="lobby-title">오늘은 어떤 언어를<br>배울까요?</h1>${resume}
+      <div class="entry-copy"><h1 id="lobby-title">오늘의 단어를<br>만나 볼까요?</h1>
+      <form id="trial-round" class="trial-entry"><select name="language" aria-label="무료 한 판 학습 언어">${subjects.map(([lang,,name])=>`<option value="${lang}" ${lang===studyLanguage(vm)?"selected":""}>${name}</option>`).join("")}</select><button type="submit" class="button primary">무료 한 판 시작 ${icon("arrow")}</button></form>${resume}
       <nav class="subject-shelf" aria-label="언어별 공부방">${shelves}</nav>
       </div>
       <figure class="entry-still"><img src="study-desk.webp" alt="" width="960" height="1200" fetchpriority="high"></figure></section>
@@ -636,7 +647,7 @@ SOFTWARE.
   function render(view, vm, actions) {
 
     const app = document.getElementById("app");
-    const screens = { graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,growingSeed,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
+    const screens = { plans, graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,growingSeed,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
       (location.protocol === "file:" ? '<a class="button secondary" href="https://study.studioyeolmae.com/#account">온라인에서 로그인</a>' : "<study-account></study-account>"),
       pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
       review: m => {
@@ -873,11 +884,22 @@ SOFTWARE.
       }
       if (event.target.id === "import-data" && event.target.files[0])
         actions.importData(event.target.files[0]);
+      if (event.target.id === "practice-days")
+        actions.gradedAction("frequency",event.target.value).then(()=>app.querySelector("#practice-days")?.focus({preventScroll:true}));
       if (event.target.id === "graded-level") actions.gradedAction("level",event.target.value);
       if (event.target.id === "word-level")
         actions.wordFilter(event.target.dataset.langCode, Number(event.target.value));
     };
     app.onsubmit = function (event) {
+      if (event.target.id === "trial-round") {
+        event.preventDefault();
+        const form = event.target;
+        form.querySelector("button").disabled = true;
+        actions.startGuestRound(form.elements.language.value).finally(() => {
+          if (form.isConnected) form.querySelector("button").disabled = false;
+        });
+        return;
+      }
       if (event.target.id === "graded-answer") {
         event.preventDefault();
         const answer=event.target.elements.answer.value.trim();
