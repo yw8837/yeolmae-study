@@ -73,6 +73,10 @@
           r.queue.length < r.size || r.queue.length > 2*r.size ||
           !between(r.pos,0,r.queue.length) || !between(r.taught,0,r.fresh.length) ||
           !["teach","ask","feedback","done"].includes(r.phase)) return false;
+      if(r.errors!==undefined && (!plain(r.errors) || Object.entries(r.errors).some(([id,x])=>
+        !r.missed.includes(id) || !plain(x) || !["term","meaning","definition","reading","picture","context"].includes(x.mode) ||
+        (x.typed!==undefined ? typeof x.typed!=="string" || !x.typed || x.typed.length>120 :
+          x.pick!==null && (!isId(x.pick) || x.pick===id))))) return false;
       if(r.chosen!==undefined && !isId(r.chosen)) return false;
       if(r.recalled!==undefined && (!Array.isArray(r.recalled) || r.recalled.length>r.size ||
           new Set(r.recalled).size!==r.recalled.length || r.recalled.some(id=>!r.missed.includes(id)))) return false;
@@ -120,7 +124,7 @@
     const fresh=rows.filter(e=>!data.cards[e.id]).slice(0,roundSize-due.length);
     const queue=[...due,...fresh].map(e=>e.id);
     if (!queue.length) return;
-    data.runs[band]={queue,size:queue.length,fresh:fresh.map(e=>e.id),missed:[],seed:Math.floor(Math.random()*0x100000000),
+    data.runs[band]={queue,size:queue.length,fresh:fresh.map(e=>e.id),missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
       phase:fresh.length?"teach":"ask", taught:0, pos:0};
   }
   function current(p,lang) {
@@ -175,14 +179,35 @@
     for(let i=options.length-1;i>0;i--){const j=pick(i+1);[options[i],options[j]]=[options[j],options[i]];}
     return options;
   }
+  function accepts(e,lang,mode,value) {
+    return mode==="reading" ? hira(value)===hira(e.reading) : normalize(value)===normalize(e.term) ||
+      (lang==="ja" && !!e.reading && hira(value)===hira(e.reading));
+  }
+  function corrections(p,lang,r) {
+    return Object.entries(r.errors || {}).flatMap(([id,x])=>{
+      const e=cards.get(id), other=cards.get(x.pick), mode=x.mode;
+      if(!e || x.pick===null || (x.pick && other?.band!==e.band)) return [];
+      const prompt={picture:"듣고 그림을 골라요",meaning:e.term,reading:e.term,context:cloze(e,lang),
+        definition:e.definition,term:e.meaning}[mode];
+      const answer=optionValue(e,mode);
+      if(!answer || !prompt) return [];
+      const pool=choices(p,lang,{...r,pos:r.queue.indexOf(id)},e,mode);
+      const picture=mode==="picture";
+      return [{prompt,answer,typed:!!x.typed,mine:x.typed || optionValue(other,mode),
+        options:x.typed?null:pool.map(o=>optionValue(o,mode)),
+        labels:picture?Object.fromEntries(pool.map(o=>[o.picture,o.term])):null,
+        voice:picture || mode==="meaning" ? e.reading || e.term : "",
+        accept:value=>accepts(e,lang,mode,value),
+        explain:[picture?"":e.reading,other && !picture?"내가 고른 낱말은 "+other.term+" · "+other.meaning:"",e.example,e.translation].filter(Boolean).join("\n")}];
+    });
+  }
   function assess(p,lang,value,typed,now) {
     const r=current(p,lang);
     if(r?.phase!=="ask") return;
     const e=entryFor(r), mode=modeFor(p,lang,r,e);
     let correct;
     if(typed) {
-      correct = mode==="reading" ? hira(value)===hira(e.reading) : normalize(value)===normalize(e.term) ||
-        (lang==="ja" && !!e.reading && hira(value)===hira(e.reading));
+      correct=accepts(e,lang,mode,value);
     } else {
       const option=choices(p,lang,r,e,mode).find(item=>item.id===value);
       if(!option && value!=="") return;
@@ -192,6 +217,7 @@
     const independent=correct && !r.hint;
     if(!independent && !r.missed.includes(e.id)){r.missed.push(e.id);r.queue.push(e.id);}
     if(r.pos<r.size) {
+      if(!correct) (r.errors ??= {})[e.id]=typed && value ? {mode,typed:value.slice(0,120)} : {mode,pick:r.chosen || null};
       const data=dataFor(p), previous=data.cards[e.id]?.[0] || 0;
       const box=independent?Math.min(previous+1,intervals.length):0;
       data.cards[e.id]=[box,now+(intervals[Math.max(0,box-1)]*day)];
@@ -226,6 +252,6 @@
     if(r?.phase==="ask" && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,modeFor,optionValue,assess,
+  window.GradedVocab = {labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,
     valid,speech,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),getEntry:id=>cards.get(id)};
 })();

@@ -31,6 +31,7 @@
           this.reverse=button.dataset.recall==="reverse";
           this.queue=shuffled(this.group.cards);
           this.remembered=new Set();
+          this.misses=new Map();
           this.ask();
         }
         if (button.hasAttribute("data-pick-letter")) this.answer(button);
@@ -53,6 +54,7 @@
       const card=this.queue.shift();
       if (!card) {
         this.innerHTML=`<p role="status">${this.group.name} 묶음의 ${this.group.cards.length}자를 모두 맞혔어요.</p><button type="button" class="button primary" data-finish-letters>완료하고 기록하기</button><button type="button" class="button secondary" data-learn>글자표로 돌아가기</button>`;
+        this.showCorrections(this,[...this.misses.values()]);
         this.querySelector("button").focus();
         return;
       }
@@ -72,7 +74,14 @@
       const card=this.current;
       const correct=this.choices[Number(button.dataset.pickLetter)]===card;
       if (correct) this.remembered.add(card);
-      else this.queue.push(card);
+      else {
+        this.queue.push(card);
+        if(!this.misses.has(card)) {
+          const label=c=>this.reverse?c.glyph:c.reading;
+          this.misses.set(card,{prompt:this.reverse?card.reading:card.glyph,
+            mine:button.textContent,answer:label(card),options:this.choices.map(label),explain:card.note});
+        }
+      }
       this.querySelectorAll("[data-pick-letter]").forEach(b=>b.disabled=true);
       this.querySelector('[role="status"]').textContent=(correct?"맞았어요. ":"다시 기억해 봐요. ")+card.glyph+" · "+card.reading+" · "+card.note;
       this.querySelector(".letter-test").insertAdjacentHTML("beforeend",`<div class="letter-actions"><button type="button" class="button quiet" data-action="letterSound" data-sound="${card.sound}">다시 듣기</button><button type="button" class="button primary" data-next-letter>계속</button></div>`);
@@ -88,6 +97,7 @@
       this.material=window.foundationReading?.[this.locale];
       if (!this.material) return;
       this.position=0;
+      this.misses=new Map();
       const escape=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
       this.escape=escape;
       const source=window.portableAudio?.["foundation-"+this.locale] || window.foundationAudio?.[this.locale];
@@ -106,7 +116,7 @@
         if (button.hasAttribute("data-foundation-try")) this.render(true);
         if (button.hasAttribute("data-foundation-pick")) this.answer(button);
         if (button.hasAttribute("data-foundation-next")) {this.position++;this.render();}
-        if (button.hasAttribute("data-foundation-restart")) {this.position=0;this.render();}
+        if (button.hasAttribute("data-foundation-restart")) {this.position=0;this.misses.clear();this.render();}
       };
       this.render();
     }
@@ -122,6 +132,7 @@
       const lesson=this.material.lessons[this.position], escape=this.escape;
       if (!lesson) {
         panel.innerHTML='<p role="status">짧은 읽기 연습을 마쳤어요. 아래 글자표에서도 글자와 낱말을 이어 읽어 보세요.</p><button type="button" class="button secondary" data-foundation-restart>읽기 예시 다시 보기</button>';
+        this.showCorrections(panel,[...this.misses.values()]);
         panel.querySelector("button").focus();
         return;
       }
@@ -133,6 +144,10 @@
       if (button.disabled) return;
       const lesson=this.material.lessons[this.position];
       const correct=Number(button.dataset.foundationPick)===lesson.answer;
+      if(!correct && !this.misses.has(lesson)) this.misses.set(lesson,{
+        prompt:lesson.prompt,mine:button.textContent,answer:lesson.choices[lesson.answer],
+        options:lesson.choices,explain:lesson.feedback
+      });
       this.querySelectorAll("[data-foundation-pick]").forEach(item=>item.disabled=true);
       this.querySelector("[data-foundation-feedback]").textContent=(correct?"맞았어요. ":"예시를 한 번 더 살펴보세요. ")+lesson.feedback;
       const followup=this.querySelector("[data-foundation-followup]");
@@ -149,6 +164,8 @@
       const ordered = this.dataset.order.split(",");
       this.round = this.words.slice().sort((a,b) => ordered.indexOf(a.id) - ordered.indexOf(b.id)).slice(0,3);
       this.index = 0;
+      this.targets = this.round;
+      this.missed = new Set();
       this.finished = false;
       this.draw();
       this.onclick = event => {
@@ -160,6 +177,15 @@
           this.choose(choice);
           return;
         }
+        if (event.target.closest("[data-picture-redo]")) {
+          this.targets = [...this.missed];
+          this.missed.clear();
+          this.index = 0;
+          this.finished = false;
+          this.draw();
+          this.querySelector("[data-picture-sound]").focus();
+          return;
+        }
         if (event.target.closest("[data-picture-next]")) {
           this.index++;
           this.draw();
@@ -168,9 +194,9 @@
       };
     }
     draw() {
-      const word = this.round[this.index];
+      const word = this.targets[this.index];
       const others = shuffled(this.words.filter(w => w !== word)).slice(0,2);
-      this.innerHTML = `<h2>듣고 그림 찾기</h2><p>소리를 듣고 그림을 콕 눌러요. <small>${this.index + 1} / ${this.round.length}</small></p>
+      this.innerHTML = `<h2>${this.targets===this.round?"듣고 그림 찾기":"헷갈린 그림 다시 찾기"}</h2><p>소리를 듣고 그림을 콕 눌러요. <small>${this.index + 1} / ${this.targets.length}</small></p>
         <button class="button primary picture-listen" type="button" data-picture-sound><span aria-hidden="true">🔊</span> 낱말 듣기</button>
         <div class="picture-options">${shuffled([word,...others]).map(w => `<button type="button" data-picture-choice="${w.id}" aria-label="${pictures.get(w.term)} 고르기"><span class="picture-tile tile-${w.term}" role="img" aria-label="${pictures.get(w.term)}"></span></button>`).join("")}</div>
         <p role="status"></p><div class="picture-next"></div><details><summary>글자로 보기</summary><p>${word.term}</p></details>`;
@@ -187,8 +213,9 @@
       };
     }
     choose(choice) {
-      const word = this.round[this.index], status = this.querySelector('[role="status"]');
+      const word = this.targets[this.index], status = this.querySelector('[role="status"]');
       if (choice.dataset.pictureChoice !== word.id) {
+        this.missed.add(word);
         choice.disabled = true;
         status.textContent = "다른 그림을 골라 봐요.";
         return;
@@ -196,10 +223,16 @@
       this.querySelectorAll("[data-picture-choice]").forEach(b => {b.disabled = true;});
       choice.dataset.found = "true";
       status.textContent = word.example;
-      this.finished = this.index === this.round.length - 1;
+      this.finished = this.index === this.targets.length - 1;
       this.querySelector(".picture-next").innerHTML = this.finished
         ? '<button type="button" class="button primary" data-action="finishPictures">단어장에 담고 마치기 <span aria-hidden="true">✓</span></button>'
         : '<button type="button" class="button primary" data-picture-next>다음 낱말 <span aria-hidden="true">→</span></button>';
+      if(this.finished && this.missed.size) {
+        this.querySelector(".picture-next").insertAdjacentHTML("afterbegin",
+          `<button type="button" class="button secondary" data-picture-redo>
+          ${[...this.missed].map(w=>`<span class="picture-tile tile-${w.term}" role="img" aria-label="${w.term}"></span>`).join("")}
+          이 그림만 다시 찾기</button>`);
+      }
       this.querySelector(".picture-next button").focus();
     }
   }

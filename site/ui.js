@@ -203,6 +203,7 @@ SOFTWARE.
       <figure class="entry-still"><img src="trip.webp" alt="" width="2172" height="724" fetchpriority="high"></figure></section>
       <div class="lobby-bottom">${growingSeed(vm)}<nav aria-label="내 공부">${go(icon("pencil")+" 단어장","words")}${go(icon("repeat")+" 복습","review")}${go("학습 기록","records")}</nav></div>
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
+      <dt>틀린 것만 다시 풀려면</dt><dd>결과에서 ‘틀린 것만’을 찾아보세요. 다시 풀 문제만 체크하고 시작하면 돼요. 처음 점수는 바뀌지 않아요.</dd>
       <dt>아이가 글자를 아직 모를 때</dt><dd>나비가 있는 ‘그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
       <dt>글자부터 배울 때</dt><dd>언어를 고르고 ‘글자부터 배우기’를 누르세요. 예시를 듣고 글자 한 묶음씩 따라 해 보세요.</dd>
       <dt>시험을 준비할 때</dt><dd>공부방에서 ‘과정 바꾸기’를 누르고 원하는 단계를 고르세요. 일본어는 JLPT 급수를 고른 뒤 그 급수의 어휘나 실전 연습을 열 수 있어요.</dd>
@@ -390,6 +391,7 @@ SOFTWARE.
     const resumeLabel=runMode==="exam"?"실전 연습 이어서":vm.run?.grade?"해설 이어 보기":runMode==="review"?"복습 이어서":"풀던 학습 이어서";
     const action=vm.run && (due.length || runMode==="review") ? `<div class="review-action"><p class="review-run-state">${runMode==="review"?"복습 진행 중":runMode==="exam"?"실전 연습 진행 중":"학습 진행 중"}</p><div class="review-action-controls">${button(resumeLabel+" "+icon("arrow"),"resume")}${due.length && runMode!=="review"?button("마치고 복습 시작","finishAndReview","button secondary"):""}</div></div>` : due.length ? button("복습 시작 "+icon("arrow"),"review") : go("학습으로 돌아가기 "+icon("arrow"),"home","text-link");
     return heading("복습 노트") + action +
+      (vm.result?.misses?.some(gradedMiss)?go("지난 학습에서 틀린 문제 보기","result","button secondary"):"") +
       (due.length?`<section class="review-group" data-review-group="due"><h2>오늘 복습 <span>${number(due.length)}개</span></h2><div class="review-list">${due.map(reviewCard).join("")}</div></section>`:`<p class="empty-message review-empty">${items.length?"오늘 복습할 문제가 없어요.":"복습할 문제가 없어요."}</p>`) +
       (scheduled.length?`<details class="review-scheduled" data-review-scheduled><summary><span>복습 예정 <small>${number(scheduled.length)}개</small></span>${icon("chevron")}</summary><div class="review-list">${scheduled.map(reviewCard).join("")}</div></details>`:"");
   }
@@ -580,16 +582,28 @@ SOFTWARE.
     }
     return `<div class="workbook-line">${courseLine(vm)}${go(bilingual(vm,"잠시 나가기","Save & leave"),"home","course-change")}</div><section class="question-card"><div class="question-meta"><span>${run.mode==="review"?"복습":exam?(run.paper ? run.paper+"형 실전" : "실전 연습"):shortRound?(help?"입문 한 판":"연습 한 판"):questionType}</span><span>${questionPosition}</span>${run.paper?'<time class="paper-clock" role="timer" aria-label="남은 시간"></time>':""}</div>${lessonExample}<h1>${questionTitle(q.prompt)}</h1>${questionHelp}${vm.course.id==="topik"?`<p class="topik-directions" lang="en">${exam?"Choose the best answer. Answers are reviewed after the practice.":"Read the Korean question and choose the best answer. Check the explanation, then continue."}</p>`:""}${branchChoices}${reading}${listening}${response}${feedback}<div class="question-next">${button(bilingual(vm,"여기서 마치기","Finish here"),"finishRun","button quiet")}${grade?button(nextLabel+" "+icon("arrow"),"next"):""}</div></section>`;
   }
-  function result(vm) {
+  function gradedMiss(q) {
+    return !q.unanswered && (q.options?.length || (q.typed && q.mine!==""));
+  }
+  function result(vm,sheet) {
     const r = vm.result;
+    const wrong=(r?.misses || []).filter(gradedMiss);
+    const extra=(r?.misses || []).filter(q=>!q.unanswered && !gradedMiss(q));
+    const correction=sheet(wrong.map(q=>({
+      ...q, prompt:q.practicePrompt, explain:[...new Set([q.note,q.explain].filter(Boolean))].join("\n"),
+      accept:q.reading ? value=>window.wanakana.toHiragana(value.normalize("NFKC").trim()).replace(/[.!?]+$/,"")===q.answer : null
+    })));
+    const followup=extra.length ? `<details class="result-misses"><summary>더 연습할 문제 ${extra.length}개</summary>${extra.map(item=>
+      `<article><h3>${esc(item.prompt)}</h3><p><strong>${item.typed?"정답":"답안 예시"}</strong> ${esc(item.answer)}</p><p>${esc(item.explain)}</p></article>`).join("")}</details>` : "";
     if (r?.practice?.shortRound && Array.isArray(r.roundItems)) {
       const missed = new Set(r.missed);
       const responses = r.roundItems.map(id => vm.level.items.find(item => item.id === id)).filter(Boolean);
       return `<section class="round-result result-page"><div class="round-heading"><small>${esc(vm.course.name)}</small>
-        <h1>${r.length===3?"한 판 마쳤어요":"여기까지 공부했어요"}</h1><p>${r.length}문제 중 ${r.score}개를 맞혔어요.${missed.size?" 틀린 문제를 눌러 이유를 살펴보세요.":""}</p></div>
+        <h1>${r.length===3?"한 판 마쳤어요":"여기까지 공부했어요"}</h1><p>${r.length}문제 중 ${r.score}개를 맞혔어요.</p></div>${correction}${followup}
+        <details class="all-answers" ${correction?"":"open"}><summary>전체 문제와 해설</summary>
         <div class="round-receipt">${responses.map((q,i)=>`<details ${missed.has(q.id)?"open":""}><summary><span>${i+1}</span>
           <strong>${esc(q.prompt)}</strong><small>${missed.has(q.id)?"다시 보기":"맞혔어요"}</small></summary>
-          ${q.context?`<p>${esc(q.context)}</p>`:""}<p><b>${q.options || q.kind==="type"?"정답":"답안 예시"}</b> ${esc(q.options?.[0]||q.model)}</p><p>${esc(q.lessonHelp?.feedback || q.explain)}</p></details>`).join("")}</div>
+          ${q.context?`<p>${esc(q.context)}</p>`:""}<p><b>${q.options || q.kind==="type"?"정답":"답안 예시"}</b> ${esc(q.options?.[0]||q.model)}</p><p>${esc(q.lessonHelp?.feedback || q.explain)}</p></details>`).join("")}</div></details>
         <div class="result-actions">${vm.canAdvance?button("다음 단계 배우기 "+icon("arrow"),"advance","button primary"):""}${button("한 판 더 "+icon("arrow"),"continueLearning",vm.canAdvance?"button secondary":"button primary")}${go("공부방으로","home","button secondary")}</div></section>`;
     }
     if (r?.practice?.production) {
@@ -622,8 +636,8 @@ SOFTWARE.
       return `<section class="result-page"><h1>${esc(vm.course.name)} · ${esc(vm.level.name)} ${esc(r.paper)}형 결과</h1>
         <p>${r.expired ? "제한 시간이 끝났어요." : "답안을 제출했어요."} ${number(r.length)}문제 중 ${number(r.answeredCount)}문제 응답 · 미응답 ${number(r.unansweredCount)}개</p>
         <div class="result-stats"><div><strong>${number(r.score)}<small> / ${number(r.length)}</small></strong><span>맞힌 문제</span></div></div>
-        <h2>영역별 정답</h2><dl class="skill-scores">${[...skills].map(([name,s]) => `<div><dt>${esc(name)}</dt><dd>${s.right} / ${s.count}</dd></div>`).join("")}</dl>
-        <h2>문제와 해설</h2>${review}<div class="result-actions">${go("다른 실전 세트 보기","papers","button primary")}${go("복습 노트","review","button secondary")}</div></section>`;
+        ${correction}<h2>영역별 정답</h2><dl class="skill-scores">${[...skills].map(([name,s]) => `<div><dt>${esc(name)}</dt><dd>${s.right} / ${s.count}</dd></div>`).join("")}</dl>
+        <details class="all-answers" ${correction?"":"open"}><summary>전체 문제와 해설</summary>${review}</details><div class="result-actions">${go("다른 실전 세트 보기","papers","button primary")}${go("복습 노트","review","button secondary")}</div></section>`;
     }
     if (!r)
       return (
@@ -643,18 +657,19 @@ SOFTWARE.
     } else if (r.practice?.skill && vm.practiceGroups?.some(g=>g.skill===r.practice.skill && g.freshSets)) {
       nextPractice=`<button type="button" class="button primary" data-skill="${esc(r.practice.skill)}" data-owner="${esc(vm.course.id)}" data-tier="${r.levelIndex}">같은 유형 새 문제</button>`;
     }
-    return `<section class="result-page"><h1>${bilingual(vm,"학습 결과","Practice results")}</h1>${r.legacyTotals?'<p class="result-scope">이전 영어·일본어 혼합 복습 합계</p>':""}${r.paper?`<p class="result-context">${esc(r.paper)}형 · ${r.expired?"시간 종료":"제출 완료"} · ${number(r.length)}문제 중 ${number(r.answeredCount)}문제 응답</p>`:""}<div class="result-stats"><div><strong>${number(r.score)}<small> / ${number(r.length)}</small></strong><span>맞힌 문제</span></div><div><strong>+${number(r.xp)}</strong><span>배움 점수</span></div></div>${r.unansweredCount ? `<p class="unanswered-note">미응답 ${number(r.unansweredCount)}문제</p>` : ""}<p class="result-context">${r.mode==="review"?"복습":`${r.mode==="exam"?"실전 연습 · ":""}${esc(vm.course.name)} · ${esc(title(vm.level))}`}</p>${r.misses && r.misses.length ? `<details class="result-misses"><summary>다시 살펴볼 문제 ${number(r.misses.length)}개</summary>${r.misses.map((item) => `<article><h3>${esc(item.prompt)}</h3><p><strong>정답</strong> ${esc(item.answer)}</p><p>${esc(item.explain)}</p></article>`).join("")}</details>` : ""}${skillScores}${skillPractice(vm)}<div class="result-actions">${r.paper ? go("다른 실전 세트 보기 "+icon("arrow"),"papers","button primary") : nextPractice || (vm.canAdvance ? button("다음 단계 배우기 " + icon("arrow"), "advance", "button primary") : go("학습으로 돌아가기 " + icon("arrow"), "home", "button primary"))}${button(bilingual(vm,"계속 풀기","Continue practice")+" "+icon("arrow"),"continueLearning","button secondary")}</div>${growingSeed(vm)}</section>`;
+    return `<section class="result-page"><h1>${bilingual(vm,"학습 결과","Practice results")}</h1>${r.legacyTotals?'<p class="result-scope">이전 영어·일본어 혼합 복습 합계</p>':""}${r.paper?`<p class="result-context">${esc(r.paper)}형 · ${r.expired?"시간 종료":"제출 완료"} · ${number(r.length)}문제 중 ${number(r.answeredCount)}문제 응답</p>`:""}<div class="result-stats"><div><strong>${number(r.score)}<small> / ${number(r.length)}</small></strong><span>맞힌 문제</span></div><div><strong>+${number(r.xp)}</strong><span>배움 점수</span></div></div>${r.unansweredCount ? `<p class="unanswered-note">미응답 ${number(r.unansweredCount)}문제</p>` : ""}<p class="result-context">${r.mode==="review"?"복습":`${r.mode==="exam"?"실전 연습 · ":""}${esc(vm.course.name)} · ${esc(title(vm.level))}`}</p>${correction}${followup}${skillScores}${skillPractice(vm)}<div class="result-actions">${r.paper ? go("다른 실전 세트 보기 "+icon("arrow"),"papers","button primary") : nextPractice || (vm.canAdvance ? button("다음 단계 배우기 " + icon("arrow"), "advance", "button primary") : go("학습으로 돌아가기 " + icon("arrow"), "home", "button primary"))}${button(bilingual(vm,"계속 풀기","Continue practice")+" "+icon("arrow"),"continueLearning","button secondary")}</div>${growingSeed(vm)}</section>`;
   }
   function render(view, vm, actions) {
 
     const app = document.getElementById("app");
-    const screens = { trip:m=>window.StudyTrip.render(m,{go,icon,esc,growingSeed}), plans, graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,growingSeed,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
+    const {sheet,bind}=window.createCorrectionSheet({esc,icon,speak:actions.speak,lang:vm.studyLang});
+    const screens = { trip:m=>window.StudyTrip.render(m,{go,icon,esc,growingSeed,sheet}), plans, graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,growingSeed,sheet,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
       (location.protocol === "file:" ? '<a class="button secondary" href="https://study.studioyeolmae.com/#account">온라인에서 로그인</a>' : "<study-account></study-account>"),
-      pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
+      pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go,sheet}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
       review: m => {
         const due=window.GradedVocab?.dueCount(m.profile,m.studyLang) || 0;
         return (due?`<p><button class="button primary" data-graded="due">단계별 어휘 복습 · ${number(due)}단어</button></p>`:"")+notebook.dueLinks(m)+review(m);
-      }, records, words: m => `<p>${go("단계별 어휘 공부","graded","button primary")}</p>` + (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result };
+      }, records, words: m => `<p>${go("단계별 어휘 공부","graded","button primary")}</p>` + (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result:m=>result(m,sheet) };
     const oldScroll = window.scrollY;
     const previousExamFocus=document.activeElement?.matches("[data-exam-course]>summary") ? document.activeElement.parentElement.dataset.examCourse : "";
     const expandedExams=previousExamFocus?Array.from(app.querySelectorAll("[data-exam-course][open]"),e=>e.dataset.examCourse):[];
@@ -668,6 +683,19 @@ SOFTWARE.
     const changed = lastView !== view;
     document.documentElement.dataset.studyLang=studyLanguage(vm);
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm));
+    bind(app);
+    app.querySelectorAll("study-letters,foundation-reading").forEach(activity=>{
+      activity.showCorrections=(panel,items)=>{
+        if(!items.length) return;
+        const local=window.createCorrectionSheet({esc,icon,speak:actions.speak,lang:vm.studyLang});
+        panel.insertAdjacentHTML("beforeend",local.sheet(items));
+        local.bind(panel);
+      };
+    });
+    const reveal=app.querySelector(".trip-reveal");
+    if(view==="trip" && reveal) reveal.ontoggle=()=>{
+      if(reveal.open && reveal.isConnected) reveal.scrollIntoView({block:"nearest"});
+    };
     if (paperClock !== null) { clearInterval(paperClock); paperClock = null; }
     const clock = app.querySelector(".paper-clock");
     if (clock && vm.run?.paper) {
@@ -897,12 +925,15 @@ SOFTWARE.
       if (event.target.id === "response-draft" && actions.draft)
         actions.draft(event.target.value);
     };
-    const writePanel=app.querySelector(".graded-write");
+    const writePanel=view==="graded" && app.querySelector(".graded-write");
     if(writePanel) {
-      const wasOpen=writePanel.open;
-      writePanel.ontoggle=()=>{
-        if(writePanel.isConnected && writePanel.open!==wasOpen)
-          actions.gradedAction("writing",String(writePanel.open));
+      // Open only after the state change so the new field cannot replace the first keystroke.
+      writePanel.querySelector("summary").onclick=event=>{
+        event.preventDefault();
+        const open=!writePanel.open;
+        actions.gradedAction("writing",String(open)).then(()=>{
+          app.querySelector(open?"#graded-input":".graded-write summary")?.focus();
+        });
       };
     }
     app.onchange = function (event) {

@@ -352,11 +352,11 @@
     "아침에 만났을 때는 Good morning이라고 해요. Good은 ‘좋은’, morning은 ‘아침’이에요.",
     "Good afternoon. = 오후에 만났을 때 하는 인사",
     "하루 중 언제 만났는지 보세요. 아침을 뜻하는 morning이 들어간 말을 찾아요.",
-    "Good morning.은 아침 인사예요. 밤에 헤어질 때는 Good night.이라고 해요.",
+    "아침에 만나면 “Good morning.”, 밤에 헤어질 때는 “Good night.”이라고 인사해요.",
     {
-      "Good night.": "Good night.은 밤에 헤어지거나 잠자리에 들 때 하는 말이에요.",
-      "See you tomorrow.": "See you tomorrow.는 ‘내일 만나요’예요. 만났을 때보다 헤어질 때 써요.",
-      "You are welcome.": "You are welcome.은 누가 고맙다고 했을 때 하는 대답이에요."
+      "Good night.": "“Good night.”은 밤에 헤어지거나 잠자리에 들 때 하는 말이에요.",
+      "See you tomorrow.": "“See you tomorrow.”는 헤어지며 ‘내일 만나요’라고 할 때 써요.",
+      "You are welcome.": "상대가 고맙다고 할 때 “You are welcome.”이라고 답해요."
     }
   ],
   [
@@ -365,7 +365,7 @@
     "I는 ‘나’, am은 I 뒤에서 나의 이름이나 상태를 이어 주는 말이에요. I am을 한 덩어리로 읽어 보세요.",
     "I am happy. = 나는 기뻐요.",
     "맨 앞 I는 ‘나’예요. ‘나는 ~예요’라고 말하는 I am 짝을 떠올려 보세요.",
-    "I am Joon.은 ‘나는 준이에요’예요. I 다음에 am, 그 뒤에 이름 Joon을 놓아요.",
+    "‘나는 준이에요’라고 하려면 I am 뒤에 이름을 넣어요. “I am Joon.”",
     {
       "is": "is는 She is Mina.처럼 she나 he 등과 써요. I와는 am을 짝지어요.",
       "are": "are는 You are kind.처럼 you 등과 써요. I 뒤에는 am을 써요.",
@@ -378,7 +378,7 @@
     "This is는 가까이에 있는 하나를 가리키며 ‘이것은 ~예요’라고 말하는 짝이에요.",
     "This is a book. = 이것은 책이에요.",
     "‘이것은’ This, ‘~예요’ is를 먼저 찾고, 뒤에 사과를 뜻하는 말을 이어 보세요.",
-    "This is an apple.은 ‘이것은 사과예요’예요. This is 뒤에 an apple을 이어 말해요.",
+    "가까운 사과 하나를 가리키며 “This is an apple.”이라고 해요.",
     {
       "This an apple is.": "영어에서는 이 문장을 This → is → an apple 순서로 말해요.",
       "These is an apple.": "These는 가까이에 여러 개가 있을 때 써요. 사과 하나는 This로 가리켜요.",
@@ -388,10 +388,10 @@
   [
     "en-thanks",
     "고맙다는 말에 답해요",
-    "Thank you.는 ‘고마워요’예요. 그 말을 들으면 You are welcome.으로 ‘천만에요’라고 답할 수 있어요.",
+    "“Thank you.”는 ‘고마워요’라는 뜻이에요. “You are welcome.”이라고 답하면 ‘천만에요’라는 뜻이 돼요.",
     "A: Thank you. / B: You are welcome.",
     "상대가 고맙다고 했어요. 이름·시간을 말하기보다 감사에 답하는 말을 찾아요.",
-    "You are welcome.은 누군가 고맙다고 할 때 하는 대답이에요.",
+    "누군가 고맙다고 하면 “You are welcome.”이라고 답해요.",
     {
       "My name is Kim.": "My name is Kim.은 ‘내 이름은 김이에요’예요. 지금은 감사에 답할 차례예요.",
       "It is three.": "It is three.는 수나 시각이 3이라고 말할 때 써요. 감사에 답하는 말은 아니에요.",

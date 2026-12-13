@@ -8,6 +8,8 @@
   const listOf = (items, length) => Array.isArray(items) && new Set(items).size === items.length &&
     items.every(n => index(n,length));
   const dateKey = day => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day);
+  const encodeVariant=(topic,step,side)=>(topic*5+step)*2+side;
+  const decodeVariant=id=>({lineId:Math.floor(id/2),side:id%2});
   function valid(trips) {
     if (trips === undefined) return true;
     if (!trips || typeof trips !== "object" || Array.isArray(trips)) return false;
@@ -18,6 +20,9 @@
         t.visits.length !== t.days.length || !t.visits.every(n => index(n,scenes.length)) ||
         !listOf(t.matched,5) ||
         !listOf(t.missed,scenes.length*10) || !listOf(t.review,scenes.length*10)) return false;
+      if (t.errors!==undefined && (!Array.isArray(t.errors) || t.errors.length>10 ||
+        t.errors.some(x=>!x || !["pair","answer"].includes(x.op) || !t.missed.includes(x.id) ||
+          Math.floor(x.id/10)!==t.topic || !index(x.pick,5) || x.pick===decodeVariant(x.id).lineId%5))) return false;
       if (t.phase === "review" && !t.review.length) return false;
       if (t.phase === "done" && !t.days.length) return false;
       return (t.pick === null || index(t.pick,5)) && (t.answer === null || index(t.answer,5));
@@ -28,7 +33,7 @@
     if (last && (last.phase !== "done" || last.days.at(-1) >= day)) return last;
     return {
       topic:last ? (last.topic+1)%scenes.length : 0,
-      days:last?.days || [], visits:last?.visits || [], review:last?.missed || [], missed:[], matched:[],
+      days:last?.days || [], visits:last?.visits || [], review:last?.missed || [], missed:[], matched:[], errors:[],
       phase:"intro", step:0, side:0, pick:null, answer:null
     };
   }
@@ -51,10 +56,15 @@
   function current(t) {
     if (t.phase === "review") return t.review[0];
     const side = t.phase === "listen" ? (t.days.length+t.step+1)%2 : (t.side+firstSide(t))%2;
-    return (t.topic*5+t.step)*2+side;
+    return encodeVariant(t.topic,t.step,side);
   }
   function remember(t,id) {
     if (!t.missed.includes(id)) t.missed.push(id);
+  }
+  function recordMistake(t,op,id,pick) {
+    remember(t,id);
+    const errors=t.errors ??= [];
+    if(!errors.some(x=>x.op===op && x.id===id)) errors.push({op,id,pick});
   }
   // The persisted turn guards rapid taps and stale actions from another tab.
   function turn(t) {
@@ -91,11 +101,11 @@
         if (t.matched.length === 5) t.phase = "listen";
       } else {
         t.answer = value;
-        remember(t,(t.topic*5+t.pick)*2+firstSide(t));
+        recordMistake(t,op,encodeVariant(t.topic,t.pick,firstSide(t)),value);
       }
     } else if (t.phase === "listen" && op === "answer" && item && t.answer === null) {
       t.answer = value;
-      if (value !== t.step) remember(t,id);
+      if (value !== t.step) recordMistake(t,op,id,value);
       p.answered++;
       if (value === t.step) p.correct++;
       p.daily[day] = (p.daily[day] || 0)+1;
@@ -121,13 +131,26 @@
     return scenes[t.topic].name+" 이어서";
   }
 
-  function render(vm,{go,icon,esc,growingSeed}) {
+  function render(vm,{go,icon,esc,growingSeed,sheet=()=>""}) {
     const p = vm.profile, lang = vm.studyLang, young = lang === "ko";
     const t = state(p,vm.today), scene = scenes[t.topic];
     const base = t.topic * 5;
     const id = current(t);
     const words = (i,side) => line(base+i,lang,side);
-    const item = line(Math.floor(id/2),lang,id%2);
+    const {lineId,side:variantSide}=decodeVariant(id);
+    const item = line(lineId,lang,variantSide);
+    function corrections() {
+      return sheet((t.errors || []).map(x=>{
+        const {lineId,side}=decodeVariant(x.id);
+        const target=line(lineId,lang,side), listen=x.op==="answer";
+        const pool=[0,1,2,3,4].map(i=>words(i,side));
+        const display=e=>e.picture+(young?"":" "+e.ko.word);
+        return {prompt:listen?"무슨 말이 들렸나요?":"짝 찾기 · "+target.word,
+          mine:display(pool[x.pick]),answer:display(target),voice:listen?target.full:target.word,
+          options:pool.map(display), labels:Object.fromEntries(pool.map(e=>[display(e),e.ko.word])),
+          explain:[target.full,target.kana,young?"":target.ko.full].filter(Boolean).join("\n")};
+      }));
+    }
     const button = (op,text,value="",cls="button primary",attrs="") =>
       `<button type="button" class="${cls}" data-trip="${op}" data-value="${value}" ${attrs}>${text}</button>`;
     const say = (entry,slow=false) => button("say",icon("sound")+(slow?" 천천히":" 듣기"),"", "button secondary",
@@ -151,7 +174,7 @@
     const stamps = `<section class="travel-stamps"><h2>여행 도장 · 총 ${stampCount}개</h2><div>${Array.from({length:7},(_,i)=>{
       const offset = Math.max(0,Math.ceil(stampCount/7)-1)*7+i;
       const date = t.days[offset];
-      return `<span class="${date?"earned":""}${date && offset===stampCount-1?" latest":""}" aria-label="${date?date+" "+scenes[t.visits[offset]].name:"빈 자리"}">${date?souvenirs[t.visits[offset]]:""}</span>`;
+      return `<span role="img" class="${date?"earned":""}${date && offset===stampCount-1?" latest":""}" aria-label="${date?date+" "+scenes[t.visits[offset]].name:"빈 자리"}">${date?souvenirs[t.visits[offset]]:""}</span>`;
     }).join("")}</div></section>${album}`;
     let body;
     if (t.phase === "intro") {
@@ -167,8 +190,8 @@
       const title = t.phase==="review" ? "지난번에 막힌 표현" : t.side ? "이번엔 이렇게 말해 볼까요?" : "듣고 따라 말해요";
       const model = sentence(item)+`<div class="trip-actions">${say(item)}${say(item,true)}</div>`;
       body = `<div class="trip-content"><small>${t.phase==="review"?t.review.length+"개 남았어요":scene.name+" · "+(t.step+1)+" / 5"}</small>
-        <h1>${title}</h1>${clue(item)}
-        ${recall&&!young?`<details><summary>표현 확인하고 듣기</summary>${model}</details>`:young?`<div class="trip-actions">${say(item)}${say(item,true)}</div>`:model}
+        <h1>${title}</h1>${recall&&young?`<span class="trip-picture" role="img" aria-label="${esc(item.ko.word)}">${item.picture}</span><p>그림을 보고 한 문장으로 말해 봐요.</p>`:clue(item)}
+        ${recall?`<details class="trip-reveal"><summary>표현 확인하고 듣기</summary>${model}</details>`:young?`<div class="trip-actions">${say(item)}${say(item,true)}</div>`:model}
         ${recall ? recorder("practice-"+id)+`<div class="trip-actions">${button("next","말했어요")}${button("again","다음에 또 연습","", "button secondary")}</div>`
           : button("swap",words(t.step,1-firstSide(t)).picture+" "+esc(words(t.step,1-firstSide(t)).ko.word)+" · 바꿔 말하기")}</div>`;
     } else if (t.phase === "match") {
@@ -188,13 +211,13 @@
       const options = [t.step,(t.step+1)%5,(t.step+3)%5];
       const offset = (stampCount+t.topic+2*t.step)%3;
       const answered = t.answer !== null;
-      const feedback = answered ? `<p role="status">${t.answer===t.step?"맞혔어요!":"고른 말은 ‘"+esc(words(t.answer,id%2).ko.word)+"’, 들린 말은 ‘"+esc(item.ko.word)+"’예요."}</p>
+      const feedback = answered ? `<p role="status">${t.answer===t.step?"맞혔어요!":"고른 말은 ‘"+esc(words(t.answer,variantSide).ko.word)+"’, 들린 말은 ‘"+esc(item.ko.word)+"’예요."}</p>
         ${sentence(item)}${!young?`<p>${esc(item.ko.full)}</p>`:""}${button("next",t.step===4?"이야기하러 가기":"다음 소리")}` : "";
       body = `<div class="trip-content"><h1>듣고 골라요 · ${t.step+1} / 5</h1>
         <div class="trip-actions">${say(item)}${say(item,true)}</div>
         ${answered?"":`<details><summary>글로 보기</summary><p lang="${lang}">${esc(item.full)}</p></details>`}
         <div class="trip-listen">${options.slice(offset).concat(options.slice(0,offset)).map(i=>{
-          const e = words(i,id%2);
+          const e = words(i,variantSide);
           return button("answer",e.picture+(young?"":" "+esc(e.ko.word)),i,"trip-tile"+(answered&&i===t.step?" matched":""),
             `aria-label="${esc(e.ko.word)}" ${answered?"disabled":""}`);
         }).join("")}</div>${feedback}</div>`;
@@ -208,7 +231,7 @@
     } else {
       const tomorrow = scenes[(t.topic+1)%scenes.length];
       body = `${banner}<div class="trip-content"><h1>오늘 여행을 마쳤어요!</h1><p>${scene.name} · 다섯 문장을 연습했어요.</p>
-        ${stamps}<h2>다음 여행은 ‘${tomorrow.name}’</h2>
+        ${corrections()}${stamps}<h2>다음 여행은 ‘${tomorrow.name}’</h2>
         <p>${t.missed.length?"오늘 막힌 표현 "+t.missed.length+"개부터 다시 시작해요.":tomorrow.goal}</p>
         ${growingSeed(vm)}<div class="trip-actions">${go("단어 한 판 더","graded","button primary")}${go("오늘은 여기까지","lobby","button secondary")}</div></div>`;
     }

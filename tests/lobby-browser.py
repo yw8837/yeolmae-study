@@ -27,6 +27,21 @@ def verify(base):
             for image in page.locator("picture-words .picture-tile").all():
                 expect(image).to_have_attribute("role", "img")
                 assert len(image.get_attribute("aria-label")) > 8
+            box=page.locator("picture-words")
+            ids=box.evaluate("el=>el.round.map(w=>w.id)")
+            for i,word in enumerate(ids):
+                if i==0:
+                    box.locator(f'[data-picture-choice]:not([data-picture-choice="{word}"])').first.click()
+                box.locator(f'[data-picture-choice="{word}"]').click()
+                if i<2: box.locator("[data-picture-next]").click()
+            box.locator("[data-picture-redo]").click()
+            expect(box).to_contain_text("1 / 1")
+            box.locator(f'[data-picture-choice="{ids[0]}"]').click()
+            expect(box.locator("[data-picture-redo]")).to_have_count(0)
+            box.locator('[data-action="finishPictures"]').click()
+            expect(page.locator(".page-home")).to_be_visible()
+            learned=page.evaluate("studyCloudLocal.snapshot().profiles[0].wordMemory.records.map(r=>r.id)")
+            assert set(ids).issubset(learned)
             page.goto(base)
             page.locator('.subject-row[data-enter-language="ja"]').click()
             page.locator('.daily-practice [data-action="start"]').click()

@@ -104,6 +104,11 @@ def verify(browser, base, portable=False):
     assert model()["round"]["phase"] == "done", (suffix, model()["round"])
     expect(page.locator(".picture-round-result")).to_be_visible()
     assert retried
+    expect(page.locator(".corrections article")).to_have_count(1)
+    page.locator("[data-redo=start]").click()
+    page.get_by_role("button",name=question["current"]["term"],exact=True).click()
+    expect(page.locator(".corrections")).to_contain_text("맞혔어요")
+    assert profile()["answered"] == answered + 2
     assert profile()["run"] == saved_run
     reward = (profile()["sessions"], profile()["xp"])
     page.reload()

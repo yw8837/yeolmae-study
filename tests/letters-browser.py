@@ -31,6 +31,7 @@ def verify(base):
                             first=False
                         box.locator('[data-next-letter]').click()
                     expect(box.locator('[role=status]')).to_contain_text('모두 맞혔어요')
+                    expect(box.locator(".corrections article")).to_have_count(1)
                     box.locator('[data-learn]').click()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not failures,failures

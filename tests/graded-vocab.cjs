@@ -88,6 +88,8 @@ async function main() {
   api.pictureHint(child,"ko");
   assert.equal(api.assess(child,"ko",round.queue[0],false,startTime).correct,false);
   assert.equal(child.gradedVocab.cards[round.queue[0]][0],0,"picture hint is guided practice");
+  assert.deepEqual(api.corrections(child,"ko",round),[],"assisted correct is not a wrong choice");
+  assert.deepEqual(api.corrections(retryProfile,"en",retryRound),[],"unknown is not an incorrect submission");
   console.log("GRADED_VOCAB_OK", JSON.stringify({counts,unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size]))}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

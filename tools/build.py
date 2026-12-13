@@ -15,7 +15,7 @@ assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses")
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
 assets += picture_atlases
-assets.extend(["picture-cards.js","trip-scenes.js","trip.js","trip.webp"])
+assets.extend(["picture-cards.js","trip-scenes.js","trip.js","corrections.js","trip.webp"])
 graded_data = [f"graded-{prefix}{lang}.js" for lang in ("ko","en","ja") for prefix in ("","ref-")]
 assets.extend(graded_data + ["graded-practice.js","graded-view.js"])
 

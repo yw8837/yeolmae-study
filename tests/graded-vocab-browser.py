@@ -68,6 +68,18 @@ def verify(browser, base):
         expect(page.locator(".graded-feedback")).to_contain_text("다시 떠올렸어요" if index==2 else "맞혔어요")
         click("next")
     expect(page.locator(".graded-recap li")).to_have_count(3)
+    errors_only=page.locator(".corrections")
+    expect(errors_only.locator("article")).to_have_count(1)
+    expect(errors_only.locator("dd").first).not_to_have_text("")
+    errors_only.locator("[data-redo=start]").click()
+    errors_only.get_by_role("button",name=wrong.split("/",1)[1],exact=True).click()
+    errors_only.locator("[data-redo=next]").click()
+    errors_only.locator("[data-redo=again]").click()
+    errors_only.get_by_role("button",name=target.split("/",1)[1],exact=True).click()
+    errors_only.locator("[data-redo=next]").click()
+    expect(errors_only).to_contain_text("다시 다 맞혔어요")
+    errors_only.locator("[data-redo=back]").click()
+    assert state()["score"]==3
     expect(page.locator(".graded-panel .growing-seed")).to_contain_text("새싹")
     expect(page.locator(".graded-panel")).to_contain_text("다시 도전해 1개")
     expect(page.locator(".practice-plan")).to_contain_text("468회")
@@ -119,6 +131,30 @@ def verify(browser, base):
         expect(page.locator(".graded-feedback")).to_contain_text("맞혔어요")
         page.locator('[data-lang="ja"]:visible').first.click()
         expect(page.locator("#graded-level")).to_have_value("4")
+    page.goto(base+"?lang=en#graded")
+    click("next")
+    term=state()["answer"].split("/",1)[1]
+    page.locator(".graded-write summary").click()
+    page.locator("#graded-input").fill(term+"<x>")
+    page.locator("#graded-answer button").click()
+    expect(page.locator(".graded-feedback")).to_be_visible()
+    click("next")
+    while not state()["done"]:
+        answer=state()["answer"]
+        page.locator('[data-graded=answer]').evaluate_all("(els,id)=>els.find(e=>e.dataset.value===id).click()",answer)
+        expect(page.locator(".graded-feedback")).to_be_visible()
+        click("next")
+    expect(errors_only.locator("article")).to_have_count(1)
+    expect(errors_only.locator("dd").first.locator("mark")).to_have_text("<x>")
+    expect(errors_only.locator("x")).to_have_count(0)
+    score=state()["score"]
+    page.reload()
+    expect(errors_only.locator("dd").first).to_contain_text(term)
+    errors_only.locator("[data-redo=start]").click()
+    errors_only.locator("form input").fill(term)
+    errors_only.locator("form input").press("Enter")
+    expect(errors_only).to_contain_text("맞혔어요")
+    assert state()["score"]==score
     assert not errors,errors
     ctx.close()
 

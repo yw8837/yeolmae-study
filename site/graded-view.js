@@ -2,7 +2,7 @@
   "use strict";
   const api = window.GradedVocab;
   const names = {ko:"한글·국어",en:"영어",ja:"일본어"};
-  window.renderGradedVocab = (vm,{esc,go,icon,number,growingSeed,refresh}) => {
+  window.renderGradedVocab = (vm,{esc,go,icon,number,growingSeed,refresh,sheet}) => {
     if (!api.ready(vm.studyLang)) {
       if(api.failed(vm.studyLang)) return '<h1>단계별 어휘</h1><p>단어장을 열지 못했어요.</p><button class="button primary" data-graded="retry">다시 열기</button>';
       api.load(vm.studyLang).then(refresh,refresh);
@@ -37,11 +37,14 @@
       const shortRound=lang==="ko" && level===0;
       const preview=api.preview(lang,level).slice(0,shortRound?3:4).map(e=>esc(e.term)).join(" · ");
       const roundIntro=shortRound?"세 낱말을 듣고 그림을 찾아요.":"한 판에 최대 다섯 단어를 연습해요. 복습할 단어부터 시작해요.";
-      const recent=finish ? `<p>첫 시도에 ${number(r.size-r.missed.length)}개를 혼자 맞혔어요.${r.recalled?.length?` 다시 도전해 ${number(r.recalled.length)}개를 더 떠올렸어요.`:""}</p><ul class="graded-recap">${r.queue.slice(0,r.size).map(id=>{
+      const correction=finish?sheet(api.corrections(p,lang,r)):"";
+      const recent=finish ? `<p>첫 시도에 ${number(r.size-r.missed.length)}개를 혼자 맞혔어요.${r.recalled?.length?` 다시 도전해 ${number(r.recalled.length)}개를 더 떠올렸어요.`:""}</p>${correction}<details class="all-answers" ${correction?"":"open"}><summary>이번 판 낱말 전체</summary><ul class="graded-recap">${r.queue.slice(0,r.size).map(id=>{
         const e=api.getEntry(id);
         const due=p.gradedVocab.cards[id]?.[1];
-        const reviewLabel=due<=Date.now()?"복습할 차례":"복습 예정";
-        return `<li><strong lang="${lang}">${esc(e.term)}</strong><span>${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${reviewLabel}</small>`:""}</li>`;}).join("")}</ul>`:"";
+        const attempt=r.errors?.[id];
+        const reason=!r.errors?"":!attempt?"힌트로 맞힘 · ":attempt.pick===null?"모르겠어요 · ":"";
+        const reviewLabel=reason+(due<=Date.now()?"복습할 차례":"복습 예정");
+        return `<li><strong lang="${lang}">${esc(e.term)}</strong><span>${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${reviewLabel}</small>`:""}</li>`;}).join("")}</ul></details>`:"";
       const days=p.gradedVocab?.practiceDays || 3;
       const perDay=shortRound?3:5;
       const projection=finish?`<section class="practice-plan" aria-labelledby="plan-title">
@@ -59,7 +62,7 @@
         <div class="graded-exits">${more?button(finish?"다음 한 판":shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary"):""}${finish?go("오늘은 여기까지","home","button secondary"):""}</div>${finish?go(icon("leaf")+" "+window.StudyTrip.label(p,vm.today),"trip","trip-invite"):""}${accountLinks}</section>`;
     } else {
       const e=api.entryFor(r), step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
-        r.pos>=r.size?`틀린 단어 다시 보기 · ${r.pos-r.size+1} / ${r.missed.length}`:`떠올리기 ${r.pos+1} / ${r.size}`;
+        r.pos>=r.size?`한 번 더 떠올리기 · ${r.pos-r.size+1} / ${r.missed.length}`:`떠올리기 ${r.pos+1} / ${r.size}`;
       const collected=r.queue.slice(0,r.size).map((id,i)=>{
         if(r.recalled?.includes(id)) return "✓";
         if(r.missed.includes(id)) return "↻";

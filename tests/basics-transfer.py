@@ -50,6 +50,7 @@ def verify(browser, base):
             expect(panel.locator("[data-foundation-feedback]")).to_contain_text("맞았어요")
             panel.locator("[data-foundation-next]").click()
         expect(panel).to_contain_text("읽기 연습을 마쳤어요")
+        expect(panel.locator(".corrections article")).to_have_count(1)
         panel.locator("[data-foundation-restart]").click()
         expect(panel).to_contain_text(teaching[0])
         # Reading practice does not replace or complete the independent recall activity.

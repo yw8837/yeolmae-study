@@ -1028,3 +1028,45 @@ picture-words .picture-next button { min-height:52px }
 .album-line p { font-size:.94rem; color:var(--muted) }
 .travel-album details { padding-left:10px }
 .travel-stamps .earned { font-size:clamp(1rem,4.2vw,1.45rem) }
+
+/* Keep the correction beside the original answer, even on narrow screens. */
+.corrections {
+  margin-block:18px; border-block:2px solid var(--forest); padding:18px 0;
+  text-align:left; max-width:46rem; display:grid; gap:12px; grid-template-columns:minmax(0,1fr);
+}
+.corrections h3 { font-size:1.28rem; color:var(--forest) }
+.corrections h3 span { color:var(--accent); font-variant-numeric:tabular-nums }
+.corrections > p:first-of-type:not(.redo-prompt) { font-size:.94rem; color:var(--muted); margin:0 }
+.corrections article { border-top:1px dashed var(--line); padding-block:10px }
+.corrections label { display:flex; align-items:center; gap:12px; font-size:1.05rem; font-weight:700; min-height:48px; margin:0; cursor:pointer }
+.corrections article label span,.corrections .redo-prompt,.corrections .why { white-space:pre-line }
+.corrections input[type=checkbox] { flex:none; width:22px; height:22px; accent-color:var(--button); margin:0 }
+.corrections input:not([type=checkbox]) { min-width:0; width:100%; min-height:48px; border:1px solid var(--muted); padding:8px; background:var(--answer); border-radius:10px }
+.corrections form,.corrections [role=status]:not(:empty) { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+.corrections form label { display:grid; gap:6px }
+.corrections dl { margin:8px 0; display:grid; gap:4px }
+.corrections dl div { display:grid; grid-template-columns:3.1em minmax(0,1fr); gap:8px; padding:10px 12px; background:var(--soft); color:var(--forest); border-radius:10px }
+.corrections dl div:not(:last-child) { background:var(--wrong); color:var(--accent) }
+.corrections dt { font-weight:600 }
+.corrections dd { margin:0; font-weight:700 }
+.corrections mark { color:inherit; background:var(--answer); border-bottom:2px solid; padding-inline:2px }
+.corrections .why { font-size:1rem; line-height:1.65; margin-top:8px }
+.corrections .button { min-height:48px; white-space:normal; margin:0; border-radius:12px; padding:10px 12px }
+.corrections audio { width:100%; margin-block:6px }
+.corrections .picture-tile { display:block; margin:auto; width:120px }
+.corrections .redo-choices { display:grid; gap:8px; grid-template-columns:minmax(0,1fr) }
+.corrections .redo-choices:has([aria-label]) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.corrections .redo-choices [aria-label] { font-size:1.45rem; padding-inline:4px }
+.corrections [role=status] strong { font-size:1.2rem; color:var(--forest) }
+.corrections [role=status]:empty { display:none }
+.all-answers > summary,.result-misses > summary { cursor:pointer; color:var(--forest); font-weight:650; min-height:48px; padding-block:12px }
+@media (max-width:900px) {
+  .trip .course-change { display:inline-flex; min-height:44px; align-items:center }
+  .page-trip { padding-bottom:calc(100px + env(safe-area-inset-bottom)) }
+  .trip-reveal,.corrections [role=status],.corrections button { scroll-margin-block:12px }
+}
+
+.corrections .correction-picture { font-size:1.75rem; vertical-align:middle }
+picture-words .picture-next { display:grid; gap:10px }
+picture-words [data-picture-redo] { flex-wrap:wrap; gap:6px; min-height:54px }
+picture-words [data-picture-redo] .picture-tile { width:42px }

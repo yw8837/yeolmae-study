@@ -72,6 +72,17 @@ def verify(base):
         expect(result).to_be_visible()
         assert profile()["result"]["score"] == length - 1
         expect(result.locator(".paper-answer")).to_have_count(length)
+        expect(result.locator(".correction-list article")).to_have_count(1)
+        expect(result.locator(".corrections")).to_contain_text("내 답")
+        expect(result.locator(".paper-answer").first).not_to_be_visible()
+        saved=profile()
+        correction=result.locator(".corrections")
+        answer=correction.locator("dd").last.inner_text()
+        correction.locator("[data-redo=start]").click()
+        correction.get_by_role("button",name=answer,exact=True).click()
+        expect(correction).to_contain_text("맞혔어요")
+        assert profile()==saved
+        result.locator(".all-answers > summary").click()
         result.locator(".paper-answer summary").nth(1).click()
         expect(result.locator(".paper-answer").nth(1)).to_contain_text("내 답")
         snapshot = page.evaluate("studyCloudLocal.snapshot()")
@@ -81,6 +92,7 @@ def verify(base):
         page.locator('[data-paper="B"][data-owner="jlpt"]').click()
         action("finishRun").click()
         expect(result).to_contain_text("미응답 14개")
+        expect(result.locator(".corrections")).to_have_count(0)
         before = profile()["sessions"]
         page.reload()
         expect(result).to_be_visible()

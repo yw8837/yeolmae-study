@@ -139,7 +139,14 @@
   const validSkillScores = scores => Array.isArray(scores) && scores.length <= 100 &&
     scores.every(s=>plain(s) && typeof s.skill==="string" && s.skill.length<=150 &&
       validCount(s.answered) && validCount(s.correct) && s.correct<=s.answered);
-  const validResult = result => result === null || (plain(result) &&
+  const validWrongAnswers = r => r.wrongAnswers === undefined || (plain(r.wrongAnswers) &&
+    Array.isArray(r.missed) && Object.entries(r.wrongAnswers).every(([id,value]) => {
+      const q=bank.get(id)?.item;
+      return q && r.missed.includes(id) && (q.kind==="type" ?
+        typeof value==="string" && value.length<=120 :
+        Number.isInteger(value) && value>0 && value<q.options?.length);
+    }));
+  const validResult = result => result === null || (plain(result) && validWrongAnswers(result) &&
     [result.score,result.length,result.xp].every(validCount) &&
     (result.paper === undefined || (
       ["A","B"].includes(result.paper) && result.mode === "exam" &&
@@ -175,6 +182,7 @@
       r.draft.length > 6000
     )
       return false;
+    if (!validWrongAnswers(r)) return false;
     if (r.skillScores !== undefined && !validSkillScores(r.skillScores)) return false;
     if (r.paper !== undefined && (!["A","B"].includes(r.paper) || r.mode !== "exam" ||
         !validCount(r.deadline) || !r.queue.every(id => {
@@ -758,8 +766,14 @@
             .filter((id) => bank.has(id) && courseLang(bank.get(id).course.id) === p.studyLang)
             .map((id) => {
               const q = variant(bank.get(id).item, p.result.branches?.[id]);
+              const picked=p.result.wrongAnswers?.[id] ?? p.result.paperPicks?.[id];
+              const mine=q.kind==="type" ? picked : q.options?.[picked];
               return {
-                id,
+                id, mine, options:q.options, typed:q.kind==="type", reading:!!q.readingWord,
+                unanswered:!!p.result.paper && p.result.paperItems.indexOf(id)>=p.result.answeredCount,
+                practicePrompt:[q.context,q.prompt].filter(Boolean).join(" "),
+                voice:q.audio, recording:q.recording,
+                note:q.lessonHelp?.choiceNotes?.[mine] || q.lessonHelp?.feedback,
                 prompt: [q.context || q.audio, q.prompt]
                   .filter(Boolean)
                   .join(" "),
@@ -952,6 +966,14 @@
     if (r.paper) (r.paperPicks ||= {})[id] = (bank.get(id).item.options || []).indexOf(r.options[index]);
     if (wordSources.has(id)) memory.noteExposure(p, wordSources.get(id), Date.now());
     if (!correct && r.missed && !r.missed.includes(id)) r.missed.push(id);
+    if (!correct && !r.paper && r.missed) {
+      const q=bank.get(id).item;
+      if (q.kind==="type") (r.wrongAnswers ??= {})[id]=r.draft.slice(0,120);
+      else if (Number.isInteger(index)) {
+        const picked=q.options.indexOf(r.options[index]);
+        if (picked>0) (r.wrongAnswers ??= {})[id]=picked;
+      }
+    }
     if (!correct && r.branchIndex !== undefined) (r.missedBranches ||= {})[id] = r.branchIndex;
     if (r.mode === "exam" && isExamCourse(bank.get(id).course.id)) {
       const skill=examSkill(bank.get(id).item);
@@ -991,6 +1013,7 @@
       ...(r.practice ? {practice:r.practice} : {}),
       ...(r.practice?.shortRound ? {roundItems:r.queue.slice(0,attempted)} : {}),
       ...(r.skillScores ? {skillScores:r.skillScores} : {}),
+      ...(r.wrongAnswers ? {wrongAnswers:r.wrongAnswers} : {}),
       ...(r.missedBranches ? {branches:r.missedBranches} : {}),
       unansweredCount: r.paper ? r.queue.length - attempted : 0,
       expired: Boolean(r.paper && Date.now() >= r.deadline),
@@ -1282,6 +1305,7 @@
       const result=window.PictureCards?.choose(p,p.studyLang,index);
       if (!result) return;
       pictureExposure(p);
+      if (p.pictureCards.rounds[p.studyLang].position>=3) return;
       p.answered++;p.correct+=Number(result.correct);
       const d=date();p.daily[d]=(p.daily[d] || 0)+1;
       if (!p.days.includes(d)) p.days.push(d);
@@ -1702,6 +1726,7 @@
     unknownType: () => change(p => {
       const item = resolvedRun()?.item;
       if (view !== "quiz" || !p.run || p.run.grade || item?.kind !== "type") return;
+      p.run.draft="";
       grade(p,null,false,0);
     }),
     reveal: () =>

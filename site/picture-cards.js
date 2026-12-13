@@ -45,6 +45,8 @@
       if(round.phase==='done' ? round.position!==round.queue.length : round.position>=round.queue.length)return false;
       if(!Array.isArray(round.retried)||round.retried.length>3||new Set(round.retried).size!==round.retried.length||!round.retried.every(id=>round.ids.includes(id)))return false;
       if(!count(round.attempts)||round.attempts>6||!count(round.correctCount)||round.correctCount>round.attempts||!time(round.startedAt))return false;
+      if(round.errors!==undefined && (!plain(round.errors) || Object.entries(round.errors).some(([id,chosen])=>
+        !round.retried.includes(id) || id===chosen || byId.get(chosen)?.lang!==lang)))return false;
       if(round.aided!==undefined && typeof round.aided!=='boolean')return false;
       if(round.newIds!==undefined && (!Array.isArray(round.newIds)||round.newIds.length>3||!round.newIds.every(id=>round.ids.includes(id))))return false;
       if(round.phase==='feedback' && (typeof round.correct!=='boolean'||!Number.isInteger(round.picked)||round.picked<0||round.picked>2))return false;
@@ -110,7 +112,10 @@
     const entry=byId.get(round.queue[round.position]);
     const correct=choices(round)[index].id===entry.id;
     round.picked=index;round.correct=correct;round.phase='feedback';round.attempts++;round.correctCount+=Number(correct);
-    if(!correct&&!round.retried.includes(entry.id)){round.retried.push(entry.id);round.queue.push(entry.id);}
+    if(!correct&&!round.retried.includes(entry.id)){
+      (round.errors ??= {})[entry.id]=choices(round)[index].id;
+      round.retried.push(entry.id);round.queue.push(entry.id);
+    }
     let record=store.records.find(item=>item.id===entry.id);
     const spaced=record && now-record.lastAt>=DAY && round.aided===false;
     if(!record){record={id:entry.id,seen:0,streak:0,due:now,lastAt:now};store.records.push(record);}
@@ -138,7 +143,7 @@
       choices:round&&round.phase!=='done'?choices(round):[],seen:records.length,due:records.filter(record=>record.due<=now).length,total:16,
       preview:plan(store,lang,now).map(id=>byId.get(id)),nextDue,now};
   }
-  function render(model,{esc,button,go}){
+  function render(model,{esc,button,go,sheet=()=>""}){
     const {round,current,lang}=model;
     const picture=entry=>`<span class="picture-tile tile-${entry.tile}" role="img" aria-label="${esc(entry.alt)}"></span>`;
     const word=entry=>`<strong lang="${lang}" class="picture-term">${esc(entry.term)}</strong>${entry.reading&&entry.reading!==entry.term?`<span class="picture-reading" lang="ja">${esc(entry.reading)}</span>`:''}`;
@@ -148,7 +153,13 @@
     const intro=`${go('← 학습으로','home','course-change')}<section class="picture-round"><h1>그림 한 판</h1>${idle?`<p class="picture-round-intro">새 낱말은 먼저 보고, 익힌 낱말은 기억해 봐요. 틀린 낱말은 잠시 뒤에 다시 나와요.</p><p class="picture-round-progress">만난 낱말 ${model.seen} / 16 · 복습할 낱말 ${model.due}개</p>`:''}`;
     if(!round)return intro+`<div class="picture-round-preview" aria-hidden="true">${model.preview.map(picture).join('')}</div>`+direction+`<p>처음이라면 그림 → 낱말부터 시작해 보세요. (추천)</p>${button('세 낱말 시작하기','startPictureRound','button primary')}</section>`;
     const reviewWhen=model.nextDue===null?'':model.nextDue<=model.now?'지금 다시 연습할 낱말이 있어요.':`다음 복습은 ${new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric'}).format(model.nextDue)}부터예요.`;
-    if(round.phase==='done')return intro+`<div class="picture-round-result" role="status"><h2>세 낱말을 연습했어요</h2><p>${round.retried.length?`헷갈린 낱말 ${round.retried.length}개를 뒤에서 다시 만났어요.`:'세 낱말을 모두 연결했어요.'}</p><p>${reviewWhen} 계속하면 다음 낱말을 만나요.</p></div>`+direction+button('한 판 더','startPictureRound','button primary')+`<p class="picture-record-note">그림을 보고 고르는 연습 기록이에요. 도움 없이 떠올리는 단어장 확인과는 따로 기록해요.</p></section>`;
+    const mistakes=round.phase==='done'?sheet(round.retried.map(id=>{
+      const e=byId.get(id), other=byId.get(round.errors?.[id]);
+      return {prompt:"그림에 맞는 낱말은?",picture:picture(e),mine:other?.term,answer:e.term,
+        options:choices({...round,position:round.ids.indexOf(id)}).map(o=>o.term),
+        explain:[e.reading,e.example,lang!=="ko"?e.translation:""].filter(Boolean).join("\n")};
+    })):"";
+    if(round.phase==='done')return intro+`<div class="picture-round-result" role="status"><h2>세 낱말을 연습했어요</h2><p>${round.retried.length?`헷갈린 낱말 ${round.retried.length}개를 뒤에서 다시 만났어요.`:'세 낱말을 모두 연결했어요.'}</p><p>${reviewWhen} 계속하면 다음 낱말을 만나요.</p></div>`+mistakes+direction+button('한 판 더','startPictureRound','button primary')+`<p class="picture-record-note">그림을 보고 고르는 연습 기록이에요. 도움 없이 떠올리는 단어장 확인과는 따로 기록해요.</p></section>`;
     const fresh=(round.newIds||[]).includes(current.id)&&round.position<3;
     const progress=`<p class="picture-round-position">${round.position<3?`${fresh?'새 낱말':'익힌 낱말 복습'} ${round.position+1} / 3`:'헷갈린 낱말 다시 만나기'} · ${round.direction==='picture-word'?'그림 → 낱말':'낱말 → 그림'}</p>`;
     if(round.phase==='teach')return intro+progress+`<div class="picture-study">${picture(current)}${word(current)}<p>${esc(current.meaning)}</p>${example(current)}${button('낱말과 예문 듣기','speakPictureCard','button secondary')}${button('기억해 볼게요','tryPictureCard','button primary')}</div></section>`;

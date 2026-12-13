@@ -149,6 +149,7 @@ const uiContext={document,URL,location:{protocol:"file:",href:"file:///E:/practi
   localStorage:{getItem:()=>null,setItem(){}},
   window:{wordViews:()=>({}),matchMedia:()=>({matches:false}),addEventListener(){},scrollTo(){},scrollY:0}};
 vm.createContext(uiContext);
+vm.runInContext(read("corrections"),uiContext,{filename:"corrections.js"});
 vm.runInContext(read("ui"),uiContext,{filename:"ui.js"});
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function click(action) {

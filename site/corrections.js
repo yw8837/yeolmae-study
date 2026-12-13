@@ -1,0 +1,131 @@
+/* A result sheet owns its own unscored practice. No second submission to the course. */
+(() => {
+  "use strict";
+  const locale = {ko:"ko-KR",en:"en-US",ja:"ja-JP"};
+  const normalize = s => s.normalize("NFKC").trim().toLowerCase().replace(/[.!?]+$/, "");
+  function shuffle(options) {
+    const result = [...new Set(options)];
+    for (let i=result.length-1; i>0; i--) {
+      const j=Math.floor(Math.random()*(i+1));
+      [result[i],result[j]]=[result[j],result[i]];
+    }
+    return result;
+  }
+  // Highlight the differing span in a short spelling answer, keeping shared ends intact.
+  function contrast(typed, answer, esc) {
+    const a=Array.from(typed), b=Array.from(answer);
+    let i=0, j=0;
+    while(i<a.length && a[i]===b[i]) i++;
+    while(j<Math.min(a.length,b.length)-i && a.at(-1-j)===b.at(-1-j)) j++;
+    const mark=x=>esc(x.slice(0,i).join(""))+"<mark>"+esc(x.slice(i,x.length-j).join("") || "＿")+"</mark>"+esc(x.slice(x.length-j).join(""));
+    return [mark(a),mark(b)];
+  }
+
+  window.createCorrectionSheet = ({esc,icon,speak,lang}) => {
+    let rows=[];
+    function audio(row,i) {
+      if(row.recording) return `<audio controls preload="none" aria-label="문제 듣기" src="${esc(window.portableAudio?.[row.recording] || "audio/"+row.recording+".mp3")}"></audio>`;
+      return row.voice ? `<button type="button" class="button secondary" data-hear="${i}">${icon("sound")} 듣기</button>` : "";
+    }
+    function comparison(row) {
+      const [mine,answer]=row.typed && row.mine ? contrast(row.mine,row.answer,esc) : [esc(row.mine),esc(row.answer)];
+      const withName=(value,html)=>row.labels && row.labels[value] && !String(value).includes(row.labels[value]) ?
+        `<span class="correction-picture" aria-hidden="true">${html}</span> ${esc(row.labels[value])}` : html;
+      return `<dl>${mine?`<div><dt>내 답</dt><dd>${withName(row.mine,mine)}</dd></div>`:""}
+        <div><dt>정답</dt><dd>${withName(row.answer,answer)}</dd></div></dl>
+        ${row.explain?`<p class="why">${esc(row.explain)}</p>`:""}`;
+    }
+    function sheet(items) {
+      rows=items;
+      if(!rows.length) return "";
+      return `<section class="corrections" aria-label="이번 판 오답">
+        <h3>틀린 것만 <span>${rows.length}개</span></h3>
+        <p>다시 풀 문제만 체크하세요. 점수는 그대로예요.</p>
+        ${rows.length>1?'<button type="button" class="button primary" data-redo="quick"></button>':""}
+        <div class="correction-list">${rows.map((row,i)=>`<article>
+          <label><input type="checkbox" checked value="${i}"><span>${esc(row.prompt)}</span></label>
+          ${row.picture||""}${audio(row,i)}${row.voice && !row.labels?`<p>${esc(row.voice)}</p>`:""}${comparison(row)}</article>`).join("")}</div>
+        <button type="button" class="button primary" data-redo="start">체크한 ${rows.length}개 다시 풀기</button>
+      </section>`;
+    }
+    function bind(app) {
+      const root=app.querySelector(".corrections");
+      if(!root || !rows.length) return;
+      const initial=root.innerHTML;
+      let selected=[], queue=[], pos=0, remaining=[], options=[], locked=false;
+      const button=(op,label,cls="primary")=>`<button type="button" class="button ${cls}" data-redo="${op}">${label}</button>`;
+      const back=button("back","오답 목록으로","quiet");
+      function show(html) {
+        root.innerHTML=html;
+        const title=root.querySelector("h3");
+        title.tabIndex=-1;
+        title.focus({preventScroll:true});
+        root.scrollIntoView({block:"start"});
+      }
+      function update() {
+        selected=Array.from(root.querySelectorAll("input:checked"),e=>Number(e.value));
+        root.querySelectorAll("[data-redo=start],[data-redo=quick]").forEach(start=>{
+          start.disabled=!selected.length;
+          start.textContent=selected.length?"체크한 "+selected.length+"개 다시 풀기":"문제를 골라 주세요";
+        });
+      }
+      root.onchange=event=>{if(event.target.type==="checkbox") update();};
+      function ask() {
+        locked=false;
+        if(pos===queue.length) {
+          show(`<h3>${remaining.length?"조금 더 연습해 볼까요?":"다시 다 맞혔어요!"}</h3>
+            <p>${queue.length}개 중 ${queue.length-remaining.length}개를 맞혔어요.</p>
+            ${remaining.length?button("again","남은 "+remaining.length+"개만 다시 풀기"):""}${back}`);
+          return;
+        }
+        const i=queue[pos], row=rows[i];
+        options=shuffle(row.options || []);
+        const input=options.length ? `<div class="redo-choices">${options.map((value,j)=>
+          `<button class="button secondary" type="button" data-pick-redo="${j}" ${row.labels?`aria-label="${esc(row.labels[value])}"`:""}>${esc(value)}</button>`).join("")}</div>` :
+          `<form><label>내 답<input required maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button class="button primary">답 확인</button></form>`;
+        show(`<h3>다시 풀기 · ${pos+1} / ${queue.length}</h3><p class="redo-prompt">${esc(row.prompt)}</p>
+          ${row.picture||""}${audio(row,i)}${row.voice && !row.labels?`<details><summary>글로 보기</summary><p>${esc(row.voice)}</p></details>`:""}${input}<div role="status"></div>${back}`);
+        const form=root.querySelector("form");
+        if(form) form.onsubmit=e=>{
+          e.preventDefault();
+          const value=form.querySelector("input").value.trim();
+          if(value) check(value);
+        };
+      }
+      function check(value) {
+        if(locked) return;
+        locked=true;
+        const row=rows[queue[pos]];
+        const correct=options.length ? value===row.answer : row.accept ? row.accept(value) : normalize(value)===normalize(row.answer);
+        if(!correct) remaining.push(queue[pos]);
+        root.querySelectorAll("[data-pick-redo],form input,form button").forEach(b=>b.disabled=true);
+        const status=root.querySelector('[role="status"]');
+        status.innerHTML=`<strong>${correct?"맞혔어요!":"여기를 다시 봐요"}</strong>
+          ${correct?esc(row.answer):comparison({...row,mine:value})}
+          ${button("next",pos+1===queue.length?"결과 보기":"다음 문제")}`;
+        status.tabIndex=-1;
+        status.focus();
+        status.scrollIntoView({block:"nearest"});
+      }
+      root.onclick=event=>{
+        const b=event.target.closest("button");
+        if(!b || b.disabled) return;
+        const {redo,hear,pickRedo}=b.dataset;
+        if(hear!==undefined) speak(rows[hear].voice,locale[lang]);
+        if(redo || pickRedo!==undefined) window.speechSynthesis?.cancel();
+        if(pickRedo!==undefined) check(options[pickRedo]);
+        if(redo==="start" || redo==="quick" || redo==="again") {
+          queue=redo==="again"?remaining:selected;
+          remaining=[]; pos=0; ask();
+        } else if(redo==="next") {pos++;ask();}
+        else if(redo==="back") {
+          show(initial);
+          root.querySelectorAll("input").forEach(e=>e.checked=selected.includes(Number(e.value)));
+          update();
+        }
+      };
+      update();
+    }
+    return {sheet,bind};
+  };
+})();
