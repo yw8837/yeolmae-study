@@ -627,7 +627,9 @@
       stats: memory.stats(p, words, lang),
       total: words.filter(w => w.lang === lang && w.level === level).length};
   }
+  let lastRenderDay;
   function render() {
+    lastRenderDay=date();
     const p = learner();
     const visibleCourses = courses.filter(c => courseLang(c.id) === p.studyLang);
     if ((view === "quiz" && !p.run) || (view === "result" && !p.result))
@@ -737,7 +739,7 @@
             label: ["일", "월", "화", "수", "목", "금", "토"][
               new Date(d + "T12:00:00").getDay()
             ],
-            count: p.daily[d] || 0,
+            count: p.daily[d] || 0, studied: p.days.includes(d),
           };
         }),
         streak,
@@ -1205,7 +1207,13 @@
       if(entry.lang===lang && displayed.has(entry.term)) memory.noteExposure(p,entry.id,now);
     }
   }
+  function matchesAnswer(value, model, reading) {
+    const normalize = text => text.normalize("NFKC").trim().toLowerCase().replace(/[.!?]+$/, "");
+    const response = reading ? window.wanakana.toHiragana(value.normalize("NFKC").trim()) : value;
+    return normalize(response) === normalize(model);
+  }
   const actions = {
+    matchesAnswer,
     openTrip: lang => change(p => {
       if (view !== "lobby" || !languages.includes(lang)) return;
       switchStudy(p,lang);
@@ -1713,15 +1721,8 @@
           !String(text).trim()
         )
           return;
-        const normalize = (s) =>
-          s
-            .normalize("NFKC")
-            .trim()
-            .toLowerCase()
-            .replace(/[.!?]+$/, "");
         p.run.draft = String(text).slice(0, 6000);
-        const response = item.readingWord ? window.wanakana.toHiragana(p.run.draft.normalize("NFKC").trim()) : p.run.draft;
-        grade(p, null, normalize(response) === normalize(item.model), 0);
+        grade(p, null, matchesAnswer(p.run.draft, item.model, item.readingWord), 0);
       }),
     unknownType: () => change(p => {
       const item = resolvedRun()?.item;
@@ -1765,7 +1766,7 @@
           go("courses");
         }
       }),
-    speak: (text, lang, rate) => {
+    speak: (text, lang, rate, optional=false) => {
       const q = resolvedRun();
       if (!window.speechSynthesis || (!q && !lang)) {
         notice =
@@ -1789,7 +1790,7 @@
         } catch { /* Voice enumeration is optional; use the system default. */ }
       }
       u.onerror = (e) => {
-        if (!["interrupted", "canceled"].includes(e.error) && ["quiz","words","graded","trip"].includes(view)) {
+        if (!optional && !["interrupted", "canceled"].includes(e.error) && ["quiz","words","graded","trip"].includes(view)) {
           notice = "음성을 재생할 수 없어요.";
           render();
         }
@@ -1882,8 +1883,7 @@
   // A PWA can resume on a different day without reloading the document.
   window.document?.addEventListener("visibilitychange", () => {
     if (document.hidden || !["lobby","home","trip"].includes(view)) return;
-    const trip = learner().trips?.[learner().studyLang];
-    if (trip?.phase === "done" && trip.days.at(-1) < date()) render();
+    if (lastRenderDay !== date()) render();
   });
   window.addEventListener("popstate", () => {
     wordFeedback = null;

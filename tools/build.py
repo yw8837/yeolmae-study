@@ -12,12 +12,12 @@ root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 assets = ['index.html','privacy/index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-lexicon.js','word-memory.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
-assets += ["ja-readings.js", "campaign.js", "share/index.html", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
+assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
 assets += picture_atlases
 assets.extend(["picture-cards.js","trip-scenes.js","trip.js","corrections.js","trip.webp"])
 graded_data = [f"graded-{prefix}{lang}.js" for lang in ("ko","en","ja") for prefix in ("","ref-")]
-assets.extend(graded_data + ["graded-practice.js","graded-view.js"])
+assets.extend(graded_data + ["graded-practice.js","harvest.js","graded-view.js"])
 
 jamo = sorted((site/"jamo").glob("*.mp3"))
 if len(jamo)!=42:
@@ -64,7 +64,7 @@ self.addEventListener('fetch', event => {
   }));
 });
 """.replace('@ASSETS@',json.dumps(['./' if n == 'index.html' else './'+n for n in assets]))
-    version = hashlib.sha256(worker.encode() + b''.join((site / n).read_bytes() for n in assets) + b''.join(p.read_bytes() for p in sorted((site/'audio').glob('*.mp3')))).hexdigest()[:18]
+    version = hashlib.sha256(worker.encode() + (site/'_headers').read_bytes() + b''.join((site / n).read_bytes() for n in assets) + b''.join(p.read_bytes() for p in sorted((site/'audio').glob('*.mp3')))).hexdigest()[:18]
     worker = worker.replace('@REV@',version)
     html=(site/'index.html').read_text(encoding='utf-8-sig')
     html=re.sub(r'  <link rel="manifest"[^>]+>\n','',html)
@@ -107,7 +107,7 @@ for path,value in outputs().items():
     else:
         path.write_text(value,encoding='utf8',newline='\n')
 archive=root/'열매스터디-배포.zip'
-package_files=['site/'+n for n in assets+['sw.js']]+['wrangler.jsonc','README.md','docs/배포.md','docs/학습설계.md','docs/이용권과첫학습.md']
+package_files=['site/'+n for n in assets+['sw.js','_headers']]+['wrangler.jsonc','README.md','docs/배포.md','docs/학습설계.md','docs/이용권과첫학습.md']
 # Ship the reproducible sources and checks alongside the deployable site.
 package_files += [path.relative_to(root).as_posix() for folder in ('tools','tests')
                   for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs','.js')]
@@ -116,6 +116,8 @@ package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools/dat
 package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools').glob('graded_*.tsv') if p.is_file())
 package_files += ['docs/검증결과.md','docs/개발기록.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs").glob("vocab-*.md")))
+package_files.append('docs/수업-점검.md')
+package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',
                       '.agents/skills/yeolmae-study-harness/SKILL.md'])

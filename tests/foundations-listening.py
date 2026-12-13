@@ -1,7 +1,7 @@
 """Verify that lessons teach first and recorded questions work on the release build."""
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, ROOT, serving
+from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 
 
 def check(browser, base):
@@ -37,9 +37,9 @@ def check(browser, base):
             assert audio.get_attribute("aria-label").endswith(" · elevenlabs.io")
             assert page.title().endswith(" · elevenlabs.io")
             expect(page.locator(".audio-block")).not_to_contain_text("음성 제작")
-            page.wait_for_function("document.querySelector('audio')?.duration > 1")
+            wait_until(page, "document.querySelector('audio')?.duration > 1")
             audio.evaluate("a=>a.play()")
-            page.wait_for_function("document.querySelector('audio').currentTime>0")
+            wait_until(page, "document.querySelector('audio').currentTime>0")
             page.locator("[data-answer]").first.click()
             page.locator("[data-action=next]").click()
             expect(page.locator("audio")).to_be_visible()

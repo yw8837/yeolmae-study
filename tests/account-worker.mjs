@@ -29,8 +29,9 @@ const env={
   KAKAO_CLIENT_ID:"test-kakao-id",KAKAO_CLIENT_SECRET:"test-kakao-secret",
   ASSETS:{fetch:()=>new Response("asset")}
 };
+const viewTags=new Map();
 async function request(path,{method="GET",cookie="",data,requestOrigin=origin,headers={}}={}) {
-  const options={method,headers:{...headers}};
+  const options={method,headers:{"X-Study-View":viewTags.get(cookie)||"",...headers}};
   if(cookie)options.headers.Cookie=cookie;
   if(method!=="GET" && requestOrigin!==null)options.headers.Origin=requestOrigin;
   if(data!==undefined){options.body=JSON.stringify(data);options.headers["Content-Type"]="application/json";}
@@ -84,6 +85,8 @@ async function login(provider="google",identity="learner-a") {
   const cookie=cookiePair(callback,"session");
   const account=await result("/api/account",{cookie});
   assert.equal(account.user.provider,provider);
+  assert.match(account.user.viewTag,/^[a-f0-9]{64}$/);
+  viewTags.set(cookie,account.user.viewTag);
   return {cookie,id:account.user.id};
 }
 
@@ -106,6 +109,18 @@ try {
 
   const a=await login(),b=await login("google","learner-b"),k=await login("kakao","learner-a");
   assert.notEqual(a.id,b.id);
+  for(const [path,method] of [["progress","GET"],["progress","PUT"],["account","DELETE"],["logout","POST"],["league","POST"],["challenge","POST"]]){
+    const stale=await result("/api/"+path,{cookie:b.cookie,method,headers:{"X-Study-View":viewTags.get(a.cookie)}},412);
+    assert.equal(stale.error,"session_changed");
+  }
+  const flowStart=await request("/api/auth/kakao");
+  const state=new URL(flowStart.headers.get("Location")).searchParams.get("state");
+  const goodFetch=globalThis.fetch;
+  globalThis.fetch=async()=>{throw new Error("simulated provider outage");};
+  const failed=await request("/api/auth/kakao/callback?state="+state+"&code=sample",{cookie:cookiePair(flowStart,"flow")});
+  globalThis.fetch=goodFetch;
+  assert.equal(failed.headers.get("Location"),"/?account=failed#account");
+  assert.ok(cookiePair(failed,"flow").endsWith("="));
   assert.notEqual(a.id,k.id,"provider namespaces must isolate identical external subjects");
   assert.equal((await login()).id,a.id,"repeat sign-in must retain the same learner");
   const stored=sqlite.prepare("SELECT digest FROM sessions WHERE learner=?").get(a.id).digest;

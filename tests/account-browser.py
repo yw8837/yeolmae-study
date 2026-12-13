@@ -23,7 +23,9 @@ def check(browser, base):
             route.abort("connectionfailed")
             return
         result, status = {}, 200
-        if path == "account":
+        if path != "account" and state["user"] and request.headers.get("x-study-view") != state["user"]["viewTag"]:
+            status = 412
+        elif path == "account":
             result = {"user": state["user"], "providers": state["providers"]}
         elif path == "progress" and request.method == "PUT":
             if state["conflict"]:
@@ -69,7 +71,7 @@ def check(browser, base):
     page.evaluate("document.querySelector('study-account').refresh()")
     expect(panel.locator('a[href="/api/auth/kakao"]')).to_have_text("카카오로 로그인")
 
-    state["user"] = {"provider": "kakao", "revision": 0, "updated": None,
+    state["user"] = {"provider": "kakao", "viewTag": "session-a", "revision": 0, "updated": None,
                      "joined": False, "nickname": ""}
     page.evaluate("document.querySelector('study-account').refresh()")
     expect(panel).to_contain_text("카카오 계정으로 로그인했어요")
@@ -95,6 +97,12 @@ def check(browser, base):
     panel.locator('[data-account="save"]').click()
     expect(panel.get_by_role("status")).to_contain_text("다른 기기에서 기록이 바뀌었거나")
     state["conflict"] = False
+
+    state["user"]["viewTag"] = "session-b"
+    panel.locator('[data-account="save"]').click()
+    expect(panel.get_by_role("status")).to_contain_text("로그인 정보가 바뀌어")
+    assert state["user"]["revision"] == 1
+    assert page.evaluate("studyCloudLocal.snapshot()") == restored
 
     def open_league():
         details = panel.locator("details.practice-menu")

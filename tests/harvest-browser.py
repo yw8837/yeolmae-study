@@ -1,0 +1,110 @@
+"""Real rounds, no writes from bonus play. CSS and navigation checks use a disposable profile."""
+import sys
+from datetime import datetime, timedelta, timezone
+from browser import BROWSER_CHANNEL, ROOT, serving, sync_playwright, expect
+
+sizes = [(320,568),(360,800),(390,844),(768,1024),(1280,800),(844,390)]
+
+def verify(browser, url):
+    ctx=browser.new_context(viewport=dict(width=360,height=800),reduced_motion="reduce",service_workers="block")
+    page=ctx.new_page()
+    failures=[]
+    page.on("pageerror",lambda error: failures.append(str(error)))
+    page.on("console",lambda m: failures.append(m.text) if "Content Security Policy" in m.text and m.type=="error" else None)
+    page.set_default_timeout(7000)
+    instant=datetime(2026,12,10,3,tzinfo=timezone.utc)
+    page.clock.set_fixed_time(instant)
+    (ROOT/"output").mkdir(exist_ok=True)
+    def check_fit(view):
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),(view,page.viewport_size)
+    def snapshot():
+        return page.evaluate("studyCloudLocal.snapshot()")
+    for lang,n in [("ko",3),("ja",5),("en",5)]:
+        page.goto(url)
+        page.locator("#trial-round select").select_option(lang)
+        page.locator("#trial-round [type=submit]").click()
+        for _ in range(n):
+            expect(page.locator(".graded-definition")).to_be_visible()
+            page.locator('[data-graded="next"]').click()
+        for _ in range(n):
+            expect(page.locator(".graded-options button").first).to_be_visible()
+            answer=page.evaluate("""()=>{const p=studyCloudLocal.snapshot().profiles[0];
+              return GradedVocab.entryFor(GradedVocab.current(p,p.studyLang)).id}""")
+            page.locator(".graded-options button").evaluate_all("(list,id)=>list.find(b=>b.dataset.value===id).click()",answer)
+            page.locator('[data-graded="next"]').click()
+        play=page.locator("[data-harvest]")
+        expect(play).to_be_visible()
+        before=snapshot()
+        assert before["profiles"][0]["answered"]==sum({"ko":[3],"ja":[3,5],"en":[3,5,5]}[lang])
+        play.focus()
+        page.keyboard.press("Enter")
+        game=page.get_by_role("dialog")
+        expect(game).to_be_visible()
+        expect(game.locator("[data-pair]")).to_have_count(n*2)
+        expect(game.locator(".fruit-image")).to_have_count(n if lang=="ko" else 0)
+        for w,h in sizes:
+            page.set_viewport_size(dict(width=w,height=h))
+            check_fit("game")
+            assert game.evaluate("e=>e.scrollWidth<=e.clientWidth")
+            assert game.locator("[data-pair]").evaluate_all("bs=>bs.every(b=>b.offsetHeight>=44 && b.offsetWidth>=44)")
+        page.set_viewport_size(dict(width=360,height=800))
+        def pick(side,i):
+            game.locator(f'[data-side="{side}"][data-pair="{i}"]').click()
+        pick("term",0)
+        pick("clue",1)
+        expect(game.get_by_role("status")).to_contain_text("다시 봐요")
+        expect(game.locator(".ripe")).to_have_count(0)
+        for i in range(n):
+            pick("clue",i)
+            pick("term",i)
+            expect(game.locator(".ripe")).to_have_count(i+1)
+            if i==0:
+                page.screenshot(path=ROOT/"output"/f"pairs-{lang}.png")
+        expect(game).to_contain_text(f"열매 {n}개")
+        expect(game.locator("[data-read]")).to_have_count(2)
+        game.locator("[data-read]").first.click()
+        game.locator("[data-again]").click()
+        expect(game.locator(".ripe")).to_have_count(0)
+        page.keyboard.press("Escape")
+        expect(play).to_be_focused()
+        assert before==snapshot()
+        if lang=="ko":
+            play.click()
+            for i in range(n):
+                pick("term",i)
+                pick("clue",i)
+            expect(game.locator("[data-read]")).to_have_count(0)
+            game.locator("[data-continue]").click()
+            expect(page.locator(".graded-definition")).to_be_visible()
+            assert snapshot()["profiles"][0]["answered"]==3
+        page.locator(".wordmark").click()
+        expect(page.locator(".study-week .ripe")).to_have_count(1)
+    page.clock.set_fixed_time(instant+timedelta(days=1,seconds=1))
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator(".study-week span:last-child .ripe")).to_have_count(0)
+    expect(page.locator("#trial-round [type=submit]")).to_contain_text("복습 한 판 시작")
+    for theme in ["light","dark"]:
+        if theme=="dark":
+            page.locator('[data-action="theme"]:visible').first.click()
+        for view in ["lobby","home","basics","graded","picturecards","trip","words","review","courses","papers","records","settings","account","plans"]:
+            page.goto(url+"#"+view)
+            expect(page.locator(".page-"+view)).to_be_visible()
+            if view=="plans":
+                expect(page.locator(".plans-page")).to_contain_text("무료")
+                expect(page.locator(".plans-page")).to_contain_text("출시 준비 중")
+                expect(page.locator(".plans-page form,.plans-page button,.plans-page iframe,.plans-page a:not([data-go=graded])")).to_have_count(0)
+            for w,h in sizes:
+                page.set_viewport_size(dict(width=w,height=h))
+                check_fit((theme,view))
+            if theme=="dark" and view=="graded":
+                page.set_viewport_size(dict(width=390,height=844))
+                page.screenshot(path=ROOT/"output"/"results-dark.png")
+    assert not failures, failures
+    ctx.close()
+    print("HARVEST_OK 3 languages, replay, original score/schedule, day rollover, free plans; 168 layout widths")
+
+if __name__=="__main__":
+    with serving() as local, sync_playwright() as pw:
+        browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
+        verify(browser,sys.argv[1] if len(sys.argv)>1 else local)
+        browser.close()

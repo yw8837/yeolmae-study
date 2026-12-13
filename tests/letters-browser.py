@@ -32,6 +32,12 @@ def verify(base):
                         box.locator('[data-next-letter]').click()
                     expect(box.locator('[role=status]')).to_contain_text('모두 맞혔어요')
                     expect(box.locator(".corrections article")).to_have_count(1)
+                    if lang=="ko":
+                        box.locator("[data-redo=start]").click()
+                        listen=box.locator(".corrections [data-sound]")
+                        assert listen.get_attribute("data-sound")==box.evaluate("e=>[...e.misses.keys()][0].sound")
+                        listen.click()
+                        expect(listen).to_have_class("button secondary playing")
                     box.locator('[data-learn]').click()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not failures,failures

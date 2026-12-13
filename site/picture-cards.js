@@ -155,8 +155,12 @@
     const reviewWhen=model.nextDue===null?'':model.nextDue<=model.now?'지금 다시 연습할 낱말이 있어요.':`다음 복습은 ${new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric'}).format(model.nextDue)}부터예요.`;
     const mistakes=round.phase==='done'?sheet(round.retried.map(id=>{
       const e=byId.get(id), other=byId.get(round.errors?.[id]);
-      return {prompt:"그림에 맞는 낱말은?",picture:picture(e),mine:other?.term,answer:e.term,
-        options:choices({...round,position:round.ids.indexOf(id)}).map(o=>o.term),
+      const pool=choices({...round,position:round.ids.indexOf(id)});
+      const findPicture=round.direction==="word-picture";
+      return {prompt:findPicture?"이 낱말의 그림을 골라요":"그림에 맞는 낱말은?",
+        picture:findPicture?word(e):picture(e),mine:other?.term,answer:e.term,
+        optionPictures:findPicture?new Map(pool.map(o=>[o.term,picture(o)])):null,
+        options:pool.map(o=>o.term),
         explain:[e.reading,e.example,lang!=="ko"?e.translation:""].filter(Boolean).join("\n")};
     })):"";
     if(round.phase==='done')return intro+`<div class="picture-round-result" role="status"><h2>세 낱말을 연습했어요</h2><p>${round.retried.length?`헷갈린 낱말 ${round.retried.length}개를 뒤에서 다시 만났어요.`:'세 낱말을 모두 연결했어요.'}</p><p>${reviewWhen} 계속하면 다음 낱말을 만나요.</p></div>`+mistakes+direction+button('한 판 더','startPictureRound','button primary')+`<p class="picture-record-note">그림을 보고 고르는 연습 기록이에요. 도움 없이 떠올리는 단어장 확인과는 따로 기록해요.</p></section>`;

@@ -113,6 +113,7 @@
         if(!this.misses.has(card)) {
           const label=c=>this.reverse?c.glyph:c.reading;
           this.misses.set(card,{prompt:this.reverse?card.reading:card.glyph,
+            letterSound:this.dataset.code==="ko"?card.sound:null,
             mine:button.textContent,answer:label(card),options:this.choices.map(label),explain:card.note});
         }
       }

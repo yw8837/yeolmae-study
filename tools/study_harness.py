@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
@@ -11,11 +12,20 @@ PORTABLE = (ROOT / "열매스터디.html").as_uri()
 
 def checks(suite):
     if suite == "live":
-        return [[PY, "tools/verify_deployment.py"], [PY, "tests/graded-vocab-browser.py", LIVE],
+        return [[PY, "tools/verify_deployment.py"], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
+    if suite == "full":
+        # Standalone QA programs. The two historical Aside REPL snippets are not Node tests.
+        for path in sorted((ROOT/"tests").iterdir()):
+            if path.suffix in (".py",".cjs",".mjs"):
+                commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
+        commands.extend([[PY, "tests/graded-vocab-browser.py", PORTABLE],
+                         [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"]])
+        return commands
     if suite in ("all", "round"):
+        commands.extend([["node", "tests/account-worker.mjs"], [PY, "tests/account-browser.py"], [PY, "tests/harvest-browser.py"]])
         commands.extend([[PY, "tests/lobby-browser.py"], ["node", "tests/graded-vocab.cjs"], [PY, "tests/graded-vocab-browser.py"],
                          [PY, "tests/graded-vocab-browser.py", PORTABLE],
                          ["node", "tests/trip.cjs"], [PY, "tests/trip-browser.py"],
@@ -28,14 +38,31 @@ def checks(suite):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("all", "round", "pathways", "live"), default="all")
+    parser.add_argument("--suite", choices=("full", "all", "round", "pathways", "live"), default="all")
     suite = parser.parse_args().suite
-    for command in checks(suite):
+    (ROOT/"output").mkdir(exist_ok=True)
+    def run(command):
         print("RUN", *command, flush=True)
         result = subprocess.run(command, cwd=ROOT)
         if result.returncode:
             print("FAILED", *command, "exit", result.returncode, file=sys.stderr)
-            return result.returncode
+        return result.returncode
+
+    commands=checks(suite)
+    # Finish the portable build before any independent browser profiles start.
+    if suite=="full":
+        split=commands.index([PY, "tools/build.py", "--check"])+1
+        for command in commands[:split]:
+            if code:=run(command):
+                return code
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            results=list(pool.map(run,commands[split:]))
+        if any(results):
+            return 1
+    else:
+        for command in commands:
+            if code:=run(command):
+                return code
     print("STUDY_HARNESS_OK", suite)
     return 0
 

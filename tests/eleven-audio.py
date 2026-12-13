@@ -15,6 +15,17 @@ spec.loader.exec_module(ea)
 MP3 = b"ID3" + b"authored-audio-for-provider-mock" * 5
 
 
+def cleanup_fixture(temp):
+    # Windows may hold freshly written fixture scripts open briefly.
+    for delay in (0.1, 0.3, 0.6, 1.0):
+        try:
+            temp.cleanup()
+            return
+        except PermissionError:
+            time.sleep(delay)
+    temp.cleanup()
+
+
 class FakeClient:
     def __init__(self, row, header=True, fail_post=False):
         self.row = row
@@ -52,7 +63,7 @@ class AudioTests(unittest.TestCase):
     def setUp(self):
         # Keep all temporary data on the workspace drive, never Windows TEMP.
         self.temp = tempfile.TemporaryDirectory(prefix="eleven-unit-", dir=ROOT / ".cache")
-        self.addCleanup(self.temp.cleanup)
+        self.addCleanup(cleanup_fixture, self.temp)
         self.root = Path(self.temp.name)
         self.evidence = self.root / "evidence"
         self.row = self.scripts["korean-6"]
@@ -217,7 +228,7 @@ class AdvancedAudioTests(unittest.TestCase):
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="advanced-audio-", dir=ROOT / ".cache")
-        self.addCleanup(self.temp.cleanup)
+        self.addCleanup(cleanup_fixture, self.temp)
         self.root = Path(self.temp.name)
         (self.root / "site" / "audio").mkdir(parents=True)
         for name in ["english", "japanese", "recordings", "foundations"]:

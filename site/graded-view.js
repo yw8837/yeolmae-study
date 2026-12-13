@@ -38,7 +38,9 @@
       const preview=api.preview(lang,level).slice(0,shortRound?3:4).map(e=>esc(e.term)).join(" · ");
       const roundIntro=shortRound?"세 낱말을 듣고 그림을 찾아요.":"한 판에 최대 다섯 단어를 연습해요. 복습할 단어부터 시작해요.";
       const correction=finish?sheet(api.corrections(p,lang,r)):"";
-      const recent=finish ? `<p>첫 시도에 ${number(r.size-r.missed.length)}개를 혼자 맞혔어요.${r.recalled?.length?` 다시 도전해 ${number(r.recalled.length)}개를 더 떠올렸어요.`:""}</p>${correction}<details class="all-answers" ${correction?"":"open"}><summary>이번 판 낱말 전체</summary><ul class="graded-recap">${r.queue.slice(0,r.size).map(id=>{
+      const exits=`<div class="graded-exits">${more?button(finish?"다음 한 판":shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary"):""}${finish?go("오늘은 여기까지","home","button secondary"):""}</div>`;
+      const game=finish && r.size>1?`<button type="button" data-harvest>${window.Harvest.fruit(true)}<span>열매 따기<small>방금 배운 낱말로 짝 맞추기</small></span>${icon("arrow")}</button>`:"";
+      const recent=finish ? `<p>첫 시도에 ${number(r.size-r.missed.length)}개를 혼자 맞혔어요.${r.recalled?.length?` 다시 도전해 ${number(r.recalled.length)}개를 더 떠올렸어요.`:""}</p>${game}${exits}${correction}<details class="all-answers"><summary>이번 판 낱말 전체</summary><ul class="graded-recap">${r.queue.slice(0,r.size).map(id=>{
         const e=api.getEntry(id);
         const due=p.gradedVocab.cards[id]?.[1];
         const attempt=r.errors?.[id];
@@ -55,11 +57,11 @@
       const accountLinks=finish?`<details class="after-round"><summary>${shortRound?"보호자용 · 기록 저장과 이용권":"내 기록 저장과 이용권"}</summary>
         <p>오늘 공부한 기록은 이 기기에 있어요. 계정에 보관하려면 로그인 후 ‘이 기기의 진도 저장’을 눌러 주세요.</p>
         ${go("학습 계정 열기","account","button secondary")} ${go("무료·플러스 이용 안내","plans","text-link")}</details>`:"";
-      panel=`<section class="graded-panel"><h2 data-graded-focus tabindex="-1">${finish?"이번에 연습한 단어":esc(api.labels[lang][level])}</h2>
+      panel=`<section class="graded-panel"><h2 data-graded-focus tabindex="-1">${finish?`낱말 ${r.size}개를 연습했어요`:esc(api.labels[lang][level])}</h2>
         ${finish?recent:`<p class="graded-preview" lang="${lang}">${preview}</p>`}
         ${finish?growingSeed(vm):""}${projection}
         ${!finish || !more?`<p>${more?roundIntro:"이 단계의 단어를 모두 연습했어요. 복습 날짜가 되면 여기에 다시 나와요."}</p>`:""}
-        <div class="graded-exits">${more?button(finish?"다음 한 판":shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary"):""}${finish?go("오늘은 여기까지","home","button secondary"):""}</div>${finish?go(icon("leaf")+" "+window.StudyTrip.label(p,vm.today),"trip","trip-invite"):""}${accountLinks}</section>`;
+        ${finish?"":exits}${finish?go(icon("leaf")+" "+window.StudyTrip.label(p,vm.today),"trip","trip-invite"):""}${accountLinks}</section>`;
     } else {
       const e=api.entryFor(r), step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
         r.pos>=r.size?`한 번 더 떠올리기 · ${r.pos-r.size+1} / ${r.missed.length}`:`떠올리기 ${r.pos+1} / ${r.size}`;
@@ -92,6 +94,6 @@
       }
       panel=`<section class="graded-panel">${tag}${contents}</section>`;
     }
-    return `<div class="graded">${heading}${controls}${panel}${shelf}${lang==="ja" && level<api.coreLevels.ja && !active?button("이 수준의 한자어 더 익히기","level","secondary",level+api.coreLevels.ja):""}${level>=api.coreLevels[lang]?`<details class="graded-credit"><summary>어휘 자료</summary><p>국립국어원 한국어기초사전 · <a href="https://creativecommons.org/licenses/by-sa/2.0/kr/">CC BY-SA 2.0 KR</a>. 표제어와 뜻을 선별해 재구성했습니다.${lang==="en"?" 영어 난도 자료는 도쿄외국어대학교 토노 연구실의 CEFR-J와 Octanove Labs의 C1/C2 등급(CC BY-SA 4.0)을 사용했습니다.":lang==="ja"?" JMdict의 일반 표기와 읽기를 대조하고 KANJIDIC2의 한자 난도와 빈도를 이용해 읽기 단계를 정했습니다.":""}</p></details>`:lang==="ja"?`<details class="graded-credit"><summary>어휘 자료</summary><p>일본어 표기와 읽기는 JMdict(EDRDG), 일부 뜻은 위키낱말사전과 OMW 자료를 사용했습니다. <a href="https://study.studioyeolmae.com/vocab-licenses/GRADED-JA-LICENSE.txt">출처와 이용 조건</a></p></details>`:""}</div>`;
+    return `<div class="graded${active?" in-round":""}">${heading}${controls}${panel}${shelf}${lang==="ja" && level<api.coreLevels.ja && !active?button("이 수준의 한자어 더 익히기","level","secondary",level+api.coreLevels.ja):""}${level>=api.coreLevels[lang]?`<details class="graded-credit"><summary>어휘 자료</summary><p>국립국어원 한국어기초사전 · <a href="https://creativecommons.org/licenses/by-sa/2.0/kr/">CC BY-SA 2.0 KR</a>. 표제어와 뜻을 선별해 재구성했습니다.${lang==="en"?" 영어 난도 자료는 도쿄외국어대학교 토노 연구실의 CEFR-J와 Octanove Labs의 C1/C2 등급(CC BY-SA 4.0)을 사용했습니다.":lang==="ja"?" JMdict의 일반 표기와 읽기를 대조하고 KANJIDIC2의 한자 난도와 빈도를 이용해 읽기 단계를 정했습니다.":""}</p></details>`:lang==="ja"?`<details class="graded-credit"><summary>어휘 자료</summary><p>일본어 표기와 읽기는 JMdict(EDRDG), 일부 뜻은 위키낱말사전과 OMW 자료를 사용했습니다. <a href="https://study.studioyeolmae.com/vocab-licenses/GRADED-JA-LICENSE.txt">출처와 이용 조건</a></p></details>`:""}</div>`;
   };
 })();

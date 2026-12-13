@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import sys
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, serving, ROOT
+from browser import wait_until, BROWSER_CHANNEL, serving, ROOT
 
 def check(browser, url):
     context = browser.new_context(viewport={"width": 360, "height": 800}, reduced_motion="reduce")
@@ -23,7 +23,7 @@ def check(browser, url):
         if value is not None:
             selector += f'[data-value="{value}"]'
         page.locator(selector).click()
-        page.wait_for_function("last=>document.querySelector('.trip')?.dataset.turn!==last", arg=marker)
+        wait_until(page, "last=>document.querySelector('.trip')?.dataset.turn!==last", arg=marker)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
 
     tap("begin")
@@ -91,7 +91,7 @@ def check(browser, url):
     page.clock.set_fixed_time(now+timedelta(days=2))
     if not url.startswith("file:"):
         page.evaluate("navigator.serviceWorker.ready")
-        page.wait_for_function("!!navigator.serviceWorker.controller")
+        wait_until(page, "!!navigator.serviceWorker.controller")
         context.set_offline(True)
     page.goto(url+"?lang=ja#trip")
     expect(page.locator("#trip-choice")).to_have_value("1")

@@ -1,5 +1,6 @@
 """End-to-end checks in a disposable browser profile. No personal browser data is opened."""
 import os
+import time
 from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -13,6 +14,15 @@ BROWSER_CHANNEL = None if CHANNEL == "headless-shell" else CHANNEL
 ROOT = Path(__file__).resolve().parents[1]
 KEY = 'malssi-garden-v2'
 class QuietHandler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        active=False
+        for line in (ROOT/"site"/"_headers").read_text(encoding="utf8").splitlines():
+            if line.startswith("/"):
+                active=line in ("/*",self.path.partition("?")[0])
+            elif active and line.startswith("  "):
+                key, value = line.strip().split(": ",1)
+                self.send_header(key,value)
+        super().end_headers()
     def log_message(self, *args): pass
     def do_GET(self):
         if self.path == '/index.html':
@@ -31,6 +41,14 @@ def serving():
         srv.shutdown()
         srv.server_close()
         worker.join(5)
+def wait_until(page, expression, *, arg=None, timeout=15):
+    """Poll through Playwright without in-page eval under the production CSP."""
+    deadline=time.monotonic()+timeout
+    while not page.evaluate(expression,arg):
+        if time.monotonic()>=deadline:
+            raise AssertionError("Timed out waiting for "+expression)
+        page.wait_for_timeout(50)
+
 def main():
     with serving() as base, sync_playwright() as pw:
         browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
@@ -76,7 +94,7 @@ def main():
             assert active()['run']['grade']['correct'] is ok
         def finish():
             action('finishRun').click()
-            page.wait_for_function("location.hash==='#result'")
+            wait_until(page, "location.hash==='#result'")
             assert active()['run'] is None
         def start_selected(course,level):
             go('home')
@@ -170,7 +188,7 @@ def main():
         page.goto(base+'#settings')
         assert active()['answered']==0
         page.locator('input[type=file]').set_input_files({'name':'good.json','mimeType':'application/json','buffer':backup})
-        page.wait_for_function("""id => {
+        wait_until(page, """id => {
           const db=JSON.parse(localStorage.getItem('malssi-garden-v2'));
           return db.active===id && db.profiles.find(p=>p.id===id)?.answered>0;
         }""",arg=before['id'])
@@ -252,7 +270,7 @@ def main():
         page.set_viewport_size({'width':390,'height':844})
         page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
         page.reload()
-        page.wait_for_function('navigator.serviceWorker.controller!==null')
+        wait_until(page, 'navigator.serviceWorker.controller!==null')
         ctx.set_offline(True);page.reload()
         if page.locator('[data-begin-answer]:visible').count():
             page.locator('[data-begin-answer]:visible').first.click()

@@ -1,6 +1,6 @@
 """Verify language switching through the same controls a learner uses."""
 from playwright.sync_api import sync_playwright, expect
-from browser import BROWSER_CHANNEL, serving
+from browser import wait_until, BROWSER_CHANNEL, serving
 
 
 def verify(base, browser):
@@ -103,7 +103,7 @@ def verify(base, browser):
     page.reload()
     expect(switch("ja")).to_have_attribute("aria-pressed","true")
     page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
-    page.wait_for_function("!!navigator.serviceWorker.controller")
+    wait_until(page, "!!navigator.serviceWorker.controller")
     ctx.set_offline(True)
     page.goto(base+"?lang=en#home")
     expect(switch("en")).to_have_attribute("aria-pressed","true")

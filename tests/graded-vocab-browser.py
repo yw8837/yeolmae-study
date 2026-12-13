@@ -2,7 +2,7 @@
 import sys
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright, expect
-from browser import BROWSER_CHANNEL, ROOT, serving
+from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 
 def verify(browser, base):
     ctx=browser.new_context(viewport={"width":360,"height":800},reduced_motion="reduce")
@@ -24,7 +24,7 @@ def verify(browser, base):
     def click(op):
         previous=page.evaluate('localStorage.getItem("malssi-garden-v2")')
         page.locator(f'[data-graded="{op}"]:visible').first.click()
-        page.wait_for_function('previous=>localStorage.getItem("malssi-garden-v2")!==previous',arg=previous)
+        wait_until(page, 'previous=>localStorage.getItem("malssi-garden-v2")!==previous',arg=previous)
     def state():
         return page.evaluate("""() => {
           const db=JSON.parse(localStorage.getItem("malssi-garden-v2"));
@@ -38,17 +38,17 @@ def verify(browser, base):
     page.reload(); expect(page.locator(".graded-step")).to_be_visible()
     assert state()==before
     page.locator(".wordmark").click()
-    page.get_by_role("button",name="무료 한 판 시작").click()
+    page.locator("#trial-round").get_by_role("button",name="이어서 풀기").click()
     expect(page.locator(".graded-step")).to_be_visible()
     assert state()==before
     # A different language has an independent selected tier and unfinished round.
     page.locator('[data-lang="ja"]:visible').first.click()
-    page.wait_for_function("document.documentElement.dataset.studyLang==='ja'")
+    wait_until(page, "document.documentElement.dataset.studyLang==='ja'")
     select.select_option("4")
     click("start"); expect(page.locator("[data-graded-focus]")).to_be_visible()
     assert state()["level"]==4
     page.locator('[data-lang="ko"]:visible').first.click()
-    page.wait_for_function("document.documentElement.dataset.studyLang==='ko'")
+    wait_until(page, "document.documentElement.dataset.studyLang==='ko'")
     expect(page.locator(".graded-step")).to_be_visible()
     assert state()==before
     for _ in range(2): click("next")
@@ -108,7 +108,7 @@ def verify(browser, base):
     expect(page.locator(".graded-emoji")).to_have_count(4)
     assert state()["phase"]=="ask"
     page.locator('[data-lang="en"]:visible').first.click()
-    page.wait_for_function("document.documentElement.dataset.studyLang==='en'")
+    wait_until(page, "document.documentElement.dataset.studyLang==='en'")
     select.select_option("12") # C2 source-matched extension.
     click("start")
     for _ in range(5): click("next")
@@ -125,7 +125,7 @@ def verify(browser, base):
     expect(page.locator(".graded-feedback")).to_contain_text("맞혔어요")
     if not base.startswith("file:"):
         page.evaluate("navigator.serviceWorker.ready")
-        page.wait_for_function("!!navigator.serviceWorker.controller")
+        wait_until(page, "!!navigator.serviceWorker.controller")
         ctx.set_offline(True)
         page.reload()
         expect(page.locator(".graded-feedback")).to_contain_text("맞혔어요")

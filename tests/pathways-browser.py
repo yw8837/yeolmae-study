@@ -1,6 +1,6 @@
 """Direct entry, TOPIK language isolation and full foundation recordings."""
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, ROOT, serving
+from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 
 
 def check(browser, base):
@@ -70,9 +70,9 @@ def check(browser, base):
             expect(audio).to_have_attribute("title", "예문 전체 녹음 · elevenlabs.io")
             assert audio.get_attribute("aria-label").endswith(" · elevenlabs.io")
             assert page.title().endswith(" · elevenlabs.io")
-            page.wait_for_function("document.querySelector('.foundation-audio audio').duration > 1")
+            wait_until(page, "document.querySelector('.foundation-audio audio').duration > 1")
             audio.evaluate("a=>a.play()")
-            page.wait_for_function("document.querySelector('.foundation-audio audio').currentTime > 0")
+            wait_until(page, "document.querySelector('.foundation-audio audio').currentTime > 0")
             source = audio.get_attribute("src")
             assert source.startswith("data:audio/") or f"foundation-{lang}.mp3" in source
 

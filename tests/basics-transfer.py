@@ -1,7 +1,7 @@
 """Check taught reading, retry feedback, native audio and unchanged letter recall."""
 import sys
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, ROOT, serving
+from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 
 
 def verify(browser, base):
@@ -34,13 +34,13 @@ def verify(browser, base):
             expect(audio).to_have_attribute("aria-label", "기초 글자와 낱말 발음 · elevenlabs.io")
             assert page.title().endswith(" · elevenlabs.io")
             audio.evaluate("a=>a.load()")
-            page.wait_for_function("document.querySelector('foundation-reading audio').duration > 1")
+            wait_until(page, "document.querySelector('foundation-reading audio').duration > 1")
             lesson.locator("[data-foundation-replay]").click()
-            page.wait_for_function("document.querySelector('foundation-reading audio').currentTime > 0.1")
+            wait_until(page, "document.querySelector('foundation-reading audio').currentTime > 0.1")
             audio.evaluate("a=>a.pause()")
             audio.evaluate("a=>a.currentTime=Math.min(1.2,a.duration/2)")
             lesson.locator("[data-foundation-replay]").click()
-            page.wait_for_function("(() => {const a=document.querySelector('foundation-reading audio');return !a.paused && a.currentTime < 1;})()")
+            wait_until(page, "(() => {const a=document.querySelector('foundation-reading audio');return !a.paused && a.currentTime < 1;})()")
             audio.evaluate("a=>a.pause()")
         for index, text in enumerate(teaching):
             # Every new example must teach before exposing its question.

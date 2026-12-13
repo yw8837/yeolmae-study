@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASE = "3.6.2%2B20261208010459"
 BASE = f"https://github.com/scriptin/jmdict-simplified/releases/download/{RELEASE}"
 KOREAN_MAP = ROOT / "site/vocab-licenses/JMDICT-KOREAN-GLOSSES.json"
-KOREAN_MAP_SHA256 = "d0ea2980fb994bbe22f1f453e8f333fa8738eff0b5569d5876aa935e95003505"
+KOREAN_MAP_SHA256 = "b9f081d3422922febd12d5f863cf1b4c51ef198ebc3260b4a59b1fbdf13ce920"
 
 
 def korean_glosses():

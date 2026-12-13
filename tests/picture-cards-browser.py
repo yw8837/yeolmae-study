@@ -146,6 +146,27 @@ def verify(browser, base, portable=False):
             page.set_viewport_size({"width": width, "height": 800})
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (lang, width)
         page.screenshot(path=str(cache / f"picture-round-{lang}-{suffix}.png"), full_page=True)
+        target = model()["current"]
+        for step in range(4):
+            # A click queues an asynchronous write. Wait for the next render before
+            # reading its choices, especially on the transition to a new word.
+            expect(page.locator(".picture-card-feedback")).to_have_count(0)
+            if model()["round"]["phase"] == "teach":
+                page.locator('[data-action="tryPictureCard"]').click()
+            expect(page.locator(".picture-card-options .picture-tile")).to_have_count(3)
+            current = model()
+            assert current["round"]["position"] == step
+            index = next(i for i, item in enumerate(current["choices"]) if item["id"] == current["current"]["id"])
+            page.locator(f'[data-picture-choice="{(index + (step == 0)) % 3}"]').click()
+            expect(page.locator(".picture-card-feedback")).to_be_visible()
+            page.locator('[data-action="nextPictureCard"]').click()
+        page.set_viewport_size({"width": 320, "height": 640})
+        page.locator('[data-redo=start]').click()
+        expect(page.locator(".corrections .picture-term")).to_have_text(target["term"])
+        expect(page.locator(".redo-choices .picture-tile")).to_have_count(3)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator(".redo-choices .tile-" + target["tile"]).click()
+        expect(page.locator(".corrections")).to_contain_text("맞혔어요")
     page.locator('[data-lang="en"]').click()
     expect(page.locator(".picture-card-feedback")).to_be_visible()
     assert profile()["run"] == saved_run

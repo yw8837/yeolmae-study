@@ -53,12 +53,12 @@ async function oauth(req,env,url,provider,callback){
  const state=url.searchParams.get("state");
  if(!state||cookieValue(req,"flow")!==provider+"."+state||!url.searchParams.get("code"))
    return redirect("/?account=cancelled#account",[cookie("flow","",0)]);
- const token=await fetch(tokenURL[provider],{method:"POST",body:new URLSearchParams({grant_type:"authorization_code",
+ const token=await fetch(tokenURL[provider],{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),body:new URLSearchParams({grant_type:"authorization_code",
    client_id:cfg.id,client_secret:cfg.secret,redirect_uri:redirectURI,code:url.searchParams.get("code")})});
  if(!token.ok)return redirect("/?account=failed#account",[cookie("flow","",0)]);
  const access=(await token.json()).access_token;
  if(typeof access!=="string")fail(502,"provider_failed");
- const identity=await fetch(profileURL[provider],{headers:{Authorization:"Bearer "+access}});
+ const identity=await fetch(profileURL[provider],{redirect:"error",signal:AbortSignal.timeout(10000),headers:{Authorization:"Bearer "+access}});
  if(!identity.ok)fail(502,"provider_failed");
  const person=await identity.json();
  const sub=provider==="google"?person.sub:person.id;
@@ -88,14 +88,20 @@ async function handle(req,env){
    return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
  }
  const auth=/^\/api\/auth\/(google|kakao)(\/callback)?$/.exec(p);
- if(auth && req.method==="GET")return oauth(req,env,u,auth[1],!!auth[2]);
+ if(auth && req.method==="GET"){
+   try {return await oauth(req,env,u,auth[1],!!auth[2]);}
+   catch {return redirect("/?account=failed#account",[cookie("flow","",0)]);}
+ }
  const DB=env.DB,sid=cookieValue(req,"session"),hash=sid?await digest(sid):"";
  const user=sid?await DB.prepare("SELECT l.id,l.revision,l.nickname,l.joined,l.updated,l.provider FROM sessions s JOIN learners l ON l.id=s.learner WHERE digest=? AND expires>?").bind(hash,Date.now()).first():null;
  if(p==="/api/account"&&req.method==="GET"){
    const providers=Object.fromEntries(["google","kakao"].map(k=>[k,!!(config(env,k).id&&config(env,k).secret)]));
-   return json({providers,user:user?{nickname:user.nickname,joined:!!user.joined,revision:user.revision,updated:user.updated,provider:user.provider,id:user.id}:null});
+   return json({providers,user:user?{nickname:user.nickname,joined:!!user.joined,revision:user.revision,updated:user.updated,provider:user.provider,id:user.id,viewTag:await digest("view:"+hash)}:null});
  }
  if(!user)fail(401,"sign_in");
+ // A tab opened before another sign-in must never act on the new session.
+ // The cookie and D1 identify the learner. The UI tag is only a precondition.
+ if(req.headers.get("X-Study-View")!==await digest("view:"+hash))fail(412,"session_changed");
  if(p==="/api/account"&&req.method==="DELETE"){
    await DB.batch(["DELETE FROM challenges WHERE learner=?","DELETE FROM sessions WHERE learner=?","DELETE FROM learners WHERE id=?"].map(sql=>DB.prepare(sql).bind(user.id)));
    const r=json({ok:true});r.headers.append("Set-Cookie",cookie("session","",0));return r;
@@ -113,7 +119,7 @@ async function handle(req,env){
  if(p==="/api/progress"&&req.method==="PUT"){
    const {revision,snapshot}=await body(req,8*1024*1024);
    const profile=snapshot?.profiles?.[0];
-   if(!Number.isSafeInteger(revision)||revision<0||snapshot?.version!==2||snapshot.profiles?.length!==1||!profile||typeof profile.id!=="string"||snapshot.active!==profile.id||!Number.isSafeInteger(profile.answered)||!profile.cards)fail(400,"invalid");
+   if(!Number.isSafeInteger(revision)||revision<0||snapshot?.version!==2||!Array.isArray(snapshot.profiles)||snapshot.profiles.length!==1||!profile||typeof profile.id!=="string"||snapshot.active!==profile.id||!Number.isSafeInteger(profile.answered)||profile.answered<0||!profile.id||!profile.cards||typeof profile.cards!=="object"||Array.isArray(profile.cards))fail(400,"invalid");
    const compressed=await new Response(new Blob([JSON.stringify(snapshot)]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
    if(compressed.byteLength>1900000)fail(413,"too_large");
    const r=await DB.prepare("UPDATE learners SET progress=?,revision=revision+1,updated=? WHERE id=? AND revision=?").bind(compressed,Date.now(),user.id,revision).run();

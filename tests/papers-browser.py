@@ -1,7 +1,7 @@
 """Exercise timed papers, early submission and the deadline across browser restarts."""
 import sys
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, KEY, serving
+from browser import wait_until, BROWSER_CHANNEL, KEY, serving
 
 
 def verify(base):
@@ -55,7 +55,7 @@ def verify(base):
                     player = page.locator(".page-quiz audio")
                     expect(player).to_have_attribute("src", "audio/"+q["recording"]+".mp3")
                     player.evaluate("el => el.play()")
-                    page.wait_for_function("document.querySelector('.page-quiz audio').currentTime > 0")
+                    wait_until(page, "document.querySelector('.page-quiz audio').currentTime > 0")
                 else:
                     expect(action("speak")).to_be_visible()
                 expect(page.locator("main")).not_to_contain_text(q["audio"])

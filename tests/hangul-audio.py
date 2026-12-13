@@ -1,7 +1,7 @@
 """Check actual Hangul clip playback, isolation, replay and offline caching."""
 import sys
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, ROOT, serving
+from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 
 
 def check(browser, url):
@@ -25,7 +25,7 @@ def check(browser, url):
         expect(loc).to_have_attribute("data-sound",sound)
         n=page.evaluate("players.length")
         loc.click()
-        page.wait_for_function("n=>players.length===n+1 && players[n].currentTime>0", arg=n)
+        wait_until(page, "n=>players.length===n+1 && players[n].currentTime>0", arg=n)
         stem="-".join(format(ord(c),"x") for c in sound)
         assert page.evaluate("""stem=>{
             const el=players.at(-1);
@@ -35,7 +35,7 @@ def check(browser, url):
         }""",stem),sound
     for i,sound in enumerate(["기역","아","가"]):
         tap(panel.locator(".hangul-sounds button").nth(i),sound)
-    page.wait_for_function("players.at(-1).ended")
+    wait_until(page, "players.at(-1).ended")
     assert page.evaluate("players.length===3")
     panel.locator("[data-foundation-try]").click()
     panel.locator('[data-foundation-pick="0"]').click()
@@ -44,7 +44,7 @@ def check(browser, url):
     tap(panel.locator(".hangul-sounds button").last,"나")
     if not url.startswith("file:"):
         page.evaluate("navigator.serviceWorker.ready")
-        page.wait_for_function("!!navigator.serviceWorker.controller")
+        wait_until(page, "!!navigator.serviceWorker.controller")
         ctx.set_offline(True)
         page.reload()
     box=page.locator("study-letters")

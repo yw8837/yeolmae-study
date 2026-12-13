@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, serving
+from browser import wait_until, BROWSER_CHANNEL, serving
 
 
 def verify(base):
+    (Path(__file__).resolve().parents[1]/".omc").mkdir(exist_ok=True)
     with TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/".omc", ignore_cleanup_errors=True) as profile, sync_playwright() as pw:
         ctx = pw.chromium.launch_persistent_context(profile, channel=BROWSER_CHANNEL, headless=True, args=["--use-fake-device-for-media-stream","--disable-gpu","--disable-frame-rate-limit"], permissions=["microphone"], viewport={"width": 390, "height": 844})
         page = ctx.new_page()
@@ -15,7 +16,7 @@ def verify(base):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("dialog", lambda dialog: dialog.accept())
         page.goto(base)
-        page.wait_for_function("!!navigator.serviceWorker.controller")
+        wait_until(page, "!!navigator.serviceWorker.controller")
         cdp = ctx.new_cdp_session(page)
         manifest = cdp.send("Page.getAppManifest")
         assert not manifest["errors"] and json.loads(manifest["data"])["display"] == "standalone"

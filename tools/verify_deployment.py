@@ -1,5 +1,6 @@
 """Compare the deployed app with the exact assets from this checkout, bypassing its service worker."""
 import os
+from urllib.parse import urlsplit, parse_qs
 from hashlib import sha256
 from pathlib import Path
 
@@ -11,11 +12,28 @@ SITE = Path(__file__).resolve().parents[1] / "site"
 
 def verify():
     files = {p.relative_to(SITE).as_posix(): sha256(p.read_bytes()).hexdigest()
-             for p in SITE.rglob("*") if p.is_file()}
+             for p in SITE.rglob("*") if p.is_file() and p.name!="_headers"}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=(None if os.getenv("MALSSI_BROWSER_CHANNEL")=="headless-shell" else os.getenv("MALSSI_BROWSER_CHANNEL","msedge")))
         page = browser.new_page(service_workers="block")
-        page.goto(BASE)
+        home = page.goto(BASE)
+        assert "script-src 'self'" in home.headers["content-security-policy"]
+        assert "payment=()" in home.headers["permissions-policy"]
+        assert home.headers["x-frame-options"]=="DENY"
+        assert home.headers["x-content-type-options"]=="nosniff"
+        api=page.request
+        account=api.get(BASE+"api/account")
+        assert account.headers["cache-control"]=="no-store"
+        assert account.json()=={"providers":{"google":True,"kakao":True},"user":None}
+        for provider,host in [("google","accounts.google.com"),("kakao","kauth.kakao.com")]:
+            path=BASE+"api/auth/"+provider
+            response=api.get(path,max_redirects=0)
+            assert response.status==303
+            target=urlsplit(response.headers["location"])
+            assert target.scheme=="https" and target.hostname==host
+            params=parse_qs(target.query)
+            assert params["redirect_uri"]==[path+"/callback"] and params["state"]
+        print("LIVE_ENTRY_OK static headers, guest status and Google/Kakao redirect destinations")
         actual = page.evaluate("""async files => {
           const pairs = await Promise.all(files.map(async name => {
             const response = await fetch(name === "index.html" ? "./" : name, {cache: "no-store"});

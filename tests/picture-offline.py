@@ -1,7 +1,7 @@
 """Open a saved picture lesson without a network and verify both decoded atlases."""
 import sys
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, ROOT, serving
+from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 
 
 def verify(base):
@@ -11,7 +11,7 @@ def verify(base):
         page = ctx.new_page()
         page.goto(base + "?lang=ja#picturecards")
         page.evaluate("navigator.serviceWorker.ready.then(() => true)")
-        page.wait_for_function("!!navigator.serviceWorker.controller")
+        wait_until(page, "!!navigator.serviceWorker.controller")
         page.locator("[data-action=startPictureRound]").click()
         expect(page.locator(".picture-term")).to_have_text("蝶")
         ctx.set_offline(True)

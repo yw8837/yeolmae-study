@@ -24,6 +24,7 @@
   window.createCorrectionSheet = ({esc,icon,speak,lang}) => {
     let rows=[];
     function audio(row,i) {
+      if(row.letterSound) return `<button type="button" class="button secondary" data-action="letterSound" data-sound="${esc(row.letterSound)}">${icon("sound")} 글자 이름 듣기</button><p data-letter-status aria-live="polite"></p>`;
       if(row.recording) return `<audio controls preload="none" aria-label="문제 듣기" src="${esc(window.portableAudio?.[row.recording] || "audio/"+row.recording+".mp3")}"></audio>`;
       return row.voice ? `<button type="button" class="button secondary" data-hear="${i}">${icon("sound")} 듣기</button>` : "";
     }
@@ -81,7 +82,7 @@
         const i=queue[pos], row=rows[i];
         options=shuffle(row.options || []);
         const input=options.length ? `<div class="redo-choices">${options.map((value,j)=>
-          `<button class="button secondary" type="button" data-pick-redo="${j}" ${row.labels?`aria-label="${esc(row.labels[value])}"`:""}>${esc(value)}</button>`).join("")}</div>` :
+          `<button class="button secondary" type="button" data-pick-redo="${j}" ${row.labels?`aria-label="${esc(row.labels[value])}"`:""}>${row.optionPictures?.get(value) || esc(value)}</button>`).join("")}</div>` :
           `<form><label>내 답<input required maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button class="button primary">답 확인</button></form>`;
         show(`<h3>다시 풀기 · ${pos+1} / ${queue.length}</h3><p class="redo-prompt">${esc(row.prompt)}</p>
           ${row.picture||""}${audio(row,i)}${row.voice && !row.labels?`<details><summary>글로 보기</summary><p>${esc(row.voice)}</p></details>`:""}${input}<div role="status"></div>${back}`);
@@ -112,7 +113,7 @@
         if(!b || b.disabled) return;
         const {redo,hear,pickRedo}=b.dataset;
         if(hear!==undefined) speak(rows[hear].voice,locale[lang]);
-        if(redo || pickRedo!==undefined) window.speechSynthesis?.cancel();
+        if(redo || pickRedo!==undefined) {window.speechSynthesis?.cancel(); window.hangulAudio?.stop();}
         if(pickRedo!==undefined) check(options[pickRedo]);
         if(redo==="start" || redo==="quick" || redo==="again") {
           queue=redo==="again"?remaining:selected;
