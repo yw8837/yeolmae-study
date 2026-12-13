@@ -15,13 +15,13 @@
   }
   window.studyLetters.en=[{name:"알파벳",groups}];
   window.foundationExamples={
-    ko:{title:"글자가 되는 소리",glyph:"가",detail:"ㄱ + ㅏ",example:"ㄱ에 모음 ㅏ를 붙이면 ‘가’예요. ‘가방’의 첫 글자를 읽어 보세요.",sound:"가. 가방."},
+    ko:{title:"글자가 되는 소리",glyph:"가",detail:"ㄱ + ㅏ",example:"ㄱ에 모음 ㅏ를 붙이면 ‘가’예요. ‘가방’의 첫 글자를 읽어 보세요.",sound:"가"},
     en:{title:"알파벳과 첫 단어",glyph:"Aa",detail:"apple",example:"A의 이름은 ‘에이’예요. apple에서는 짧은 /æ/ 소리가 나요. 두 소리를 차례로 들어 보세요.",sound:"A. Apple."},
     ja:{title:"히라가나부터 한 글자씩",glyph:"あ",detail:"あさ · 아침",example:"あ는 한 박으로 ‘아’에 가깝게 읽어요. あ와 さ를 이어 읽으면 ‘아침’이라는 뜻의 あさ예요.",sound:"あ。あさ。"}
   };
-  window.foundationAudio={ko:"audio/foundation-ko.mp3",en:"audio/foundation-en.mp3",ja:"audio/foundation-ja.mp3"};
+  window.foundationAudio={en:"audio/foundation-en.mp3",ja:"audio/foundation-ja.mp3"};
   window.foundationReading={
-    ko:{transcript:"기역. 아. 가. 가방. 가수. 나. 나비.",lessons:[
+    ko:{lessons:[
       {title:"자음과 모음이 한 글자로",explain:"ㄱ의 이름은 ‘기역’, ㅏ의 이름은 ‘아’예요. 자음 ㄱ과 모음 ㅏ를 한 칸에 모으면 ‘가’로 읽어요.",worked:"ㄱ + ㅏ → 가 → 가방의 첫 글자 ‘가’",prompt:"‘가수’의 첫 글자도 같은 방법으로 읽어 보세요. 무엇일까요?",choices:["가","기역","아"],answer:0,feedback:"가수는 ‘가 · 수’로 읽어요. ㄱ과 ㅏ를 모은 첫 글자는 ‘가’예요."},
       {title:"자음을 바꾸어 읽기",explain:"모음 ㅏ를 그대로 두고 자음만 ㄴ으로 바꾸면 ‘나’가 돼요. 글자 이름을 따로 읽지 않고 한 소리로 이어 읽어요.",worked:"ㄴ + ㅏ → 나",prompt:"‘나비’에서 ㄴ과 ㅏ가 모인 첫 글자는 무엇일까요?",choices:["가","나","ㄴ"],answer:1,feedback:"나비는 ‘나 · 비’예요. ㄴ + ㅏ를 한 글자 ‘나’로 읽었어요."}
     ]},

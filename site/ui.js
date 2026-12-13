@@ -241,7 +241,7 @@ SOFTWARE.
       ${lang==="ko"&&beginner ? '<button type="button" class="text-link early-words" data-open-words="ko" data-word-tier="0">그림으로 낱말 배우기 '+icon("arrow")+'</button>' : ""}</div></section>`;
     const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go(window.StudyTrip.label(vm.profile,vm.today),"trip","home-path")}${go("그림 한 판","picturecards","home-path")}${go("단계별 어휘","graded","home-path")}${go("문장 단어장","words","home-path")}${paths}${go("과정 바꾸기","courses","home-path")}</nav>`;
     const audio = `<details class="practice-menu listen-example"><summary>글자와 낱말 발음 듣기</summary><div class="foundation-audio"><p>${esc(example.example)}</p>
-      <audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="${lang==="ko"?"Korean example recording · 한국어 예문 녹음":"예문 전체 녹음"} · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio></div></details>`;
+      ${lang==="ko"?window.hangulAudio.demo():`<audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="예문 전체 녹음 · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio>`}</div></details>`;
     return `${cover}${practice}${audio}<p class="lesson-position">${esc(next.name)} · ${done}/${total}묶음 완료</p>${growingSeed(vm)}${learnerPaths(vm)}${go("고급 실전 세트 "+icon("arrow"),"papers","button secondary")}
       ${clips.length?`<details class="practice-menu"><summary>상황별 듣기</summary><div class="practice-choices">${clips.map(c=>`<button type="button" class="practice-choice" data-recording="${c.id}">${esc(c.title)}<small>듣고 두 문제 풀기</small></button>`).join("")}</div></details>`:""}
       <div class="ledger"><div class="ledger-item"><span>오늘 푼 문제</span><b>${number(vm.week.at(-1)?.count||0)}<small>개</small></b></div><div class="ledger-item"><span>연속 학습</span><b>${number(vm.streak)}<small>일</small></b></div>${go(languageName(vm)+" 복습 · "+number(vm.due)+"개","review","ledger-item")}</div>
@@ -682,6 +682,7 @@ SOFTWARE.
       : "";
     const changed = lastView !== view;
     document.documentElement.dataset.studyLang=studyLanguage(vm);
+    window.hangulAudio?.stop();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm));
     bind(app);
     app.querySelectorAll("study-letters,foundation-reading").forEach(activity=>{
@@ -885,6 +886,7 @@ SOFTWARE.
         }
 
         else if (act === "letterSound") {
+          if(studyLanguage(vm)==="ko") return window.hangulAudio.play(el);
           const audio=el.hasAttribute("data-foundation-audio") && app.querySelector(".foundation-audio audio");
           if (audio) {
             audio.currentTime=0;

@@ -64,9 +64,9 @@ class AudioTests(unittest.TestCase):
     def test_real_inventory_matches_every_shipped_audio_and_authored_source(self):
         files = {p.stem for p in (ROOT / "site" / "audio").glob("*.mp3") if not p.stem.startswith('advanced-')}
         self.assertEqual(set(self.scripts), files)
-        self.assertEqual(len(files), 22)
+        self.assertEqual(len(files), 21)
         rows = [ea.local_status(row, ROOT, self.evidence) for row in self.scripts.values()]
-        self.assertEqual(sum(row["audio_bytes"] for row in rows), 2289680)
+        self.assertEqual(sum(row["audio_bytes"] for row in rows), 2233213)
         self.assertTrue(all(len(row["audio_sha256"]) == 64 for row in rows))
         self.assertTrue(all(row["paid_at_generation"] == "unverified" for row in rows))
         self.assertEqual(self.row["script_sha256"], "862027b5a9c0fe783cffdadcfddd451bc3daad14981eb90a45a070893d0ef45f")
@@ -234,7 +234,7 @@ class AdvancedAudioTests(unittest.TestCase):
         self.assertEqual(len({q["text"] for q in self.scripts.values()}), 10)
         for row in self.scripts.values():
             self.assertEqual(row["id"], "advanced-" + ea.sha(row["text"].encode("utf-8"))[:24])
-        self.assertEqual(len(ea.load_scripts(scope="all")), 32)
+        self.assertEqual(len(ea.load_scripts(scope="all")), 31)
 
     def test_selected_advanced_plan_and_generate_dry_run_never_create_client(self):
         with mock.patch.object(ea, "Client", side_effect=AssertionError("network")):

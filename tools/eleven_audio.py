@@ -81,7 +81,7 @@ for(const name of ['recordings','foundations'])
   vm.runInNewContext(fs.readFileSync('site/'+name+'.js','utf8'),{window},{filename:name+'.js'});
 const rows=window.studyRecordings.map(q=>({id:q.id,text:q.script,source:'site/recordings.js'}));
 for(const [lang,row] of Object.entries(window.foundationReading))
-  rows.push({id:'foundation-'+lang,text:row.transcript,source:'site/foundations.js'});
+  if(row.transcript) rows.push({id:'foundation-'+lang,text:row.transcript,source:'site/foundations.js'});
 if(scope!=='existing') {
   const crypto=require('crypto'),advancedWindow={MALSSI_COURSES:[]},shared=new Map();
   for(const name of ['english','japanese'])

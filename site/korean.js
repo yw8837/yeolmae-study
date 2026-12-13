@@ -29,7 +29,7 @@
   window.studyLetters.ko = jamo.map(([name,text],groupIndex)=>{
     const cards = text.split("|").map(row=>{
       const [glyph,reading,word] = row.split(" ");
-      return {glyph,reading,sound:reading+". "+word,note:word+"의 첫 글자 ‘"+word[0]+"’",word};
+      return {glyph,reading,sound:reading,note:word+"의 첫 글자 ‘"+word[0]+"’",word};
     });
     const groups = [];
     for (let i=0;i<cards.length;i+=5) {

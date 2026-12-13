@@ -57,17 +57,24 @@ def check(browser, base):
         assert profile()["run"] == saved
         home()
         page.locator(".listen-example > summary").click()
-        audio = page.locator(".foundation-audio audio")
-        expect(audio).to_have_attribute("controls", "")
-        expect(page.locator(".foundation-audio")).not_to_contain_text("음성 제작")
-        expect(audio).to_have_attribute("title", "예문 전체 녹음 · elevenlabs.io")
-        assert audio.get_attribute("aria-label").endswith(" · elevenlabs.io")
-        assert page.title().endswith(" · elevenlabs.io")
-        page.wait_for_function("document.querySelector('.foundation-audio audio').duration > 1")
-        audio.evaluate("a=>a.play()")
-        page.wait_for_function("document.querySelector('.foundation-audio audio').currentTime > 0")
-        source = audio.get_attribute("src")
-        assert source.startswith("data:audio/") or f"foundation-{lang}.mp3" in source
+        if lang=="ko":
+            demo=page.locator(".foundation-audio")
+            expect(demo.locator("audio")).to_have_count(0)
+            assert demo.locator(".hangul-sounds button").evaluate_all("els=>els.map(el=>el.dataset.sound)")==["기역","아","가"]
+            demo.locator(".hangul-sounds button").first.click()
+            expect(demo.locator("[data-letter-status]")).to_be_empty()
+        else:
+            audio = page.locator(".foundation-audio audio")
+            expect(audio).to_have_attribute("controls", "")
+            expect(page.locator(".foundation-audio")).not_to_contain_text("음성 제작")
+            expect(audio).to_have_attribute("title", "예문 전체 녹음 · elevenlabs.io")
+            assert audio.get_attribute("aria-label").endswith(" · elevenlabs.io")
+            assert page.title().endswith(" · elevenlabs.io")
+            page.wait_for_function("document.querySelector('.foundation-audio audio').duration > 1")
+            audio.evaluate("a=>a.play()")
+            page.wait_for_function("document.querySelector('.foundation-audio audio').currentTime > 0")
+            source = audio.get_attribute("src")
+            assert source.startswith("data:audio/") or f"foundation-{lang}.mp3" in source
 
     expect(page.locator(".learner-paths > summary")).to_contain_text("Learn Korean / TOPIK")
     page.locator(".learner-paths > summary").click()

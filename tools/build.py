@@ -19,6 +19,10 @@ assets.extend(["picture-cards.js","trip-scenes.js","trip.js","corrections.js","t
 graded_data = [f"graded-{prefix}{lang}.js" for lang in ("ko","en","ja") for prefix in ("","ref-")]
 assets.extend(graded_data + ["graded-practice.js","graded-view.js"])
 
+jamo = sorted((site/"jamo").glob("*.mp3"))
+if len(jamo)!=42:
+    raise SystemExit("Expected 40 Korean letter names and 2 syllable clips")
+assets.extend("jamo/"+path.name for path in jamo)
 def uri(path, mime):
     return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
 def outputs():
@@ -35,7 +39,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
   event.respondWith(caches.open(CACHE).then(async cache => {
     const url = new URL(event.request.url);
-    if (url.pathname.startsWith('/audio/') && url.pathname.endsWith('.mp3')) {
+    if ((url.pathname.startsWith('/audio/') || url.pathname.startsWith('/jamo/')) && url.pathname.endsWith('.mp3')) {
       // Store the full clip once so replay and seeking work without the network.
       const key = url.href;
       let saved = await cache.match(key);
@@ -78,7 +82,8 @@ self.addEventListener('fetch', event => {
         return '<script>\n'+source.replace('</script','<\\/script')+'\n</script>'
     html=re.sub(r'<script src="([^"]+)"></script>',inline,html)
     media={p.stem:uri(p,'audio/mpeg') for p in (site/'audio').glob('*.mp3')}
-    html=html.replace('<body>','<body><script>window.portableAudio='+json.dumps(media)+'</script>')
+    clips={p.stem:uri(p,'audio/mpeg') for p in jamo}
+    html=html.replace('<body>','<body><script>window.portableAudio='+json.dumps(media)+';window.portableJamo='+json.dumps(clips)+'</script>')
     html=html.replace('morning.webp',uri(site/'morning.webp','image/webp'))
     html=html.replace('trip.webp',uri(site/'trip.webp','image/webp'))
     for atlas in picture_atlases:
