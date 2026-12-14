@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from contextlib import nullcontext
 from pathlib import Path
 import sys
+from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
@@ -31,7 +32,10 @@ def record(browser, url, folder):
         page.select_option("#desk-level", "4")
         expect(page.locator("#desk-level")).to_have_value("4")
         page.wait_for_timeout(950)
+        start = monotonic()
         page.locator("#trial-round .primary").tap()
+        expect(page.locator(".graded-definition")).to_be_visible(timeout=15000)
+        print("FIRST_CARD_MS", round((monotonic() - start) * 1000), flush=True)
         advance = page.locator("[data-graded=next]")
         for i in range(5):
             expect(page.locator(".graded-step")).to_contain_text(f"새 단어 {i+1} / 5")

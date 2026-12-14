@@ -30,7 +30,11 @@ def verify(browser, url):
         choose_language(page,lang)
         print("HARVEST_ENTRY_MS",lang,round((ready-start)*1000),
               "SWITCH_MS",round((monotonic()-ready)*1000),flush=True)
+        started=monotonic()
         page.locator("#trial-round [type=submit]").click()
+        # The first card includes the language pack download. Keep later taps separate.
+        expect(page.locator(".graded-definition")).to_be_visible(timeout=15000)
+        print("HARVEST_FIRST_CARD_MS",lang,round((monotonic()-started)*1000),flush=True)
         for _ in range(n):
             expect(page.locator(".graded-definition")).to_be_visible()
             page.locator('[data-graded="next"]').click()
