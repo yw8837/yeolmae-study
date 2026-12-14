@@ -1,6 +1,7 @@
 """Exercise a whole journey in an isolated browser, including travel after a break."""
 from datetime import datetime, timedelta, timezone
 import sys
+from time import monotonic
 from playwright.sync_api import expect, sync_playwright
 from browser import choose_language, wait_until, BROWSER_CHANNEL, serving, ROOT
 
@@ -13,7 +14,9 @@ def check(browser, url):
     now = datetime(2026, 12, 13, 5, tzinfo=timezone.utc)
     page.clock.set_fixed_time(now)
     page.set_default_timeout(6500)
-    page.goto(url)
+    start = monotonic()
+    page.goto(url, wait_until="domcontentloaded", timeout=30000)
+    print("TRIP_ENTRY_MS", round((monotonic()-start)*1000), flush=True)
     choose_language(page,"ja")
     page.locator(".trip-invite").click()
     expect(page.locator("#trip-choice")).to_have_value("0")

@@ -5,6 +5,7 @@ No personal profile or login is used; device speech synthesis is intercepted.
 """
 import re
 import sys
+import time
 from urllib.parse import urlsplit, urlunsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -107,12 +108,18 @@ def verify(browser, base):
     parts = urlsplit(base)
     target = urlunsplit((parts.scheme, parts.netloc, parts.path or "/", "lang=ko", "lobby"))
     try:
-        page.goto(target, wait_until="domcontentloaded")
-        page.locator("#desk-level").select_option("0")
+        navigation = time.monotonic()
+        page.goto(target, wait_until="domcontentloaded", timeout=30000)
+        print("YOUNG_DOCUMENT_MS", round((time.monotonic()-navigation)*1000), flush=True)
+        expect(page.locator("#desk-level")).to_have_value("0")
+        # Keep the cold network load separate from the playback deadlines.
+        started = time.monotonic()
         page.locator("#trial-round .primary").click()
-        expect(page.locator(".graded-phase-teach")).to_be_visible()
+        expect(page.locator(".graded-phase-teach")).to_be_visible(timeout=15000)
+        print("YOUNG_CARD_OPEN_MS", round((time.monotonic()-started)*1000), flush=True)
         expect(page.locator(".graded-term h2")).to_have_text("사과")
-        wait_until(page, "!!window.youngClips && youngAudioProbe.events.some(e=>e.type==='play')")
+        wait_until(page, "youngAudioProbe.spoken.length || youngAudioProbe.events.some(e=>e.type==='play')")
+        assert not page.evaluate("youngAudioProbe.spoken"), ("First word used device TTS", connection_errors)
         automatic = plays(page)
         assert len(automatic) == 1 and automatic[0]["key"] == "사과", automatic
         ended(page, automatic[0])

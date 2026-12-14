@@ -6,6 +6,7 @@ Speech calls are observed with the same device-independent stub as graded tests.
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from time import monotonic
 from browser import BROWSER_CHANNEL, ROOT, choose_language, expect, serving, sync_playwright, wait_until
 
 
@@ -34,10 +35,15 @@ def verify(browser, url):
             page.on("console", lambda msg: failures.append(msg.text)
                     if msg.type == "error" and "Content Security Policy" in msg.text else None)
             page.clock.set_fixed_time(datetime(2026, 12, 14, 3, tzinfo=timezone.utc))
-            page.goto(url, wait_until="domcontentloaded")
+            start = monotonic()
+            page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            document_ms = round((monotonic()-start)*1000)
             choose_language(page, lang)
+            start = monotonic()
             page.locator("#trial-round [type=submit]").click()
-            expect(page.locator(".graded-definition")).to_be_visible()
+            expect(page.locator(".graded-definition")).to_be_visible(timeout=15000)
+            print("SCENE_ENTRY_MS", lang, level, "document", document_ms,
+                  "first_card", round((monotonic()-start)*1000), flush=True)
             if level:
                 page.locator("#graded-level").select_option(str(level))
                 page.locator('[data-graded="start"]').click()

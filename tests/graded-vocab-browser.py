@@ -1,5 +1,6 @@
 """Exercise the released vocabulary rounds in a disposable mobile learner profile."""
 import sys
+from time import monotonic
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright, expect
 from browser import choose_language, wait_until, BROWSER_CHANNEL, ROOT, serving
@@ -18,9 +19,13 @@ def verify(browser, base):
     page.goto(base)
     expect(page.locator("#trial-round")).to_be_visible()
     choose_language(page,"ko")
+    start=monotonic()
     page.get_by_role("button",name="낱말 3개 배우기").click()
     select=page.locator("#graded-level")
-    expect(select).to_be_visible()
+    # First access downloads the Korean vocabulary and optional audio.
+    # Measure this separately, keeping the existing limits on subsequent actions.
+    expect(select).to_be_visible(timeout=15000)
+    print("GRADED_CARD_OPEN_MS",round((monotonic()-start)*1000),flush=True)
     def click(op):
         previous=page.evaluate('localStorage.getItem("malssi-garden-v2")')
         page.locator(f'[data-graded="{op}"]:visible').first.click()

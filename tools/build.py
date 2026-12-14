@@ -166,7 +166,7 @@ package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs"
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/'tools/data/alphabet').glob('*.mp3')))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/'tools/data/young-audio').glob('*.mp3')))
 package_files.extend(['docs/수업-점검.md','tools/share-card.html'])
-package_files.extend(['docs/디자인참고-학습화면.md','docs/ui-qa/word-ja-390.png','docs/ui-qa/ask-ja-390.png','docs/ui-qa/word-ko-320.png'])
+package_files.extend(['docs/디자인참고-학습화면.md','docs/ui-qa/word-ja-390.png','docs/ui-qa/ask-ja-390.png','docs/ui-qa/word-ko-320.png','docs/ui-qa/apple-ko.mp3'])
 package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','return','ko-finish','word-ko','split-ko'))
 package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-1280','account-360','preferences-360','correction-phone','picture-390'))
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
