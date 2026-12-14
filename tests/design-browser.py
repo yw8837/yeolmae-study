@@ -69,6 +69,8 @@ def home(browser, base, width, height, lang, scheme):
             touch_target(link)
         expect(page.locator('.desk-links [data-go="review"]')).to_be_visible()
         growth = page.locator(".seed-path")
+        if (width, height) == (320, 568):
+            fully_exposed(page, growth.locator("summary"))
         if growth.get_attribute("open") is None:
             growth.locator("summary").click()
         expect(growth.locator("li")).to_have_count(5)
@@ -119,8 +121,18 @@ def japanese_round(browser, base):
         no_overflow(page)
 
         # Read all five cards by the same next control a learner uses.
-        for _ in range(5):
-            page.locator('[data-graded="next"]').click()
+        advance = page.locator('.teach-actions [data-graded="next"]')
+        practice = page.locator('.teach-actions [data-recall]')
+        primary_color = advance.evaluate("el=>getComputedStyle(el).backgroundColor")
+        for index in range(5):
+            expect(page.locator(".graded-step")).to_contain_text(f"새 단어 {index + 1} / 5")
+            fully_exposed(page, advance)
+            expect(advance).to_have_css("background-color", primary_color)
+            if index:
+                fully_exposed(page, practice)
+                expect(practice).not_to_have_css("background-color", primary_color)
+                assert practice.bounding_box()["x"] < advance.bounding_box()["x"]
+            advance.click()
         expect(page.locator(".graded-options")).to_be_visible()
         expect(page.locator(".mobile-nav,.graded-credit,.graded-shelf")).to_have_count(0)
         for option in page.locator(".graded-options button").all():
@@ -136,6 +148,7 @@ def japanese_round(browser, base):
             if hidden:
                 assert hidden not in home_text, ("Home reveals the current answer", hidden)
         fully_exposed(page, page.locator("#trial-round .primary"))
+        expect(page.locator("#trial-round .primary")).to_contain_text("퀴즈 이어 풀기")
         page.locator("#trial-round .primary").click()
         assert learner_state(page) == before, "Returning home must preserve the unfinished question"
 

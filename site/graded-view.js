@@ -158,7 +158,7 @@
       if(r.phase==="teach") {
         const next=button(r.taught+1===r.fresh.length?"기억해 보기":"다음 단어","next","primary");
         const play=r.taught>=1?window.RecallPlay.launchLabel(lang,lang==="ko" && level===0,r.taught+1,true):"";
-        contents=details(e)+`<div class="teach-actions${r.taught===1?" first-play":""}">${play}${next}</div>`;
+        contents=details(e)+`<div class="teach-actions">${play}${next}</div>`;
       }
       else if(r.phase==="feedback") {
         const chosen=api.getEntry(r.chosen);

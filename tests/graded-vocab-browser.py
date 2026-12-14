@@ -43,7 +43,7 @@ def verify(browser, base):
     page.reload(); expect(page.locator(".graded-step")).to_be_visible()
     assert state()==before
     page.locator(".wordmark").click()
-    page.locator("#trial-round").get_by_role("button",name="이어서 풀기").click()
+    page.locator("#trial-round").get_by_role("button",name="그림 이어 보기").click()
     expect(page.locator(".graded-step")).to_be_visible()
     assert state()==before
     # A different language has an independent selected tier and unfinished round.

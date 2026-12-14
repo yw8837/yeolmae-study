@@ -46,9 +46,9 @@
 
 [첫 화면](docs/ui-qa/lobby-390.png) · [내 공부 설정](docs/ui-qa/preferences-360.png) · [내 계정](docs/ui-qa/account-360.png) · [일본어 이어하기](docs/ui-qa/review-home-360.png) · [오늘의 복습 완료](docs/ui-qa/review-done-360.png) · [한글 한 판 결과](docs/ui-qa/finish-ko-360.png) · [틀린 글자 비교](docs/ui-qa/feedback-kana-360.png) · [PC 화면](docs/ui-qa/lobby-1280.png)
 
-- **단어만**을 누르면 [한글](https://study.studioyeolmae.com/?lang=ko#flash)·[영어](https://study.studioyeolmae.com/?lang=en#flash)·[일본어](https://study.studioyeolmae.com/?lang=ja#flash)에서 원하는 단계를 고를 수 있어요. 다섯 단어씩 뜻을 떠올린 뒤 확인하세요. 단계를 바꿔도 ‘다시 볼래요’를 누른 단어는 남아요. 첫 화면과 **복습 노트**에서 이 단어들을 다시 열 수 있어요.
+- **단어 카드**를 누르면 [한글](https://study.studioyeolmae.com/?lang=ko#flash)·[영어](https://study.studioyeolmae.com/?lang=en#flash)·[일본어](https://study.studioyeolmae.com/?lang=ja#flash)에서 원하는 단계를 고를 수 있어요. 다섯 단어씩 뜻을 떠올린 뒤 확인하세요. 단계를 바꿔도 ‘다시 볼래요’를 누른 단어는 남아요. 첫 화면과 **복습 노트**에서 이 단어들을 다시 열 수 있어요.
 - **다시 볼 단어**는 첫 화면에서 언어마다 하루 최대 세 장을 골라 보여 줘요. 오래 기다린 단어와 여러 번 헷갈린 단어를 함께 봅니다. ‘알아요’를 누르면 목록에서 빠지고, ‘다시 볼래요’를 누르면 다음에도 남아요. 마치면 **오늘 카드 복습 완료**가 나오고 첫 화면에도 완료 표시가 남아요. 더 보고 싶으면 **복습 노트**에서 다시 여세요. 원래 단어 카드 위치와 시험 점수는 그대로예요.
-- **단어 카드**는 뜻을 떠올린 뒤 스스로 ‘알아요’나 ‘다시 볼래요’를 고르는 학습이에요. 답을 골라 채점받고 싶으면 **단계별 어휘 퀴즈**를 여세요. 첫 화면에서는 카드 위치를 ‘5장 중 2번째 카드’처럼 표시하고, 퀴즈는 별도 항목으로 열 수 있어요.
+- **단어 카드**는 뜻을 떠올린 뒤 스스로 ‘알아요’나 ‘다시 볼래요’를 고르는 학습이에요. 답을 골라 채점받고 싶으면 **단계별 어휘 퀴즈**를 여세요. [카드와 퀴즈를 둘 다 하다 멈췄다면](docs/ui-qa/review-home-360.png) 한쪽은 맨 위 버튼에서, 다른 한쪽은 아래 목록에서 이어가세요. 새 단어를 배우는 중에는 **퀴즈 준비 이어가기**, 문제를 풀던 중에는 **퀴즈 이어 풀기**가 보여요.
 - **글자·발음**에서 ㄱ을 누르면 기역만, A를 누르면 에이만 나와요. apple은 낱말 버튼에서 따로 들으세요. **회화**를 누르면 말하기 여행으로, **시험 준비**를 누르면 선택한 언어의 시험 과정으로 이동해요.
 - [공유 링크 만들기](https://study.studioyeolmae.com/share/)에서 채널과 첫 화면을 고르고 주소를 복사하세요. [공유 이미지](site/study-share-v1.jpg)와 서비스 이름은 공개 HTML에 들어 있어요.
 

@@ -162,7 +162,7 @@
       const next=marked ? go("오늘은 여기까지","lobby","button primary") :
         button("next",isLast?"처음부터":"다음 단어",count?"secondary":"primary");
       const left=run.queue.length-run.pos;
-      root.innerHTML=`<div class="flash-head"><h1>${marked?"다시 볼 단어":"단어만"}</h1>${marked?go("단어로 돌아가기","flash"):`<select aria-label="단어 단계">${labels.map((s,i)=>`<option value="${i}" ${i===level?"selected":""}>${esc(s)}</option>`).join("")}</select>`}</div>
+      root.innerHTML=`<div class="flash-head"><h1>${marked?"다시 볼 단어":"단어 카드"}</h1>${marked?go("카드로 돌아가기","flash"):`<select aria-label="단어 단계">${labels.map((s,i)=>`<option value="${i}" ${i===level?"selected":""}>${esc(s)}</option>`).join("")}</select>`}</div>
         <div class="flash-progress"><span>${marked?"이번 복습 "+run.pos+" / "+run.queue.length:run.review?"다시 보는 단어":(run.offset+1)+"–"+Math.min(deck.length,run.offset+size)+" / "+deck.length+"단어"}</span>
         <span aria-label="${run.pos}개 확인">${run.queue.map((_,i)=>window.Harvest.fruit(i<run.pos)).join("")}</span></div>
         ${card?`<article class="flash-sheet">

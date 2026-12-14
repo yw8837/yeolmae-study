@@ -220,16 +220,19 @@ SOFTWARE.
       ${go("무료 공부 계속하기","graded","button primary")}</section>`;
   }
   function trialLabel(profile,lang) {
-    const data=profile.gradedVocab, run=data?.runs[lang+(data.levels[lang] ?? 0)];
+    const data=profile.gradedVocab, level=window.GradedVocab.levelFor(profile,lang);
+    const run=data?.runs[lang+level];
     if(!run) {
       const size=window.GradedVocab.batchSize(profile,lang);
       return (lang==="ko"?"낱말 ":"단어 ")+size+"개 배우기";
     }
-    if(run.phase!=="done") return "이어서 풀기";
+    if(run.phase==="teach") return lang==="ko" && level===0?"그림 이어 보기":"퀴즈 준비 이어가기";
+    if(run.phase==="feedback") return "풀이 이어 보기";
+    if(run.phase!=="done") return "퀴즈 이어 풀기";
     if(run.queue.slice(0,run.size).some(id=>data.cards[id]?.[1]<=Date.now())) return "복습 한 판 시작";
     return "다음 한 판";
   }
-  const startChoices={auto:"최근 학습 이어가기",graded:"단계별 어휘",flash:"단어만",basics:"글자·발음",trip:"회화",courses:"시험 준비"};
+  const startChoices={auto:"최근 학습 이어가기",graded:"단계별 어휘 퀴즈",flash:"단어 카드",basics:"글자·발음",trip:"회화",courses:"시험 준비"};
   function studyOptions(vm) {
     const lang=studyLanguage(vm), name={ko:"한글",en:"영어",ja:"일본어"}[lang];
     const choice=vm.profile.startModes?.[lang] || "auto";
@@ -318,14 +321,14 @@ SOFTWARE.
       title=!r?"단어 카드 5장":left?r.queue.length+"장 중 "+(r.pos+1)+"번째 카드":"단어 "+r.queue.length+"개를 봤어요";
       if(!r) hint="뜻을 떠올리고 카드를 뒤집어요.";
       if(r) progress=meter(r.pos,r.queue.length);
-      cta=!r?go("단어 보기 "+icon("arrow"),"flash","button primary"):
+      cta=!r?go("단어 카드 보기 "+icon("arrow"),"flash","button primary"):
         left?go("단어 카드 이어 보기 "+icon("arrow"),"flash","button primary"):
         button("다음 묶음 시작 "+icon("arrow"),"nextFlash");
     } else {
       meta=levelMenu(lang,level);
       const firstWords=lang==="ko" && level===0;
       title=firstWords?"그림으로 낱말 3개":"오늘의 "+name+" 단어";
-      if(!run) hint=firstWords?"소리를 듣고 그림을 찾아요.":lang==="ja"?"읽는 법과 뜻을 익혀요.":"뜻을 보고 단어를 떠올려요.";
+      if(!run) hint=firstWords?"소리를 듣고 그림을 찾아요.":lang==="ja"?"읽는 법을 익히고 퀴즈를 풀어요.":"뜻을 익히고 퀴즈를 풀어요.";
       if(graded) {
         const teach=run.phase==="teach", total=teach?run.fresh.length:run.queue.length;
         const pos=teach?run.taught:run.pos+Number(run.phase==="feedback");
@@ -343,8 +346,9 @@ SOFTWARE.
       <h1 id="lobby-title">${title}</h1>${hint?`<p>${hint}</p>`:""}${progress}</div>
       ${reader(lang)}</div>${cta}</form>`;
     const resume=mode!=="quiz" && vm.run ? button(esc(vm.course.name)+" 이어서 풀기 "+icon("chevron"),"resume","desk-line lobby-resume"):"";
-    const gradedLink=mode==="graded"?"":go(icon("pencil")+"<b>단계별 어휘 퀴즈</b>"+(graded?"<small>풀던 문제</small>":"")+icon("chevron"),"graded","desk-line");
-    return {lesson,resume,gradedLink};
+    const quizHint=graded?trialLabel(p,lang):run?"결과 보기":"자동 채점";
+    const gradedLink=mode==="graded"?"":go(icon("pencil")+"<b>단계별 어휘 퀴즈</b><small>"+quizHint+"</small>"+icon("chevron"),"graded","desk-line");
+    return {lesson,resume,gradedLink,mode};
   }
   function studyWeek(vm,editable=false) {
     const days=vm.week.filter(d=>d.studied).length;
@@ -357,16 +361,18 @@ SOFTWARE.
   }
   function lobby(vm) {
     const current=studyLanguage(vm), flash=window.Flash.info(vm.profile,current,vm.today);
-    const {lesson,resume,gradedLink}=deskLesson(vm,flash);
+    const {lesson,resume,gradedLink,mode}=deskLesson(vm,flash);
     const basics={ko:"자음과 모음",en:"알파벳",ja:"히라가나·가타카나"};
     const exams={ko:"국어 · TOPIK",en:"TOEIC · TOEFL",ja:"JLPT N5–N1"};
+    const cardsDone=flash.run && flash.run.pos===flash.run.queue.length;
     const modes=[
       ["basics","글자·발음","sound",basics[current]],
-      ["flash","단어만","cards","카드 뒤집기"],
+      ["flash","단어 카드","cards",cardsDone?"지난 묶음 보기":flash.run?"카드 이어 보기":"뜻 직접 확인"],
       ["trip","회화","chat",window.StudyTrip.label(vm.profile,vm.today)],
       ["courses","시험 준비","test",exams[current]]
     ];
-    const shortcuts=modes.map(([to,name,glyph,hint])=>{
+    // The pinned or most recent activity already has the primary button.
+    const shortcuts=modes.filter(([to])=>to!==mode || (to==="flash" && cardsDone)).map(([to,name,glyph,hint])=>{
       const trip=to==="trip";
       return `<a class="desk-line${trip?" trip-invite":""}" href="?lang=${current}#${to}" data-quick data-enter-language="${current}" data-entry-view="${to}">
         ${icon(glyph)}<b>${name}</b><small>${esc(hint)}</small>${icon("chevron")}</a>`;
@@ -391,7 +397,7 @@ SOFTWARE.
       </nav>${studyOptions(vm)}
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
       <dt>첫 화면을 바꾸려면</dt><dd>최근 7일의 열매 옆 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
-      <dt>단어만 공부하려면</dt><dd>언어를 고르고 ‘단어만’을 누르세요. 뜻을 떠올린 다음 확인하고, 헷갈리면 ‘다시 볼래요’를 눌러요. 다섯 개씩 공부해요. 다음 묶음으로 넘어가도 헷갈린 단어는 남아요. 메인에는 하루에 세 개까지만 나와요. ‘알아요’를 누르면 목록에서 빠져요. 더 보고 싶을 땐 복습 노트를 열어 보세요.</dd>
+      <dt>단어만 공부하려면</dt><dd>언어를 고르고 ‘단어 카드’를 누르세요. 뜻을 떠올린 다음 확인하고, 헷갈리면 ‘다시 볼래요’를 눌러요. 다섯 개씩 공부해요. 다음 묶음으로 넘어가도 헷갈린 단어는 남아요. 메인에는 하루에 세 개까지만 나와요. ‘알아요’를 누르면 목록에서 빠져요. 더 보고 싶을 땐 복습 노트를 열어 보세요.</dd>
       <dt>열매를 따려면</dt><dd>단계별 어휘 한 판을 마치고 ‘열매 따기’를 눌러 보세요. 방금 배운 낱말과 그림이나 뜻을 짝지어 봐요. 몇 번을 해도 처음 점수는 그대로예요.</dd>
       <dt>틀린 것만 다시 풀려면</dt><dd>어휘 한 판을 마치면 ‘오답’ 옆에 개수가 나와요. 이 줄을 눌러 보세요. 다시 풀 문제만 체크하고 시작하면 돼요. 처음 점수는 바뀌지 않아요.</dd>
       <dt>아이와 그림으로 시작하려면</dt><dd>한글 탭에서 ‘한글 그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
@@ -432,7 +438,7 @@ SOFTWARE.
       <div class="lesson-invite resume-block" data-resume-question="${esc(saved?.id || "")}"><small>${esc(vm.course.name)}</small><h1>${esc(coverTitle)}</h1><p>${esc(description)}</p>
       <div data-letter-status role="status"></div><div class="invite-actions">${startButton}${go(done?"글자 이어 배우기":"글자부터 배우기","basics","button secondary")}</div>
       ${lang==="ko"&&beginner ? '<button type="button" class="text-link early-words" data-open-words="ko" data-word-tier="0">그림으로 낱말 배우기 '+icon("arrow")+'</button>' : ""}</div></section>`;
-    const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go(icon("book")+" 단어만 공부하기"+icon("arrow"),"flash","home-path")}${go(icon("leaf")+" "+window.StudyTrip.label(vm.profile,vm.today)+icon("arrow"),"trip","home-path")}${go('<span aria-hidden="true" class="picture-tile tile-나비"></span> 그림 한 판',"picturecards","home-path")}${go(icon("pencil")+" 단계별 어휘","graded","home-path")}${go(icon("book")+" 문장 단어장","words","home-path")}${paths}${go(icon("repeat")+" 과정 바꾸기","courses","home-path")}</nav>`;
+    const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go(icon("book")+" 단어 카드"+icon("arrow"),"flash","home-path")}${go(icon("leaf")+" "+window.StudyTrip.label(vm.profile,vm.today)+icon("arrow"),"trip","home-path")}${go('<span aria-hidden="true" class="picture-tile tile-나비"></span> 그림 한 판',"picturecards","home-path")}${go(icon("pencil")+" 단계별 어휘 퀴즈","graded","home-path")}${go(icon("book")+" 문장 단어장","words","home-path")}${paths}${go(icon("repeat")+" 과정 바꾸기","courses","home-path")}</nav>`;
     const audio = `<details class="practice-menu listen-example"><summary>글자와 낱말 발음 듣기</summary><div class="foundation-audio"><p>${esc(example.example)}</p>
       ${lang==="ko"?window.hangulAudio.demo():lang==="en"?window.hangulAudio.englishDemo():`<audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="예문 전체 녹음 · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio>`}</div></details>`;
     return `${cover}${practice}${audio}<p class="lesson-position">${esc(next.name)} · ${done}/${total}묶음 완료</p>${growingSeed(vm)}${learnerPaths(vm)}${go("고급 실전 세트 "+icon("arrow"),"papers","button secondary")}
@@ -876,7 +882,7 @@ SOFTWARE.
       review: m => {
         const due=window.GradedVocab?.dueCount(m.profile,m.studyLang) || 0;
         return (due?`<p><button class="button primary" data-graded="due">단계별 어휘 복습 · ${number(due)}단어</button></p>`:"")+notebook.dueLinks(m)+review(m);
-      }, records, words: m => `<p class="word-jumps">${go("단어만 공부하기","flash","button secondary")}${go("단계별 어휘 공부","graded","button primary")}</p>` + (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result:m=>result(m,sheet,actions.matchesAnswer) };
+      }, records, words: m => `<p class="word-jumps">${go("단어 카드","flash","button secondary")}${go("단계별 어휘 퀴즈","graded","button primary")}</p>` + (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result:m=>result(m,sheet,actions.matchesAnswer) };
     const gradedRound=view==="graded" && window.GradedVocab.current(vm.profile,vm.studyLang);
     const gradedPosition=gradedRound ?
       [vm.studyLang,gradedRound.seed,gradedRound.phase,gradedRound.pos,gradedRound.taught].join("/") : "";
@@ -946,7 +952,7 @@ SOFTWARE.
       paperClock = setInterval(tick, 500);
       tick();
     }
-    const pageName = ({marked:"다시 볼 단어",flash:"단어만",trip:"오늘의 말하기 여행",graded:"단계별 어휘",quiz:"오늘의 학습",settings:"내 설정",account:"내 계정",kanji:"한자 어휘 읽기",picturecards:"그림 한 판",
+    const pageName = ({marked:"다시 볼 단어",flash:"단어 카드",trip:"오늘의 말하기 여행",graded:"단계별 어휘",quiz:"오늘의 학습",settings:"내 설정",account:"내 계정",kanji:"한자 어휘 읽기",picturecards:"그림 한 판",
       papers:"고급 실전 세트",result:"학습 결과",pictures:"그림 낱말 놀이",basics:"기초부터 배우기"})[view]
       || navigation.find(x => x[0] === view)?.[2];
     document.title = pageName && view !== "home" ? pageName + " · 열매스터디" : "열매스터디";
