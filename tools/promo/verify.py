@@ -1,0 +1,121 @@
+"""Verify the local launch kit and exercise tagged links without sending visits."""
+import csv
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+from kit import KIT, ROOT, BASE, LINKS, VIDEOS, link
+sys.path.insert(0,str(ROOT/'tests'))
+from browser import BROWSER_CHANNEL, sync_playwright, expect, serving, wait_until
+
+def files():
+    with ZipFile(ROOT/'output/열매스터디-홍보키트.zip') as archive:
+        assert not archive.testzip()
+        for name in archive.namelist(): assert archive.read(name)==(KIT/name).read_bytes()
+        assert len(archive.namelist())==18
+    for stem,_,length,*_ in VIDEOS:
+        result=subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(KIT/(stem+'.mp4'))])
+        v,a=json.loads(result)['streams']
+        assert (v['width'],v['height'],v['pix_fmt'],v['codec_name'])==(1080,1920,'yuv420p','h264')
+        assert int(v['nb_frames'])==length*30 and float(v['duration'])==length
+        assert a['codec_name']=='aac' and a['sample_rate']=='48000' and a['channels']==2
+        assert abs(float(a['duration'])-length)<.04
+        sub=(KIT/(stem+'.srt')).read_text('utf-8')
+        assert f'--> 00:00:{length:02d},000' in sub
+    with (KIT/'공유주소.csv').open(encoding='utf-8-sig') as f:
+        lines=list(csv.reader(f))
+    assert lines[1:]==[[name,link(channel,dest)] for name,channel,dest in LINKS]
+    urls={row[1] for row in lines[1:]}
+    for u in re.findall(r'https://\S+', (KIT/'홍보문구.txt').read_text('utf-8-sig')):
+        assert u==BASE or u in urls,u
+    print('MEDIA_OK 4 x H264/AAC, subtitles, 18 matching files, tracked copy URLs',flush=True)
+
+def offline_kit(b):
+    p=b.new_page(viewport={'width':360,'height':800},service_workers='block')
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.copied=t}}})")
+    p.goto((KIT/'index.html').as_uri(),wait_until='domcontentloaded')
+    # Check the images and each video explicitly rather than blocking on a media load event.
+    p.evaluate("Promise.all([...document.images].map(img=>img.decode()))")
+    print("KIT_IMAGES_MS",round(p.evaluate("performance.now()")),flush=True)
+    for w in (320,360,768,1280):
+        p.set_viewport_size(dict(width=w,height=820))
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
+        if w in (360,1280):p.screenshot(path=str(ROOT/f'output/promo/kit-{w}.png'))
+    assert p.locator('video').count()==4
+    for v in p.locator('video').all():
+        v.evaluate('async v=>{v.muted=true; await v.play();v.pause();}')
+        assert v.evaluate('v=>v.videoWidth===1080 && v.videoHeight===1920')
+    for el in p.locator('details').all():
+        el.locator('summary').click()
+        el.locator('button').click()
+        assert p.evaluate('window.copied')==el.locator('pre').text_content()
+        el.locator('summary').click()
+    assert len(p.locator('details').all())==24
+    assert not errors,errors
+    print('KIT_OK 4 widths, 4 videos and 24 copy actions',flush=True)
+    p.context.close()
+
+def campaign(browser,base):
+    p=browser.new_page(viewport=dict(width=360,height=800),has_touch=True,is_mobile=True,service_workers='block')
+    p.set_default_navigation_timeout(50000)
+    visits=[]
+    p.route('**/api/campaign-visit',lambda r: (visits.append(r.request.post_data_json),r.fulfill(status=204))[-1])
+    p.route('**/api/account',lambda r:r.fulfill(json={'user':None,'providers':{'google':True,'kakao':True},'access':{'plan':'free','billingEnabled':False}}))
+    p.goto(base+'share/')
+    for label,channel,destination in LINKS:
+        p.select_option('#channel',channel)
+        p.select_option('#destination',destination)
+        assert p.locator('#output').input_value()==link(channel,destination),label
+    for label,channel,destination in LINKS:
+        source,medium,content=channel.split(',')
+        n=len(visits)
+        with p.expect_request('**/api/campaign-visit',timeout=30000):
+            p.goto(link(channel,destination).replace(BASE,base))
+        selector={'flash-ja':'.page-flash.page-lang-ja .flash-sheet h2','basics-en':'.page-basics.page-lang-en .alphabet-pairs','hangul':'picture-words [data-picture-sound]','launch':'.page-lobby #trial-round .primary'}[destination]
+        expect(p.locator(selector).first).to_be_visible()
+        assert len(visits)==n+1 and visits[n]==dict(source=source,medium=medium,content=content,campaign=destination)
+        assert 'utm_' not in p.url
+        if destination=='launch':assert p.url==base+'#lobby' and p.evaluate('scrollY===0')
+        p.reload()
+        expect(p.locator(selector).first).to_be_visible()
+        assert len(visits)==n+1,label
+        print('LINK_OK',label,p.url,flush=True)
+    p.context.close()
+
+def landing(b,base):
+    p=b.new_page(viewport={'width':360,'height':800},is_mobile=True,has_touch=True)
+    p.set_default_navigation_timeout(55000)
+    docs=[]
+    p.on('request',lambda r: docs.append(r.url) if r.resource_type=='document' else None)
+    p.goto(base)
+    expect(p.locator('.page-lobby #trial-round .primary')).to_be_in_viewport()
+    assert len(docs)==1 and p.url==base+'#lobby'
+    wait_until(p,'!!navigator.serviceWorker.controller',timeout=65)
+    for route in ['#lobby','?lang=ja#home','','?lang=ja','']:
+        p.goto(base+route)
+        if route.endswith('#home'):
+            expect(p.locator('.page-home.page-lang-ja')).to_be_visible()
+            continue
+        p.evaluate('scrollTo(0,199)')
+        p.reload()
+        expect(p.locator('.page-lobby #trial-round .primary')).to_be_in_viewport()
+        p.wait_for_timeout(1050)
+        assert p.url==base+'#lobby' and p.evaluate("scrollY===0 && typeof StudyTime==='undefined'")
+        assert p.locator('[data-clock],.time-panel').count()==0
+        if route=='?lang=ja':expect(p.locator('.desk-tabs [data-lang=ja]')).to_have_attribute('aria-pressed','true')
+    print('ROOT_OK one document, reload Y=0, explicit room and PWA re-entry, no daily timer',flush=True)
+    p.context.close()
+
+if __name__=='__main__':
+    files()
+    with serving() as local, sync_playwright() as pw:
+        b=pw.chromium.launch(channel=BROWSER_CHANNEL)
+        offline_kit(b)
+        site=BASE if '--live' in sys.argv else local
+        campaign(b,site)
+        landing(b,site)
+        b.close()

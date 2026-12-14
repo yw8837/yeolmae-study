@@ -1,5 +1,6 @@
 """Exercise timed papers, early submission and the deadline across browser restarts."""
 import sys
+from time import perf_counter
 from playwright.sync_api import expect, sync_playwright
 from browser import wait_until, BROWSER_CHANNEL, KEY, serving
 
@@ -27,9 +28,12 @@ def verify(base):
         print("PAPERS_ENTRY_MS", round(page.evaluate("performance.now()")), flush=True)
         account.click()
         expect(page.locator('study-account')).to_be_visible()
-        page.goto(base + "?lang=ko#papers")
+        page.goto(base + "?lang=ko#papers",wait_until="domcontentloaded",timeout=30000)
         korean_writing = page.locator('[data-production-course="topik"] details').last
+        started = perf_counter()
         korean_writing.locator('summary').click()
+        expect(korean_writing).to_have_attribute("open", "")
+        print("TOPIK_WRITING_OPEN_MS",round((perf_counter()-started)*1000),flush=True)
         korean_writing.locator('[data-production]').first.click()
         writing_context = page.locator('.question-context')
         expect(writing_context).to_be_visible()
