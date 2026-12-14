@@ -3,8 +3,8 @@ const output = document.querySelector("#output"), message = document.querySelect
 function update() {
   const url = new URL("https://study.studioyeolmae.com/");
   const [source, medium, content] = channel.value.split(",");
-  const campaign = destination.value, lang = {hangul:"ko",english:"en",jlpt:"ja","picture-ko":"ko","picture-en":"en","picture-ja":"ja"}[campaign];
-  if (lang) { url.searchParams.set("lang",lang); url.hash = campaign === "hangul" ? "pictures" : campaign.startsWith("picture-") ? "picturecards" : "home"; }
+  const campaign = destination.value, lang = {hangul:"ko",english:"en",jlpt:"ja","picture-ko":"ko","picture-en":"en","picture-ja":"ja","flash-ja":"ja","basics-en":"en"}[campaign];
+  if (lang) { url.searchParams.set("lang",lang); url.hash = campaign === "hangul" ? "pictures" : campaign.startsWith("picture-") ? "picturecards" : campaign === "flash-ja" ? "flash" : campaign === "basics-en" ? "basics" : "home"; }
   for (const [key,value] of Object.entries({source,medium,campaign,content})) url.searchParams.set("utm_"+key,value);
   output.value = url.href; message.textContent = "";
 }

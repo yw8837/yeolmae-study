@@ -79,9 +79,9 @@ async function handle(req,env){
  if(p==="/api/campaign-visit" && req.method==="POST"){
    if(req.headers.get("DNT")==="1" || req.headers.get("Sec-GPC")==="1")return new Response(null,{status:204});
    const {source,medium,campaign,content=""}=await body(req,512);
-   if(!["threads","instagram","kakao","naver","google","discord","github","newsletter","qr","qa"].includes(source)
+   if(!["threads","instagram","kakao","naver","google","discord","github","newsletter","youtube","qr","qa"].includes(source)
      || !["social","messenger","referral","organic","email","print","cpc","test"].includes(medium)
-     || !["launch","hangul","english","jlpt","picture-ko","picture-en","picture-ja","qa"].includes(campaign)
+     || !["launch","hangul","english","jlpt","picture-ko","picture-en","picture-ja","flash-ja","basics-en","qa"].includes(campaign)
      || !["","profile","post","story","poster","message"].includes(content))fail(400,"unknown_campaign_tag");
    await env.DB.prepare(`INSERT INTO campaign_visits(day,source,medium,campaign,content,visits)
      VALUES(date('now','+9 hours'),?,?,?,?,1)

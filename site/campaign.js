@@ -5,9 +5,9 @@
   const keys = Array.from(url.searchParams.keys()).filter(k => k.startsWith("utm_"));
   if (!keys.length) return;
   const options = {
-    source: ["threads","instagram","kakao","naver","google","discord","github","newsletter","qr","qa"],
+    source: ["threads","instagram","kakao","naver","google","discord","github","newsletter","youtube","qr","qa"],
     medium: ["social","messenger","referral","organic","email","print","cpc","test"],
-    campaign: ["launch","hangul","english","jlpt","picture-ko","picture-en","picture-ja","qa"],
+    campaign: ["launch","hangul","english","jlpt","picture-ko","picture-en","picture-ja","flash-ja","basics-en","qa"],
     content: ["","profile","post","story","poster","message"]
   };
   const tags = Object.fromEntries(Object.keys(options).map(key => [key,
