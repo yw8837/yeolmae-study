@@ -31,8 +31,9 @@ async function main() {
         assert.equal(r.phase,"ask");
         const e=api.entryFor(r), mode=api.modeFor(profile,lang,r,e);
         const choices=api.choices(profile,lang,r,e,mode);
-        assert.equal(choices.length,4,name);
-        assert.equal(new Set(choices.map(item=>api.optionValue(item,mode))).size,4);
+        assert.equal(choices.length,Math.min(size,4),name);
+        assert.ok(choices.every(item=>r.fresh.includes(item.id)),name+" only taught words on the first round");
+        assert.equal(new Set(choices.map(item=>api.optionValue(item,mode))).size,choices.length);
         const answer=i===0?"":e.id;
         assert.equal(api.assess(profile,lang,answer,false,startTime).correct,i!==0);
         assert.equal(api.assess(profile,lang,answer,false,startTime),undefined,"do not grade twice");

@@ -21,6 +21,30 @@
     return [mark(a),mark(b)];
   }
 
+  // A small spelling hint shared by typed-answer activities. Keep original casing.
+  window.spellingComparison = (typed, answer, esc) => {
+    typed=String(typed ?? ""); answer=String(answer ?? "");
+    const plain=[esc(typed),esc(answer)];
+    // Keep sentences and unrelated answers readable, and bound segmentation work.
+    if(typed.length>120 || answer.length>120) return plain;
+    const segmenter=typeof Intl.Segmenter==="function" ? new Intl.Segmenter(undefined,{granularity:"grapheme"}) : null;
+    // Without grapheme support, complex clusters are safer to leave unmarked.
+    if(!segmenter && /[\p{Mark}\u200d\u1100-\u11ff]/u.test(typed+answer)) return plain;
+    const split=s=>segmenter ? Array.from(segmenter.segment(s),part=>part.segment) : Array.from(s);
+    const a=split(typed), b=split(answer);
+    if(Math.max(a.length,b.length)>32 || Math.abs(a.length-b.length)>1) return plain;
+    const ak=a.map(c=>c.toLowerCase()), bk=b.map(c=>c.toLowerCase());
+    let i=0, j=0;
+    while(i<Math.min(a.length,b.length) && ak[i]===bk[i]) i++;
+    while(j<Math.min(a.length,b.length)-i && ak.at(-1-j)===bk.at(-1-j)) j++;
+    const am=ak.slice(i,a.length-j), bm=bk.slice(i,b.length-j);
+    const single=am.length<=1 && bm.length<=1 && am.length+bm.length>0;
+    const swapped=am.length===2 && bm.length===2 && am[0]===bm[1] && am[1]===bm[0];
+    if(!single && !swapped) return plain;
+    const mark=x=>esc(x.slice(0,i).join(""))+"<mark>"+esc(x.slice(i,x.length-j).join("") || "＿")+"</mark>"+esc(x.slice(x.length-j).join(""));
+    return [mark(a),mark(b)];
+  };
+
   window.createCorrectionSheet = ({esc,icon,speak,lang}) => {
     let rows=[];
     function audio(row,i) {
@@ -29,7 +53,8 @@
       return row.voice ? `<button type="button" class="button secondary" data-hear="${i}">${icon("sound")} 듣기</button>` : "";
     }
     function comparison(row) {
-      const [mine,answer]=row.typed && row.mine ? contrast(row.mine,row.answer,esc) : [esc(row.mine),esc(row.answer)];
+      const [mine,answer]=row.spelling ? window.spellingComparison(...row.spelling(row.mine),esc) :
+        row.typed && row.mine ? contrast(row.mine,row.answer,esc) : [esc(row.mine),esc(row.answer)];
       const withName=(value,html)=>row.labels && row.labels[value] && !String(value).includes(row.labels[value]) ?
         `<span class="correction-picture" aria-hidden="true">${html}</span> ${esc(row.labels[value])}` : html;
       return `<dl>${mine?`<div><dt>내 답</dt><dd>${withName(row.mine,mine)}</dd></div>`:""}

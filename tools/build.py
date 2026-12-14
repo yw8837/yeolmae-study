@@ -150,6 +150,7 @@ package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-1280','accoun
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
 package_files.extend('docs/ui-qa/recall-'+name+'.png' for name in ('ja-start','ja','ko'))
 package_files.extend('docs/ui-qa/scene-'+name+'.png' for name in ('ja4-ask','ja4-win','ko0-ask','ko0-win','en0-ask'))
+package_files.extend('docs/ui-qa/feedback-'+name+'.png' for name in ('kana-320','scene-320','explain-360','result-360','choice-360'))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',
                       '.agents/skills/yeolmae-study-harness/SKILL.md'])

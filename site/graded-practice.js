@@ -62,6 +62,8 @@
     if (data?.practiceDays!==undefined && ![3,5,7].includes(data.practiceDays)) return false;
     if (data?.readAloud!==undefined && typeof data.readAloud!=="boolean") return false;
     if (!plain(data) || data.version !== 1 || !plain(data.levels) || !plain(data.runs) || !plain(data.cards)) return false;
+    if(data.readingReviews!==undefined && (!plain(data.readingReviews) ||
+        Object.entries(data.readingReviews).some(([id,flag])=>flag!==true || !id.startsWith("ja/") || data.cards[id]?.[0]!==0))) return false;
     for (const [lang,level] of Object.entries(data.levels))
       if (!validBands.has(lang+level) || !Number.isInteger(level)) return false;
     for (const [id,record] of Object.entries(data.cards))
@@ -78,6 +80,9 @@
         (x.typed!==undefined ? typeof x.typed!=="string" || !x.typed || x.typed.length>120 :
           x.pick!==null && (!isId(x.pick) || x.pick===id))))) return false;
       if(r.chosen!==undefined && !isId(r.chosen)) return false;
+      if(r.format!==undefined && r.format!==2) return false;
+      if(r.retryInput!==undefined && (r.phase!=="feedback" || r.pos<r.size || r.correct ||
+        typeof r.retryInput!=="string" || !r.retryInput || r.retryInput.length>120)) return false;
       if(r.recalled!==undefined && (!Array.isArray(r.recalled) || r.recalled.length>r.size ||
           new Set(r.recalled).size!==r.recalled.length || r.recalled.some(id=>!r.missed.includes(id)))) return false;
       const original = new Set(r.queue.slice(0,r.size));
@@ -130,7 +135,7 @@
     if (!queue.length) return;
     // Capture the last independent attempts before this round updates the interval boxes.
     const previousMisses=due.filter(e=>data.cards[e.id][0]===0).map(e=>e.id);
-    data.runs[band]={queue,size:queue.length,fresh:fresh.map(e=>e.id),previousMisses,missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
+    data.runs[band]={format:2,queue,size:queue.length,fresh:fresh.map(e=>e.id),previousMisses,missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
       phase:fresh.length?"teach":"ask", taught:0, pos:0};
   }
   function current(p,lang) {
@@ -145,6 +150,7 @@
     } else if (r?.phase==="feedback") {
       delete r.hint;
       delete r.chosen;
+      delete r.retryInput;
       delete r.writing;
       r.phase=++r.pos===r.queue.length ? "done" : "ask";
       return r.phase==="done";
@@ -176,9 +182,33 @@
         (/[一-鿿]/u.test(after) && !/[一-鿿][ぁ-ゖ]+$/u.test(e.term)))) return "";
     return sentence.slice(0,at)+"＿＿"+sentence.slice(at+e.term.length);
   }
+  function readingMiss(e,error) {
+    return e.band.startsWith("ja") && e.reading && e.term!==e.reading &&
+      (error?.mode==="reading" || (error?.typed && /^[ぁ-ゖァ-ヺー]+$/u.test(error.typed.normalize("NFKC").trim())));
+  }
+  // The first attempt determines the review interval. A retry can use a new
+  // situation only if both options belong to the original batch.
+  function retryScene(lang,r,e) {
+    if(r.format!==2 || r.pos<r.size || e.band==="ko0" || !window.ScenePlay) return null;
+    const batch=r.queue.slice(0,r.size).map(id=>cards.get(id));
+    const reading=readingMiss(e,r.errors?.[e.id]);
+    const scenes=window.ScenePlay.pairs(lang,batch).filter(item=>item.answer.id===e.id &&
+      (!reading || hira(item.options[0].reading)!==hira(item.options[1].reading)));
+    return scenes.length?scenes[(r.seed+r.pos)%scenes.length]:null;
+  }
   function modeFor(p, lang, r, e) {
     if(lang==="ko" && e.picture && e.band==="ko0") return "picture";
+    if(r.format===2 && r.pos>=r.size) {
+      if(readingMiss(e,r.errors?.[e.id])) return "reading";
+      if(retryScene(lang,r,e)) return "context";
+      const first=r.errors?.[e.id]?.mode;
+      if(first!=="context" && cloze(e,lang)) return "context";
+      if(r.errors?.[e.id]?.typed) return "term";
+      return first==="meaning"?"term":"meaning";
+    }
     const box=p.gradedVocab?.cards[e.id]?.[0] || 0;
+    if(r.format===2 && lang==="ja" && p.gradedVocab?.readingReviews?.[e.id] && e.reading && e.term!==e.reading)
+      return "reading";
     if(lang==="ja" && e.reading && e.term!==e.reading && box%3===1) return "reading";
     if((box%3===2 || (r.pos>=r.size && box===0)) && cloze(e,lang)) return "context";
     if(box%3===2 && e.definition && !normalize(e.definition).includes(normalize(e.term)) &&
@@ -192,11 +222,23 @@
     // Seeded traversal keeps choices stable after a page reload.
     let random=(r.seed ^ Math.imul(r.pos+1,2654435761))>>>0;
     const pick=n=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return Math.floor(random/4294967296*n);};
-    for (let i=0, offset=pick(rows.length); i<rows.length && options.length<4; i++) {
-      const item=rows[(offset+i)%rows.length], display=optionValue(item,mode);
-      if (!display || labelsSeen.has(display) || meanings.has(item.meaning) || item.term===e.term) continue;
-      labelsSeen.add(display); meanings.add(item.meaning); options.push(item);
+    const scene=retryScene(lang,r,e);
+    const count=scene?2:r.format===2 && mode==="picture"?3:4;
+    function addFrom(pool,knownOnly=false) {
+      for (let i=0, offset=pick(pool.length); i<pool.length && options.length<count; i++) {
+        const item=pool[(offset+i)%pool.length];
+        if(knownOnly && !p.gradedVocab.cards[item.id]) continue;
+        const display=optionValue(item,mode);
+        if (!display || labelsSeen.has(display) || (!scene && meanings.has(item.meaning)) || item.term===e.term) continue;
+        labelsSeen.add(display); meanings.add(item.meaning); options.push(item);
+      }
     }
+    // Preserve pending rounds and the selection a user already saw on an older build.
+    if(scene) addFrom(scene.options);
+    else if(r.format===2) {
+      addFrom(r.queue.slice(0,r.size).map(id=>cards.get(id)));
+      if(options.length<count) addFrom(rows,true);
+    } else addFrom(rows);
     for(let i=options.length-1;i>0;i--){const j=pick(i+1);[options[i],options[j]]=[options[j],options[i]];}
     return options;
   }
@@ -204,22 +246,35 @@
     return mode==="reading" ? hira(value)===hira(e.reading) : normalize(value)===normalize(e.term) ||
       (lang==="ja" && !!e.reading && hira(value)===hira(e.reading));
   }
+  function spelling(e,lang,mode,value) {
+    const mine=value.normalize("NFKC").trim().replace(/\s+/gu," ");
+    const kana=lang==="ja" && e.reading && (mode==="reading" || /^[ぁ-ゖァ-ヺー]+$/u.test(mine));
+    let expected=kana?e.reading:e.term;
+    if(kana && /^[ァ-ヺー]+$/u.test(mine)) expected=expected.replace(/[ぁ-ゖ]/gu,c=>String.fromCharCode(c.charCodeAt(0)+96));
+    if(kana && /^[ぁ-ゖー]+$/u.test(mine)) expected=expected.replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96));
+    return [mine,expected];
+  }
+  function contextCue(e) {
+    return e.translation && e.translation!==e.example ? e.translation : e.meaning;
+  }
   function corrections(p,lang,r) {
     return Object.entries(r.errors || {}).flatMap(([id,x])=>{
-      const e=cards.get(id), other=cards.get(x.pick), mode=x.mode;
+      const e=cards.get(id), other=cards.get(x.pick);
       if(!e || x.pick===null || (x.pick && other?.band!==e.band)) return [];
-      const prompt={picture:"듣고 그림을 골라요",meaning:e.term,reading:e.term,context:cloze(e,lang),
+      const mode=readingMiss(e,x)?"reading":x.mode;
+      const prompt={picture:"듣고 그림을 골라요",meaning:e.term,reading:e.term,context:cloze(e,lang) && contextCue(e)+"\n"+cloze(e,lang),
         definition:e.definition,term:e.meaning}[mode];
       const answer=optionValue(e,mode);
       if(!answer || !prompt) return [];
       const pool=choices(p,lang,{...r,pos:r.queue.indexOf(id)},e,mode);
       const picture=mode==="picture";
       return [{prompt,answer,typed:!!x.typed,mine:x.typed || optionValue(other,mode),
+        spelling:x.typed?value=>spelling(e,lang,mode,value):null,
         options:x.typed?null:pool.map(o=>optionValue(o,mode)),
         labels:picture?Object.fromEntries(pool.map(o=>[o.picture,o.term])):null,
         voice:picture || mode==="meaning" ? e.reading || e.term : "",
         accept:value=>accepts(e,lang,mode,value),
-        explain:[picture?"":e.reading,other && !picture?"내가 고른 낱말은 "+other.term+" · "+other.meaning:"",e.example,e.translation].filter(Boolean).join("\n")}];
+        explain:[picture?"":mode==="reading"?e.meaning:e.reading,other && !picture?"내가 고른 낱말은 "+other.term+" · "+other.meaning:"",e.example,e.translation].filter(Boolean).join("\n")}];
     });
   }
   function assess(p,lang,value,typed,now) {
@@ -236,12 +291,19 @@
       if(option && !correct) r.chosen=option.id;
     }
     const independent=correct && !r.hint;
+    if(r.format===2 && r.pos>=r.size && typed && !correct && value) r.retryInput=value.slice(0,120);
     if(!independent && !r.missed.includes(e.id)){r.missed.push(e.id);r.queue.push(e.id);}
     if(r.pos<r.size) {
       if(!correct) (r.errors ??= {})[e.id]=typed && value ? {mode,typed:value.slice(0,120)} : {mode,pick:r.chosen || null};
       const data=dataFor(p), previous=data.cards[e.id]?.[0] || 0;
       const box=independent?Math.min(previous+1,intervals.length):0;
       data.cards[e.id]=[box,now+(intervals[Math.max(0,box-1)]*day)];
+      // Keep the skill, never the input text, across later batches. Only an
+      // independent scheduled attempt can retire a reading that was missed.
+      if(lang==="ja" && r.format===2) {
+        if(readingMiss(e,r.errors?.[e.id])) (data.readingReviews ??= {})[e.id]=true;
+        else if(independent && data.readingReviews) delete data.readingReviews[e.id];
+      }
     }
     if(r.pos>=r.size && independent) (r.recalled ??= []).push(e.id);
     r.correct=correct; r.phase="feedback";
@@ -252,9 +314,13 @@
     if(!r || r.phase==="done") return "";
     const e=entryFor(r);
     if(r.phase==="ask") return ["picture","meaning"].includes(modeFor(p,lang,r,e)) ? (e.reading || e.term) : "";
-    return example ? e.example || "" : lang==="ja" ? e.reading || e.term : e.term;
+    const scene=example && retryScene(lang,r,e);
+    return scene ? window.ScenePlay.fill(scene,lang).text : example ? e.example || "" : lang==="ja" ? e.reading || e.term : e.term;
   }
-  function writing(r,word) {return r.writing ?? !r.fresh.includes(word.id);}
+  function writing(r,word) {
+    const retry=r.format===2 && r.pos>=r.size;
+    return r.writing ?? (retry ? !!r.errors?.[word.id]?.typed : !r.fresh.includes(word.id));
+  }
   function setWriting(p,lang,value) {const r=current(p,lang); if(r?.phase==="ask") r.writing=value;}
   function visibleWords(p,lang) {
     const r=current(p,lang);
@@ -273,6 +339,6 @@
     if(r?.phase==="ask" && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,
-    valid,speech,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),getEntry:id=>cards.get(id)};
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,
+    valid,speech,spelling,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),getEntry:id=>cards.get(id)};
 })();

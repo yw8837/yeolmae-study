@@ -2,6 +2,15 @@
   "use strict";
   const api = window.GradedVocab;
   const names = {ko:"한글·국어",en:"영어",ja:"일본어"};
+  function inputFeedback(p,r,e,lang,esc) {
+    const typed=r.pos<r.size?r.errors?.[e.id]?.typed:r.retryInput;
+    if(r.correct || !typed) return "";
+    const mode=r.pos<r.size?r.errors[e.id].mode:api.modeFor(p,lang,r,e);
+    const [mine,expected]=api.spelling(e,lang,mode,typed);
+    const [a,b]=window.spellingComparison(mine,expected,esc);
+    return `<dl class="answer-compare"><div><dt>내 답</dt><dd dir="auto" lang="${lang}">${a}</dd></div>
+      <div><dt>정답</dt><dd lang="${lang}">${b}</dd></div></dl>`;
+  }
   window.renderGradedVocab = (vm,{esc,go,icon,number,growingSeed,studyWeek,refresh,sheet}) => {
     if (!api.ready(vm.studyLang)) {
       if(api.failed(vm.studyLang)) return '<h1>단계별 어휘</h1><p>단어장을 열지 못했어요.</p><button class="button primary" data-graded="retry">다시 열기</button>';
@@ -18,11 +27,12 @@
         const group=i===0?"단계별 학습":i===api.coreLevels[lang]?(lang==="ko"?"외국인을 위한 한국어":"확장 어휘"):"";
         return (group?(i?"</optgroup>":"")+'<optgroup label="'+group+'">':"")+`<option value="${i}" ${level===i?"selected":""}>${esc(title)} · ${number(api.summary(p,lang,i).total)}단어</option>`;
       }).join("")}</optgroup></select>`;
-    function details(e) {
+    function details(e,scene=null) {
       const phonetic=e.reading && e.reading!==e.term?`<p lang="ja" class="graded-reading">${esc(e.reading)}</p>`:"";
-      const example=e.example?`<div class="graded-example"><p lang="${lang}">${esc(e.example)}</p>${e.translation && e.translation!==e.example?`<p>${esc(e.translation)}</p>`:""}${speak(true)}</div>`:"";
+      const example=scene?`<div class="graded-example scene-reason"><p lang="${lang}">${esc(window.ScenePlay.fill(scene,lang).text)}</p><p>${esc(scene.why)}</p>${speak(true)}</div>`:
+        e.example?`<div class="graded-example"><p lang="${lang}">${esc(e.example)}</p>${e.translation && e.translation!==e.example?`<p>${esc(e.translation)}</p>`:""}${speak(true)}</div>`:"";
       return `<div class="graded-definition">${e.picture?`<span class="graded-picture" aria-hidden="true">${esc(e.picture)}</span>`:""}
-        <h2 tabindex="-1" data-graded-focus lang="${lang}">${esc(e.term)}</h2>${phonetic}<p>${esc(e.meaning)}</p>
+        <h2 tabindex="-1" ${r.phase==="teach"?"data-graded-focus":""} lang="${lang}">${esc(e.term)}</h2>${phonetic}<p>${esc(e.meaning)}</p>
         ${e.gloss?`<p lang="en" class="graded-reading">${esc(e.gloss)}</p>`:""}${speak()}</div>${e.definition?`<p class="graded-example" lang="${lang}">${esc(e.definition)}</p>`:""}${example}`;
     }
     const heading=`<div class="page-heading"><h1>단계별 어휘</h1>${go("단어장","words")}</div>`;
@@ -37,13 +47,14 @@
       const shortRound=lang==="ko" && level===0;
       const preview=api.preview(lang,level).slice(0,shortRound?3:4).map(e=>esc(e.term)).join(" · ");
       const roundIntro=shortRound?"세 낱말을 듣고 그림을 찾아요.":"한 판에 최대 다섯 단어를 연습해요. 복습할 단어부터 시작해요.";
-      const correction=finish?sheet(api.corrections(p,lang,r)):"";
+      const errors=finish?api.corrections(p,lang,r):[];
+      const correction=errors.length?`<details class="round-mistakes"><summary>처음 틀린 ${errors.length}개 다시 보기</summary>${sheet(errors)}</details>`:"";
       const exits=`<div class="graded-exits">${more?button(finish?"다음 한 판":shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary"):""}${finish?go("오늘은 여기까지","home","button secondary"):""}</div>`;
       const game=finish && r.size>1?`<div class="round-play">${window.RecallPlay.launchLabel(lang,shortRound,r.size)}
         <button type="button" data-harvest>${window.Harvest.fruit(true)}<span>열매 따기<small>${shortRound?"낱말과 그림 짝짓기":"단어와 뜻 짝짓기"}</small></span></button></div>`:"";
       const regained=finish?r.previousMisses?.filter(id=>!r.missed.includes(id)):[];
       const win=regained?.length?`<p class="memory-win">${window.Harvest.fruit(true)} 지난번에 헷갈린 ${regained.length}개를 이번엔 한 번에 맞혔어요.</p>`:"";
-      const recent=finish ? `<p>첫 시도에 ${number(r.size-r.missed.length)}개를 혼자 맞혔어요.${r.recalled?.length?` 다시 도전해 ${number(r.recalled.length)}개를 더 떠올렸어요.`:""}</p>${win}${game}${exits}${correction}<details class="all-answers"><summary>이번 판 낱말 전체</summary><ul class="graded-recap">${r.queue.slice(0,r.size).map(id=>{
+      const recent=finish ? `<p>첫 시도에 ${number(r.size-r.missed.length)}개를 혼자 맞혔어요.${r.recalled?.length?` 다시 도전해 ${number(r.recalled.length)}개를 더 떠올렸어요.`:""}</p>${win}${exits}${correction}${game}<details class="all-answers"><summary>이번 판 낱말 전체</summary><ul class="graded-recap">${r.queue.slice(0,r.size).map(id=>{
         const e=api.getEntry(id);
         const due=p.gradedVocab.cards[id]?.[1];
         const attempt=r.errors?.[id];
@@ -52,11 +63,10 @@
         return `<li><strong lang="${lang}">${esc(e.term)}</strong><span>${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${reviewLabel}</small>`:""}</li>`;}).join("")}</ul></details>`:"";
       const days=p.gradedVocab?.practiceDays || 3;
       const perDay=shortRound?3:5;
-      const projection=finish?`<section class="practice-plan" aria-labelledby="plan-title">
-        <h3 id="plan-title">일주일에 얼마나 해 볼까요?</h3>
+      const projection=finish?`<details class="practice-goal"><summary>주 ${days}일 목표 바꾸기</summary><section class="practice-plan" aria-label="주간 목표">
         <label>하루 한 판씩 <select id="practice-days">${[3,5,7].map(n=>`<option value="${n}" ${n===days?"selected":""}>주 ${n}일</option>`).join("")}</select></label>
         <p>52주 동안 <strong>낱말 연습 약 ${number(perDay*days*52)}회</strong></p>
-        <small>한 판 ${perDay}개 기준이에요. 같은 낱말을 다시 푸는 횟수도 들어가요.</small></section>`:"";
+        <small>한 판 ${perDay}개 기준이에요. 같은 낱말을 다시 푸는 횟수도 들어가요.</small></section></details>`:"";
       const accountLinks=finish?`<details class="after-round"><summary>${shortRound?"보호자용 · 기록 저장과 이용권":"내 기록 저장과 이용권"}</summary>
         <p>오늘 공부한 기록은 이 기기에 있어요. 계정에 보관하려면 로그인 후 ‘이 기기 진도를 계정에 저장’을 눌러 주세요.</p>
         ${go("학습 계정 열기","account","button secondary")} ${go("무료·플러스 이용 안내","plans","text-link")}</details>`:"";
@@ -66,7 +76,8 @@
         ${!finish || !more?`<p>${more?roundIntro:"이 단계의 단어를 모두 연습했어요. 복습 날짜가 되면 여기에 다시 나와요."}</p>`:""}
         ${finish?"":exits}${finish?go(icon("leaf")+" "+window.StudyTrip.label(p,vm.today),"trip","trip-invite"):""}${accountLinks}</section>`;
     } else {
-      const e=api.entryFor(r), step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
+      const e=api.entryFor(r), scene=api.retryScene(lang,r,e);
+      const step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
         r.pos>=r.size?`한 번 더 떠올리기 · ${r.pos-r.size+1} / ${r.missed.length}`:`떠올리기 ${r.pos+1} / ${r.size}`;
       const collected=r.queue.slice(0,r.size).map((id,i)=>{
         if(r.recalled?.includes(id)) return "✓";
@@ -84,25 +95,32 @@
       }
       else if(r.phase==="feedback") {
         const chosen=api.getEntry(r.chosen);
-        const contrast=chosen?`<p class="graded-mixup">내가 고른 단어 · ${chosen.picture?esc(chosen.picture)+" ":""}<strong lang="${lang}">${esc(chosen.term)}</strong> · ${esc(chosen.meaning)}</p>`:"";
+        const contrast=chosen?`<p class="graded-mixup">내가 고른 단어 · ${chosen.picture?esc(chosen.picture)+" ":""}<strong lang="${lang}">${esc(chosen.term)}${chosen.reading && chosen.reading!==chosen.term?" ("+esc(chosen.reading)+")":""}</strong> · ${esc(chosen.meaning)}</p>`:"";
         let streak=0;
         if(r.pos<r.size) for(let j=r.pos;j>=0 && !r.missed.includes(r.queue[j]);j--) streak++;
-        const feedback=!r.correct?"함께 다시 볼까요?":r.hint?"그림을 보고 찾았어요.":r.pos>=r.size?"다시 떠올렸어요!":
+        const comparison=inputFeedback(p,r,e,lang,esc);
+        const feedback=!r.correct?(comparison.includes("<mark>")?"이 부분이 달라요.":r.pos<r.size?"끝에 한 번 더 나와요.":"정답을 확인해요."): r.hint?"그림을 보고 찾았어요.":r.pos>=r.size?esc(scene?.after || "다시 떠올렸어요!"):
           r.previousMisses?.includes(e.id)?"지난번엔 헷갈렸던 단어, 이번엔 맞혔어요!":
           streak>1?`${streak}개 연속으로 맞혔어요!`:"맞혔어요.";
-        contents=`<p role="status" class="graded-feedback">${r.correct?window.Harvest.fruit(true):icon("repeat")} ${feedback}</p>`+contrast+details(e)+button(r.pos+1===r.queue.length?"한 판 마치기":"다음으로","next","primary");
+        contents=`<p role="status" class="graded-feedback" tabindex="-1" data-graded-focus>${r.correct?window.Harvest.fruit(true):icon("repeat")} ${feedback}</p>`+comparison+contrast+details(e,scene)+button(r.pos+1===r.queue.length?"한 판 마치기":"다음으로","next","primary");
       }
       else {
         const mode=api.modeFor(p,lang,r,e), options=api.choices(p,lang,r,e,mode);
         const prompt=mode==="picture"?"소리를 듣고 그림을 골라요.":mode==="meaning"?"어떤 뜻일까요?":mode==="reading"?"어떻게 읽을까요?":mode==="definition"?"이 풀이에 맞는 단어는?":mode==="context"?"빈칸에 들어갈 단어는?":"이 뜻을 가진 단어는?";
         const clue=mode==="picture"?(r.hint?`<span class="graded-picture">${esc(e.picture)}</span>${esc(e.term)} · 같은 그림을 골라요.`:speak()+" "+button("그림 힌트","hint")):mode==="meaning"?esc(e.term)+" "+speak():mode==="reading"?esc(e.term):mode==="definition"?esc(e.definition):mode==="context"?esc(api.cloze(e,lang)):esc(e.meaning)+(lang==="ko" && level>=api.coreLevels.ko && e.gloss?`<p lang="en">${esc(e.gloss)}</p>`:"");
         const answerInput=["picture","meaning"].includes(mode)?"":`<details class="graded-write" ${api.writing(r,e)?"open":""}><summary>${api.writing(r,e)?"직접 입력 · 접으면 보기":"직접 입력하기"}</summary>
-          <form id="graded-answer"><label for="graded-input">${mode==="reading"?"가나 읽기":"단어"} 입력</label>
+          <form id="graded-answer"><label for="graded-input">${mode==="reading"?"히라가나 또는 가타카나로 입력":"단어 입력"}</label>
             <input id="graded-input" name="answer" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" required>
             <button class="button secondary">답 확인</button></form></details>`;
-        contents=`<h2 data-graded-focus tabindex="-1">${prompt}</h2><div class="graded-clue">${clue}</div>${answerInput}
-          <div class="graded-options">${options.map(item=>`<button type="button" data-graded="answer" data-value="${esc(item.id)}" class="${mode==="picture"?"graded-emoji":""}" ${mode==="picture"?`aria-label="${esc(item.term)}"`:""}>${esc(api.optionValue(item,mode))}</button>`).join("")}</div>
-          ${button("잘 모르겠어요","answer","secondary")}`;
+        const line=scene && window.ScenePlay.fill(scene,lang);
+        const reading=scene && mode==="reading";
+        const cue=reading?"":scene?scene.cue:mode==="context"?api.contextCue(e):"";
+        const gap=reading?`<strong class="retry-word">${esc(e.term)}</strong>`:'<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>';
+        const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(scene?`<div class="graded-clue retry-line" lang="${lang}">${esc(line.before)}${gap}${esc(line.after)}</div>`:`<div class="graded-clue">${clue}</div>`);
+        const answers=`<div class="graded-options${mode==="picture" && options.length===3?" picture-trio":""}">${options.map(item=>`<button type="button" data-graded="answer" data-value="${esc(item.id)}" class="${mode==="picture"?"graded-emoji":""}" ${mode==="picture"?`aria-label="${esc(item.term)}"`:""}>${esc(line && !reading?line.show(item.term):api.optionValue(item,mode))}</button>`).join("")}</div>`;
+        const skip=button("잘 모르겠어요","answer","secondary");
+        contents=`<h2 data-graded-focus tabindex="-1">${reading?"밑줄 친 말은 어떻게 읽을까요?":scene?"다른 문장으로 한 번 더":prompt}</h2>${question}`+
+          (scene?answers+`<div class="retry-tools">${answerInput}${skip}</div>`:answerInput+answers+skip);
       }
       panel=`<section class="graded-panel">${tag}${contents}</section>`;
     }

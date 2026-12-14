@@ -1,0 +1,163 @@
+"use strict";
+const assert=require("node:assert/strict");
+global.window=global;
+const languages=["ko","en","ja"];
+for(const lang of languages) for(const prefix of ["graded-","graded-ref-","recall-"]) require("../site/"+prefix+lang);
+require("../site/graded-practice");
+require("../site/scene-play");
+
+(async()=>{
+  const api=GradedVocab, day=86400000, now=1800000000000;
+  let levelCount=0, sceneCases=0, totalScenes=0, retryTypes=0;
+
+  // Every available band starts from previously unseen words. First round
+  // distractors must be drawn from the displayed batch, never hidden content.
+  for(const lang of languages){
+    await api.load(lang);
+    for(const level of api.labels[lang].keys()){
+      const p={}; api.select(p,lang,level); api.start(p,lang,now);
+      const r=api.current(p,lang), initial=r.queue.slice(0,r.size);
+      assert.ok(r.fresh.length>0,`${lang}${level} has a teach-first round`);
+      while(r.phase==="teach") api.advance(p,lang);
+      for(let i=0;i<r.size;i++){
+        r.pos=i;
+        const e=api.entryFor(r), mode=api.modeFor(p,lang,r,e), choices=api.choices(p,lang,r,e,mode);
+        assert.ok(choices.length>=2,`${lang}${level} first round has at least two choices`);
+        assert.ok(choices.every(x=>initial.includes(x.id)),`${lang}${level} first-round distractor is a taught word`);
+      }
+      // Persist/reload preserves both seed-driven options and the selected item.
+      r.pos=0; const a=api.choices(p,lang,r,api.entryFor(r),api.modeFor(p,lang,r,api.entryFor(r))).map(x=>x.id);
+      const resumed=structuredClone(p), rr=api.current(resumed,lang), ee=api.entryFor(rr);
+      assert.deepEqual(api.choices(resumed,lang,rr,ee,api.modeFor(resumed,lang,rr,ee)).map(x=>x.id),a,`${lang}${level} deterministic after reload`);
+      assert.equal(api.valid(resumed.gradedVocab),true,`${lang}${level} saved format valid`);
+      // Legacy pending rounds without format marker stay readable and valid.
+      delete resumed.gradedVocab.runs[lang+level].format;
+      assert.equal(api.valid(resumed.gradedVocab),true,`${lang}${level} legacy format remains valid`);
+      levelCount++;
+
+      // Every deck batch, including a final short tail, must provide usable
+      // choices from this batch plus previously learned words only.
+      const deck=api.deck(lang,level);
+      const size=api.batchSize(p,lang);
+      for(let offset=0;offset<deck.length;offset+=size){
+        const batch=deck.slice(offset,offset+size), learned=deck.slice(0,offset);
+        const cards=Object.fromEntries(learned.map(x=>[x.id,[1,now+day]]));
+        const q={format:2,queue:batch.map(x=>x.id),size:batch.length,pos:0,seed:offset+17,
+          fresh:batch.map(x=>x.id),missed:[],errors:{}};
+        const state={gradedVocab:{levels:{[lang]:level},runs:{[lang+level]:q},cards}};
+        const e=batch[0], mode=api.modeFor(state,lang,q,e), choices=api.choices(state,lang,q,e,mode);
+        assert.ok(choices.length>=Math.min(2,batch.length+learned.length),`${lang}${level} batch ${offset} has options`);
+        assert.ok(choices.every(x=>batch.includes(x)||learned.includes(x)),`${lang}${level} batch ${offset} uses only learned/batch distractors`);
+        if(offset+size>=deck.length) assert.ok(choices.length>=2,`${lang}${level} final short batch falls back to known words`);
+      }
+    }
+  }
+  assert.equal(levelCount,33,"all 33 language bands covered");
+
+  // Probe every authored scene against every five-card batch in every band.
+  // A retry scene is valid only when ScenePlay actually supplies two distinct
+  // options and its answer matches the retried headword.
+  for(const lang of languages){
+    for(const level of api.labels[lang].keys()){
+      const deck=api.deck(lang,level);
+      for(let offset=0;offset<deck.length;offset+=5){
+        const batch=deck.slice(offset,offset+5);
+        if(batch.length<2) continue;
+        const scenes=ScenePlay.pairs(lang,batch);
+        totalScenes+=scenes.length;
+        for(let sceneIndex=0;sceneIndex<scenes.length;sceneIndex++){
+          const scene=scenes[sceneIndex];
+          const sameAnswer=scenes.filter(item=>item.answer.id===scene.answer.id);
+          const answerIndex=sameAnswer.findIndex(item=>item.title===scene.title && item.sentence===scene.sentence);
+          const seed=(answerIndex+sameAnswer.length-batch.length%sameAnswer.length)%sameAnswer.length;
+          const r={format:2,queue:[...batch.map(x=>x.id),scene.answer.id],size:batch.length,pos:batch.length,seed,
+            fresh:[],missed:[scene.answer.id],errors:{[scene.answer.id]:{mode:"context",pick:scene.options.find(x=>x.id!==scene.answer.id).id}}};
+          const selected=api.retryScene(lang,r,scene.answer);
+          assert.ok(selected,`${lang}${level} scene is selected on retry`);
+          assert.equal(selected.answer.id,scene.answer.id);
+          assert.equal(selected.title,scene.title,`${lang}${level} seed selects expected situation`);
+          assert.equal(selected.sentence,scene.sentence,`${lang}${level} seed selects expected sentence`);
+          const mode=api.modeFor({gradedVocab:{cards:{}}},lang,r,scene.answer);
+          assert.equal(mode,"context");
+          const choices=api.choices({gradedVocab:{cards:{}}},lang,r,scene.answer,mode);
+          assert.equal(choices.length,2,`${lang}${level} retry scene has two choices`);
+          assert.ok(choices.some(x=>x.id===scene.answer.id));
+          assert.ok(choices.some(x=>x.id!==scene.answer.id));
+          const p={gradedVocab:{levels:{[lang]:level},runs:{[lang+level]:r},cards:{}}};
+          assert.equal(api.speech(p,lang,true),ScenePlay.fill(scene,lang).text,`${lang}${level} retry speaks selected scene`);
+          sceneCases++;
+        }
+      }
+    }
+  }
+  assert.equal(totalScenes,388,"authored situation count across all five-card batches");
+  assert.equal(sceneCases,388,"all authored situations are selectable for retry");
+
+  // Force both kinds of miss, then verify retry is a different task and does
+  // not rewrite the original score, interval, or due date.
+  for(const lang of ["en","ja"]){
+    const p={}; api.select(p,lang,0); api.start(p,lang,now);
+    const r=api.current(p,lang); while(r.phase==="teach") api.advance(p,lang);
+    const e=api.entryFor(r), mode=api.modeFor(p,lang,r,e), firstChoices=api.choices(p,lang,r,e,mode);
+    const firstDate=now+day, firstBox=0;
+    const wrong=firstChoices.find(x=>x.id!==e.id); assert.ok(wrong);
+    api.assess(p,lang,wrong.id,false,now); api.advance(p,lang);
+    for(let i=1;i<r.size;i++){const x=api.entryFor(r); api.assess(p,lang,x.id,false,now); api.advance(p,lang);}
+    assert.equal(r.phase,"ask");
+    assert.equal(api.entryFor(r).id,e.id);
+    const retryMode=api.modeFor(p,lang,r,e);
+    assert.notEqual(retryMode,mode,`${lang} retry presents a different mode`);
+    assert.equal(p.gradedVocab.cards[e.id][0],firstBox);
+    assert.equal(p.gradedVocab.cards[e.id][1],firstDate);
+    const retryChoices=api.choices(p,lang,r,e,retryMode);
+    assert.ok(retryChoices.length>=2,`${lang} retry has >=2 actual options`);
+    assert.equal(api.writing(r,e),false,"retry defaults to choices, not typed input");
+    api.assess(p,lang,"intentionally-wrong",true,now);
+    assert.ok(r.retryInput,"typed retry miss retained for feedback");
+    assert.equal(p.gradedVocab.cards[e.id][0],firstBox,"retry does not alter first score");
+    assert.equal(p.gradedVocab.cards[e.id][1],firstDate,"retry does not move first due date");
+    api.advance(p,lang);
+    assert.equal(Object.hasOwn(r,"retryInput"),false,"retry input cleared on next item");
+    retryTypes++;
+  }
+  assert.equal(retryTypes,2);
+  // A learner who typed a reading must practise the reading, even though the
+  // original question also accepted the written form. Never reveal it as audio.
+  for(const [lang,level,miss] of [["ja",4,"しゅじ"],["ja",4,"シュジ"],["en",0,"ii"]]){
+    const p={}; api.select(p,lang,level); api.start(p,lang,now);
+    const r=api.current(p,lang);
+    while(r.phase==="teach") api.advance(p,lang);
+    const e=api.entryFor(r);
+    while(r.pos<r.size){
+      api.assess(p,lang,r.pos===0?miss:api.entryFor(r).id,r.pos===0,now);
+      api.advance(p,lang);
+    }
+    assert.ok(api.writing(r,e));
+    assert.equal(api.speech(p,lang),"");
+    const mode=api.modeFor(p,lang,r,e);
+    if(lang==="ja"){
+      assert.equal(mode,"reading");
+      const [row]=api.corrections(p,lang,r);
+      assert.equal(row.accept("趣旨"),false);
+      assert.equal(row.accept("シュシ"),true);
+      assert.equal(row.spelling(miss)[1],miss==="シュジ"?"シュシ":"しゅし");
+      assert.equal(api.assess(p,lang,"趣旨",true,now).correct,false);
+      assert.equal(r.recalled,undefined);
+      api.advance(p,lang);
+      assert.equal(p.gradedVocab.readingReviews[e.id],true);
+      api.start(p,lang,now+day);
+      const review=api.current(p,lang);
+      assert.equal(api.modeFor(p,lang,review,e),"reading");
+      assert.equal(api.assess(p,lang,"しゅし",true,now+day).correct,true);
+      assert.equal(p.gradedVocab.readingReviews[e.id],undefined);
+      assert.equal(api.valid(p.gradedVocab),true);
+      p.gradedVocab.readingReviews[e.id]=true;
+      assert.equal(api.valid(p.gradedVocab),false);
+    } else {
+      assert.equal(mode,"context");
+      assert.ok(api.retryScene(lang,r,e));
+      assert.equal(api.assess(p,lang,"I",true,now).correct,true);
+    }
+  }
+  console.log("GRADED_FEEDBACK_OK",JSON.stringify({levelCount,sceneCases,retryTypes}));
+})().catch(error=>{console.error(error);process.exitCode=1;});

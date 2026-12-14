@@ -52,7 +52,7 @@ def verify(browser, base):
     expect(page.locator(".graded-step")).to_be_visible()
     assert state()==before
     for _ in range(2): click("next")
-    expect(page.locator(".graded-emoji")).to_have_count(4)
+    expect(page.locator(".graded-emoji")).to_have_count(3)
     assert page.evaluate('gradedSpeech.some(s=>s.includes("그림을 골라요"))')
     click("hint")
     expect(page.locator(".graded-clue .graded-picture")).to_be_visible()
@@ -62,13 +62,15 @@ def verify(browser, base):
     expect(page.locator(".graded-mixup")).to_contain_text(wrong.split("/",1)[1])
     click("next")
     for index in range(3):
-        expect(page.locator(".graded-emoji")).to_have_count(4)
+        expect(page.locator(".graded-emoji")).to_have_count(3)
         correct=state()["answer"]
         page.locator('[data-graded="answer"]').evaluate_all("(els,id)=>els.find(e=>e.dataset.value===id).click()",correct)
         expect(page.locator(".graded-feedback")).to_contain_text("다시 떠올렸어요" if index==2 else "맞혔어요")
         click("next")
     expect(page.locator(".graded-recap li")).to_have_count(3)
     errors_only=page.locator(".corrections")
+    expect(errors_only).not_to_be_visible()
+    page.locator(".round-mistakes summary").click()
     expect(errors_only.locator("article")).to_have_count(1)
     expect(errors_only.locator("dd").first).not_to_have_text("")
     errors_only.locator("[data-redo=start]").click()
@@ -83,6 +85,7 @@ def verify(browser, base):
     expect(page.locator(".graded-panel .growing-seed")).to_contain_text("새싹")
     expect(page.locator(".graded-panel")).to_contain_text("다시 도전해 1개")
     expect(page.locator(".practice-plan")).to_contain_text("468회")
+    page.locator(".practice-goal summary").click()
     page.locator("#practice-days").select_option("5")
     expect(page.locator(".practice-plan")).to_contain_text("780회")
     page.reload()
@@ -107,7 +110,7 @@ def verify(browser, base):
     page.locator(".wordmark").click()
     expect(page.locator("#lobby-title")).to_contain_text("헷갈렸던 1개")
     page.locator("#trial-round [type=submit]").click()
-    expect(page.locator(".graded-emoji")).to_have_count(4)
+    expect(page.locator(".graded-emoji")).to_have_count(3)
     assert state()["phase"]=="ask"
     for i in range(3):
         ident=state()["answer"]
@@ -118,7 +121,7 @@ def verify(browser, base):
     assert state()["score"]==6
     page.clock.set_fixed_time(now+timedelta(days=5))
     click("start")
-    expect(page.locator(".graded-emoji")).to_have_count(4)
+    expect(page.locator(".graded-emoji")).to_have_count(3)
     assert state()["phase"]=="ask"
     page.locator('[data-lang="en"]:visible').first.click()
     wait_until(page, "document.documentElement.dataset.studyLang==='en'")
@@ -158,11 +161,15 @@ def verify(browser, base):
         expect(page.locator(".graded-feedback")).to_be_visible()
         click("next")
     expect(errors_only.locator("article")).to_have_count(1)
-    expect(errors_only.locator("dd").first.locator("mark")).to_have_text("<x>")
+    page.locator(".round-mistakes summary").click()
+    expect(errors_only.locator("dd").first).to_have_text(term+"<x>")
+    expect(errors_only.locator("dd").first.locator("mark")).to_have_count(0)
     expect(errors_only.locator("x")).to_have_count(0)
     score=state()["score"]
     page.reload()
     expect(errors_only.locator("dd").first).to_contain_text(term)
+    if not errors_only.is_visible():
+        page.locator(".round-mistakes summary").click()
     errors_only.locator("[data-redo=start]").click()
     errors_only.locator("form input").fill(term)
     errors_only.locator("form input").press("Enter")

@@ -78,7 +78,7 @@ SOFTWARE.
   let paperClock = null;
   let lastView="", lastPosition="", focusLanguage="", examPathLanguage="";
   let readingStage=0, advanceFlash=false;
-  let lastPicturePosition="";
+  let lastPicturePosition="", lastGradedPosition="";
   const courseLanguage = course => /^ko(?:-|$)/i.test(course?.lang || "") || /^(korean|topik)$/.test(course?.id || "") ? "ko" : /^ja(?:-|$)/i.test(course?.lang || "") || /^(japanese|jlpt)$/.test(course?.id || "") ? "ja" : "en";
   const studyLanguage = vm => vm.studyLang === "ko" ? "ko" : vm.studyLang === "ja" ? "ja" : vm.studyLang === "en" ? "en" : courseLanguage(vm.course);
   const languageName = vm => studyLanguage(vm) === "ko" ? "한국어" : studyLanguage(vm) === "ja" ? "일본어" : "영어";
@@ -802,9 +802,12 @@ SOFTWARE.
         const due=window.GradedVocab?.dueCount(m.profile,m.studyLang) || 0;
         return (due?`<p><button class="button primary" data-graded="due">단계별 어휘 복습 · ${number(due)}단어</button></p>`:"")+notebook.dueLinks(m)+review(m);
       }, records, words: m => `<p class="word-jumps">${go("단어만 공부하기","flash","button secondary")}${go("단계별 어휘 공부","graded","button primary")}</p>` + (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result:m=>result(m,sheet,actions.matchesAnswer) };
-    const finishedRound=view==="graded" && app.querySelector(".graded.in-round") &&
-      window.GradedVocab.current(vm.profile,vm.studyLang)?.phase==="done";
-    const oldScroll = finishedRound ? 0 : window.scrollY;
+    const gradedRound=view==="graded" && window.GradedVocab.current(vm.profile,vm.studyLang);
+    const gradedPosition=gradedRound ?
+      [vm.studyLang,gradedRound.seed,gradedRound.phase,gradedRound.pos,gradedRound.taught].join("/") : "";
+    // The preceding card may have been scrolled all the way to its bottom button.
+    const oldScroll = gradedPosition!==lastGradedPosition ? 0 : window.scrollY;
+    lastGradedPosition=gradedPosition;
     const previousExamFocus=document.activeElement?.matches("[data-exam-course]>summary") ? document.activeElement.parentElement.dataset.examCourse : "";
     const expandedExams=previousExamFocus?Array.from(app.querySelectorAll("[data-exam-course][open]"),e=>e.dataset.examCourse):[];
     const previousBranch=document.activeElement?.matches("[data-branch]") ? document.activeElement.dataset.branch : "";
@@ -1111,7 +1114,11 @@ SOFTWARE.
           app.querySelector("#"+id)?.focus({preventScroll:true}));
       }
       if (event.target.id === "practice-days")
-        actions.gradedAction("frequency",event.target.value).then(()=>app.querySelector("#practice-days")?.focus({preventScroll:true}));
+        actions.gradedAction("frequency",event.target.value).then(()=>{
+          const goal=app.querySelector(".practice-goal");
+          if(goal) goal.open=true;
+          app.querySelector("#practice-days")?.focus({preventScroll:true});
+        });
       if (event.target.id === "graded-level") actions.gradedAction("level",event.target.value);
       if (event.target.id === "word-level")
         actions.wordFilter(event.target.dataset.langCode, Number(event.target.value));

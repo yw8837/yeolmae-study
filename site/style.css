@@ -931,6 +931,31 @@ picture-words .picture-next button { min-height:52px }
 .graded-trail [data-mark="↻"] {color:var(--accent)}
 .graded-mixup {border-left:2px solid var(--accent);padding-inline-start:12px;margin-block:20px}
 .graded-panel .growing-seed {margin-block:24px}
+.graded-panel .picture-trio {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.picture-trio button {padding:12px 2px;min-height:78px}
+.answer-compare {display:grid;gap:6px;background:var(--wash);padding:12px 16px;border-radius:12px;margin:0 0 18px}
+.answer-compare div {display:grid;align-items:baseline;grid-template-columns:3rem minmax(0,1fr);gap:8px}
+.answer-compare dt {font-size:.92rem;color:var(--muted)}
+.answer-compare dd {margin:0;font-size:1.22rem;line-height:1.48;font-weight:720;overflow-wrap:anywhere}
+.answer-compare mark {background:#ffe0bd;color:#71330d;border-bottom:2px solid currentColor}
+.answer-compare div+div mark {background:#c6efd8;color:#11482f}
+.graded-clue.retry-line {padding:14px 16px;border-radius:12px;background:var(--soft);line-height:1.55;font-size:1.3rem;overflow-wrap:anywhere}
+.graded-panel [lang=ja] {word-break:normal;line-break:strict}
+.retry-word {display:inline-block;color:var(--forest);text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:2px}
+.graded-write input {min-width:0;width:100%;max-width:100%}
+.graded-write form {grid-template-columns:minmax(0,1fr)}
+.graded-panel:has(.retry-tools details[open]) .graded-options {display:none}
+.graded-panel .retry-tools .graded-write {margin:0}
+.retry-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.retry-tools .graded-write[open] {width:100%}
+.retry-tools .graded-write[open] form {grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.retry-tools .graded-write[open] label {grid-column:1/-1}
+.retry-tools .graded-write[open] form .button {background:var(--button);color:var(--on-button);margin:0}
+.graded-feedback .orchard-fruit {flex:none}
+.retry-cue {line-height:1.55;margin-bottom:12px}
+.round-mistakes>summary,.practice-goal>summary {padding-block:13px;cursor:pointer;color:var(--forest);font-weight:720;min-height:48px}
+.round-mistakes,.practice-goal {border-top:1px solid var(--line)}
+.round-mistakes .corrections {margin-top:0}
 @media(max-width:520px) {
   .graded-level {gap:6px 10px;margin-bottom:24px}
   .graded-level select {width:100%;order:2}
@@ -938,6 +963,22 @@ picture-words .picture-next button { min-height:52px }
   .page-graded .page-heading {margin-bottom:12px}
   .graded-panel {padding:0 0 20px}
   .graded-exits .button {flex:1;white-space:normal}
+  .graded:is(.in-round,:has(.all-answers)) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center
+  }
+  .graded:is(.in-round,:has(.all-answers)) > * {grid-column:1/-1}
+  .graded:is(.in-round,:has(.all-answers)) .page-heading {grid-area:1/2;margin:0}
+  .graded:is(.in-round,:has(.all-answers)) .graded-level {grid-area:1/1;min-width:0}
+  .graded:is(.in-round,:has(.all-answers)) :is(.page-heading h1,.graded-level label) {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+  }
+  .graded:is(.in-round,:has(.all-answers)) .graded-level select {order:0}
+  .graded:is(.in-round,:has(.all-answers)) .graded-level .text-link {margin-left:0}
+  .in-round .graded-write,.in-round .graded-options {margin-block:10px}
+  .in-round .graded-panel h2 {margin-bottom:10px}
+  .in-round .graded-example {margin-bottom:0}
+  .in-round .graded-feedback {margin-block:0 10px}
+  .in-round .graded-panel .graded-clue {overflow-wrap:anywhere}
 }
 
 .trial-entry {display:flex;align-items:stretch;flex-wrap:wrap;gap:8px;margin-bottom:16px}

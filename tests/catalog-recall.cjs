@@ -9,7 +9,7 @@ for (const lang of ["ko","en","ja"]) {
 require("../site/graded-practice");
 const api=GradedVocab;
 async function run() {
-  let entries=0, checked=0;
+  let entries=0, checked=0, taughtOnly=0;
   const modes={};
   for(const lang of ["ko","en","ja"]) {
     await api.load(lang);
@@ -23,6 +23,10 @@ async function run() {
         assert.ok(entry.term.trim() && entry.meaning.trim(),id);
         if(lang==="ja") assert.ok(entry.reading?.trim(),id);
         const level=Number(entry.band.slice(lang.length));
+        const deck=api.deck(lang,level), size=entry.band==="ko0"?3:5;
+        const start=Math.floor(deck.indexOf(entry)/size)*size;
+        const batch=deck.slice(start,start+size).map(x=>x.id);
+        const known=Object.fromEntries(deck.slice(Math.max(0,start-12),start).map(x=>[x.id,[1,1]]));
         const tested=new Set();
         for(const box of [0,1,2,3]) {
           const round={phase:"ask",pos:0,size:1,seed:entries,queue:[id],missed:[],errors:{}};
@@ -36,6 +40,13 @@ async function run() {
           assert.ok(labels.every(s=>s?.trim()),id);
           assert.equal(new Set(labels).size,4,id);
           assert.equal(options.filter(x=>x.id===id).length,1,id);
+          const current={...round,format:2,queue:batch,pos:batch.indexOf(id),size:batch.length};
+          const taught=api.choices({gradedVocab:{cards:known}},lang,current,entry,mode);
+          assert.ok(taught.length>=2 && taught.length<=4,id);
+          assert.ok(taught.every(x=>batch.includes(x.id) || known[x.id]),id);
+          assert.equal(new Set(taught.map(x=>api.optionValue(x,mode))).size,taught.length,id);
+          assert.equal(taught.filter(x=>x.id===id).length,1,id);
+          taughtOnly++;
           const typed=!["meaning","picture"].includes(mode);
           const answer=typed?api.optionValue(entry,mode):id;
           assert.equal(api.assess(p,lang,answer,typed,100).correct,true,id);
@@ -49,6 +60,6 @@ async function run() {
     const total=api.labels[lang].reduce((n,_,level)=>n+api.summary({},lang,level).total,0);
     assert.equal(seen.size,total,lang+" coverage");
   }
-  console.log("CATALOG_RECALL_OK",JSON.stringify({entries,checked,modes}));
+  console.log("CATALOG_RECALL_OK",JSON.stringify({entries,checked,taughtOnly,modes}));
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
