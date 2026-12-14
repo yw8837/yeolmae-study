@@ -9,6 +9,11 @@
   --ui:SUIT,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
   --radius:12px;
 }
+/* Windows WebKit can paint every SUIT weight as hairline. Prefer its
+   native Korean family there. Mobile WebKit and Chromium keep SUIT. */
+@supports (-webkit-font-smoothing:antialiased) and (not (-webkit-text-size-adjust:100%)){
+  :root{--ui:"Malgun Gothic",SUIT,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+}
 :root[data-theme=dark]{
   color-scheme:dark;
   --paper:#17211d;--wash:#222e28;--answer:#202e28;
