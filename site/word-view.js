@@ -82,14 +82,14 @@ window.wordViews = function ({esc, icon, button, go, number}) {
     const writeOption='<details class="young-write-option"><summary>직접 써 볼래요</summary><p>쓰기는 하고 싶을 때만 해요.</p>'+
       button(task.mode==="check"&&!assisted?"도움 없이 떠올리기":"낱말 써 보기","writeYoungWord","button quiet")+'</details>';
     if(phase==="ready")return '<section class="word-exercise young-word" data-young-phase="ready">'+progress+
-      '<h2>듣고, 그림을 찾아요</h2><p class="young-instruction">낱말과 짧은 이야기를 먼저 들어요.</p>'+
+      '<h2>듣고, 그림을 찾아요</h2><p class="young-instruction">낱말을 먼저 들어요. 예문은 눌러서 들을 수 있어요.</p>'+
       '<div class="young-start-picture" aria-hidden="true">'+icon("sound")+'</div>'+
       button(icon("sound")+" 듣고 보기","startYoungWord","button primary young-primary")+writeOption+'</section>';
     if(phase==="teach")return '<section class="word-exercise young-word" data-young-phase="teach">'+progress+
       '<div class="young-teaching-picture">'+youngPicture(entry.term)+'</div><h2 class="young-term">'+esc(entry.term)+'</h2>'+
       '<p class="young-meaning">'+esc(material.meaning)+'</p><p class="young-example">'+esc(entry.example)+'</p>'+
       '<div class="word-actions">'+button("그림 찾아보기 "+icon("arrow"),"findYoungWord","button primary young-primary")+
-      button(icon("sound")+" 한 번 더 듣기","hearWord","button quiet")+'</div>'+writeOption+'</section>';
+      button(icon("sound")+" 낱말 듣기","hearWord","button quiet")+button(icon("sound")+" 예문 듣기","hearExample","button quiet")+'</div>'+writeOption+'</section>';
     if(phase==="choice")return '<section class="word-exercise young-word" data-young-phase="choice">'+progress+
       '<h2 class="young-question">'+esc(material.question)+'</h2>'+
       '<div class="young-choices">'+task.choices.map((choice,index)=>'<button type="button" class="young-choice" data-action="youngWordChoice'+index+'" data-young-choice="'+esc(choice.id)+'"'+(task.wrong.includes(choice.id)?' disabled':'')+'>'+
@@ -109,7 +109,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       youngPicture(entry.term)+'<h2 class="young-term">'+esc(entry.term)+'</h2><p class="young-meaning">'+esc(material.meaning)+'</p>'+
       '<p class="young-feedback-line">'+esc(entry.example)+'</p>'+
       '<div class="word-actions">'+button((feedback.last?"놀이 마치기":"다음 낱말")+" "+icon("arrow"),"nextWord","button primary young-primary")+
-      button(icon("sound")+" 다시 듣기","hearWord","button quiet")+'</div>'+
+      button(icon("sound")+" 낱말 듣기","hearWord","button quiet")+button(icon("sound")+" 예문 듣기","hearExample","button quiet")+'</div>'+
       '<details class="young-record-note"><summary>이 연습의 기록</summary><p>'+
       (mode==="check"&&!assisted?'도움 없이 새 문장에서 떠올린 첫 답을 7일 뒤 확인에 기록했어요.':
        mode==="learn"&&!assisted?'보거나 듣기 전 직접 쓴 첫 시도예요. 7일 뒤 확인과는 달라요.':

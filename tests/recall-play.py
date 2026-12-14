@@ -13,6 +13,7 @@ def verify(browser, url):
         ctx = browser.new_context(viewport={"width": 360, "height": 800},
                                   reduced_motion="reduce", service_workers="block")
         page = ctx.new_page()
+        page.add_init_script("if (window.speechSynthesis) speechSynthesis.speak=()=>{}")
         page.set_default_timeout(7000)
         page.on("pageerror", lambda error: failures.append(str(error)))
         page.on("console", lambda msg: failures.append(msg.text)

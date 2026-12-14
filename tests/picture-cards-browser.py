@@ -10,6 +10,7 @@ def verify(browser, base, portable=False):
     if portable:
         context.set_offline(True)
     page = context.new_page()
+    page.add_init_script("if (window.speechSynthesis) speechSynthesis.speak=()=>{}")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("dialog", lambda dialog: dialog.accept())

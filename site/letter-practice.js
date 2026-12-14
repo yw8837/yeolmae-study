@@ -25,8 +25,8 @@
     const key=Array.from(sound,c=>c.codePointAt(0).toString(16)).join("-");
     return window.portableJamo?.[key];
   }
-  function playLetter(button,lang="ko",sound=button.dataset.sound) {
-    const uri=clipFor(sound,lang);
+  function playLetter(button,lang="ko",sound=button.dataset.sound,options={}) {
+    const uri=options.clip || clipFor(sound,lang);
     if(!uri) return false;
     stopLetter();
     window.speechSynthesis?.cancel();
@@ -36,10 +36,15 @@
     if(message) message.textContent="";
     const job=current={button};
     button?.classList.add("playing");
-    const done=()=>{if(current===job) stopLetter();};
+    const done=()=>{
+      if(current!==job) return;
+      stopLetter();
+      options.ended?.();
+    };
     const fail=()=>{
       if(current!==job) return;
-      done();
+      stopLetter();
+      if(options.failed) return options.failed();
       if(message) message.textContent="소리가 안 나요. 미디어 음량과 블루투스 연결을 확인한 뒤 다시 눌러 주세요.";
     };
     // Prime the second decoder during the same user gesture on mobile.

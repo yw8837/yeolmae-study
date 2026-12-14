@@ -57,6 +57,7 @@ def verify(base):
         entry.context.close()
         for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 800)]:
             page = browser.new_page(viewport={"width": width, "height": height})
+            page.add_init_script("if (window.speechSynthesis) speechSynthesis.speak=()=>{}")
             page.goto(base)
             expect(page.locator("#lobby-title")).to_be_visible()
             shelves = page.locator(".desk-tabs [data-lang]")

@@ -3,7 +3,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright, expect
-from browser import serving, BROWSER_CHANNEL, ROOT
+from browser import serving, wait_until, BROWSER_CHANNEL, ROOT
 
 
 def verify(browser, base):
@@ -58,6 +58,10 @@ def verify(browser, base):
         assert page.evaluate("youngSpoken.length") > 0
         expect(page.locator("#word-input,.word-blank")).to_have_count(0)
         if index == 0:
+            assert page.evaluate("youngSpoken") == [term]
+            action("hearExample").click()
+            wait_until(page, "youngSpoken.length>=2")
+            assert page.evaluate("youngSpoken") == [term, page.locator(".young-example").text_content()]
             page.screenshot(path=str(output / "young-words-teach-mobile.png"), full_page=True)
         action("findYoungWord").click()
         choices = page.locator(".young-choice")

@@ -32,6 +32,12 @@ def verify(base):
         assert not manifest["errors"] and json.loads(manifest["data"])["display"] == "standalone"
         installability = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
         assert not installability, installability
+        # The Korean bank is optional on install, cached on first study and
+        # available on a fresh offline navigation with no device TTS.
+        assert not page.evaluate("async()=>!!(await caches.match('young-bank.js'))")
+        await_bank = "async()=>!!(await caches.match('young-bank.js'))"
+        page.evaluate("()=>GradedVocab.load('ko')")
+        wait_until(page, await_bank)
         # Leave the app before installing the mic fixture. about:blank has no mediaDevices.
         page.goto("about:blank")
         # Feed a real MediaStream into MediaRecorder independently of OS input devices.
@@ -48,6 +54,8 @@ def verify(base):
         ctx.set_offline(True)
         page.goto(base)
         check_main()
+        page.evaluate("()=>GradedVocab.load('ko')")
+        assert page.evaluate("['사과','사','과'].every(k=>youngClips[k].startsWith('data:audio/mpeg;'))")
         assert page.evaluate("""async () => {
           const faces=await document.fonts.load('700 16px SUIT', '한글 영어 일본어');
           const asset=await caches.match(new URL('fonts/SUIT-Variable.woff2',location.href));

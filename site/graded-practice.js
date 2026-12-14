@@ -28,11 +28,24 @@
       document.head.append(script);
     });
   }
+  function loadYoungAudio() {
+    // Keep loading in the background if vocabulary is ready on a slow connection.
+    return new Promise(resolve=>{
+      const timeout=setTimeout(resolve,1800);
+      loadScript("young-bank.js","youngClips").catch(()=>{}).then(()=>{
+        clearTimeout(timeout);
+        resolve();
+      });
+    });
+  }
   function load(lang) {
     if(!loads.has(lang)) {
       const code=lang.toUpperCase();
+      // Korean recordings are optional: VM checks and failed downloads keep TTS available.
+      const audio=lang==="ko" && typeof document!=="undefined" && !window.youngClips
+        ? [loadYoungAudio()] : [];
       const request=Promise.all([loadScript("graded-"+lang+".js","StudyVocab"+code),
-        loadScript("graded-ref-"+lang+".js","StudyRef"+code)])
+        loadScript("graded-ref-"+lang+".js","StudyRef"+code),...audio])
         .then(()=>index(lang,window["StudyVocab"+code],window["StudyRef"+code]))
         .catch(error=>{failures.add(lang);loads.delete(lang);throw error;});
       loads.set(lang,request);

@@ -49,14 +49,14 @@
     const subtitle=picture?"소리를 듣고 골라요":lang==="ja"?"가나로 읽어요":"뜻을 보고 맞혀요";
     return `<button type="button" data-recall>${early?"":symbol}<span>${title}${early?" · "+n+"개":"<small>"+subtitle+"</small>"}</span></button>`;
   }
-  function bind(root,vm,{esc,icon,speak,ids,next,child,early=false}) {
+  function bind(root,vm,{esc,icon,speak,stopYoungAudio,ids,next,child,early=false}) {
     const launch=root.querySelector("[data-recall]");
     if(!launch) return;
     const lang=vm.studyLang, all=ids.map(id=>window.GradedVocab.getEntry(id)).filter(Boolean);
     if(all.length<2) {launch.remove();return;}
     const picture=child && all.every(card=>card.picture);
     const sound=card=>speak(target(card),locales[lang]);
-    const stop=()=>{window.hangulAudio?.stop();window.speechSynthesis?.cancel();};
+    const stop=()=>{stopYoungAudio?.();window.hangulAudio?.stop();window.speechSynthesis?.cancel();};
     const fruit=window.Harvest.fruit;
     const game=document.createElement("dialog");
     game.className="recall-game";

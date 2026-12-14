@@ -74,7 +74,9 @@ def verify(browser, base):
     expect(find('.graded-options [data-value="ja/趣旨"]')).to_have_text("しゅし")
     assert find(".graded-options button").evaluate_all("""buttons=>buttons.every(button=>{
         const rect=button.getBoundingClientRect();
-        return rect.height>=44 && rect.bottom<=document.querySelector('.mobile-nav').getBoundingClientRect().top;
+        const limit=document.querySelector('.mobile-nav')?.getBoundingClientRect().top ?? innerHeight;
+        return rect.height>=52 && rect.bottom<=limit &&
+          button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
     })""")
     before = state()
     assert before["answered"] == 5 and before["correct"] == 4

@@ -13,7 +13,7 @@ PORTABLE = (ROOT / "열매스터디.html").as_uri()
 def checks(suite):
     if suite == "live":
         return [[PY, "tools/verify_deployment.py"], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
-                [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
+                [PY, "tests/young-audio.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 ["node", "--check", "site/recall-play.js"], [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
@@ -26,6 +26,7 @@ def checks(suite):
                          [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"]])
         return commands
     if suite in ("all", "round"):
+        commands.extend([[PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"]])
         commands.extend([["node", "tests/typed-contrast.cjs"], ["node", "tests/graded-feedback.cjs"],
                          [PY, "tests/feedback-browser.py"], [PY, "tests/feedback-browser.py", PORTABLE]])
         commands.extend([["node", "tests/scene-catalog.cjs"], [PY, "tests/recall-play.py"], [PY, "tests/recall-scenes.py"]])

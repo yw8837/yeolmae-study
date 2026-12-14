@@ -1,0 +1,189 @@
+"""Local, disposable learner checks for compact home and Japanese study screens.
+
+Run after building the site: python tests/design-browser.py
+The shortened viewport approximates a keyboard opening; it does not emulate an IME.
+"""
+from playwright.sync_api import expect, sync_playwright
+
+from browser import BROWSER_CHANNEL, serving
+
+
+VIEWPORTS = [(320, 568), (390, 844), (768, 1024), (1360, 900)]
+
+
+def no_overflow(page):
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), \
+        "Page scrolls horizontally"
+
+
+def touch_target(locator):
+    expect(locator).to_be_visible()
+    bounds = locator.bounding_box()
+    assert bounds and bounds["height"] >= 44, ("Target shorter than 44px", bounds)
+
+
+def fully_exposed(page, locator):
+    """Check the complete target and its centre, including fixed navigation overlap."""
+    touch_target(locator)
+    bounds = locator.bounding_box()
+    viewport = page.viewport_size
+    bottom = viewport["height"]
+    for nav in page.locator(".mobile-nav, .desk-links").all():
+        if nav.is_visible() and nav.evaluate("el=>getComputedStyle(el).position==='fixed'"):
+            bottom = min(bottom, nav.bounding_box()["y"])
+    assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= viewport["width"] + 1, bounds
+    assert bounds["y"] >= 0 and bounds["y"] + bounds["height"] <= bottom + 1, (bounds, bottom)
+    assert locator.evaluate("""el => {
+      const r=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }"""), "Target centre is covered by another element"
+
+
+def learner_state(page):
+    return page.evaluate("""() => {
+      const db=JSON.parse(localStorage.getItem('malssi-garden-v2'));
+      const id=sessionStorage.getItem('malssi-active-profile') || db.active;
+      const p=db.profiles.find(p=>p.id===id) || db.profiles[0];
+      const r=GradedVocab.current(p,'ja'), e=GradedVocab.entryFor(r);
+      return {phase:r.phase,size:r.size,taught:r.taught,pos:r.pos,
+        term:e.term,reading:e.reading,meaning:e.meaning,example:e.example,
+        answer:GradedVocab.modeFor(p,'ja',r,e)==='reading'?e.reading:e.term};
+    }""")
+
+
+def home(browser, base, width, height, lang, scheme):
+    context = browser.new_context(viewport={"width": width, "height": height},
+                                  color_scheme=scheme, reduced_motion="reduce", service_workers="block")
+    try:
+        page = context.new_page()
+        page.add_init_script("if (window.speechSynthesis) speechSynthesis.speak=()=>{}")
+        page.set_default_timeout(7000)
+        page.goto(f"{base}?lang={lang}#lobby", wait_until="load", timeout=30000)
+        expect(page.locator(".desk-tabs")).to_be_visible()
+        fully_exposed(page, page.locator("#trial-round .primary"))
+        fully_exposed(page, page.locator("#desk-level"))
+        assert page.locator("#desk-level").bounding_box()["width"] >= 96
+        links = page.locator(".quick-study [data-quick]")
+        expect(links).to_have_count(4)
+        for link in links.all():
+            touch_target(link)
+        expect(page.locator('.desk-links [data-go="review"]')).to_be_visible()
+        growth = page.locator(".seed-path")
+        if growth.get_attribute("open") is None:
+            growth.locator("summary").click()
+        expect(growth.locator("li")).to_have_count(5)
+        expect(growth.locator('[aria-current="step"]')).to_contain_text("씨앗")
+        expect(growth.locator("li").last).to_contain_text("20일")
+        growth.locator("summary").click()
+        last = page.locator(".lobby-help summary")
+        last.scroll_into_view_if_needed()
+        fully_exposed(page, last)
+        last.click()
+        expect(page.locator(".lobby-help dd").last).to_be_visible()
+        no_overflow(page)
+        if scheme == "dark":
+            expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+        page.locator("#trial-round .primary").click()
+        expect(page.locator(".graded-term")).to_be_visible()
+        expect(page.locator(".mobile-nav,.graded-credit,.graded-shelf")).to_have_count(0)
+        touch_target(page.locator(".graded-term [data-graded=sound]"))
+        if lang == "ko":
+            expect(page.locator(".graded-picture")).to_be_visible()
+            fully_exposed(page, page.locator("[data-graded=next]"))
+        no_overflow(page)
+    finally:
+        context.close()
+
+
+def japanese_round(browser, base):
+    context = browser.new_context(viewport={"width": 390, "height": 844},
+                                  reduced_motion="reduce", service_workers="block")
+    try:
+        page = context.new_page()
+        page.set_default_timeout(7000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(base + "?lang=ja#lobby", wait_until="domcontentloaded")
+        page.locator("#desk-level").select_option("4")
+        page.locator("#trial-round .primary").click()
+        expect(page.locator(".graded-phase-teach")).to_be_visible()
+        expect(page.locator("#graded-level")).to_have_value("4")
+        assert learner_state(page)["size"] == 5, "N1 starts with five fresh words"
+        expect(page.locator(".learn-korean-link:visible")).to_have_count(0)
+        word_audio = page.locator('.graded-definition [data-graded="sound"]')
+        example_audio = page.locator('.graded-example [data-graded="example"]')
+        touch_target(word_audio)
+        touch_target(example_audio)
+        assert word_audio.get_attribute("aria-label") != example_audio.get_attribute("aria-label")
+        expect(page.locator('.graded-example p[lang="ja"]')).not_to_have_text("")
+        no_overflow(page)
+
+        # Read all five cards by the same next control a learner uses.
+        for _ in range(5):
+            page.locator('[data-graded="next"]').click()
+        expect(page.locator(".graded-options")).to_be_visible()
+        expect(page.locator(".mobile-nav,.graded-credit,.graded-shelf")).to_have_count(0)
+        for option in page.locator(".graded-options button").all():
+            fully_exposed(page, option)
+            assert option.bounding_box()["height"] >= 52
+        before = learner_state(page)
+        assert before["phase"] == "ask", before
+        page.locator(".wordmark").click()
+        expect(page.locator(".today-desk")).to_be_visible()
+        expect(page.locator(".graded-panel:visible")).to_have_count(0)
+        home_text = page.locator("main").inner_text()
+        for hidden in (before["term"], before["reading"], before["meaning"]):
+            if hidden:
+                assert hidden not in home_text, ("Home reveals the current answer", hidden)
+        fully_exposed(page, page.locator("#trial-round .primary"))
+        page.locator("#trial-round .primary").click()
+        assert learner_state(page) == before, "Returning home must preserve the unfinished question"
+
+        # Resize while focused, as when an on-screen keyboard reduces usable height.
+        writing = page.locator(".graded-write")
+        if writing.get_attribute("open") is None:
+            writing.locator("summary").click()
+        field = page.locator("#graded-input")
+        field.fill(before["answer"])
+        field.focus()
+        page.set_viewport_size({"width": 390, "height": 420})
+        submit = page.locator("#graded-answer button")
+        submit.scroll_into_view_if_needed()
+        fully_exposed(page, submit)
+        submit.click()
+        expect(page.locator(".graded-feedback")).to_contain_text("맞혔어요")
+        assert learner_state(page)["phase"] == "feedback"
+        no_overflow(page)
+        assert not errors, errors
+    finally:
+        context.close()
+
+
+def main():
+    failures = []
+    expect.set_options(timeout=5000)
+    with serving() as base, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel=BROWSER_CHANNEL, timeout=30000)
+        try:
+            for width, height in VIEWPORTS:
+                for lang in ("ko", "en", "ja"):
+                    for scheme in ("light", "dark"):
+                        label = f"home {width}x{height} {lang} {scheme}"
+                        try:
+                            home(browser, base, width, height, lang, scheme)
+                        except Exception as error:
+                            failures.append(f"{label}: {error}")
+                            print(f"FAIL {label}: {str(error).splitlines()[0]}", flush=True)
+            try:
+                japanese_round(browser, base)
+            except Exception as error:
+                failures.append(f"Japanese N1 / return / shortened keyboard viewport: {error}")
+        finally:
+            browser.close()
+    assert not failures, "\n\n".join(failures)
+    print("DESIGN_BROWSER_OK 24 isolated homes; growth path; bottom help; N1 five words; distinct audio targets; "
+          "answer-safe home return; shortened viewport input submission")
+
+
+if __name__ == "__main__":
+    main()

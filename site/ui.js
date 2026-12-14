@@ -38,6 +38,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
   */
   const paths = {
+    cards: '<path d="M12 5l6-1 3 15-10 2-1-5"/><rect x="3" y="3" width="11" height="14" rx="2" transform="rotate(-10 8 10)"/>',
+    chat: '<path d="M7 14l-4 3V6q0-2 2-2h9q2 0 2 2v6q0 2-2 2zm2 4h7l5 3V10q0-2-2-2h-3M7 9h5"/>',
+    test: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 3v3h6V3zM8 13l3 3 5-6"/>',
+    picture: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="15.5" cy="9" r="1.5"/><path d="M3 16l5-5 9 9m-3-3 4-4 3 3"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M9 3h6l.6 2.1 1.8 1 2.1-.1 2 3.5L20 11v2l1.5 1.5-2 3.5-2.1-.1-1.8 1L15 21H9l-.6-2.1-1.8-1-2.1.1-2-3.5L4 13v-2L2.5 9.5l2-3.5 2.1.1 1.8-1L9 3Z"/>',
     pencil: '<path d="M4 20l4.5-1 11-11a2 2 0 0 0-3.5-3.5l-11 11L4 20zM14 6.5l3.5 3.5"/>',
     leaf: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 21c.5 -4.5 2.5 -8 7 -10" /><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z" />',
@@ -74,7 +78,7 @@ SOFTWARE.
   const go = (text, view, cls = "text-link") =>
     `<a class="${cls}" href="#${view}" data-go="${view}">${text}</a>`;
   const notebook = window.wordViews({esc, icon, button, go, number});
-  const navigation = [["home","home","학습"],["words","pencil","단어장"],["courses","book","과정"],["review","repeat","복습"],["records","chart","기록"]];
+  const navigation = [["home","home","공부방"],["words","pencil","단어장"],["courses","book","과정"],["review","repeat","복습"],["records","chart","기록"]];
   let paperClock = null;
   let lastView="", lastPosition="", focusLanguage="", examPathLanguage="";
   let readingStage=0, advanceFlash=false;
@@ -103,20 +107,43 @@ SOFTWARE.
   }
   applyTheme();
 
-  function shell(view, vm, content) {
+  function shell(view, vm, content, round) {
     const active = ["graded","flash","marked"].includes(view) ? "words" : ["quiz","result","picturecards","trip"].includes(view) ? "home" : view;
-    const nav = navigation.map(([id,glyph,label])=>`<a href="#${id}" data-go="${id}" class="nav-link" ${id===active?'aria-current="page"':''}>${icon(glyph)}<span>${bilingual(vm,label,({home:"Learn",words:"Words",courses:"Courses",review:"Review",records:"Progress"})[id])}</span></a>`).join("");
+    const lobby = view === "lobby";
+    const nav = navigation.map(([id,glyph,label])=>{
+      const room=lobby && id==="home";
+      const name=room?`<span class="room-language">${{ko:"한글",en:"영어",ja:"일본어"}[studyLanguage(vm)]} </span>공부방`:
+        lobby?label:bilingual(vm,label,({home:"Learn",words:"Words",courses:"Courses",review:"Review",records:"Progress"})[id]);
+      return `<a href="#${id}" data-go="${id}" class="nav-link${room?" desk-room":""}" ${id===active?'aria-current="page"':''}>${icon(glyph)}<span>${name}</span></a>`;
+    }).join("");
     const settings = `<a class="settings-link" href="#settings" data-go="settings" ${view==="settings"?'aria-current="page"':''}>${icon("settings")}<span>내 설정</span></a>`;
+    const theme = button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`);
+    const brand = `<a class="wordmark" href="#lobby" data-go="lobby"${lobby?' aria-current="page"':""}>${icon("leaf")}열매스터디</a>`;
     if (["lobby","pictures","account","plans"].includes(view)) {
-      const account = view === "lobby" && location.protocol !== "file:"
+      const account = lobby && location.protocol !== "file:"
         ? go("<study-account-label>로그인</study-account-label>","account","lobby-login") : "";
       return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
-        <header class="lobby-mast"><div><a class="wordmark" href="#lobby" data-go="lobby">${icon("leaf")}열매스터디</a>
-        <nav aria-label="개인 메뉴">${account}${button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`)}${settings}</nav></div></header>
+        <header class="lobby-mast"><div>${brand}
+        ${lobby?`<nav class="desk-links" aria-label="주 메뉴">${nav}</nav>`:""}
+        <nav aria-label="개인 메뉴">${account}${theme}${settings}</nav></div></header>
         <main id="main" class="lobby page-${view}" tabindex="-1">${content}</main>
         <div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
     }
-    return `<a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="masthead"><div class="mast-inner"><a class="wordmark" href="#lobby" data-go="lobby">${icon("leaf")}열매스터디</a><nav class="desktop-nav" aria-label="주 메뉴">${nav}</nav>${languageControl(vm)}<a class="learn-korean-link" href="?lang=ko#home" lang="en">Learn Korean<span class="topik-link-tail"> / TOPIK</span></a><div class="mast-tools">${button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`)}${settings}</div></div></header><main id="main" tabindex="-1" class="page page-${view} page-lang-${studyLanguage(vm)} ${view==="quiz" && isMorning(vm.question?.prompt) && vm.run?.mode==="lesson" ? "page-illustrated" : ""}">${content}</main><nav class="mobile-nav" aria-label="모바일 주 메뉴">${nav}</nav><div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
+    if (round && round.phase!=="done") {
+      return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+        <header class="masthead round-mast"><div>
+          <a class="wordmark" href="#lobby" data-go="lobby" aria-label="열매스터디 메인으로 돌아가기">${icon("arrow")} 메인</a>
+          ${languageControl(vm)}
+        </div></header>
+        <main id="main" tabindex="-1" class="page page-graded page-lang-${studyLanguage(vm)}">${content}</main>
+        <div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
+    }
+    const korean = view==="home" ? '<a class="learn-korean-link" href="?lang=ko#home" lang="en">Learn Korean<span class="topik-link-tail"> / TOPIK</span></a>' : "";
+    return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+      <header class="masthead"><div class="mast-inner">${brand}<nav class="desktop-nav" aria-label="주 메뉴">${nav}</nav>
+      ${languageControl(vm)}${korean}<div class="mast-tools">${theme}${settings}</div></div></header>
+      <main id="main" tabindex="-1" class="page page-${view} page-lang-${studyLanguage(vm)} ${view==="quiz" && isMorning(vm.question?.prompt) && vm.run?.mode==="lesson" ? "page-illustrated" : ""}">${content}</main>
+      <nav class="mobile-nav" aria-label="모바일 주 메뉴">${nav}</nav><div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
   }
   function heading(main,aside="") {
     return `<div class="page-heading"><h1>${esc(main)}</h1>${aside}</div>`;
@@ -221,6 +248,34 @@ SOFTWARE.
         ${window.GradedVocab.labels[lang].map((label,i)=>`<option value="${i}" ${i===level?"selected":""}>${esc(label)}</option>`).join("")}
       </select>${icon("chevron")}</label>`;
   }
+  // A language bookmark, independent of the words in the active round.
+  function reader(lang) {
+    const glyph={ko:"가",en:"A",ja:"あ"}[lang];
+    return `<svg class="desk-reader" aria-hidden="true" viewBox="0 0 156 140" fill="none">
+      <ellipse cx="78" cy="129" rx="62" ry="5" fill="currentColor" opacity=".12"/>
+      <g fill="#513b27">
+        <path d="M53 113Q27 110 32 123Q35 132 60 125Z"/><path d="M101 115Q125 108 126 121Q125 131 96 126Z"/>
+      </g>
+      <path d="M77 29C111 22 139 49 137 80C135 110 112 122 82 122C44 124 17 111 18 77C19 46 46 25 77 29Z" fill="#ffab31"/>
+      <path d="M19 68C22 107 47 105 79 105S127 104 137 73C141 110 114 123 80 123S12 110 19 68" fill="#ef8422"/>
+      <g class="reader-sprout">
+        <path d="M79 33Q44 36 33 10Q64 3 79 33" fill="#519559"/>
+        <path d="M76 33Q97 -4 128 11Q113 39 76 33" fill="#17634a"/>
+        <path d="M79 34L58 22M79 34Q90 24 104 20" stroke="#144736" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <path d="M42 49l3 -2M35 58l2 -2M48 54l1 -1" stroke="#ffda7c" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#402d22">
+        <ellipse cx="59" cy="64" rx="4" ry="6"/><ellipse cx="96" cy="64" rx="4" ry="6"/>
+        <path d="M71 69q6 8 13 0" fill="none" stroke="#402d22" stroke-width="3.4" stroke-linecap="round"/>
+      </g>
+      <g fill="#f47738"><ellipse cx="45" cy="73" rx="8" ry="4"/><ellipse cx="110" cy="73" rx="8" ry="4"/></g>
+      <path d="M35 77Q63 74 78 85Q94 74 120 77L116 113H43Z" fill="#fff9df" stroke="#a76028" stroke-width="2"/>
+      <path d="M30 82Q52 79 78 90Q100 80 126 82L116 121Q95 118 78 128Q61 119 40 121Z" fill="#13654d" stroke="#104b39" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M78 91V126M39 87Q53 86 72 94" stroke="#659e78" stroke-width="2" stroke-linecap="round"/>
+      <text x="101" y="111" text-anchor="middle" fill="#fff8da" font-size="24" font-weight="850" transform="rotate(-9 101 101)">${glyph}</text>
+      <path d="M30 87C13 87 16 110 34 106C49 103 43 86 30 87M124 88C140 86 141 108 123 106C109 105 110 90 124 88" fill="#ffb442" stroke="#bd601d" stroke-width="2.6"/>
+    </svg>`;
+  }
   function deskLesson(vm,flash) {
     const p=vm.profile, lang=studyLanguage(vm), api=window.GradedVocab;
     const level=api.levelFor(p,lang), run=p.gradedVocab?.runs[lang+level];
@@ -233,7 +288,7 @@ SOFTWARE.
     const choice=p.startModes?.[lang] || "auto";
     const mode=vm.run?.paper?"quiz":choice!=="auto"?choice:modes[flash.last]?flash.last:
       modes.quiz?"quiz":graded?"graded":flash.run && flash.run.pos<flash.run.queue.length?"flash":modes.trip?"trip":"graded";
-    let title,meta,cta,progress="";
+    let title,meta,cta,progress="",hint="";
     if(mode==="quiz") {
       const r=vm.run;
       meta=esc(vm.course.name)+" · "+(r.position+1)+" / "+r.length;
@@ -254,13 +309,16 @@ SOFTWARE.
       const r=flash.run, left=r?r.queue.length-r.pos:0;
       meta=levelMenu(lang,flash.level,true);
       title=!r?"단어 카드 5장":left?(r.review?"복습 ":"단어 ")+left+"개 남았어요":"단어 "+r.queue.length+"개를 봤어요";
+      if(!r) hint="뜻을 떠올리고 카드를 뒤집어요.";
       if(r) progress=meter(r.pos,r.queue.length);
       cta=!r?go("단어 보기 "+icon("arrow"),"flash","button primary"):
         left?go("이어서 공부하기 "+icon("arrow"),"flash","button primary"):
         button("다음 묶음 시작 "+icon("arrow"),"nextFlash");
     } else {
       meta=levelMenu(lang,level);
-      title=lang==="ko" && level===0?"그림으로 낱말 3개":"오늘의 "+name+" 단어";
+      const firstWords=lang==="ko" && level===0;
+      title=firstWords?"그림으로 낱말 3개":"오늘의 "+name+" 단어";
+      if(!run) hint=firstWords?"소리를 듣고 그림을 찾아요.":lang==="ja"?"읽는 법과 뜻을 익혀요.":"뜻을 보고 단어를 떠올려요.";
       if(graded) {
         const teach=run.phase==="teach", total=teach?run.fresh.length:run.queue.length;
         const pos=teach?run.taught:run.pos+Number(run.phase==="feedback");
@@ -273,13 +331,13 @@ SOFTWARE.
       }
       cta=`<button type="submit" class="button primary"><span>${trialLabel(p,lang)}</span> ${icon("arrow")}</button>`;
     }
-    const lesson=`<div class="desk-lesson">
-      <figure class="entry-still"><img src="trip.webp" alt="" width="2172" height="724" fetchpriority="high"></figure>
-      <form id="trial-round" class="trial-entry"><div class="desk-meta">${meta}</div>
-      <h1 id="lobby-title">${title}</h1>${progress}${cta}</form></div>`;
+    const lesson=`<form id="trial-round" class="desk-lesson trial-entry">
+      <div class="desk-subject"><div class="desk-meta">${meta}</div>
+      <h1 id="lobby-title">${title}</h1>${hint?`<p>${hint}</p>`:""}${progress}</div>
+      ${reader(lang)}${cta}</form>`;
     const resume=mode!=="quiz" && vm.run ? button(esc(vm.course.name)+" 이어서 풀기 "+icon("chevron"),"resume","desk-line lobby-resume"):"";
     const gradedLink=mode==="graded"?"":go((graded?"어휘 퀴즈 이어서 풀기":"단계별 어휘 퀴즈")+icon("chevron"),"graded","desk-line");
-    return {lesson,resume,gradedLink,mode};
+    return {lesson,resume,gradedLink};
   }
   function studyWeek(vm,editable=false) {
     const days=vm.week.filter(d=>d.studied).length;
@@ -292,50 +350,47 @@ SOFTWARE.
   }
   function lobby(vm) {
     const current=studyLanguage(vm), flash=window.Flash.info(vm.profile,current);
-    const {lesson,resume,gradedLink,mode}=deskLesson(vm,flash);
+    const {lesson,resume,gradedLink}=deskLesson(vm,flash);
+    const basics={ko:"자음과 모음",en:"알파벳",ja:"히라가나·가타카나"};
+    const exams={ko:"국어 · TOPIK",en:"TOEIC · TOEFL",ja:"JLPT N5–N1"};
     const modes=[
-      ["flash","단어만",'<rect x="5" y="10" width="30" height="35" rx="5" fill="#93bfa2" transform="rotate(-10 20 27)"/><rect x="16" y="6" width="29" height="36" rx="5" fill="#fff8da" transform="rotate(8 30 24)"/><path d="M29 19q-12-5-9 7t8 7q7 5 10-5t-9-9" fill="#f4885c"/><path d="M29 19q0-6 7-6-1 6-7 6" fill="#73a56e"/>'],
-      ["basics","글자·발음",'<rect x="5" y="7" width="34" height="36" rx="8" fill="#ffd489"/><path d="M13 30l7-15 7 15m-11-5h8" stroke-width="3"/><path d="M34 29h-5v8h5l7 6V23z" fill="#fef8e3"/><path d="M45 28q4 5 0 10"/>'],
-      ["trip","회화",'<path d="M37 18h3q7 0 7 7v8q0 6-6 6v6l-9-6h-8q-6 0-6-7V19z" fill="#f5a77e"/><path d="M6 15q0-8 8-8h15q8 0 8 8v8q0 7-8 7h-9l-9 7v-7q-5 0-5-7z" fill="#b8d8c9"/><path d="M14 16h15m-15 6h9"/>'],
-      ["courses","시험 준비",'<rect x="8" y="8" width="31" height="36" rx="4" fill="#fffbe9"/><rect x="15" y="4" width="17" height="8" rx="3" fill="#9cbedd"/><path d="M14 21l3 3 6-7m-9 15 3 3 6-7M27 21h6"/><path d="M29 39l2-8 12-13 5 5-13 13z" fill="#f6af55"/>']
+      ["basics","글자·발음","sound",basics[current]],
+      ["flash","단어만","cards","카드 뒤집기"],
+      ["trip","회화","chat",window.StudyTrip.label(vm.profile,vm.today)],
+      ["courses","시험 준비","test",exams[current]]
     ];
-    const shortcuts=modes.map(([to,name,art])=>`<a href="?lang=${current}#${to}" data-quick data-enter-language="${current}" data-entry-view="${to}">
-      <svg viewBox="0 0 52 50" stroke="#343e33" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${art}</svg>${name}</a>`).join("");
-    const room={ko:"한글",en:"영어",ja:"일본어"}[current]+" 공부방";
+    const shortcuts=modes.map(([to,name,glyph,hint])=>{
+      const trip=to==="trip";
+      return `<a class="desk-line${trip?" trip-invite":""}" href="?lang=${current}#${to}" data-quick data-enter-language="${current}" data-entry-view="${to}">
+        ${icon(glyph)}<b>${name}</b><small>${esc(hint)}</small>${icon("chevron")}</a>`;
+    }).join("");
+    const picture=current==="ko"?"pictures":"picturecards";
     const due=window.GradedVocab.dueCount(vm.profile,current);
     const review=flash.count?go(window.Harvest.fruit(true)+"<b>다시 볼 단어 "+flash.batch+"개</b><span>복습하기 "+icon("chevron")+"</span>","marked","desk-review"):
       due?`<button type="button" class="desk-review" data-graded="due">${window.Harvest.fruit(true)}<b>복습할 단어가 있어요</b><span>단계 보기 ${icon("chevron")}</span></button>`:"";
     return `<section class="today-desk study-entry" aria-labelledby="lobby-title">
       <div class="desk-tabs">${languageControl(vm)}</div>
-      <div class="desk-grid">${lesson}
-        <div class="desk-tools">
-          <div class="desk-shortcuts">
-            ${review}
-            <nav class="quick-study" aria-label="학습 선택">${shortcuts}</nav>
-          </div>
-          <div class="desk-journal">
-          ${studyWeek(vm,true)}
-          ${growingSeed(vm)}
-          ${location.protocol!=="file:" && vm.profile.days.length?go("<span>내 진도 확인하고 보관하기</span>"+icon("chevron"),"account","desk-backup"):""}
-          </div>
-        </div>
-      </div>
-      <nav class="desk-more" aria-label="다른 연습">
-        ${go(icon("book")+" "+room+" "+icon("chevron"),"home","desk-line desk-room")}
-        ${resume}${gradedLink}
-        ${mode==="trip"?"":`<button type="button" class="desk-line trip-invite" data-action="openTrip">${icon("leaf")}<span>${window.StudyTrip.label(vm.profile,vm.today)}</span>${icon("chevron")}</button>`}
-        <a class="desk-line picture-entry" href="?lang=${current}#${current==="ko"?"pictures":"picturecards"}" data-enter-language="${current}" data-entry-view="${current==="ko"?"pictures":"picturecards"}"><span aria-hidden="true" class="picture-tile tile-나비"></span>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]} ${icon("chevron")}</a>
-      </nav>${studyOptions(vm)}</section>
-      <nav class="desk-links" aria-label="내 공부">${go(icon("pencil")+" 단어장","words")}${go(icon("repeat")+" 복습","review")}${go(icon("chart")+" 학습 기록","records")}</nav>
+      <div class="desk-start">${lesson}${review}${resume}${gradedLink}</div>
+      <aside class="desk-journal" aria-label="나의 학습">
+        ${studyWeek(vm,true)}
+        ${growingSeed(vm,true)}
+        ${location.protocol!=="file:" && vm.profile.days.length?go("<span>내 진도 확인하고 보관하기</span>"+icon("chevron"),"account","desk-backup"):""}
+      </aside>
+      <nav class="quick-study" aria-label="학습 선택">
+        ${shortcuts}
+        <a class="desk-line picture-entry" href="?lang=${current}#${picture}" data-enter-language="${current}" data-entry-view="${picture}">
+          ${icon("picture")}<b>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]}</b>${icon("chevron")}</a>
+      </nav>${studyOptions(vm)}
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
       <dt>첫 화면을 바꾸려면</dt><dd>최근 7일의 열매 옆 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
       <dt>단어만 공부하려면</dt><dd>언어를 고르고 ‘단어만’을 누르세요. 뜻을 떠올린 다음 확인하고, 헷갈리면 ‘다시 볼래요’를 눌러요. 다섯 개씩 공부해요. 다음 묶음으로 넘어가도 헷갈린 단어는 남아요. 메인에서 세 개씩 다시 보고, ‘알아요’를 누르면 목록에서 빠져요.</dd>
       <dt>열매를 따려면</dt><dd>단계별 어휘 한 판을 마치고 ‘열매 따기’를 눌러 보세요. 방금 배운 낱말과 그림이나 뜻을 짝지어 봐요. 몇 번을 해도 처음 점수는 그대로예요.</dd>
       <dt>틀린 것만 다시 풀려면</dt><dd>결과에서 ‘틀린 것만’을 찾아보세요. 다시 풀 문제만 체크하고 시작하면 돼요. 처음 점수는 바뀌지 않아요.</dd>
-      <dt>아이와 그림으로 시작하려면</dt><dd>한글 탭에서 나비가 있는 ‘그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
+      <dt>아이와 그림으로 시작하려면</dt><dd>한글 탭에서 ‘한글 그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
       <dt>글자부터 배울 때</dt><dd>언어를 고르고 ‘글자·발음’을 누르세요. 예시를 듣고 글자 한 묶음씩 따라 해 보세요.</dd>
+      <dt>회화 연습은 어떻게 하나요?</dt><dd><figure class="entry-still"><img src="trip.webp" alt="" width="2172" height="724"></figure>‘회화’에서 여행지를 골라 보세요. 예문을 듣고 낱말을 바꿔 말한 다음, 직접 녹음해 들어 볼 수 있어요.</dd>
       <dt>시험을 준비할 때</dt><dd>공부방에서 ‘과정 바꾸기’를 누르고 원하는 단계를 고르세요. 일본어는 JLPT 급수를 고른 뒤 그 급수의 어휘나 실전 연습을 열 수 있어요.</dd>
-      </dl></details>`;
+      </dl></details></section>`;
   }
   function home(vm) {
     const {lang,example,next,done,total}=foundation(vm);
@@ -527,14 +582,22 @@ SOFTWARE.
       (due.length?`<section class="review-group" data-review-group="due"><h2>오늘 복습 <span>${number(due.length)}개</span></h2><div class="review-list">${due.map(reviewCard).join("")}</div></section>`:`<p class="empty-message review-empty">${items.length?"오늘 복습할 문제가 없어요.":saved?.count?"문제를 틀리면 아래에 따로 모아 둘게요.":"문제를 풀다가 틀리면 여기에 모아 둘게요."}</p>`) +
       (scheduled.length?`<details class="review-scheduled" data-review-scheduled><summary><span>복습 예정 <small>${number(scheduled.length)}개</small></span>${icon("chevron")}</summary><div class="review-list">${scheduled.map(reviewCard).join("")}</div></details>`:"");
   }
-  function growingSeed(vm) {
+  function growingSeed(vm,showPath=false) {
     const days = new Set(vm.profile.days).size;
     const stages = [[0,"씨앗"],[1,"새싹"],[4,"두 잎"],[10,"꽃봉오리"],[20,"열매"]];
     const index = stages.findLastIndex(([start]) => days >= start);
     const next = stages[index + 1];
-    return `<section class="growing-seed" aria-label="내 열매의 성장">
-      <span class="seed-portrait seed-stage-${index}" aria-hidden="true"><i class="seed-head"><i class="seed-leaf"></i><i class="seed-face"></i></i></span>
-      <div><h2>내 열매 · ${stages[index][1]}</h2><p>${days ? "공부한 날 " + number(days) + "일" : "첫 공부를 마치면 싹이 나요."}${days && next ? " · " + number(next[0] - days) + "일 더 공부하면 " + next[1] : ""}</p></div></section>`;
+    const portrait=i=>`<span class="seed-portrait seed-stage-${i}" aria-hidden="true"><i class="seed-head"><i class="seed-leaf"></i><i class="seed-face"></i></i></span>`;
+    const title="내 열매 · "+stages[index][1];
+    const caption=days?"공부한 날 "+number(days)+"일"+(next?" · "+(next[0]-days)+"일 더 공부하면 "+next[1]:""):"첫 공부를 마치면 싹이 나요.";
+    if(!showPath) return `<section class="growing-seed" aria-label="내 열매의 성장">
+      ${portrait(index)}<div><h2>${title}</h2><p>${caption}</p></div></section>`;
+    return `<details class="growing-seed seed-path" ${matchMedia("(min-width:901px)").matches?"open":""}>
+      <summary><h2>${portrait(index)}<span>${title}<small>${caption}</small></span>${icon("chevron")}</h2></summary>
+      <ol aria-label="공부한 날에 따른 성장 단계">${stages.map(([day,name],i)=>
+        `<li ${index===i?'aria-current="step"':""}>${portrait(i)}<b>${name}</b>${day?day+"일":"시작"}</li>`).join("")}</ol>
+      <p>하루 쉬어도 지금까지 키운 열매는 그대로예요.</p>
+    </details>`;
   }
   function records(vm) {
     const max = Math.max(1, ...vm.week.map((d) => d.count));
@@ -820,7 +883,8 @@ SOFTWARE.
     const changed = lastView !== view;
     document.documentElement.dataset.studyLang=studyLanguage(vm);
     window.hangulAudio?.stop();
-    app.innerHTML = shell(view, vm, (screens[view] || home)(vm));
+    actions.stopYoungAudio?.();
+    app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
     bind(app);
     if(["flash","marked"].includes(view)) window.Flash.bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked:view==="marked"});
     advanceFlash=false;
@@ -830,7 +894,7 @@ SOFTWARE.
         const run=window.GradedVocab.current(vm.profile,vm.studyLang);
         const early=run.phase==="teach";
         const ids=early?run.fresh.slice(0,run.taught+1):run.queue.slice(0,run.size);
-        window.RecallPlay.bind(app,vm,{esc,icon,speak:actions.speak,ids,early,
+        window.RecallPlay.bind(app,vm,{esc,icon,speak:actions.speak,stopYoungAudio:actions.stopYoungAudio,ids,early,
           child:vm.studyLang==="ko" && window.GradedVocab.levelFor(vm.profile,"ko")===0,
           next:app.querySelector(early?"[data-graded=next]":".graded-exits [data-graded=start]")});
       }
@@ -901,7 +965,7 @@ SOFTWARE.
         const op=el.dataset.graded;
         if(op==="due") actions.openGradedDue();
         else if(op==="retry") {window.GradedVocab.retry(vm.studyLang);actions.refreshGraded();}
-        else if(op==="sound" || op==="example") actions.gradedSound(op==="example");
+        else if(["sound","example","syllable","split"].includes(op)) actions.gradedSound(op,el.dataset.value);
         else actions.gradedAction(op,el.dataset.value);
       } else if (el.hasAttribute("data-picture-choice")) {
         actions.pictureChoice(Number(el.dataset.pictureChoice));
@@ -1000,9 +1064,7 @@ SOFTWARE.
           actions.go("flash");
           return;
         }
-        if (act === "openTrip") {
-          actions.openTrip(vm.studyLang);
-        } else if (act === "theme") {
+        if (act === "theme") {
           dark = !dark;
           try {
             localStorage.setItem("malssi-theme", dark ? "dark" : "light");

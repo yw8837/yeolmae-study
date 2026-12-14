@@ -9,6 +9,7 @@ sizes = [(320,568),(360,800),(390,844),(768,1024),(1280,800),(844,390)]
 def verify(browser, url):
     ctx=browser.new_context(viewport=dict(width=360,height=800),reduced_motion="reduce",service_workers="block")
     page=ctx.new_page()
+    page.add_init_script("if (window.speechSynthesis) speechSynthesis.speak=()=>{}")
     failures=[]
     page.on("pageerror",lambda error: failures.append(str(error)))
     page.on("console",lambda m: failures.append(m.text) if "Content Security Policy" in m.text and m.type=="error" else None)

@@ -46,7 +46,13 @@ async function main(){
   assert.ok(html().includes('class="young-term">나비'));
   assert.ok(html().includes('노란 나비 한 마리가 날아요.'));
   assert.ok(html().includes('picture-tile tile-나비'));
-  assert.ok(spoken.at(-1).text.includes('나비')&&spoken.at(-1).text.includes('꽃 사이')&&spoken.at(-1).text.includes('노란 나비'));
+  assert.ok(html().includes('꽃 사이'));
+  assert.equal(spoken.at(-1).text,'나비');
+  assert.equal(spoken.at(-1).rate,0.72);
+  await actions.hearExample();
+  assert.equal(spoken.at(-1).text,'노란 나비 한 마리가 날아요.');
+  await actions.hearWord();
+  assert.equal(spoken.at(-1).text,'나비');
   assert.equal(record('ko-word-0-0').baseline,undefined,'teaching does not fabricate a failed or successful blind baseline');
   const met=[];
   for(let index=0;index<8;index++){

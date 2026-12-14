@@ -16,6 +16,13 @@ def verify(browser, url):
         ctx = browser.new_context(viewport={"width": 360, "height": 780},
                                   reduced_motion="reduce", service_workers="block")
         ctx.add_init_script("""window.sceneSpeech=[];
+          const play=HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play=function(){
+            this.muted=true;
+            const text=Object.keys(window.youngClips||{}).find(key=>youngClips[key]===this.src);
+            if(text) window.sceneSpeech.push({text,lang:'ko-KR',clip:true});
+            return play.call(this);
+          };
           Object.defineProperty(window,'speechSynthesis',{value:{
             cancel(){},getVoices(){return []},
             speak(u){window.sceneSpeech.push({text:u.text,lang:u.lang})}
@@ -131,7 +138,10 @@ def verify(browser, url):
                 button.click()
                 wait_until(page, "n=>sceneSpeech.length>n", arg=offset)
                 said = page.evaluate("n=>sceneSpeech.slice(n)", offset)
-                assert said == [{"text": expected, "lang": "ja-JP" if lang == "ja" else "ko-KR"}], said
+                wanted = {"text": expected, "lang": "ja-JP" if lang == "ja" else "ko-KR"}
+                if lang == "ko" and level == 0:
+                    wanted["clip"] = True
+                assert said == [wanted], said
 
             seen = []
             for number in range(2):

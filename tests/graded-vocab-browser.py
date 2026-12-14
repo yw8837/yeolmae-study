@@ -8,7 +8,7 @@ def verify(browser, base):
     ctx=browser.new_context(viewport={"width":360,"height":800},reduced_motion="reduce")
     ctx.add_init_script("""window.gradedSpeech=[];
       Object.defineProperty(window,'speechSynthesis',{value:{
-        cancel(){},getVoices(){return []},speak(utterance){window.gradedSpeech.push(utterance.text)}
+        cancel(){},getVoices(){return []},speak(utterance){window.gradedSpeech.push(utterance.text);utterance.onend?.()}
       }});""")
     page=ctx.new_page()
     errors=[]
@@ -53,7 +53,7 @@ def verify(browser, base):
     assert state()==before
     for _ in range(2): click("next")
     expect(page.locator(".graded-emoji")).to_have_count(3)
-    assert page.evaluate('gradedSpeech.some(s=>s.includes("그림을 골라요"))')
+    wait_until(page, 'gradedSpeech.includes("그림을 골라요.")')
     click("hint")
     expect(page.locator(".graded-clue .graded-picture")).to_be_visible()
     target=state()["answer"]

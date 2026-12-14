@@ -7,6 +7,7 @@ from browser import choose_language, wait_until, BROWSER_CHANNEL, serving, ROOT
 def check(browser, url):
     context = browser.new_context(viewport={"width": 360, "height": 800}, reduced_motion="reduce")
     page = context.new_page()
+    page.add_init_script("if (window.speechSynthesis) speechSynthesis.speak=()=>{}")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     now = datetime(2026, 12, 13, 5, tzinfo=timezone.utc)

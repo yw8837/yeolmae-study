@@ -1187,7 +1187,7 @@
   }
   function youngSpeech(entry, promptOnly=false) {
     const meaning = window.MalssiYoungWords?.[entry.term]?.meaning || entry.meaning;
-    return promptOnly ? meaning+" 그림을 골라요." : entry.term+". "+meaning+" "+entry.example;
+    return promptOnly ? meaning+" 그림을 골라요." : entry.term;
   }
   function finishYoung(p, entry, details) {
     youngRound.completed.add(entry.id);
@@ -1237,13 +1237,45 @@
     const response = reading ? window.wanakana.toHiragana(value.normalize("NFKC").trim()) : value;
     return normalize(response) === normalize(model);
   }
+  // Only one reading may own the gap between two syllables. A new tap,
+  // navigation or a re-render invalidates both playback and its continuation.
+  let youngReading;
+  function stopYoungAudio() {
+    if(!youngReading) return;
+    const {timer,tile}=youngReading;
+    youngReading=null;
+    clearTimeout(timer);
+    tile?.classList.remove("is-playing");
+    window.hangulAudio?.stop();
+    window.speechSynthesis?.cancel();
+  }
+  function readYoung(parts,firstTile=null) {
+    stopYoungAudio();
+    const panel=window.document?.querySelector(".in-round .graded-panel");
+    if(!panel || view!=="graded" || learner().studyLang!=="ko") return;
+    const job=youngReading={};
+    function play(index) {
+      if(youngReading!==job || !panel.isConnected) return;
+      const text=parts[index];
+      if(firstTile!==null) {
+        job.tile=panel.querySelector(`[data-graded="syllable"][data-value="${firstTile+index}"]`);
+        job.tile?.classList.add("is-playing");
+      }
+      const ended=()=>{
+        if(youngReading!==job) return;
+        job.tile?.classList.remove("is-playing");
+        if(index+1<parts.length) job.timer=setTimeout(()=>play(index+1),300);
+        else youngReading=null;
+      };
+      const fallback=()=>actions.speak(text,"ko-KR",0.72,false,ended);
+      const clip=window.youngClips?.[text];
+      if(!clip || !window.hangulAudio?.play(null,"ko",text,{clip,ended,failed:fallback})) fallback();
+    }
+    play(0);
+  }
   const actions = {
+    stopYoungAudio,
     matchesAnswer,
-    openTrip: lang => change(p => {
-      if (view !== "lobby" || !languages.includes(lang)) return;
-      switchStudy(p,lang);
-      go("trip");
-    }),
     tripAction: (lang, token, op, value) => change(p => {
       if (view !== "trip" || lang !== p.studyLang) return;
       window.speechSynthesis?.cancel();
@@ -1265,8 +1297,8 @@
         go("graded");
         const round = api.current(p,lang);
         if (lang === "ko" && api.levelFor(p,lang) === 0 && round?.phase === "teach" && p.gradedVocab.readAloud !== false)
-          return api.entryFor(round).term + ". " + api.entryFor(round).example;
-      }).then(text => { if (typeof text === "string" && view === "graded") actions.speak(text,"ko-KR"); });
+          return api.entryFor(round).term;
+      }).then(text => { if (typeof text === "string") readYoung([text]); });
     },
     studyPlan: (lang,days,preference) => change(p=>{
       if (view!=="lobby" || lang!==p.studyLang || ![3,5,7].includes(days) ||
@@ -1325,9 +1357,18 @@
         actions.openGraded(window.GradedVocab.dueLevel(learner(),lang));
       } catch { if(view===origin) go("graded"); }
     },
-    gradedSound: example => {
+    gradedSound: (op,value) => {
       if(view!=="graded") return;
-      const p=learner(), text=window.GradedVocab.speech(p,p.studyLang,example);
+      const p=learner(), api=window.GradedVocab, text=api.speech(p,p.studyLang,op==="example");
+      if(text && p.studyLang==="ko" && api.levelFor(p,"ko")===0) {
+        if(op==="split") return readYoung(Array.from(text),0);
+        if(op==="syllable") {
+          const index=Number(value), letter=Array.from(text)[index];
+          if(letter) readYoung([letter],index);
+          return;
+        }
+        return readYoung([text]);
+      }
       if(text) actions.speak(text,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
     },
     gradedAction: (action,value) => change(p => {
@@ -1354,17 +1395,17 @@
         const r=api.current(p,lang);
         if(r && r.phase!=="done") {
           const word=api.entryFor(r);
-          if(r.phase==="teach") return {speech:word.term+". "+word.example};
-          if(r.phase==="ask") return {speech:word.term+". 그림을 골라요."};
+          if(r.phase==="teach") return {speech:[word.term]};
+          if(r.phase==="ask") return {speech:[word.term,"그림을 골라요."]};
           if(r.phase==="feedback") {
             const chosen=api.getEntry(r.chosen);
             const cue=r.correct?(r.hint?"그림을 보고 찾았어요. ":r.pos>=r.size?"다시 떠올렸어요. ":"맞았어요. "):
               chosen?"고른 그림은 "+chosen.term+". 다시 들어봐요. ":"다시 들어봐요. ";
-            return {speech:cue+word.term};
+            return {speech:[cue.trim(),word.term]};
           }
         }
       }
-    }).then(result=>{if(result?.speech && view==="graded" && learner().studyLang==="ko") actions.speak(result.speech,"ko-KR");}),
+    }).then(result=>{if(result?.speech) readYoung(result.speech);}),
     startPictureRound: () => change(p => {
       if (view === "picturecards" && window.PictureCards?.start(p,p.studyLang)) pictureExposure(p);
     }),
@@ -1561,7 +1602,7 @@
         return Promise.resolve(change(p => {
           if (asked !== shownWord || youngWord?.owner !== p.id) return;
           memory.noteExposure(p,asked.entry.id,Date.now());
-          return {ok:true,speech:youngSpeech(asked.entry,asked.phase==="choice")};
+          return {ok:true,speech:sentence?asked.entry.example:youngSpeech(asked.entry,asked.phase==="choice")};
         })).then(result => {if(result?.ok)actions.speak(result.speech,"ko-KR");return result;});
       }
       if (wordFeedback?.owner !== learner().id) return;
@@ -1571,7 +1612,7 @@
         return Promise.resolve(change(p => {
           if (wordFeedback !== feedback || feedback.owner !== p.id) return;
           memory.noteExposure(p,entry.id,Date.now());
-          return {ok:true,speech:youngSpeech(entry)};
+          return {ok:true,speech:sentence?entry.example:youngSpeech(entry)};
         })).then(result=>{if(result?.ok)actions.speak(result.speech,"ko-KR");return result;});
       }
       const example = entry.type === "dictionary" ? entry.definition :
@@ -1838,14 +1879,22 @@
           go("courses");
         }
       }),
-    speak: (text, lang, rate, optional=false) => {
+    speak: (text, lang, rate, optional=false, ended) => {
       const q = resolvedRun();
       const locale=lang || q?.course.lang;
       if(!locale || !text) return;
       const language=locale.split("-")[0];
-      if(window.hangulAudio?.play(null,language,String(text))) return;
+      if(!ended) stopYoungAudio();
+      const young=language==="ko" && ((view==="graded" && window.GradedVocab.levelFor(learner(),"ko")===0) ||
+        (view==="words" && (shownWord?.young || wordFeedback?.young)));
+      if(!ended && young && view==="graded" && window.youngClips?.[text]) {
+        const failed=()=>actions.speak(text,locale,0.72,optional,()=>{});
+        if(window.hangulAudio?.play(null,language,String(text),{clip:window.youngClips[text],failed})) return;
+      }
+      if(!ended && !young && window.hangulAudio?.play(null,language,String(text))) return;
       window.hangulAudio?.stop();
       const report=()=>{
+        ended?.();
         const hint=window.document?.querySelector("dialog[open] [data-scene-panel] [role=status]") ||
           window.document?.querySelector("dialog[open] [role=status]") || window.document?.querySelector(".notice");
         if(hint) hint.textContent="소리를 재생하지 못했어요. 기기의 음성 출력 언어와 미디어 음량을 확인해 주세요.";
@@ -1856,7 +1905,8 @@
       }
       const u = new SpeechSynthesisUtterance(String(text));
       u.lang = locale;
-      u.rate = rate === 0.72 ? 0.72 : 0.92;
+      if(ended) u.onend=ended;
+      u.rate = young || rate === 0.72 ? 0.72 : 0.92;
       if (navigator.onLine === false) {
         // Prefer an installed voice offline, retaining the system fallback if
         // voices are not yet available or no matching local language exists.
