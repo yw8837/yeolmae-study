@@ -39,8 +39,11 @@
       const roundIntro=shortRound?"세 낱말을 듣고 그림을 찾아요.":"한 판에 최대 다섯 단어를 연습해요. 복습할 단어부터 시작해요.";
       const correction=finish?sheet(api.corrections(p,lang,r)):"";
       const exits=`<div class="graded-exits">${more?button(finish?"다음 한 판":shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary"):""}${finish?go("오늘은 여기까지","home","button secondary"):""}</div>`;
-      const game=finish && r.size>1?`<button type="button" data-harvest>${window.Harvest.fruit(true)}<span>열매 따기<small>방금 배운 낱말로 짝 맞추기</small></span>${icon("arrow")}</button>`:"";
-      const recent=finish ? `<p>첫 시도에 ${number(r.size-r.missed.length)}개를 혼자 맞혔어요.${r.recalled?.length?` 다시 도전해 ${number(r.recalled.length)}개를 더 떠올렸어요.`:""}</p>${game}${exits}${correction}<details class="all-answers"><summary>이번 판 낱말 전체</summary><ul class="graded-recap">${r.queue.slice(0,r.size).map(id=>{
+      const game=finish && r.size>1?`<div class="round-play">${window.RecallPlay.launchLabel(lang,shortRound,r.size)}
+        <button type="button" data-harvest>${window.Harvest.fruit(true)}<span>열매 따기<small>${shortRound?"낱말과 그림 짝짓기":"단어와 뜻 짝짓기"}</small></span></button></div>`:"";
+      const regained=finish?r.previousMisses?.filter(id=>!r.missed.includes(id)):[];
+      const win=regained?.length?`<p class="memory-win">${window.Harvest.fruit(true)} 지난번에 헷갈린 ${regained.length}개를 이번엔 한 번에 맞혔어요.</p>`:"";
+      const recent=finish ? `<p>첫 시도에 ${number(r.size-r.missed.length)}개를 혼자 맞혔어요.${r.recalled?.length?` 다시 도전해 ${number(r.recalled.length)}개를 더 떠올렸어요.`:""}</p>${win}${game}${exits}${correction}<details class="all-answers"><summary>이번 판 낱말 전체</summary><ul class="graded-recap">${r.queue.slice(0,r.size).map(id=>{
         const e=api.getEntry(id);
         const due=p.gradedVocab.cards[id]?.[1];
         const attempt=r.errors?.[id];
@@ -70,15 +73,24 @@
         if(r.missed.includes(id)) return "↻";
         return (r.phase==="feedback" ? i<=r.pos : i<r.pos) ? "✓":"·";
       });
-      const trail=r.phase==="teach"?"":`<span class="graded-trail" aria-hidden="true">${collected.map(mark=>`<b data-mark="${mark}">${mark}</b>`).join("")}</span>`;
+      const trail=r.phase==="teach"?`<span class="graded-trail" aria-hidden="true">${r.fresh.map((_,i)=>window.Harvest.fruit(i<=r.taught)).join("")}</span>`:
+        `<span class="graded-trail" aria-hidden="true">${collected.map(mark=>`<b data-mark="${mark}">${mark}</b>`).join("")}</span>`;
       const tag=`<p class="graded-step">${esc(step)}${trail}</p>`;
       let contents;
-      if(r.phase==="teach") contents=details(e)+button(r.taught+1===r.fresh.length?"기억해 보기":"다음 단어","next","primary");
+      if(r.phase==="teach") {
+        const next=button(r.taught+1===r.fresh.length?"기억해 보기":"다음 단어","next","primary");
+        const play=r.taught>=1?window.RecallPlay.launchLabel(lang,lang==="ko" && level===0,r.taught+1,true):"";
+        contents=details(e)+`<div class="teach-actions${r.taught===1?" first-play":""}">${play}${next}</div>`;
+      }
       else if(r.phase==="feedback") {
         const chosen=api.getEntry(r.chosen);
         const contrast=chosen?`<p class="graded-mixup">내가 고른 단어 · ${chosen.picture?esc(chosen.picture)+" ":""}<strong lang="${lang}">${esc(chosen.term)}</strong> · ${esc(chosen.meaning)}</p>`:"";
-        const feedback=r.correct?(r.hint?"그림을 보고 찾았어요.":r.pos>=r.size?"다시 떠올렸어요!":"맞혔어요."):"함께 다시 볼까요?";
-        contents=`<p role="status" class="graded-feedback">${feedback}</p>`+contrast+details(e)+button(r.pos+1===r.queue.length?"한 판 마치기":"다음으로","next","primary");
+        let streak=0;
+        if(r.pos<r.size) for(let j=r.pos;j>=0 && !r.missed.includes(r.queue[j]);j--) streak++;
+        const feedback=!r.correct?"함께 다시 볼까요?":r.hint?"그림을 보고 찾았어요.":r.pos>=r.size?"다시 떠올렸어요!":
+          r.previousMisses?.includes(e.id)?"지난번엔 헷갈렸던 단어, 이번엔 맞혔어요!":
+          streak>1?`${streak}개 연속으로 맞혔어요!`:"맞혔어요.";
+        contents=`<p role="status" class="graded-feedback">${r.correct?window.Harvest.fruit(true):icon("repeat")} ${feedback}</p>`+contrast+details(e)+button(r.pos+1===r.queue.length?"한 판 마치기":"다음으로","next","primary");
       }
       else {
         const mode=api.modeFor(p,lang,r,e), options=api.choices(p,lang,r,e,mode);

@@ -1,0 +1,277 @@
+"""Optional memory play in disposable profiles; never use an existing learner's records."""
+import sys
+from datetime import datetime, timezone
+from browser import BROWSER_CHANNEL, ROOT, choose_language, expect, serving, sync_playwright, wait_until
+
+SIZES = [(320, 568), (360, 800), (768, 1024), (1280, 800)]
+
+
+def verify(browser, url):
+    failures = []
+    (ROOT / "output").mkdir(exist_ok=True)
+    for lang, level in [("ko", 0), ("en", 0), ("ja", 0), ("ja", 4)]:
+        ctx = browser.new_context(viewport={"width": 360, "height": 800},
+                                  reduced_motion="reduce", service_workers="block")
+        page = ctx.new_page()
+        page.set_default_timeout(7000)
+        page.on("pageerror", lambda error: failures.append(str(error)))
+        page.on("console", lambda msg: failures.append(msg.text)
+                if msg.type == "error" and "Content Security Policy" in msg.text else None)
+        page.clock.set_fixed_time(datetime(2026, 12, 14, 3, tzinfo=timezone.utc))
+        page.goto(url, wait_until="domcontentloaded")
+        choose_language(page, lang)
+        page.locator("#trial-round [type=submit]").click()
+        expect(page.locator(".graded-definition")).to_be_visible()
+        if level:
+            page.locator("#graded-level").select_option(str(level))
+            page.locator('[data-graded="start"]').click()
+            expect(page.locator(".graded-definition")).to_be_visible()
+            expect(page.locator("#graded-level")).to_have_value(str(level))
+
+        def snapshot():
+            return page.evaluate("studyCloudLocal.snapshot()")
+
+        def round_state():
+            return page.evaluate("""() => {const db=studyCloudLocal.snapshot();
+              const p=db.profiles.find(p=>p.id===db.active)||db.profiles[0];
+              return GradedVocab.current(p,p.studyLang)}""")
+
+        def graded_next():
+            previous = round_state()
+            assert previous and previous["phase"] in ("teach","feedback"), previous
+            page.locator('[data-graded="next"]').click()
+            wait_until(page, """previous => {const db=studyCloudLocal.snapshot();
+              const p=db.profiles.find(p=>p.id===db.active)||db.profiles[0];
+              return JSON.stringify(GradedVocab.current(p,p.studyLang))!==JSON.stringify(previous)}""",
+                       arg=previous)
+
+        def entry_screenshot(tag):
+            page.set_viewport_size({"width": 360, "height": 800})
+            page.locator("[data-recall]").first.scroll_into_view_if_needed()
+            page.screenshot(path=ROOT / "output" / f"play-{lang}{level}-{tag}.png")
+
+        game = page.locator("dialog.recall-game[open]")
+
+        def launch():
+            button = page.locator("[data-recall]").first
+            expect(button).to_be_visible()
+            button.focus()
+            page.keyboard.press("Enter")
+            expect(game).to_be_visible()
+            return button
+
+        def layout(tag):
+            for theme in ["light", "dark"]:
+                page.evaluate("theme=>document.documentElement.dataset.theme=theme", theme)
+                for width, height in SIZES:
+                    page.set_viewport_size({"width": width, "height": height})
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (tag, theme, width)
+                    assert game.evaluate("e=>e.scrollWidth<=e.clientWidth"), (tag, theme, width)
+                    assert game.locator("button:visible").evaluate_all(
+                        "bs=>bs.every(b=>b.offsetHeight>=44 && b.offsetWidth>=44)"), (tag, theme, width)
+            page.set_viewport_size({"width": 360, "height": 800})
+            page.screenshot(path=ROOT / "output" / f"play-{tag}.png")
+            page.evaluate("document.documentElement.dataset.theme='light'")
+
+        def finish_game(*, wrong=False, hint=False):
+            seen, missed = [], []
+            while not game.locator("[data-recall-summary]").count():
+                stage = game.locator("[data-recall-id]")
+                expect(stage).to_be_visible()
+                ident = stage.get_attribute("data-recall-id")
+                assert ident not in seen, ("repeated question", ident, seen)
+                seen.append(ident)
+                card = page.evaluate("id=>GradedVocab.getEntry(id)", ident)
+                pictures = game.locator("[data-picture-id]")
+                if pictures.count():
+                    expect(game.locator("[data-recall-audio]")).to_be_visible()
+                    game.locator("[data-recall-audio]").click()
+                    if wrong and len(seen) == 1:
+                        bad = next(i for i, value in enumerate(pictures.evaluate_all(
+                            "bs=>bs.map(b=>b.dataset.pictureId)")) if value != ident)
+                        pictures.nth(bad).click()
+                        expect(stage).to_have_attribute("data-recall-id", ident)
+                        expect(game.locator("[data-recall-next]")).to_have_count(0)
+                        missed.append(ident)
+                    pictures.evaluate_all("(bs,id)=>bs.find(b=>b.dataset.pictureId===id).click()", ident)
+                else:
+                    target = (card.get("reading") or card["term"]) if lang == "ja" else card["term"]
+                    field = game.locator(".recall-form input")
+                    if field.count():
+                        if wrong and len(seen) == 1:
+                            field.fill(target + "x")
+                            field.press("Enter")
+                            expect(game.locator("[role=status]")).to_contain_text("한 번 더")
+                            expect(game.locator("[data-recall-next]")).to_have_count(0)
+                            missed.append(ident)
+                        if hint and len(seen) == 2:
+                            field.fill("")
+                            game.locator("[data-hint]").click()
+                            expect(field).to_have_value("")
+                            assert game.locator(".recall-slots").inner_text().strip()
+                            expect(game.locator("[data-recall-next]")).to_have_count(0)
+                            missed.append(ident)
+                        field.fill(target)
+                        field.press("Enter")
+                        expect(game.locator("[data-recall-next]")).to_be_visible()
+                        game.locator("[data-recall-next]").click()
+                        continue
+                    remaining = target
+                    if hint and len(seen) == 1:
+                        pieces_before = game.locator("[data-piece]:enabled").all_inner_texts()
+                        game.locator("[data-hint]").click()
+                        assert game.locator("[data-piece]:enabled").all_inner_texts() == pieces_before
+                        expect(game.locator("[data-piece].guided")).to_have_count(1)
+                        assert not game.locator(".recall-slots").inner_text().strip()
+                        expect(game.locator("[data-recall-next]")).to_have_count(0)
+                        missed.append(ident)
+                    if lang == "ja" and wrong and len(seen) == 3:
+                        game.locator("[data-recall-audio]").click()
+                        expect(game.locator("[data-recall-next]")).to_have_count(0)
+                        missed.append(ident)
+                    if wrong and len(seen) == (2 if hint else 1):
+                        pieces = game.locator("[data-piece]:enabled")
+                        labels = pieces.all_inner_texts()
+                        bad = next((i for i, label in enumerate(labels)
+                                    if label and not remaining.startswith(label)), None)
+                        assert bad is not None, ("no distractor", ident, labels)
+                        pieces.nth(bad).click()
+                        expect(stage).to_have_attribute("data-recall-id", ident)
+                        expect(game.locator("[data-recall-next]")).to_have_count(0)
+                        missed.append(ident)
+                    for _ in range(len(target) + 1):
+                        if game.locator("[data-recall-next]").count():
+                            break
+                        labels = game.locator("[data-piece]:enabled").all_inner_texts()
+                        # 趣旨 is しゅ + し. The standalone し belongs at the end.
+                        fitting = next((i for i, label in enumerate(labels)
+                                        if label and remaining.startswith(label) and
+                                        remaining[len(label):len(label)+1] not in
+                                        list("ゃゅょぁぃぅぇぉャュョァィゥェォ")), None)
+                        assert fitting is not None, (ident, remaining, labels)
+                        part = labels[fitting]
+                        game.locator("[data-piece]:enabled").nth(fitting).click()
+                        remaining = remaining[len(part):]
+                    assert not remaining, (ident, remaining)
+                expect(game.locator("[data-recall-next]")).to_be_visible()
+                game.locator("[data-recall-next]").click()
+            expect(game.locator("[data-recall-summary]")).to_be_visible()
+            return seen, missed
+
+        # The optional activity is absent before two words have been introduced.
+        expect(page.locator("[data-recall]")).to_have_count(0)
+        graded_next()
+        before = snapshot()
+        second = round_state()
+        assert second["taught"] == 1 and second["phase"] == "teach"
+        entry_screenshot("entry")
+        opener = launch()
+        layout(f"{lang}{level}")
+        page.keyboard.press("Escape")
+        expect(game).to_have_count(0)
+        expect(opener).to_be_focused()
+        assert snapshot() == before
+        launch()
+        if lang != "ko":
+            game.locator("[data-switch]").click()
+            expect(game.locator(".recall-form input")).to_be_visible()
+            expect(game.locator("[data-piece]")).to_have_count(0)
+            game.locator("[data-switch]").click()
+            expect(game.locator(".recall-form")).to_have_count(0)
+            expect(game.locator("[data-piece]").first).to_be_visible()
+        seen, missed = finish_game(wrong=True, hint=lang != "ko")
+        assert set(seen) == set(second["fresh"][:2]), seen
+        assert missed
+        expect(game.locator("[data-recall-retry]")).to_be_visible()
+        game.locator("[data-recall-retry]").click()
+        retried, _ = finish_game()
+        assert set(retried) == set(missed), (retried, missed)
+        expect(game.locator("[data-recall-retry]")).to_have_count(0)
+        assert snapshot() == before
+        game.locator("[data-recall-continue]").click()
+        expect(game).to_have_count(0)
+        expect(page.locator(".graded-definition")).to_be_visible()
+        wait_until(page, """() => {const db=studyCloudLocal.snapshot(),p=db.profiles[0];
+          return GradedVocab.current(p,p.studyLang)?.taught===2}""")
+
+        # Finish the real graded round using only normal study actions.
+        while round_state()["phase"] == "teach":
+            graded_next()
+        n = round_state()["size"]
+        for _ in range(n):
+            ident = round_state()["queue"][round_state()["pos"]]
+            page.locator('[data-graded="answer"]').evaluate_all(
+                "(bs,id)=>bs.find(b=>b.dataset.value===id).click()", ident)
+            expect(page.locator(".graded-feedback")).to_be_visible()
+            graded_next()
+        assert round_state()["phase"] == "done"
+        expect(page.locator("[data-harvest]")).to_be_visible()
+        before = snapshot()
+        completed = round_state()
+        entry_screenshot("result")
+        launch()
+        seen, missed = finish_game(wrong=True, hint=lang != "ko")
+        assert set(seen) == set(completed["queue"][:n]), seen
+        assert set(missed) < set(seen), (missed, seen)
+        game.locator("[data-recall-retry]").click()
+        retried, _ = finish_game()
+        assert set(retried) == set(missed), (retried, missed)
+        expect(game.locator("[data-recall-retry]")).to_have_count(0)
+        game.locator("[data-recall-again]").click()
+        if lang != "ko":
+            expect(game.locator(".recall-form input")).to_be_visible()
+        replayed, typed_missed = finish_game(wrong=lang != "ko", hint=lang != "ko")
+        assert set(replayed) == set(seen)
+        if lang != "ko":
+            assert len(typed_missed) == 2
+            game.locator("[data-recall-retry]").click()
+            typed_retried, _ = finish_game()
+            assert set(typed_retried) == set(typed_missed)
+            expect(game.locator("[data-recall-retry]")).to_have_count(0)
+            assert snapshot() == before
+            game.locator("[data-recall-again]").click()
+            expect(game.locator("[data-piece]").first).to_be_visible()
+            tiled_again, _ = finish_game()
+            assert set(tiled_again) == set(seen)
+        expect(game.locator("[data-recall-retry]")).to_have_count(0)
+        layout(f"{lang}{level}-summary")
+        assert snapshot() == before
+        game.locator("[data-recall-continue]").click()
+        expect(game).to_have_count(0)
+        expect(page.locator(".graded-definition")).to_be_visible()
+        wait_until(page, """() => {const db=studyCloudLocal.snapshot(),p=db.profiles[0];
+          return GradedVocab.current(p,p.studyLang)?.phase==='teach'}""")
+        assert snapshot()["profiles"][0]["answered"] == before["profiles"][0]["answered"]
+
+        # Self-rated cards also offer optional recall when the batch ends.
+        page.goto(url + "#flash")
+        for _ in range(5):
+            page.locator('[data-flash="flip"]').click()
+            page.locator('[data-flash="know"]').click()
+            expect(page.locator('[data-flash="know"]')).to_have_count(0)
+        expect(page.locator(".flash-finish")).to_be_visible()
+        expect(page.locator("[data-harvest]")).to_be_visible()
+        # The last self-rating paints optimistically. Start the comparison
+        # after its own locked write so game activity is the only variable.
+        wait_until(page, """() => {const p=studyCloudLocal.snapshot().profiles[0];
+          return Flash.info(p,p.studyLang).run?.pos===5}""")
+        before = snapshot()
+        opener = launch()
+        seen, _ = finish_game()
+        assert len(seen) == 5
+        expect(game.locator("[data-recall-retry]")).to_have_count(0)
+        page.keyboard.press("Escape")
+        expect(game).to_have_count(0)
+        expect(opener).to_be_focused()
+        assert snapshot() == before
+        print("RECALL_LANGUAGE_OK", lang, level, flush=True)
+        ctx.close()
+    assert not failures, failures
+    print("RECALL_PLAY_OK 3 languages, Japanese N1, hints/errors/subset retry, typing/tile replay, focus, score integrity, flash, 64 layouts")
+
+
+if __name__ == "__main__":
+    with serving() as local, sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
+        verify(browser, sys.argv[1] if len(sys.argv) > 1 else local)
+        browser.close()

@@ -266,7 +266,11 @@ SOFTWARE.
         const pos=teach?run.taught:run.pos+Number(run.phase==="feedback");
         progress=meter(pos,total);
         title=run.phase==="feedback"?"풀이를 확인해요":(teach?"새 단어 ":"남은 문제 ")+(total-pos)+"개";
-      } else if(run) title=trialLabel(p,lang)==="복습 한 판 시작"?"배운 단어를 떠올려요":"다음 단어를 만나 볼까요?";
+      } else if(run) {
+        const due=run.queue.slice(0,run.size).filter(id=>p.gradedVocab.cards[id]?.[1]<=Date.now());
+        const retry=due.filter(id=>p.gradedVocab.cards[id][0]===0).length;
+        title=retry?`헷갈렸던 ${retry}개, 기억나요?`:due.length?`배운 단어 ${due.length}개, 기억나요?`:"다음 단어를 만나 볼까요?";
+      }
       cta=`<button type="submit" class="button primary"><span>${trialLabel(p,lang)}</span> ${icon("arrow")}</button>`;
     }
     const lesson=`<div class="desk-lesson">
@@ -817,7 +821,17 @@ SOFTWARE.
     bind(app);
     if(["flash","marked"].includes(view)) window.Flash.bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked:view==="marked"});
     advanceFlash=false;
-    if(view==="graded") window.Harvest.bind(app,vm,{esc,icon,speak:actions.speak});
+    if(view==="graded"){
+      window.Harvest.bind(app,vm,{esc,icon,speak:actions.speak});
+      if(app.querySelector("[data-recall]")){
+        const run=window.GradedVocab.current(vm.profile,vm.studyLang);
+        const early=run.phase==="teach";
+        const ids=early?run.fresh.slice(0,run.taught+1):run.queue.slice(0,run.size);
+        window.RecallPlay.bind(app,vm,{esc,icon,speak:actions.speak,ids,early,
+          child:vm.studyLang==="ko" && window.GradedVocab.levelFor(vm.profile,"ko")===0,
+          next:app.querySelector(early?"[data-graded=next]":".graded-exits [data-graded=start]")});
+      }
+    }
     app.querySelectorAll("study-letters,foundation-reading").forEach(activity=>{
       activity.showCorrections=(panel,items)=>{
         if(!items.length) return;

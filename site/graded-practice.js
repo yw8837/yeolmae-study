@@ -81,6 +81,9 @@
       if(r.recalled!==undefined && (!Array.isArray(r.recalled) || r.recalled.length>r.size ||
           new Set(r.recalled).size!==r.recalled.length || r.recalled.some(id=>!r.missed.includes(id)))) return false;
       const original = new Set(r.queue.slice(0,r.size));
+      if(r.previousMisses!==undefined && (!Array.isArray(r.previousMisses) ||
+          new Set(r.previousMisses).size!==r.previousMisses.length ||
+          r.previousMisses.some(id=>!original.has(id) || r.fresh.includes(id)))) return false;
       if (original.size!==r.size || [...original].some(id=>!isId(id)) ||
           [r.fresh,r.missed].some(list=>list.length>r.size || new Set(list).size!==list.length || list.some(id=>!original.has(id))) ||
           r.queue.slice(r.size).some((id,i)=>id!==r.missed[i]) || r.queue.length!==r.size+r.missed.length ||
@@ -125,7 +128,9 @@
     const fresh=rows.filter(e=>!data.cards[e.id]).slice(0,roundSize-due.length);
     const queue=[...due,...fresh].map(e=>e.id);
     if (!queue.length) return;
-    data.runs[band]={queue,size:queue.length,fresh:fresh.map(e=>e.id),missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
+    // Capture the last independent attempts before this round updates the interval boxes.
+    const previousMisses=due.filter(e=>data.cards[e.id][0]===0).map(e=>e.id);
+    data.runs[band]={queue,size:queue.length,fresh:fresh.map(e=>e.id),previousMisses,missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
       phase:fresh.length?"teach":"ask", taught:0, pos:0};
   }
   function current(p,lang) {

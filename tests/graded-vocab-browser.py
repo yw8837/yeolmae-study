@@ -104,6 +104,19 @@ def verify(browser, base):
     expect(page.locator(".graded-recap li")).to_have_count(3)
     assert state()["score"]==3
     page.clock.set_fixed_time(now+timedelta(days=1,seconds=1))
+    page.locator(".wordmark").click()
+    expect(page.locator("#lobby-title")).to_contain_text("헷갈렸던 1개")
+    page.locator("#trial-round [type=submit]").click()
+    expect(page.locator(".graded-emoji")).to_have_count(4)
+    assert state()["phase"]=="ask"
+    for i in range(3):
+        ident=state()["answer"]
+        page.locator(".graded-emoji").evaluate_all("(els,id)=>els.find(e=>e.dataset.value===id).click()",ident)
+        expect(page.locator(".graded-feedback")).to_contain_text("지난번엔" if ident==target else "맞혔어요")
+        click("next")
+    expect(page.locator(".memory-win")).to_contain_text("헷갈린 1개")
+    assert state()["score"]==6
+    page.clock.set_fixed_time(now+timedelta(days=5))
     click("start")
     expect(page.locator(".graded-emoji")).to_have_count(4)
     assert state()["phase"]=="ask"

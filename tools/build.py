@@ -18,7 +18,7 @@ picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
 assets += picture_atlases
 assets.extend(["letter-bank.js","flash.js","picture-cards.js","trip-scenes.js","trip.js","corrections.js","trip.webp"])
 graded_data = [f"graded-{prefix}{lang}.js" for lang in ("ko","en","ja") for prefix in ("","ref-")]
-assets.extend(graded_data + ["graded-practice.js","harvest.js","graded-view.js"])
+assets.extend(graded_data + ["graded-practice.js","harvest.js","recall-play.js","graded-view.js"])
 
 jamo = sorted((site/"jamo").glob("*.mp3"))
 if len(jamo)!=42:
@@ -147,6 +147,7 @@ package_files.extend(['docs/수업-점검.md','tools/share-card.html'])
 package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','return','ko-finish'))
 package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-1280','account-360','preferences-360','correction-phone','picture-390'))
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
+package_files.extend('docs/ui-qa/recall-'+name+'.png' for name in ('ja-start','ja','ko'))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',
                       '.agents/skills/yeolmae-study-harness/SKILL.md'])

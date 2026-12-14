@@ -55,6 +55,12 @@ async function main() {
       assert.equal(api.current(copy,lang).phase,"ask","review from memory");
       assert.ok(api.current(copy,lang).queue.includes(first));
       const retry=api.current(copy,lang), target=api.entryFor(retry);
+      assert.deepEqual(retry.previousMisses,[first],"same-day second try isn't next-day recall");
+      const old=structuredClone(copy.gradedVocab);
+      delete old.runs[lang+level].previousMisses;
+      assert.equal(api.valid(old),true,"legacy rounds remain available");
+      old.runs[lang+level].previousMisses=[first,first];
+      assert.equal(api.valid(old),false);
       if (api.modeFor(copy,lang,retry,target)==="term") {
         assert.deepEqual(api.visibleWords(copy,lang),[],"typed review keeps target hidden");
         api.setWriting(copy,lang,false);

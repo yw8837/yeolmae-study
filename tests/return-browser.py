@@ -120,8 +120,59 @@ def verify(browser, url):
     print("RETURN_OK N1, five saved words across sets, prior storage, language isolation, priority, daily growth, matching, progress and scores")
 
 
+def verify_interrupted_flash(browser, url):
+    # An external tab owns the real storage lock: the rating cannot commit before reload.
+    for conflict in [None, "tab", "account"]:
+        ctx=browser.new_context(service_workers="block")
+        page=ctx.new_page()
+        page.goto(url)
+        choose_language(page,"en")
+        page.locator("[data-quick][data-entry-view=flash]").click()
+        wait_until(page,"studyCloudLocal.snapshot().profiles[0].flashCards.en?.last==='flash'")
+        first=page.locator(".flash-sheet h2").inner_text()
+        holder=ctx.new_page()
+        holder.goto(url)
+        holder.evaluate("""()=>{navigator.locks.request('malssi-garden-v2',()=>{
+            window.held=true;return new Promise(r=>window.unlock=r)});}""")
+        wait_until(holder,"window.held===true")
+        page.locator("[data-flash=flip]").click()
+        # Synchronous dispatch exposes the exact interruption boundary, without a timing delay.
+        page.evaluate("document.querySelector('[data-flash=again]').click()")
+        assert page.evaluate("JSON.parse(sessionStorage.getItem('malssi-flash-pending')).term")==first
+        assert page.evaluate("JSON.parse(localStorage.getItem('malssi-garden-v2')).profiles[0].flashCards.en['0'].pos")==0
+        if conflict=="account":
+            page.evaluate("""()=>{const key='malssi-flash-pending',r=JSON.parse(sessionStorage.getItem(key));
+                r.owner='another-disposable-account';sessionStorage.setItem(key,JSON.stringify(r))}""")
+        page.reload(wait_until="domcontentloaded")
+        if conflict=="tab":
+            holder.evaluate("""()=>{const key='malssi-garden-v2',db=JSON.parse(localStorage.getItem(key));
+                db.profiles[0].name='다른 탭';localStorage.setItem(key,JSON.stringify(db))}""")
+        holder.evaluate("window.unlock()")
+        expect(page.locator(".flash-sheet h2")).to_be_visible()
+        wait_until(page,"sessionStorage.getItem('malssi-flash-pending')===null")
+        state=page.evaluate("studyCloudLocal.snapshot().profiles[0]")
+        if conflict:
+            expect(page.locator(".flash-sheet h2")).to_have_text(first)
+            assert state["flashCards"]["en"]["0"]["pos"]==0
+            assert not state["flashCards"]["en"].get("saved")
+            if conflict=="tab": assert state["name"]=='다른 탭'
+        else:
+            assert state["flashCards"]["en"]["0"]["pos"]==1
+            assert state["flashCards"]["en"]["history"]["en/"+first]==1
+            second=page.locator(".flash-sheet h2").inner_text()
+            assert second!=first
+            page.reload()
+            expect(page.locator(".flash-sheet h2")).to_have_text(second)
+            state=page.evaluate("studyCloudLocal.snapshot().profiles[0]")
+            assert state["flashCards"]["en"]["0"]["pos"]==1
+            assert state["flashCards"]["en"]["history"]["en/"+first]==1
+        ctx.close()
+    print("FLASH_INTERRUPTION_OK locked reload, exactly-once replay, stale tab and account rejection")
+
+
 if __name__=="__main__":
     with serving() as local, sync_playwright() as pw:
         browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
         verify(browser,sys.argv[1] if len(sys.argv)>1 else local)
+        verify_interrupted_flash(browser,sys.argv[1] if len(sys.argv)>1 else local)
         browser.close()

@@ -92,7 +92,7 @@
     const key=p.id+":"+lang, locale=({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang];
     const labels=api.labels[lang];
     let {level}=info(p,lang);
-    let deck,run,revealed=false,markedIds;
+    let deck,run,revealed=false,markedIds,saving=false;
     const runKey=()=>marked?"practice":String(level);
     const newRun=offset=>({offset,queue:deck.slice(offset,offset+(marked?3:size)).map(e=>e.id),pos:0,again:[],review:false});
     function open() {
@@ -159,17 +159,23 @@
           ${studyWeek(vm)}
           <h2 tabindex="-1">${count?count+"개만 더 볼까요?":marked && !markedIds.length?"다시 볼 단어를 다 봤어요!":"한 묶음 끝!"}</h2>
           <p>${count?run.again.map(id=>esc(api.getEntry(id).term)).join(" · "):run.queue.length+"개를 모두 떠올렸어요."}</p>
-          ${run.queue.length>=2?`<button type="button" data-harvest>${icon("leaf")} 방금 본 단어로 짝 맞추기 ${icon("arrow")}</button>`:""}</article>
+          ${run.queue.length>=2?`<div class="round-play">${window.RecallPlay.launchLabel(lang,run.queue.every(id=>api.getEntry(id).band==="ko0"),run.queue.length)}
+            <button type="button" data-harvest>${window.Harvest.fruit(true)}<span>열매 따기<small>방금 본 단어로 짝 맞추기</small></span></button></div>`:""}</article>
           <div class="flash-buttons">${count?button("repeat","다시 볼 단어 "+count+"개"):""}${next}</div>`}
         ${card && !revealed && run.pos===0 && !run.offset && !run.review?`<p class="flash-tip">${marked?"‘알아요’를 누르면 복습 목록에서 빠져요.":"뜻을 떠올려 보세요. 헷갈리면 ‘다시 볼래요’를 눌러요."}</p>`:""}
         <footer>${!marked && markedIds.length?go("다시 볼 단어 "+markedIds.length+"개","marked"):go("단계별 어휘 퀴즈","graded")}${go("메인으로","lobby")}</footer>
         ${temporary?"<p>이 탭에서만 이어 볼 수 있어요.</p>":""}`;
-      if(!card) window.Harvest.bind(root,vm,{esc,icon,speak:actions.speak,round:{queue:run.queue,size:run.queue.length}});
+      if(!card) {
+        window.Harvest.bind(root,vm,{esc,icon,speak:actions.speak,round:{queue:run.queue,size:run.queue.length}});
+        window.RecallPlay.bind(root,vm,{esc,icon,speak:actions.speak,ids:run.queue,
+          child:run.queue.every(id=>api.getEntry(id).band==="ko0"),next:root.querySelector("[data-flash=next]")});
+      }
       if(focus) {
         root.querySelector(".flash-sheet>h2").focus({preventScroll:true});
         window.scrollTo({top:0,behavior:"instant"});
       }
       if(!marked) root.querySelector("select").onchange=e=>{
+        if(saving) return;
         level=Number(e.target.value);
         save(p,lang,"level",level);remember(p,lang,"flash");
         revealed=false;open();
@@ -177,7 +183,7 @@
       };
       root.onclick=e=>{
         const op=e.target.closest("[data-flash]")?.dataset.flash;
-        if(!op) return;
+        if(!op || saving) return;
         if(op==="say" || op==="example") return actions.speak(op==="example"?card.example:card.reading || card.term,locale);
         if(op==="flip") {
           revealed=true;draw();
@@ -209,8 +215,11 @@
         save(p,lang,runKey(),run);
         window.hangulAudio.stop();
         window.speechSynthesis?.cancel();
+        saving=true;
+        const persisted=actions.flashSeen(lang,card?.term,p.flashCards,p.id);
         draw(true);
-        Promise.resolve(actions.flashSeen(lang,card?.term,p.flashCards,p.id)).then(()=>{
+        Promise.resolve(persisted).then(()=>{
+          saving=false;
           app.querySelector(".flash-room .flash-sheet>h2")?.focus({preventScroll:true});
         });
       };

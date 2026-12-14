@@ -1288,19 +1288,33 @@
       window.GradedVocab.select(p,p.studyLang,level);
       go("graded");
     }),
-    flashSeen: (lang,term,flashCards,ownerId) => {
+    flashSeen: (lang,term,flashCards,ownerId,receipt) => {
       const owner=learner();
+      if(pending) return Promise.resolve({ok:false,reason:"busy"});
       if(!["flash","marked"].includes(view) || owner.studyLang!==lang || (ownerId && owner.id!==ownerId)) return;
       // Exposure in a different exercise invalidates a blind recall measurement.
       const tracked=new Set((owner.wordMemory?.records || []).map(r=>r.id));
       const matches=term && tracked.size ? words.filter(w=>w.lang===lang && tracked.has(w.id) &&
         w.term.normalize("NFKC")===term.normalize("NFKC")) : [];
-      if(flashCards || matches.length || !owner.days.includes(date())) return change(p=>{
-        if(p.id!==owner.id || p.studyLang!==lang) return;
+      // The tab can close before its queued Web Lock runs. Keep an intent, never flush stale data.
+      const journal="malssi-flash-pending";
+      let intent;
+      if(term && flashCards && window.Flash?.valid(flashCards)) {
+        intent=receipt || {base:raw,owner:db.owner || "",id:owner.id,lang,term,
+          flashCards:JSON.parse(JSON.stringify(flashCards)),day:date(),at:Date.now()};
+        try { sessionStorage.setItem(journal,JSON.stringify(intent)); } catch {}
+      }
+      if(flashCards || matches.length || !owner.days.includes(date())) return Promise.resolve(change(p=>{
+        if(p.id!==owner.id || p.studyLang!==lang ||
+            (intent && (raw!==intent.base || (db.owner || "")!==intent.owner))) return;
         if(flashCards && window.Flash?.valid(flashCards)) p.flashCards=JSON.parse(JSON.stringify(flashCards));
-        if(term && !p.days.includes(date())) p.days.push(date());
-        for(const entry of matches) memory.noteExposure(p,entry.id,Date.now());
-      }, !!term);
+        const day=intent?.day || date();
+        if(term && !p.days.includes(day)) p.days.push(day);
+        for(const entry of matches) memory.noteExposure(p,entry.id,intent?.at || Date.now());
+      }, !!term)).then(result=>{
+        if(intent) try { sessionStorage.removeItem(journal); } catch {}
+        return result;
+      });
     },
     refreshGraded: () => {if(view==="graded") render();},
     openGradedDue: async () => {
@@ -1832,7 +1846,7 @@
       if(window.hangulAudio?.play(null,language,String(text))) return;
       window.hangulAudio?.stop();
       const report=()=>{
-        const hint=window.document?.querySelector(".harvest[open] [role=status],.notice");
+        const hint=window.document?.querySelector("dialog[open] [role=status]") || window.document?.querySelector(".notice");
         if(hint) hint.textContent="소리를 재생하지 못했어요. 기기의 음성 출력 언어와 미디어 음량을 확인해 주세요.";
       };
       if (!window.speechSynthesis || typeof SpeechSynthesisUtterance==="undefined") {
@@ -2027,7 +2041,18 @@
       }
     }
   });
-  function launch() {
+  async function launch() {
+    // Recover only against the exact account and database used by the interrupted screen.
+    let receipt;
+    try { receipt=JSON.parse(sessionStorage.getItem("malssi-flash-pending")); } catch {}
+    if(receipt) {
+      if(receipt.base===raw && receipt.owner===(db.owner || "") && receipt.id===learner().id &&
+          receipt.lang===learner().studyLang && ["flash","marked"].includes(view) &&
+          typeof receipt.term==="string" && /^\d{4}-\d{2}-\d{2}$/.test(receipt.day) &&
+          Number.isSafeInteger(receipt.at) && window.Flash?.valid(receipt.flashCards))
+        await actions.flashSeen(receipt.lang,receipt.term,receipt.flashCards,receipt.id,receipt);
+      try { sessionStorage.removeItem("malssi-flash-pending"); } catch {}
+    }
     // Consume a launch-only language hint so later manual switches survive reload.
     if (typeof URL === "function" && typeof location.href === "string") {
       try {
