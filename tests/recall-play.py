@@ -24,6 +24,9 @@ def verify(browser, url):
         page.locator("#trial-round [type=submit]").click()
         expect(page.locator(".graded-definition")).to_be_visible()
         if level:
+            settings = page.locator(".round-settings:not([open]) > summary")
+            if settings.count():
+                settings.click()
             page.locator("#graded-level").select_option(str(level))
             page.locator('[data-graded="start"]').click()
             expect(page.locator(".graded-definition")).to_be_visible()

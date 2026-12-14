@@ -1,4 +1,4 @@
-/* Optional retrieval game. Only the current, completed round supplies cards.
+/* Optional retrieval game. Completed-round words come before previously studied cards.
    The game has no write path to scores, review intervals or league results. */
 (() => {
   "use strict";
@@ -9,14 +9,44 @@
         fill="${full?"#ffa737":"none"}" stroke="${full?"#be641e":"currentColor"}" stroke-width="1.8" ${full?"":'stroke-dasharray="3 3"'}/>
       ${full?'<path d="M11 25Q12 21 16 20" fill="none" stroke="#ffdf8b" stroke-width="3" stroke-linecap="round"/><g fill="#58381c"><circle cx="18" cy="30" r="1.8"/><circle cx="31" cy="30" r="1.8"/><path d="M21 33Q24 38 28 33" stroke="#58381c" fill="none" stroke-width="1.5" stroke-linecap="round"/></g>':""}</svg>`;
   }
-  function pairs(round) {
+  // Share the whitelist with both games. Short reviews can use older studied
+  // words, but must never fill their boards from unlearned catalog entries.
+  function practiceIds(profile,lang,round=window.GradedVocab.current(profile,lang),limit=5) {
+    const api=window.GradedVocab;
+    const band=lang+api.levelFor(profile,lang);
+    const flash=round?.source==="flash";
+    const ids=[], seen=new Set();
+    const add=id=>{
+      const entry=api.getEntry(id);
+      if(ids.length>=limit || seen.has(id) || !entry || (flash?!entry.band.startsWith(lang):entry.band!==band)) return;
+      seen.add(id);
+      ids.push(id);
+    };
+    // Self-rated cards have their own level and review queue, independent of
+    // the quiz level. Their completed board stays within that exact queue.
+    if(flash) {
+      if(round.phase==="done") round.queue.slice(0,round.size).forEach(add);
+      return ids;
+    }
+    if(round?.phase==="teach") {
+      round.fresh.slice(0,round.taught+1).forEach(add);
+      return ids;
+    }
+    const completed=round?.phase==="done";
+    const shown=completed?round.size:Math.min(round?.size || 0,(round?.pos || 0)+(round?.phase==="feedback"?1:0));
+    round?.queue.slice(0,shown).forEach(add);
+    Object.keys(profile.gradedVocab?.cards || {}).forEach(add);
+    return ids;
+  }
+  function pairs(round,ids=round?.queue.slice(0,round.size) || []) {
     const cards=[];
-    for(const id of round.queue.slice(0,round.size)) {
+    for(const id of ids) {
       const entry=window.GradedVocab.getEntry(id);
+      if(!entry) continue;
       const image=entry.band==="ko0" && entry.picture;
       const clue=image || entry.meaning;
       if(!clue || clue===entry.term || cards.some(c=>c.clue===clue || c.term===entry.term)) continue;
-      cards.push({term:entry.term,sound:entry.reading||entry.term,image,clue});
+      cards.push({id:entry.id,term:entry.term,sound:entry.reading||entry.term,image,clue});
     }
     return cards;
   }
@@ -32,7 +62,7 @@
     const launch=app.querySelector("[data-harvest]");
     if(!launch) return;
     const lang=vm.studyLang;
-    const cards=pairs(round || window.GradedVocab.current(vm.profile,lang));
+    const cards=pairs(null,practiceIds(vm.profile,lang,round || window.GradedVocab.current(vm.profile,lang)));
     if(cards.length<2) {launch.remove();return;}
     const game=document.createElement("dialog");
     game.className="harvest";
@@ -121,5 +151,5 @@
     game.onclose=()=>{window.hangulAudio?.stop();window.speechSynthesis?.cancel();launch.focus({preventScroll:true});};
     launch.onclick=()=>{start();game.showModal();game.querySelector("[data-pair]").focus();};
   }
-  window.Harvest={bind,fruit};
+  window.Harvest={bind,fruit,practiceIds,pairs};
 })();

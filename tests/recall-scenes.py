@@ -45,6 +45,9 @@ def verify(browser, url):
             print("SCENE_ENTRY_MS", lang, level, "document", document_ms,
                   "first_card", round((monotonic()-start)*1000), flush=True)
             if level:
+                settings = page.locator(".round-settings:not([open]) > summary")
+                if settings.count():
+                    settings.click()
                 page.locator("#graded-level").select_option(str(level))
                 page.locator('[data-graded="start"]').click()
                 expect(page.locator(".graded-definition")).to_be_visible()

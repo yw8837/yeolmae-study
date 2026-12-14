@@ -73,7 +73,7 @@ def check(browser, url):
 
 if __name__=="__main__":
     with serving() as local, sync_playwright() as pw:
-        browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
+        browser=pw.chromium.launch(channel=BROWSER_CHANNEL,args=["--mute-audio"])
         for target in sys.argv[1:] or [local,(ROOT/"열매스터디.html").as_uri()]:
             check(browser,target)
         browser.close()

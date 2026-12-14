@@ -2,6 +2,7 @@
 import errno
 import os
 import secrets
+import socket
 import time
 from contextlib import contextmanager
 from functools import partial
@@ -15,6 +16,15 @@ CHANNEL = os.getenv("MALSSI_BROWSER_CHANNEL", "msedge")
 BROWSER_CHANNEL = None if CHANNEL == "headless-shell" else CHANNEL
 ROOT = Path(__file__).resolve().parents[1]
 KEY = 'malssi-garden-v2'
+
+class StudyServer(ThreadingHTTPServer):
+    """Keep QA on its own port even if another local app is already listening."""
+    allow_reuse_address = False
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
 class QuietHandler(SimpleHTTPRequestHandler):
     header_lines=(ROOT/"site"/"_headers").read_text(encoding="utf8").splitlines()
     def end_headers(self):
@@ -41,7 +51,7 @@ def serving():
     handler=partial(QuietHandler,directory=ROOT/'site')
     for _ in range(24):
         try:
-            srv=ThreadingHTTPServer(('127.0.0.1',20000+secrets.randbelow(20000)),handler)
+            srv=StudyServer(('127.0.0.1',20000+secrets.randbelow(20000)),handler)
             break
         except OSError as error:
             if error.errno not in (errno.EADDRINUSE,errno.EACCES):

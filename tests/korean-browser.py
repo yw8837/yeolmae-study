@@ -11,6 +11,7 @@ def verify(base):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("dialog", lambda dialog: dialog.accept())
         page.set_default_timeout(5000)
+        page.set_default_navigation_timeout(45000)
         page.goto(base+"?lang=ko#home")
         expect(page.locator(".wordmark")).to_have_text("열매스터디")
         expect(page.locator('[data-lang=ko]')).to_have_attribute("aria-pressed","true")

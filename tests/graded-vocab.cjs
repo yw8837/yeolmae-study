@@ -93,7 +93,7 @@ async function main() {
     api.advance(retryProfile,"en");
   }
   assert.ok(api.cloze(target,"en"));
-  assert.equal(api.modeFor(retryProfile,"en",retryRound,target),"context");
+  assert.equal(api.modeFor(retryProfile,"en",retryRound,target),"meaning","Without another authored sentence, retry changes to meaning choices");
   const child={};
   api.start(child,"ko",startTime);
   const round=api.current(child,"ko");

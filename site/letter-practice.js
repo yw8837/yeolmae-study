@@ -20,10 +20,15 @@
     button?.classList.remove("playing");
   }
   function clipFor(sound,lang) {
-    if(lang==="en") return window.alphabetClips && Object.hasOwn(window.alphabetClips,sound) ? window.alphabetClips[sound] : null;
+    if(lang==="en") {
+      const clips=window.alphabetClips || window.letterSources?.en;
+      const clip=clips && Object.hasOwn(clips,sound) ? clips[sound] : null;
+      return clip ? new URL(clip,location.href).href : null;
+    }
     if(lang!=="ko") return null;
     const key=Array.from(sound,c=>c.codePointAt(0).toString(16)).join("-");
-    return window.portableJamo?.[key];
+    const clip=window.portableJamo?.[key] || window.letterSources?.ko[key];
+    return clip ? new URL(clip,location.href).href : null;
   }
   function playLetter(button,lang="ko",sound=button.dataset.sound,options={}) {
     const uri=options.clip || clipFor(sound,lang);
@@ -67,8 +72,18 @@
           if(current!==job) return;
         }
         if(context.state!=="running") return fail();
-        const bytes=Uint8Array.from(atob(uri.slice(uri.indexOf(",")+1)),c=>c.charCodeAt(0));
-        const buffer=await context.decodeAudioData(bytes.buffer);
+        let bytes;
+        if(uri.startsWith("data:")) {
+          bytes=Uint8Array.from(atob(uri.slice(uri.indexOf(",")+1)),c=>c.charCodeAt(0)).buffer;
+        } else {
+          job.timer=setTimeout(fail,8000);
+          const response=await fetch(uri);
+          if(!response.ok) throw Error("letter clip unavailable");
+          bytes=await response.arrayBuffer();
+          clearTimeout(job.timer);
+          if(current!==job) return;
+        }
+        const buffer=await context.decodeAudioData(bytes);
         if(current!==job) return;
         const source=job.source=context.createBufferSource();
         source.buffer=buffer;

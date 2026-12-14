@@ -1,7 +1,7 @@
 """Returning from a break, across languages and across the midnight boundary."""
 from datetime import datetime, timedelta, timezone
 import sys
-from browser import BROWSER_CHANNEL, choose_language, expect, serving, sync_playwright, wait_until
+from browser import ROOT, BROWSER_CHANNEL, choose_language, expect, serving, sync_playwright, wait_until
 
 
 def verify(browser, url):
@@ -77,6 +77,8 @@ def verify(browser, url):
     expect(page.locator(".flash-sheet h2")).to_have_text(old)
     main()
     choose_language(page,"ja")
+    expect(page.locator(".desk-review b")).to_have_text("다시 볼 단어 3개")
+    page.screenshot(path=ROOT/"output"/"review-home-360.png")
     tap(".desk-links [data-go=review]")
     expect(page.locator(".review-saved")).to_contain_text(f"다시 볼 단어 {len(terms)}개")
     tap(".review-saved [data-go=marked]")
@@ -87,11 +89,20 @@ def verify(browser, url):
     page.reload()
     tap("[data-go=marked]")
     assert rate("know")==terms[2]
-    main()
+    expect(page.locator(".flash-finish>h2")).to_have_text("오늘 카드 복습 완료")
+    tap(".flash-buttons [data-go=lobby]")
+    for _ in range(2):
+        expect(page.locator(".desk-review b")).to_have_text("표시한 단어 3개 복습 완료")
+        expect(page.locator(".desk-review")).to_have_attribute("data-go","review")
+        expect(page.locator("[data-go=marked]")).to_have_count(0)
+        expect(page.locator(".desk-start")).not_to_contain_text("남았어요")
+        assert page.evaluate("studyCloudLocal.snapshot().profiles[0].flashCards.ja.saved.length") == 3
+        page.reload()
+    page.screenshot(path=ROOT/"output"/"review-done-360.png")
     page.clock.set_fixed_time(start+timedelta(days=1))
     page.reload()
     expect(page.locator(".desk-review")).to_contain_text("3개")
-    expect(page.locator("#lobby-title")).to_contain_text("4개")
+    expect(page.locator("#lobby-title")).to_have_text("5장 중 2번째 카드")
     for theme in ["light","dark"]:
         if theme=="dark":
             tap("[data-action=theme]")
@@ -118,6 +129,51 @@ def verify(browser, url):
     assert not failures,failures
     page.context.close()
     print("RETURN_OK N1, five saved words across sets, prior storage, language isolation, priority, daily growth, matching, progress and scores")
+
+
+def verify_backlog(browser, url):
+    # A large saved list and a due graded card are independent. No credentials
+    # or existing profile are needed to build this fixture.
+    ctx=browser.new_context(viewport=dict(width=320,height=568),service_workers="block",
+                            timezone_id="Asia/Seoul",reduced_motion="reduce")
+    page=ctx.new_page()
+    page.add_init_script("if(window.speechSynthesis) speechSynthesis.speak=()=>{}")
+    now=datetime(2026,12,13,14,55,tzinfo=timezone.utc)
+    page.clock.set_fixed_time(now)
+    page.goto(url+"?lang=en#lobby")
+    ids=page.evaluate("""async ()=>{
+      await GradedVocab.load("en");
+      const db=studyCloudLocal.snapshot(), p=db.profiles[0];
+      const saved=GradedVocab.deck("en",0).slice(0,30).map(w=>w.id);
+      p.flashCards={en:{level:0,saved,history:{[saved.at(-1)]:2}}};
+      GradedVocab.select(p,"en",0);
+      p.gradedVocab.cards[GradedVocab.deck("en",1)[0].id]=[0,Date.now()-500];
+      if(!(await studyCloudLocal.restore(db)).ok) throw Error("fixture");
+      return saved
+    }""")
+    page.reload()
+    expect(page.locator(".desk-review b")).to_have_text("다시 볼 단어 3개")
+    page.locator(".desk-review").click()
+    for i,ident in enumerate([ids[-1],ids[0],ids[1]]):
+        expect(page.locator(".flash-sheet h2")).to_have_text(ident.split("/",1)[1])
+        page.locator("[data-flash=flip]").click()
+        page.locator("[data-flash=again]").click()
+        wait_until(page,"n=>studyCloudLocal.snapshot().profiles[0].flashCards.en.daily?.ids.length===n",arg=i+1)
+    page.locator(".flash-buttons [data-go=lobby]").click()
+    page.reload()
+    expect(page.locator(".desk-review b")).to_have_text("표시한 단어 3개 복습 완료")
+    expect(page.locator(".desk-start")).not_to_contain_text("30개")
+    expect(page.locator(".quick-study [data-graded=due]")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert page.evaluate("studyCloudLocal.snapshot().profiles[0].flashCards.en.saved.length")==30
+    page.locator(".desk-review").click()
+    expect(page.locator(".review-saved")).to_contain_text("30개")
+    page.locator(".wordmark").click()
+    page.clock.set_fixed_time(now+timedelta(minutes=6))
+    page.reload()
+    expect(page.locator(".desk-review b")).to_have_text("다시 볼 단어 3개")
+    ctx.close()
+    print("BACKLOG_OK 30 saved, priority and rollover at KST midnight, optional review, independent graded access")
 
 
 def verify_interrupted_flash(browser, url):
@@ -174,5 +230,6 @@ if __name__=="__main__":
     with serving() as local, sync_playwright() as pw:
         browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
         verify(browser,sys.argv[1] if len(sys.argv)>1 else local)
+        verify_backlog(browser,sys.argv[1] if len(sys.argv)>1 else local)
         verify_interrupted_flash(browser,sys.argv[1] if len(sys.argv)>1 else local)
         browser.close()

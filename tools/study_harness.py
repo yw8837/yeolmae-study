@@ -26,8 +26,8 @@ def checks(suite):
                          [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"]])
         return commands
     if suite in ("all", "round"):
-        commands.extend([[PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"]])
-        commands.extend([["node", "tests/typed-contrast.cjs"], ["node", "tests/graded-feedback.cjs"],
+        commands.extend([[PY, "tests/letter-loading.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"]])
+        commands.extend([["node", "tests/typed-retry.cjs"], ["node", "tests/round-game-vocabulary.cjs"], [PY, "tests/round-game-vocabulary-browser.py"], ["node", "tests/typed-contrast.cjs"], ["node", "tests/graded-feedback.cjs"],
                          [PY, "tests/feedback-browser.py"], [PY, "tests/feedback-browser.py", PORTABLE]])
         commands.extend([["node", "tests/scene-catalog.cjs"], [PY, "tests/recall-play.py"], [PY, "tests/recall-scenes.py"]])
         commands.extend([["node", "tests/account-worker.mjs"], [PY, "tests/account-browser.py"], [PY, "tests/personalization.py"], [PY, "tests/flash-backup.py"], [PY, "tests/harvest-browser.py"]])
@@ -66,7 +66,7 @@ def main():
         # Keep installation, audio decoding and repeated full-HTML reloads
         # separate from competing browser sessions on memory-limited machines.
         isolated=[[PY,str(Path("tests")/name)] for name in
-                  ("pwa-browser.py","foundations-listening.py","mobile-sounds.py")]
+                  ("pwa-browser.py","foundations-listening.py","mobile-sounds.py","hangul-audio.py","young-audio.py")]
         remaining=commands[split:]
         results=[]
         for command in isolated:

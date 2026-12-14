@@ -16,6 +16,8 @@ const cases=[
   ["APLe","apple",["AP<mark>＿</mark>Le","ap<mark>p</mark>le"]],
   ["APPLE","apple",["APPLE","apple"]],
   ["cat","dog",["cat","dog"]],
+  ["x","I",["x","I"]],
+  ["あ","い",["あ","い"]],
   ["apple","banana",["apple","banana"]],
   ["","a",["<mark>＿</mark>","<mark>a</mark>"]],
   ["a","",["<mark>a</mark>","<mark>＿</mark>"]],

@@ -1,0 +1,83 @@
+"use strict";
+const assert=require("node:assert/strict");
+global.window=global;
+for(const lang of ["en","ja"]) for(const prefix of ["graded-","graded-ref-","recall-"]) require("../site/"+prefix+lang);
+require("../site/corrections");
+require("../site/graded-practice");
+require("../site/scene-play");
+require("../site/graded-view");
+window.Harvest={fruit:()=>""};
+window.RecallPlay={launchLabel:()=>""};
+window.StudyTrip={label:()=>""};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api=GradedVocab, now=1800000000000;
+const render=(p,lang)=>renderGradedVocab({profile:p,studyLang:lang},{esc,go:()=>"",icon:()=>"",number:String,growingSeed:()=>"",studyWeek:()=>"",refresh(){},sheet:()=>""});
+function firstMiss(lang,level,typed) {
+  const p={}; api.select(p,lang,level); api.start(p,lang,now);
+  const r=api.current(p,lang); while(r.phase==="teach") api.advance(p,lang);
+  const e=api.entryFor(r); api.assess(p,lang,typed,true,now);
+  return {p,r,e};
+}
+function toRetry({p,r},lang) {
+  api.advance(p,lang);
+  while(r.pos<r.size) {api.assess(p,lang,api.entryFor(r).id,false,now); api.advance(p,lang);}
+}
+(async()=>{
+  await Promise.all([api.load("en"),api.load("ja")]);
+  const kana=firstMiss("ja",4,"しゅじ"), initial=structuredClone(kana.p.gradedVocab.cards[kana.e.id]);
+  let html=render(kana.p,"ja");
+  assert.match(html,/이 부분만 달라요/);
+  assert.match(html,/しゅ<mark>じ<\/mark>/);
+  assert.match(html,/しゅ<mark>し<\/mark>/);
+  assert.equal((html.match(/class="answer-compare"/g)||[]).length,1);
+  toRetry(kana,"ja");
+  html=render(kana.p,"ja");
+  assert.match(html,/다른 문장으로 한 번 더/);
+  assert.match(html,/밑줄 친 말은 어떻게 읽을까요/);
+  assert.ok(api.retryScene("ja",kana.r,kana.e));
+  assert.notEqual(ScenePlay.fill(api.retryScene("ja",kana.r,kana.e),"ja").text,kana.e.example);
+  api.assess(kana.p,"ja","シュシ",true,now);
+  assert.deepEqual(kana.p.gradedVocab.cards[kana.e.id],initial,"Retry preserves first score and due date");
+  assert.equal(kana.r.missed.length,1);
+  api.advance(kana.p,"ja");
+  assert.equal(kana.r.phase,"done","Only one retry is queued");
+  assert.equal(api.valid(kana.p.gradedVocab),true);
+
+  const unrelated=firstMiss("en",0,"<unrelated-answer>");
+  html=render(unrelated.p,"en");
+  assert.ok(!html.includes("answer-compare"),"Unrelated input does not repeat the wrong answer or answer comparison");
+  assert.ok(!html.includes("&lt;unrelated-answer&gt;"));
+  assert.match(html,/정답을 확인해요/);
+  assert.equal((html.match(/class="graded-term"/g)||[]).length,1);
+
+  const saved=RecallScenes.en;
+  try {
+    const retry=firstMiss("en",0,"ii"); toRetry(retry,"en");
+    const batch=retry.r.queue.slice(0,retry.r.size).map(api.getEntry), other=batch[1];
+    RecallScenes.en=[[retry.e.term,other.term,["같은 예문","단서",retry.e.example.replace(retry.e.term,"＿"),0,"결과","해설"]]];
+    assert.equal(api.retryScene("en",retry.r,retry.e),null,"Identical teaching sentence is not another situation");
+    assert.equal(api.modeFor(retry.p,"en",retry.r,retry.e),"term");
+    assert.equal(api.writing(retry.r,retry.e),false,"No new sentence defaults to a choice variation");
+    html=render(retry.p,"en");
+    assert.ok(!html.includes("다른 문장으로 한 번 더"));
+    assert.ok(!html.includes(esc(retry.e.example)));
+    assert.match(html,/배운 단어와 뜻을 보기에서 한 번 더 골라요/);
+    assert.ok(api.choices(retry.p,"en",retry.r,retry.e,"term").length>=2);
+    RecallScenes.en=[[retry.e.term,other.term,["빈칸 없음","","No blank",0],["빈칸 둘","","＿ and ＿",0],["잘못된 정답","","＿",3]]];
+    assert.deepEqual(ScenePlay.pairs("en",batch),[],"Malformed authored situations cannot become retry prompts");
+  } finally {RecallScenes.en=saved;}
+
+  const n1={}; api.select(n1,"ja",4); api.start(n1,"ja",now);
+  const r=api.current(n1,"ja"), e=api.entryFor(r);
+  for(let seed=0;seed<100;seed++) {
+    r.seed=seed;
+    const choices=api.choices(n1,"ja",r,e,"term");
+    assert.ok(choices.some(x=>x.term==="趣向"),"Keep a comparable same-prefix taught distractor");
+    assert.ok(!choices.some(x=>x.term==="意図的"),"Prefer available noun forms to a distinct 的 ending");
+    assert.ok(choices.every(x=>r.queue.includes(x.id)),"Choice balancing never introduces untaught words");
+  }
+  const sheet=createCorrectionSheet({esc,icon:()=>"",speak(){},lang:"en"});
+  html=sheet.sheet([{prompt:"나",answer:"I",mine:"unrelated",typed:true,spelling:value=>[value,"I"]}]);
+  assert.ok(!html.includes("내 답") && !html.includes("unrelated"),"Correction sheet also keeps unrelated answers concise");
+  console.log("TYPED_RETRY_OK kana contrast, unrelated input, fresh situations, honest fallback, first-score preservation, 100 N1 choice seeds");
+})().catch(error=>{console.error(error);process.exitCode=1;});

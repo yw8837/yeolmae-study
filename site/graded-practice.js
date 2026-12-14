@@ -205,7 +205,9 @@
     if(r.format!==2 || r.pos<r.size || e.band==="ko0" || !window.ScenePlay) return null;
     const batch=r.queue.slice(0,r.size).map(id=>cards.get(id));
     const reading=readingMiss(e,r.errors?.[e.id]);
+    const sentenceKey=text=>normalize(String(text || "")).replace(/[.!?。！？]+$/u,"").trim();
     const scenes=window.ScenePlay.pairs(lang,batch).filter(item=>item.answer.id===e.id &&
+      sentenceKey(window.ScenePlay.fill(item,lang).text)!==sentenceKey(e.example) &&
       (!reading || hira(item.options[0].reading)!==hira(item.options[1].reading)));
     return scenes.length?scenes[(r.seed+r.pos)%scenes.length]:null;
   }
@@ -215,7 +217,8 @@
       if(readingMiss(e,r.errors?.[e.id])) return "reading";
       if(retryScene(lang,r,e)) return "context";
       const first=r.errors?.[e.id]?.mode;
-      if(first!=="context" && cloze(e,lang)) return "context";
+      // The teaching card already showed e.example. Without another authored
+      // sentence, change the task rather than reusing that same example.
       if(r.errors?.[e.id]?.typed) return "term";
       return first==="meaning"?"term":"meaning";
     }
@@ -238,8 +241,16 @@
     const scene=retryScene(lang,r,e);
     const count=scene?2:r.format===2 && mode==="picture"?3:4;
     function addFrom(pool,knownOnly=false) {
-      for (let i=0, offset=pick(pool.length); i<pool.length && options.length<count; i++) {
-        const item=pool[(offset+i)%pool.length];
+      const offset=pick(pool.length), ordered=pool.map((_,i)=>pool[(offset+i)%pool.length]);
+      if(r.format===2 && lang==="ja" && !scene && ["term","context"].includes(mode)) {
+        // Prefer comparable written forms among the words already taught.
+        // E.g. 趣旨 should retain 趣向, instead of being the only non-意 option.
+        const form=term=>term.endsWith("的")?"的":/[ぁ-ゖァ-ヺ]$/u.test(term)?"kana":"kanji";
+        const rank=item=>(form(item.term)===form(e.term)?2:0)+(item.term[0]===e.term[0]?1:0);
+        ordered.sort((a,b)=>rank(b)-rank(a));
+      }
+      for (const item of ordered) {
+        if(options.length>=count) break;
         if(knownOnly && !p.gradedVocab.cards[item.id]) continue;
         const display=optionValue(item,mode);
         if (!display || labelsSeen.has(display) || (!scene && meanings.has(item.meaning)) || item.term===e.term) continue;
@@ -332,7 +343,7 @@
   }
   function writing(r,word) {
     const retry=r.format===2 && r.pos>=r.size;
-    return r.writing ?? (retry ? !!r.errors?.[word.id]?.typed : !r.fresh.includes(word.id));
+    return r.writing ?? (retry ? !!r.errors?.[word.id]?.typed && !!retryScene(word.band.slice(0,2),r,word) : !r.fresh.includes(word.id));
   }
   function setWriting(p,lang,value) {const r=current(p,lang); if(r?.phase==="ask") r.writing=value;}
   function visibleWords(p,lang) {

@@ -41,6 +41,8 @@
     const single=am.length<=1 && bm.length<=1 && am.length+bm.length>0;
     const swapped=am.length===2 && bm.length===2 && am[0]===bm[1] && am[1]===bm[0];
     if(!single && !swapped) return plain;
+    // A completely different one-letter word is not a spelling neighbour.
+    if(a.length && b.length && i+j===0 && !swapped) return plain;
     const mark=x=>esc(x.slice(0,i).join(""))+"<mark>"+esc(x.slice(i,x.length-j).join("") || "＿")+"</mark>"+esc(x.slice(x.length-j).join(""));
     return [mark(a),mark(b)];
   };
@@ -55,9 +57,10 @@
     function comparison(row) {
       const [mine,answer]=row.spelling ? window.spellingComparison(...row.spelling(row.mine),esc) :
         row.typed && row.mine ? contrast(row.mine,row.answer,esc) : [esc(row.mine),esc(row.answer)];
+      const similar=mine.includes("<mark>") || answer.includes("<mark>");
       const withName=(value,html)=>row.labels && row.labels[value] && !String(value).includes(row.labels[value]) ?
         `<span class="correction-picture" aria-hidden="true">${html}</span> ${esc(row.labels[value])}` : html;
-      return `<dl>${mine?`<div><dt>내 답</dt><dd>${withName(row.mine,mine)}</dd></div>`:""}
+      return `${row.spelling && similar?'<p class="spelling-hint">이 부분만 달라요.</p>':""}<dl>${mine && (!row.spelling || similar)?`<div><dt>내 답</dt><dd>${withName(row.mine,mine)}</dd></div>`:""}
         <div><dt>정답</dt><dd>${withName(row.answer,answer)}</dd></div></dl>
         ${row.explain?`<p class="why">${esc(row.explain)}</p>`:""}`;
     }

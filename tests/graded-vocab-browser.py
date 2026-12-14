@@ -24,7 +24,7 @@ def verify(browser, base):
     select=page.locator("#graded-level")
     # First access downloads the Korean vocabulary and optional audio.
     # Measure this separately, keeping the existing limits on subsequent actions.
-    expect(select).to_be_visible(timeout=15000)
+    expect(page.locator(".graded-definition")).to_be_visible(timeout=15000)
     print("GRADED_CARD_OPEN_MS",round((monotonic()-start)*1000),flush=True)
     def click(op):
         previous=page.evaluate('localStorage.getItem("malssi-garden-v2")')
@@ -47,11 +47,13 @@ def verify(browser, base):
     expect(page.locator(".graded-step")).to_be_visible()
     assert state()==before
     # A different language has an independent selected tier and unfinished round.
+    page.locator(".round-settings>summary").click()
     page.locator('[data-lang="ja"]:visible').first.click()
     wait_until(page, "document.documentElement.dataset.studyLang==='ja'")
     select.select_option("4")
     click("start"); expect(page.locator("[data-graded-focus]")).to_be_visible()
     assert state()["level"]==4
+    page.locator(".round-settings>summary").click()
     page.locator('[data-lang="ko"]:visible').first.click()
     wait_until(page, "document.documentElement.dataset.studyLang==='ko'")
     expect(page.locator(".graded-step")).to_be_visible()
@@ -87,28 +89,39 @@ def verify(browser, base):
     expect(errors_only).to_contain_text("다시 다 맞혔어요")
     errors_only.locator("[data-redo=back]").click()
     assert state()["score"]==3
-    expect(page.locator(".graded-panel .growing-seed")).to_contain_text("새싹")
+    expect(page.locator(".round-settings .growing-seed")).to_contain_text("새싹")
+    expect(page.locator(".picture-replay button")).to_have_count(3)
+    expect(page.locator(".young-result .practice-plan")).to_have_count(0)
     expect(page.locator(".graded-panel")).to_contain_text("다시 도전해 1개")
     expect(page.locator(".practice-plan")).to_contain_text("468회")
+    page.locator(".round-settings>summary").click()
     page.locator(".practice-goal summary").click()
     page.locator("#practice-days").select_option("5")
     expect(page.locator(".practice-plan")).to_contain_text("780회")
     page.reload()
     expect(page.locator("#practice-days")).to_have_value("5")
-    page.locator(".after-round summary").click()
+    page.locator(".round-settings>summary").click()
     page.get_by_role("link",name="무료·플러스 이용 안내").click()
     expect(page.locator(".plans-page")).to_contain_text("출시 준비 중")
     page.get_by_role("link",name="무료 공부 계속하기").click()
     expect(page.locator(".graded-recap li")).to_have_count(3)
-    page.locator(".after-round summary").click()
-    page.get_by_role("link",name="학습 계정 열기").click()
-    expect(page.locator(".page-account")).to_be_visible()
-    page.go_back()
+    expect(page.locator(".young-result .backup-link")).to_have_count(0)
+    page.locator(".round-settings>summary").click()
+    if not base.startswith("file:"):
+        page.get_by_role("link",name="보호자용 · 계정에 기록 보관하기").click()
+        expect(page.locator(".page-account")).to_be_visible()
+        page.go_back()
+    else:
+        page.get_by_role("link",name="기록을 파일로 보관하기").click()
+        expect(page.locator(".page-settings")).to_be_visible()
+        page.go_back()
     expect(page.locator(".graded-recap li")).to_have_count(3)
     (ROOT/"output").mkdir(exist_ok=True)
     page.locator(".graded-panel").screenshot(path=ROOT/"output"/"graded-round-result.png")
     page.get_by_role("link",name="오늘은 여기까지").click()
-    page.locator('[data-go="graded"]:visible').first.click()
+    expect(page.locator("#lobby-title")).to_be_visible()
+    assert page.url.endswith("#lobby")
+    page.go_back()
     expect(page.locator(".graded-recap li")).to_have_count(3)
     assert state()["score"]==3
     page.clock.set_fixed_time(now+timedelta(days=1,seconds=1))
@@ -128,6 +141,7 @@ def verify(browser, base):
     click("start")
     expect(page.locator(".graded-emoji")).to_have_count(3)
     assert state()["phase"]=="ask"
+    page.locator(".round-settings>summary").click()
     page.locator('[data-lang="en"]:visible').first.click()
     wait_until(page, "document.documentElement.dataset.studyLang==='en'")
     select.select_option("12") # C2 source-matched extension.
@@ -150,6 +164,7 @@ def verify(browser, base):
         ctx.set_offline(True)
         page.reload()
         expect(page.locator(".graded-feedback")).to_contain_text("맞혔어요")
+        page.locator(".round-settings>summary").click()
         page.locator('[data-lang="ja"]:visible').first.click()
         expect(page.locator("#graded-level")).to_have_value("4")
     page.goto(base+"?lang=en#graded")
@@ -167,7 +182,8 @@ def verify(browser, base):
         click("next")
     expect(errors_only.locator("article")).to_have_count(1)
     page.locator(".round-mistakes summary").click()
-    expect(errors_only.locator("dd").first).to_have_text(term+"<x>")
+    expect(errors_only.locator("dd")).to_have_count(1)
+    expect(errors_only.locator("dd").first).to_have_text(term)
     expect(errors_only.locator("dd").first.locator("mark")).to_have_count(0)
     expect(errors_only.locator("x")).to_have_count(0)
     score=state()["score"]

@@ -1251,7 +1251,7 @@
   }
   function readYoung(parts,firstTile=null) {
     stopYoungAudio();
-    const panel=window.document?.querySelector(".in-round .graded-panel");
+    const panel=window.document?.querySelector(".in-round .graded-panel,.young-result");
     if(!panel || view!=="graded" || learner().studyLang!=="ko") return;
     const job=youngReading={};
     function play(index) {
@@ -1274,6 +1274,7 @@
     play(0);
   }
   const actions = {
+    today: () => date(),
     stopYoungAudio,
     matchesAnswer,
     tripAction: (lang, token, op, value) => change(p => {
@@ -1360,6 +1361,12 @@
     gradedSound: (op,value) => {
       if(view!=="graded") return;
       const p=learner(), api=window.GradedVocab, text=api.speech(p,p.studyLang,op==="example");
+      if(op==="recap-sound" && p.studyLang==="ko" && api.levelFor(p,"ko")===0) {
+        const run=api.current(p,"ko"), index=Number(value);
+        if(run?.phase==="done" && Number.isInteger(index) && index>=0 && index<run.size)
+          readYoung([api.getEntry(run.queue[index]).term]);
+        return;
+      }
       if(text && p.studyLang==="ko" && api.levelFor(p,"ko")===0) {
         if(op==="split") return readYoung(Array.from(text),0);
         if(op==="syllable") {

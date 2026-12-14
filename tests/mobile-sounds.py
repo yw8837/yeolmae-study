@@ -4,7 +4,7 @@ from browser import BROWSER_CHANNEL, expect, serving, sync_playwright, wait_unti
 
 def verify(url):
     with sync_playwright() as pw:
-        b=pw.chromium.launch(channel=BROWSER_CHANNEL)
+        b=pw.chromium.launch(channel=BROWSER_CHANNEL,args=["--mute-audio"])
         for width,ua in [(360,"Chrome/136.0.0.0"),(390,"SamsungBrowser/28.0 Chrome/130.0.0.0")]:
             p=b.new_page(viewport=dict(width=width,height=800),has_touch=True,is_mobile=True,
                 user_agent=f"Mozilla/5.0 (Linux; Android 15; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) {ua} Mobile Safari/537.36")
@@ -69,9 +69,13 @@ def verify(url):
                         tap(f".alphabet-pairs>div:nth-child({idx%5+1}) button:nth-child({n})","en",text)
                 rows=p.evaluate("""async()=>{
                   const ctx=new AudioContext(), rows=[];
-                  for(const uri of new Set([...Object.values(portableJamo),...Object.values(alphabetClips)])){
-                    const bytes=Uint8Array.from(atob(uri.split(",")[1]),c=>c.charCodeAt(0));
-                    const b=await ctx.decodeAudioData(bytes.buffer);
+                  const ko=window.portableJamo||window.letterSources.ko;
+                  const en=window.alphabetClips||window.letterSources.en;
+                  for(const uri of new Set([...Object.values(ko),...Object.values(en)])){
+                    const bytes=uri.startsWith('data:')?
+                      Uint8Array.from(atob(uri.split(",")[1]),c=>c.charCodeAt(0)).buffer:
+                      await (await fetch(uri)).arrayBuffer();
+                    const b=await ctx.decodeAudioData(bytes);
                     const peak=b.getChannelData(0).reduce((m,x)=>Math.max(m,Math.abs(x)),0);
                     rows.push([b.duration,peak]);
                   }

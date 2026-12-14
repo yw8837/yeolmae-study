@@ -42,7 +42,18 @@ def verify(browser, url):
             page.locator('[data-graded="next"]').click()
         play=page.locator("[data-harvest]")
         expect(play).to_be_visible()
-        expect(page.locator(".graded-panel .study-week span:last-child .ripe")).to_have_count(1)
+        expect(page.locator(".round-celebration .ripe" if lang=="ko" else ".graded-panel .study-week .ripe")).to_have_count(1)
+        expect(page.locator(".round-mistakes")).to_have_count(0)
+        expect(page.locator(".graded-exits .primary")).to_contain_text(f"다음 {n}개")
+        if lang=="ko":
+            for w,h in [(320,568),(390,844),(360,800)]:
+                page.set_viewport_size(dict(width=w,height=h))
+                assert page.evaluate("""()=>document.querySelector(".round-play").getBoundingClientRect().bottom <=
+                  document.querySelector(".round-bottom").getBoundingClientRect().top"""),(w,h)
+                assert page.locator(".picture-replay button,.round-play>*,.graded-exits .button").evaluate_all("""items=>items.length===8 &&
+                    items.every(e=>{const r=e.getBoundingClientRect();return r.height>=44 && r.bottom<=innerHeight &&
+                    e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})"""),(w,h)
+                page.screenshot(path=ROOT/"output"/f"finish-ko-{w}.png")
         before=snapshot()
         assert before["profiles"][0]["answered"]==sum({"ko":[3],"ja":[3,5],"en":[3,5,5]}[lang])
         play.focus()

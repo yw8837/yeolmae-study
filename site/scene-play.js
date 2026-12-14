@@ -26,8 +26,9 @@
     const byTerm=new Map(cards.map(c=>[c.term,c]));
     return (window.RecallScenes?.[lang] || []).flatMap(([a,b,...scenes])=>{
       const options=[byTerm.get(a),byTerm.get(b)];
-      if(!options.every(Boolean)) return [];
-      return scenes.map(([title,cue,sentence,index,after,why])=>
+      if(!options.every(Boolean) || options[0].id===options[1].id) return [];
+      return scenes.filter(([, ,sentence,index])=>typeof sentence==="string" && sentence.split("＿").length===2 &&
+        [0,1].includes(index)).map(([title,cue,sentence,index,after,why])=>
         ({title,cue,sentence,options,answer:options[index],after,why}));
     });
   };

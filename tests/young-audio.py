@@ -217,6 +217,23 @@ def verify(browser, base):
         wait_until(page, "n=>youngAudioProbe.spoken.length+youngAudioProbe.events.filter(e=>e.type==='play').length>n",
                    arg=before)
         assert page.evaluate("youngAudioProbe.spoken.at(-1)?.text") == page.locator(".graded-example p").first.text_content()
+        # No automatic speech on the result page. Each image replays only its own clip.
+        page.locator('[data-graded="next"]').click()
+        for _ in range(3):
+            expect(page.locator(".graded-phase-ask")).to_be_visible()
+            answer=page.evaluate("""()=>{const p=studyCloudLocal.snapshot().profiles[0];
+              return GradedVocab.entryFor(GradedVocab.current(p,"ko")).id}""")
+            page.locator(f'[data-graded="answer"][data-value="{answer}"]').click()
+            page.locator('[data-graded="next"]').click()
+        expect(page.locator(".young-result")).to_be_visible()
+        snapshot=page.evaluate("studyCloudLocal.snapshot()")
+        for idx, word in enumerate(["사과","바나나","포도"]):
+            item=page.locator(".picture-replay button").nth(idx)
+            expect(item).to_have_attribute("aria-label",word+" 다시 듣기")
+            played=start_after_click(page,item,word)
+            ended(page,played)
+        assert page.evaluate("studyCloudLocal.snapshot()")==snapshot
+        assert page.evaluate("youngAudioProbe.spoken.length")==1
         assert not [event for event in events(page) if event["type"] == "error"], events(page)
         assert not connection_errors, connection_errors
         assert not errors, errors
