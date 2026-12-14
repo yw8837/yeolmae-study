@@ -19,6 +19,42 @@ def verify(base):
         expect(cold.locator(".page-home.page-lang-ja")).to_be_visible()
         expect(cold.locator("#opening-message")).to_have_count(0)
         cold.context.close()
+        # Independent top-level visits must land on the same screen in one load,
+        # irrespective of fragments, a saved scroll position or an existing profile.
+        entry = browser.new_page(viewport={"width": 360, "height": 640}, service_workers="block")
+        documents,errors=[],[]
+        entry.on("request",lambda r: documents.append(r.url) if r.resource_type=="document" else None)
+        entry.on("pageerror",lambda e:errors.append(str(e)))
+        entry.goto(base)
+        expect(entry.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
+        assert entry.url==base+"#lobby" and len(documents)==1, (entry.url,documents)
+        expect(entry.locator("#trial-round .primary")).to_contain_text("단어 5개 배우기")
+        expect(entry.locator(".page-lobby")).not_to_contain_text("15~20분")
+        choose_language(entry,"ja")
+        length=entry.evaluate("history.length")
+        entry.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)")
+        assert entry.evaluate("scrollY")>0
+        entry.reload()
+        expect(entry.locator(".page-lobby .desk-tabs")).to_be_in_viewport()
+        assert entry.evaluate("scrollY===0") and entry.evaluate("history.length")==length
+        expect(entry.locator(".desk-tabs [data-lang=ja]")).to_have_attribute("aria-pressed","true")
+        entry.evaluate("window.scrollTo(0,199)")
+        entry.evaluate("dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+        assert entry.evaluate("scrollY===0")
+        entry.goto(base+"?lang=en&keep=ok")
+        assert entry.url==base+"?keep=ok#lobby"
+        expect(entry.locator(".desk-tabs [data-lang=en]")).to_have_attribute("aria-pressed","true")
+        entry.goto(base+"?lang=ja#home")
+        expect(entry.locator(".page-home.page-lang-ja")).to_be_visible()
+        entry.goto(base)
+        expect(entry.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
+        assert entry.url==base+"#lobby"
+        entry.go_back()
+        expect(entry.locator(".page-home.page-lang-ja")).to_be_visible()
+        entry.goto(base+"#lobby")
+        expect(entry.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
+        assert not errors, errors
+        entry.context.close()
         for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 800)]:
             page = browser.new_page(viewport={"width": width, "height": height})
             page.goto(base)

@@ -18,7 +18,7 @@ def verify(browser, base):
     page.goto(base)
     expect(page.locator("#trial-round")).to_be_visible()
     choose_language(page,"ko")
-    page.get_by_role("button",name="무료 한 판 시작").click()
+    page.get_by_role("button",name="낱말 3개 배우기").click()
     select=page.locator("#graded-level")
     expect(select).to_be_visible()
     def click(op):

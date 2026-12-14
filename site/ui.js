@@ -112,7 +112,7 @@ SOFTWARE.
         ? go("<study-account-label>로그인</study-account-label>","account","lobby-login") : "";
       return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
         <header class="lobby-mast"><div><a class="wordmark" href="#lobby" data-go="lobby">${icon("leaf")}열매스터디</a>
-        <nav aria-label="개인 메뉴">${view==="lobby"?window.StudyTime.button():""}${account}${button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`)}${settings}</nav></div></header>
+        <nav aria-label="개인 메뉴">${account}${button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`)}${settings}</nav></div></header>
         <main id="main" class="lobby page-${view}" tabindex="-1">${content}</main>
         <div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
     }
@@ -187,12 +187,15 @@ SOFTWARE.
   }
   function trialLabel(profile,lang) {
     const data=profile.gradedVocab, run=data?.runs[lang+(data.levels[lang] ?? 0)];
-    if(!run) return "무료 한 판 시작";
+    if(!run) {
+      const size=window.GradedVocab.batchSize(profile,lang);
+      return (lang==="ko"?"낱말 ":"단어 ")+size+"개 배우기";
+    }
     if(run.phase!=="done") return "이어서 풀기";
     if(run.queue.slice(0,run.size).some(id=>data.cards[id]?.[1]<=Date.now())) return "복습 한 판 시작";
     return "다음 한 판";
   }
-  const startChoices={auto:"이어서 공부하기",graded:"단계별 어휘",flash:"단어만",basics:"글자·발음",trip:"회화",courses:"시험 준비"};
+  const startChoices={auto:"최근 학습 이어가기",graded:"단계별 어휘",flash:"단어만",basics:"글자·발음",trip:"회화",courses:"시험 준비"};
   function studyOptions(vm) {
     const lang=studyLanguage(vm), name={ko:"한글",en:"영어",ja:"일본어"}[lang];
     const choice=vm.profile.startModes?.[lang] || "auto";
@@ -316,15 +319,14 @@ SOFTWARE.
       <nav class="desk-more" aria-label="다른 연습">
         ${go(icon("book")+" "+room+" "+icon("chevron"),"home","desk-line desk-room")}
         ${resume}${gradedLink}
-        ${mode==="trip"?"":`<button type="button" class="desk-line trip-invite" data-action="openTrip">${icon("leaf")}<span>${window.StudyTrip.label(vm.profile,vm.today)}</span><small>15~20분</small>${icon("chevron")}</button>`}
+        ${mode==="trip"?"":`<button type="button" class="desk-line trip-invite" data-action="openTrip">${icon("leaf")}<span>${window.StudyTrip.label(vm.profile,vm.today)}</span>${icon("chevron")}</button>`}
         <a class="desk-line picture-entry" href="?lang=${current}#${current==="ko"?"pictures":"picturecards"}" data-enter-language="${current}" data-entry-view="${current==="ko"?"pictures":"picturecards"}"><span aria-hidden="true" class="picture-tile tile-나비"></span>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]} ${icon("chevron")}</a>
       </nav>${studyOptions(vm)}</section>
       <nav class="desk-links" aria-label="내 공부">${go(icon("pencil")+" 단어장","words")}${go(icon("repeat")+" 복습","review")}${go(icon("chart")+" 학습 기록","records")}</nav>
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
       <dt>첫 화면을 바꾸려면</dt><dd>최근 7일의 열매 옆 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
       <dt>단어만 공부하려면</dt><dd>언어를 고르고 ‘단어만’을 누르세요. 뜻을 떠올린 다음 확인하고, 헷갈리면 ‘다시 볼래요’를 눌러요. 다섯 개씩 공부해요. 다음 묶음으로 넘어가도 헷갈린 단어는 남아요. 메인에서 세 개씩 다시 보고, ‘알아요’를 누르면 목록에서 빠져요.</dd>
-      <dt>공부 시간을 정하려면</dt><dd>‘하루 타이머’에서 원하는 시간을 적으세요. 알림만 받거나 그날 공부를 멈출 수 있어요. 시간은 이 기기에만 저장돼요.</dd>
-      <dt>열매를 따려면</dt><dd>무료 한 판을 마치고 ‘열매 따기’를 눌러 보세요. 방금 배운 낱말과 그림이나 뜻을 짝지어 봐요. 몇 번을 해도 처음 점수는 그대로예요.</dd>
+      <dt>열매를 따려면</dt><dd>단계별 어휘 한 판을 마치고 ‘열매 따기’를 눌러 보세요. 방금 배운 낱말과 그림이나 뜻을 짝지어 봐요. 몇 번을 해도 처음 점수는 그대로예요.</dd>
       <dt>틀린 것만 다시 풀려면</dt><dd>결과에서 ‘틀린 것만’을 찾아보세요. 다시 풀 문제만 체크하고 시작하면 돼요. 처음 점수는 바뀌지 않아요.</dd>
       <dt>아이와 그림으로 시작하려면</dt><dd>한글 탭에서 나비가 있는 ‘그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
       <dt>글자부터 배울 때</dt><dd>언어를 고르고 ‘글자·발음’을 누르세요. 예시를 듣고 글자 한 묶음씩 따라 해 보세요.</dd>
@@ -813,7 +815,6 @@ SOFTWARE.
     window.hangulAudio?.stop();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm));
     bind(app);
-    window.StudyTime.mount(app,view,vm,actions);
     if(["flash","marked"].includes(view)) window.Flash.bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked:view==="marked"});
     advanceFlash=false;
     if(view==="graded") window.Harvest.bind(app,vm,{esc,icon,speak:actions.speak});

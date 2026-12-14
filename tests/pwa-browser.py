@@ -19,12 +19,21 @@ def verify(base):
         # First install writes the entire lesson library to the disposable disk profile.
         # Track activation separately from the individual interaction deadlines.
         wait_until(page, "!!navigator.serviceWorker.controller", timeout=45)
+        def check_main():
+            expect(page.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
+            assert page.url==base+"#lobby" and page.evaluate("scrollY===0")
+            assert page.evaluate("typeof window.StudyTime==='undefined'")
+            expect(page.locator("[data-clock], .time-panel")).to_have_count(0)
+            assert not page.evaluate("async()=>!!(await caches.match(new URL('study-time.js',location.href)))")
+        check_main()
         print("PWA_ACTIVATION_MS",round(page.evaluate("performance.now()")),flush=True)
         cdp = ctx.new_cdp_session(page)
         manifest = cdp.send("Page.getAppManifest")
         assert not manifest["errors"] and json.loads(manifest["data"])["display"] == "standalone"
         installability = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
         assert not installability, installability
+        # Leave the app before installing the mic fixture. about:blank has no mediaDevices.
+        page.goto("about:blank")
         # Feed a real MediaStream into MediaRecorder independently of OS input devices.
         ctx.add_init_script("""navigator.mediaDevices.getUserMedia = async () => {
           const context = new AudioContext();
@@ -37,7 +46,8 @@ def verify(base):
           return output.stream;
         }""")
         ctx.set_offline(True)
-        page.reload()
+        page.goto(base)
+        check_main()
         assert page.evaluate("""async () => {
           const faces=await document.fonts.load('700 16px SUIT', '한글 영어 일본어');
           const asset=await caches.match(new URL('fonts/SUIT-Variable.woff2',location.href));

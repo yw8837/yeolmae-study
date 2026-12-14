@@ -958,7 +958,6 @@ picture-words .picture-next button { min-height:52px }
   padding:10px 14px; border-radius:14px; text-align:left;
   background:var(--soft); color:var(--forest); font-weight:700;
 }
-.trip-invite small { margin-left:auto; white-space:nowrap; font-weight:550 }
 .trip-invite:hover { color:var(--forest) }
 .graded-panel .trip-invite { margin-top:14px }
 .entry-still img { object-position:50% 55% }
@@ -1167,7 +1166,7 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 .desk-review span,.desk-review .icon{color:var(--forest);font-size:.96rem;font-weight:700}
 .quick-study{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 16px}
 .quick-study a{display:grid;justify-items:center;gap:7px;padding:13px 0;font-size:clamp(.93rem,2.6vw,1.04rem);font-weight:720;letter-spacing:-.025em;border-radius:var(--radius);text-align:center}
-.quick-study a:hover,.quick-study a:active,[data-clock]:hover,.desk-line:hover,.desk-room:hover,.desk-review:hover{background:var(--soft)}
+.quick-study a:hover,.quick-study a:active,.desk-line:hover,.desk-room:hover,.desk-review:hover{background:var(--soft)}
 .quick-study svg{width:clamp(43px,5vw,51px)}
 .desk-tools .study-week{padding:0 0 18px}
 .study-week header small{color:var(--muted);font-weight:600}
@@ -1182,8 +1181,6 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 .desk-more .desk-line:hover,.desk-links a:hover,.desk-backup:hover{color:var(--forest);text-decoration:underline;text-underline-offset:4px}
 .desk-more .desk-line .icon:first-child{width:25px;color:var(--forest)}
 .desk-line .icon:last-child{margin-left:auto;color:var(--muted)}
-.desk-line.trip-invite .icon:last-child{margin-left:0}
-.desk-line.trip-invite small{font-size:.86rem;color:var(--muted)}
 .desk-line .picture-tile{width:25px;background-color:transparent}
 .desk-links{justify-content:center;gap:clamp(20px,5vw,60px);margin:26px 0 0;border-block:1px solid var(--line);padding:8px 0}
 .desk-links a{display:inline-flex;align-items:center;gap:6px;font-size:1rem;font-weight:700;min-height:44px;color:var(--forest)}
@@ -1196,8 +1193,6 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
   .lobby-mast:has(+.page-lobby) .settings-link{width:44px}
   .lobby-mast:has(+.page-lobby) .settings-link span{position:absolute;clip-path:inset(50%)}
   .lobby-mast:has(+.page-lobby) .lobby-login{padding:0 5px;font-size:.95rem}
-  .lobby-mast:has(+.page-lobby) [data-clock]{padding:3px 5px;gap:3px;font-size:.9rem}
-  .lobby-mast:has(+.page-lobby) [data-clock] svg{width:19px}
   .today-desk,.desk-lesson{display:block}
   .desk-tabs{border:0}
   .desk-tabs .study-languages button{font-size:1.05rem;min-height:46px}
@@ -1225,12 +1220,10 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
  .lobby-mast:has(+.page-lobby) .wordmark{font-size:19px;gap:3px}
  .lobby-mast:has(+.page-lobby) .wordmark .icon{width:24px}
  .lobby-mast:has(+.page-lobby) nav{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
- .lobby-mast:has(+.page-lobby) :is(.icon-button,.settings-link,[data-clock]){min-height:44px;min-width:44px}
- .lobby-mast:has(+.page-lobby) [data-clock] svg{width:23px}
+ .lobby-mast:has(+.page-lobby) :is(.icon-button,.settings-link){min-height:44px;min-width:44px}
  .desk-links .icon{display:none}
 }
 @media(max-width:384px){
- .lobby-mast [data-clock-label]{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
  .lobby-mast:has(+.page-lobby)>div{width:calc(100% - 24px)}
 }
 @media(max-width:340px){
@@ -1267,22 +1260,6 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 .alphabet-pairs button:first-child b{font-size:2rem}
 .alphabet-pairs span,.alphabet-sounds span{font-size:.875rem}
 [data-letter-status]:empty{display:none}
-/* Local study time */
-[data-clock]{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px;font-weight:700;font-size:.92rem;color:var(--forest);border-radius:12px;font-variant-numeric:tabular-nums}
-[data-clock] svg{stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;width:22px;height:22px}
-[data-clock].met{background:var(--soft)}
-.clock-row,.session-clock{text-align:right}
-.session-clock:not([hidden]){position:sticky;top:0;z-index:3;background:var(--paper);border-bottom:1px solid var(--line)}
-.page-home .clock-row{margin:-12px 0}
-.time-panel{padding:24px;width:min(390px,92vw);color:var(--ink);border:none;border-radius:20px;background:var(--paper)}
-.time-panel::backdrop{background:#10221e77}
-.time-panel h2:focus{outline:none}
-.time-panel p{font-size:.93rem;margin:12px 0;color:var(--muted)}
-.time-panel label{display:flex;align-items:center;gap:8px;min-height:44px}
-.time-panel input[type=radio]{width:20px;height:20px;margin:0;accent-color:var(--forest)}
-.time-panel .button{width:100%;margin:4px 0}
-.time-panel form div{display:flex;justify-content:space-between}
-.time-panel button{min-height:44px;font-weight:650}
 /* Recall cards */
 .flash-room{max-width:560px;margin:auto}
 .flash-head h1{font-size:clamp(1.55rem,3vw,2rem)}

@@ -1,4 +1,4 @@
-"""Independent recall, language changes, daily stop and notification."""
+"""Independent recall, language changes and retired daily timer compatibility."""
 import sys
 from browser import choose_language, serving, BROWSER_CHANNEL, expect, sync_playwright, wait_until
 
@@ -10,16 +10,15 @@ def verify(url):
         errors=[]
         p.on("pageerror",lambda e:errors.append(str(e)))
         p.clock.install()
-        p.goto(url)
+        p.goto(url,timeout=30000)
         def tap(sel): p.locator(sel).tap()
         def flash(op): tap(f'[data-flash="{op}"]')
         def profile(): return p.evaluate("studyCloudLocal.snapshot().profiles[0]")
-        def clock(): return p.evaluate("JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('study-clock-v1:'))])")
-        def limit(mode,minutes=1):
-            tap("[data-clock]")
-            p.fill("#clock-min",str(minutes))
-            tap(f'input[value="{mode}"]')
-            tap(".time-panel [type=submit]")
+        retired_controls = "[data-clock],[data-clock-label],.clock-row,.session-clock,.time-panel,#clock-min"
+        def no_daily_timer():
+            expect(p.locator(retired_controls)).to_have_count(0)
+            expect(p.get_by_text("하루 타이머", exact=False)).to_have_count(0)
+            expect(p.get_by_text("하루 제한", exact=False)).to_have_count(0)
         choose_language(p,"ja")
         tap('[data-quick][data-entry-view=flash]')
         expect(p.locator(".page-lang-ja .flash-sheet")).to_be_visible()
@@ -58,45 +57,39 @@ def verify(url):
         after=profile()
         for key in ["xp","cards","gradedVocab","result"]:
             assert after.get(key)==before.get(key),key
-        tap(".wordmark")
-        limit("rest")
-        start=clock()["elapsed"]
-        p.clock.run_for(5000)
-        assert clock()["elapsed"]==start
-        tap('[data-quick][data-entry-view=flash]')
+        # A formerly exhausted stop setting must remain untouched and never block learning.
+        legacy=p.evaluate("""() => {
+            const key='study-clock-v1:'+studyCloudLocal.snapshot().profiles[0].id;
+            const value=JSON.stringify({day:new Date().toDateString(),limit:1,rest:true,elapsed:61000,notified:true});
+            localStorage.setItem(key,value);
+            return {key,value};
+        }""")
+        p.reload()
+        no_daily_timer()
+        p.clock.fast_forward(30*60*1000)
+        no_daily_timer()
         expect(p.locator(".flash-sheet h2")).to_be_visible()
-        expect(p.locator(".session-clock")).to_be_visible()
-        p.clock.run_for(61000)
-        expect(p.locator("dialog[open]")).to_contain_text("채웠어요")
-        tap("[data-clock-end]")
-        expect(p.locator(".page-lobby")).to_be_visible()
-        tap('[data-quick][data-entry-view=basics]')
-        expect(p.locator("dialog[open]")).to_be_visible()
-        tap("[data-clock-back]")
-        tap("[data-clock-off]")
-        expect(p.locator("dialog")).not_to_be_visible()
-        p.clock.fast_forward(86400000)
-        tap(".wordmark")
-        limit("alert")
-        assert clock()["elapsed"]<5000
-        tap('[data-quick][data-entry-view=flash]')
-        expect(p.locator(".flash-sheet h2")).to_be_visible()
-        expect(p.locator(".session-clock")).to_be_visible()
-        p.clock.run_for(61000)
-        tap("[data-clock-back]")
-        p.clock.run_for(5000)
-        expect(p.locator("dialog[open]")).to_have_count(0)
-        p.clock.run_for(95000)
-        stopped=clock()["elapsed"]
-        p.clock.run_for(5000)
-        assert clock()["elapsed"]==stopped
+        flash("flip")
+        expect(p.locator(".flash-answer")).to_be_visible()
+        flash("know")
+        for screen in ["lobby","account","settings","home","basics"]:
+            p.goto(url+"#"+screen)
+            expect(p.locator(".page-"+screen)).to_be_visible()
+            no_daily_timer()
+            p.clock.run_for(61000)
+            no_daily_timer()
+            expect(p.locator(".page-"+screen)).to_be_visible()
+            expect(p.locator(".time-panel[open]")).to_have_count(0)
+            if screen in ["account","settings"]:
+                expect(p.locator("study-account")).to_be_visible()
+        assert p.evaluate("key=>localStorage.getItem(key)",legacy["key"])==legacy["value"]
         tap(".wordmark")
         choose_language(p,"ja")
         tap('[data-quick][data-entry-view=courses]')
         expect(p.locator("[data-exam-course=jlpt]")).to_have_attribute("open","")
         assert not errors,errors
         b.close()
-    print("DESK_OK 33 bands, retry, resume, no score change, daily stop, notification, idle and date reset")
+    print("DESK_OK 33 bands, retry, resume, no score change, retired timer absent, legacy stop setting ignored and preserved")
 
 if __name__=="__main__":
     if len(sys.argv)>1: verify(sys.argv[1])

@@ -128,7 +128,7 @@
           ${details}
           ${user?league(user):'<a class="account-skip" href="#lobby" data-go="lobby">로그인 없이 공부하기</a>'}
           <details><summary>학습 기록과 공개 범위</summary>
-          <p>단어 카드와 다시 볼 단어도 저장돼요. 타이머와 녹음은 이 기기에서만 사용해요. 순위표에 참여하면 닉네임과 점수가 공개돼요.</p>
+          <p>단어 카드와 다시 볼 단어도 저장돼요. 말하기 녹음은 이 기기에서만 사용해요. 순위표에 참여하면 닉네임과 점수가 공개돼요.</p>
           <p>공용 기기에서는 별도의 브라우저 프로필을 사용하세요. 로그아웃하면 계정별 기기 기록은 다음 로그인까지 따로 보관돼요.</p>
           <a href="/privacy/">개인정보처리방침</a>
           ${user?'<button class="button quiet" data-account="erase">계정과 서버 기록 삭제</button>':""}</details>

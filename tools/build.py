@@ -16,7 +16,7 @@ assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js"
 assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt"])
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
 assets += picture_atlases
-assets.extend(["letter-bank.js","study-time.js","flash.js","picture-cards.js","trip-scenes.js","trip.js","corrections.js","trip.webp"])
+assets.extend(["letter-bank.js","flash.js","picture-cards.js","trip-scenes.js","trip.js","corrections.js","trip.webp"])
 graded_data = [f"graded-{prefix}{lang}.js" for lang in ("ko","en","ja") for prefix in ("","ref-")]
 assets.extend(graded_data + ["graded-practice.js","harvest.js","graded-view.js"])
 
@@ -144,7 +144,7 @@ package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용�
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs").glob("vocab-*.md")))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/'tools/data/alphabet').glob('*.mp3')))
 package_files.extend(['docs/수업-점검.md','tools/share-card.html'])
-package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','clock','return','ko-finish'))
+package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','return','ko-finish'))
 package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-1280','account-360','preferences-360','correction-phone','picture-390'))
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',

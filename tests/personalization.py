@@ -78,6 +78,14 @@ def verify(browser, url):
     page.reload()
     expect(page.locator(".account-code")).to_contain_text("AAAAAA")
     assert profile()==original
+    for target in [url,url+"#lobby"]:
+        page.goto("about:blank")
+        page.goto(target)
+        expect(page.locator(".lobby-login")).to_contain_text("내 계정")
+        expect(page.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
+        expect(page.locator("#flash-level")).to_have_value("4")
+        assert page.url==url+"#lobby" and page.evaluate("scrollY===0")
+        assert profile()==original
     # A direct learning URL must not leak the prior account after a change.
     account=dict(provider="google",revision=0,localKey="b"*64,viewTag="another-session")
     page.goto(url+"?lang=en#records")

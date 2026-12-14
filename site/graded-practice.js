@@ -115,11 +115,12 @@
   function select(p,lang,level) {
     if (Number.isInteger(level) && validBands.has(lang+level)) dataFor(p).levels[lang] = level;
   }
+  const batchSize=(p,lang)=>lang==="ko" && levelFor(p,lang)===0 ? 3 : limit;
   function start(p,lang,now) {
     const data=dataFor(p), band=lang+levelFor(p,lang), old=current(p,lang);
     if (old && old.phase!=="done") return;
     const rows=bands.get(band);
-    const roundSize=band==="ko0" ? 3 : limit;
+    const roundSize=batchSize(p,lang);
     const due=rows.filter(e=>data.cards[e.id]?.[1]<=now).sort((a,b)=>data.cards[a.id][1]-data.cards[b.id][1]).slice(0,roundSize);
     const fresh=rows.filter(e=>!data.cards[e.id]).slice(0,roundSize-due.length);
     const queue=[...due,...fresh].map(e=>e.id);
@@ -252,6 +253,6 @@
     if(r?.phase==="ask" && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,
     valid,speech,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),getEntry:id=>cards.get(id)};
 })();

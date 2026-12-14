@@ -184,7 +184,7 @@
         <select id="trip-choice">${scenes.map((s,i)=>`<option value="${i}" ${t.topic===i?"selected":""}>${s.name}</option>`).join("")}</select>
         <p id="trip-goal" aria-live="polite">${scene.goal}</p>
         ${button("begin",t.review.length?"지난 표현 "+t.review.length+"개 먼저 떠올리기":"여행 시작 "+icon("arrow"))}
-        <p class="trip-note">하루 15~20분을 목표로 해요. 멈춘 곳부터 이어갈 수 있어요.</p>${stamps}</div>`;
+        <p class="trip-note">언제든 쉬었다가 멈춘 곳부터 이어갈 수 있어요.</p>${stamps}</div>`;
     } else if (t.phase === "learn" || t.phase === "review") {
       const recall = t.side || t.phase==="review";
       const title = t.phase==="review" ? "지난번에 막힌 표현" : t.side ? "이번엔 이렇게 말해 볼까요?" : "듣고 따라 말해요";

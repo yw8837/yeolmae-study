@@ -147,7 +147,7 @@ const document={documentElement:{dataset:{}},activeElement:null,
   querySelector:()=>null,getElementById:id=>id==="app"?app:focusTarget};
 const uiContext={document,URL,location:{protocol:"file:",href:"file:///E:/practice/index.html"},navigator:{},
   localStorage:{getItem:()=>null,setItem(){}},
-  window:{StudyTime:{mount(){}},wordViews:()=>({}),matchMedia:()=>({matches:false}),addEventListener(){},scrollTo(){},scrollY:0}};
+  window:{wordViews:()=>({}),matchMedia:()=>({matches:false}),addEventListener(){},scrollTo(){},scrollY:0}};
 vm.createContext(uiContext);
 vm.runInContext(read("corrections"),uiContext,{filename:"corrections.js"});
 vm.runInContext(read("ui"),uiContext,{filename:"ui.js"});

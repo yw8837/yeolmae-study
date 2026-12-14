@@ -505,7 +505,22 @@
     "result",
   ];
   const requested = () => location.hash.slice(1) === "family" ? "settings" : location.hash.slice(1);
-  let view = views.includes(requested()) ? requested() : "lobby";
+  function readView() {
+    const route=requested();
+    if (views.includes(route)) return route;
+    // The public root, old bookmarks and PWA launches share a single entrance.
+    // Replace this entry in place. No redirect, extra request or Back-button loop.
+    if (!route && /^https?:$/.test(location.protocol) && typeof history!=="undefined" && typeof history.replaceState==="function") {
+      history.replaceState(history.state,"",location.pathname+location.search+"#lobby");
+    }
+    return "lobby";
+  }
+  function scrollPolicy(screen) {
+    if (typeof history!=="undefined" && "scrollRestoration" in history)
+      history.scrollRestoration=screen==="lobby"?"manual":"auto";
+  }
+  let view=readView();
+  scrollPolicy(view);
   const dueEntries = (p) =>
     Object.entries(p.cards)
       .filter(([id, c]) => c.due <= Date.now() && courseLang(bank.get(id).course.id) === p.studyLang)
@@ -810,8 +825,9 @@
       youngWord = null; youngRound = null;
       window.speechSynthesis?.cancel();
       history.pushState(null, "", "#" + to);
-      window.scrollTo(0, 0);
+      scrollPolicy(to);
     }
+    if (to!==view || to==="lobby") window.scrollTo(0,0);
     view = to;
     render();
   }
@@ -1985,7 +2001,9 @@
     wordFeedback = null;
     extraWord = false;
     youngWord = null; youngRound = null;
-    view = views.includes(requested()) ? requested() : "lobby";
+    view=readView();
+    scrollPolicy(view);
+    if(view==="lobby") window.scrollTo(0,0);
     if (view === "pictures") switchStudy(learner(),"ko");
     if (view === "kanji") switchStudy(learner(),"ja");
     window.speechSynthesis?.cancel();
@@ -2016,10 +2034,9 @@
         const url = new URL(location.href), lang = url.searchParams.get("lang");
         if (languages.includes(lang)) {
           switchStudy(learner(),lang);
-          if (!url.hash) { view = "home"; url.hash = "home"; }
           url.searchParams.delete("lang");
           if (typeof history.replaceState === "function")
-            history.replaceState(null,"",url.pathname + url.search + url.hash);
+            history.replaceState(history.state,"",url.pathname + url.search + url.hash);
         }
       } catch { /* Minimal test hosts and file viewers may not implement browser URLs. */ }
     }
@@ -2027,6 +2044,7 @@
     if (view === "kanji") switchStudy(learner(),"ja");
     write();
     render();
+    if(view==="lobby" && typeof window.scrollTo==="function") window.scrollTo(0,0);
   }
   // Verify signed-in records before displaying a deep link or resuming a tab.
   // A guest can still start immediately, even without network access.
@@ -2056,6 +2074,8 @@
       gate.innerHTML='<p>계정을 확인할 수 없어요. 연결과 기기 저장 공간을 확인해 주세요.</p>'+
         '<button class="button primary">다시 확인</button>';
       gate.querySelector("button").onclick=()=>{
+        // A different tab may already have returned this device to guest mode.
+        if(!ownerKey()) return finish();
         verifying=false;
         gate.remove();
         verifyOwner(first);
@@ -2073,7 +2093,11 @@
     document.addEventListener("visibilitychange",()=>{
       if(!document.hidden && ownerKey()) verifyOwner();
     });
-    window.addEventListener("pageshow",e=>{if(e.persisted && ownerKey()) verifyOwner();});
+    window.addEventListener("pageshow",e=>{
+      if(!e.persisted) return;
+      if(view==="lobby") window.scrollTo(0,0);
+      if(ownerKey()) verifyOwner();
+    });
     window.addEventListener("online",()=>{if(ownerKey()) verifyOwner();});
     if(ownerKey()) {verifyOwner(true);return;}
   }
