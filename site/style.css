@@ -917,6 +917,11 @@ picture-words .picture-next button { min-height:52px }
 .in-round .graded-level .text-link {margin-left:auto}
 .in-round .graded-panel {padding-bottom:0}
 .graded {max-width:620px;margin-inline:auto}
+/* Persistent loading or audio errors must leave the study controls reachable. */
+:is(.page-graded,.desk-start)>.notice:not(:empty){
+  position:static;transform:none;width:auto;max-width:620px;margin:4px auto 12px;
+  padding:10px 12px;background:var(--soft);color:var(--ink);font-size:.94rem;line-height:1.5
+}
 .graded-level {display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 22px}
 .graded-level label,.graded-step,.graded-shelf {color:var(--muted);font-size:.9rem}
 .graded-level select {min-height:44px;max-width:100%;padding:8px 28px 8px 12px;border:0;border-radius:10px;background:var(--wash);color:var(--forest);font:inherit;font-size:.88rem;font-weight:650;text-overflow:ellipsis}
@@ -1215,6 +1220,7 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 .teach-actions,.round-play{display:flex;align-items:stretch;gap:10px;width:100%;margin-top:18px}
 .teach-actions>*{flex:1;white-space:normal;min-height:50px}
 .teach-actions [data-recall]{background:var(--soft);color:var(--forest);border-radius:12px;font-weight:750;padding:8px}
+.teach-actions [data-recall] small{display:block;font-size:.83rem;font-weight:550;line-height:1.25;margin-top:2px}
 .round-play button{flex:1;min-width:0;display:flex;gap:12px;text-align:left;align-items:center;background:var(--wash);color:var(--ink);border-radius:14px;font-weight:750;padding:12px}
 .round-play small{display:block;font-size:.85rem;color:var(--muted);font-weight:500;margin-top:2px}
 .round-play svg{width:36px;flex:none}

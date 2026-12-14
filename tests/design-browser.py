@@ -97,6 +97,52 @@ def home(browser, base, width, height, lang, scheme):
         context.close()
 
 
+def delayed_start(browser, base):
+    """Delay one required download, then fail it and retry in the same tab."""
+    context = browser.new_context(viewport={"width": 320, "height": 568}, service_workers="block")
+    try:
+        page = context.new_page()
+        pending = []
+        page.route("**/graded-en.js", lambda route: pending.append(route), times=1)
+        page.goto(base + "?lang=en")
+        start = page.locator("#trial-round [type=submit]")
+        start.click()
+        expect(start).to_be_disabled()
+        expect(start).to_contain_text("단어장을 열고 있어요")
+        fully_exposed(page, start)
+        assert len(pending) == 1
+        pending[0].abort()
+        expect(page.locator(".notice")).to_contain_text("단어장을 열지 못했어요")
+        expect(page.locator(".notice")).to_have_css("position", "static")
+        expect(start).to_be_enabled()
+        expect(start).to_contain_text("단어 5개 배우기")
+        start.click()
+        expect(page.locator(".graded-step")).to_contain_text("새 단어 1 / 5")
+    finally:
+        context.close()
+
+
+def audio_unavailable(browser, base):
+    """Even when all three audio paths fail, the learner can still move on."""
+    context = browser.new_context(viewport={"width": 320, "height": 568}, service_workers="block",
+                                  is_mobile=True, has_touch=True, reduced_motion="reduce")
+    try:
+        page = context.new_page()
+        page.add_init_script("""for (const name of ['AudioContext','webkitAudioContext','speechSynthesis'])
+            Object.defineProperty(window, name, {value:undefined});
+            HTMLMediaElement.prototype.play=()=>Promise.reject(new Error('unsupported'));""")
+        page.goto(base + "?lang=ko")
+        page.locator("#trial-round [type=submit]").tap()
+        expect(page.locator(".notice")).to_contain_text("다른 브라우저")
+        next_word = page.locator('[data-graded="next"]')
+        next_word.scroll_into_view_if_needed()
+        fully_exposed(page, next_word)
+        next_word.tap()
+        expect(page.locator(".graded-step")).to_contain_text("2 / 3")
+    finally:
+        context.close()
+
+
 def japanese_round(browser, base):
     context = browser.new_context(viewport={"width": 390, "height": 844},
                                   reduced_motion="reduce", service_workers="block")
@@ -130,6 +176,7 @@ def japanese_round(browser, base):
             expect(advance).to_have_css("background-color", primary_color)
             if index:
                 fully_exposed(page, practice)
+                expect(practice.locator("small")).to_have_text(f"방금 본 {index + 1}개만")
                 expect(practice).not_to_have_css("background-color", primary_color)
                 assert practice.bounding_box()["x"] < advance.bounding_box()["x"]
             advance.click()
@@ -178,6 +225,8 @@ def main():
     with serving() as base, sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=BROWSER_CHANNEL, timeout=30000)
         try:
+            delayed_start(browser, base)
+            audio_unavailable(browser, base)
             for width, height in VIEWPORTS:
                 for lang in ("ko", "en", "ja"):
                     for scheme in ("light", "dark"):

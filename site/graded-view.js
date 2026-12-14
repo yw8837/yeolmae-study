@@ -94,8 +94,8 @@
       const dayName=when<=Date.now()?"지금":when.toDateString()===midnight.toDateString()?"오늘":
         when.toDateString()===tomorrow.toDateString()?"내일":`${when.getMonth()+1}월 ${when.getDate()}일`;
       const numDue=dates.filter(t=>when<=Date.now()?t<=Date.now():new Date(t).toDateString()===when.toDateString()).length;
-      const reminder=shortRound?`${dayName} 그림 ${numDue}개를 다시 봐요.`:
-        `${dayName} ${missed?"헷갈린 단어":"배운 단어"} ${numDue}개를 다시 풀 수 있어요.`;
+      const reminder=shortRound?`그림 ${numDue}개를 ${dayName} 다시 봐요.`:
+        `${missed?"헷갈린 단어":"배운 단어"} ${numDue}개는 ${dayName} 다시 풀 수 있어요.`;
       const follow=dates.length?`<p class="round-return">${icon("repeat")}${reminder}</p>`:"";
       const correction=errors.length?`<details class="round-mistakes"><summary>오답 ${errors.length}개 ${icon("chevron")}</summary>${sheet(errors)}</details>`:"";
       const recap=`<details class="all-answers"><summary>이번 판 단어 ${r.size}개 ${icon("chevron")}</summary><ul class="graded-recap">${ids.map(id=>{

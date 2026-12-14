@@ -1,5 +1,6 @@
 """Optional memory play in disposable profiles; never use an existing learner's records."""
 import sys
+from time import monotonic
 from datetime import datetime, timezone
 from browser import BROWSER_CHANNEL, ROOT, choose_language, expect, serving, sync_playwright, wait_until
 
@@ -23,8 +24,11 @@ def verify(browser, url):
         page.clock.set_fixed_time(datetime(2026, 12, 14, 3, tzinfo=timezone.utc))
         page.goto(url, wait_until="domcontentloaded")
         choose_language(page, lang)
+        started = monotonic()
         page.locator("#trial-round [type=submit]").click()
-        expect(page.locator(".graded-definition")).to_be_visible()
+        # Include the first vocabulary download, as in recall-scenes.py.
+        expect(page.locator(".graded-definition")).to_be_visible(timeout=15000)
+        print("RECALL_FIRST_CARD_MS", lang, level, round((monotonic()-started)*1000), flush=True)
         if level:
             settings = page.locator(".round-settings:not([open]) > summary")
             if settings.count():
@@ -170,6 +174,7 @@ def verify(browser, url):
         before = snapshot()
         second = round_state()
         assert second["taught"] == 1 and second["phase"] == "teach"
+        expect(page.locator(".teach-actions [data-recall] small")).to_have_text("방금 본 2개만")
         entry_screenshot("entry")
         opener = launch()
         layout(f"{lang}{level}")

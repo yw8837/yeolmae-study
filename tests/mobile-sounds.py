@@ -9,6 +9,9 @@ def verify(url):
             p=b.new_page(viewport=dict(width=width,height=800),has_touch=True,is_mobile=True,
                 user_agent=f"Mozilla/5.0 (Linux; Android 15; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) {ua} Mobile Safari/537.36")
             p.set_default_timeout(8000)
+            if url.startswith("https://"):
+                # Separate uncached document navigation from tap-to-audio timing.
+                p.set_default_navigation_timeout(30000)
             errors=[]
             p.on("pageerror",lambda e:errors.append(str(e)))
             p.add_init_script("""window.log=[]; window.buffers=[];window.bufferEnds=[];window.rejectPlay=false;window.stallPlay=false;

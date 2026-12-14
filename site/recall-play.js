@@ -46,8 +46,8 @@
     <path d="M25 30l4 4 9-11" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/></g></svg>`;
   function launchLabel(lang,picture,n,early=false) {
     const title=gameNameFor(lang,picture);
-    const subtitle=picture?"소리를 듣고 골라요":lang==="ja"?"가나로 읽어요":"뜻을 보고 맞혀요";
-    return `<button type="button" data-recall>${early?"":symbol}<span>${title}${early?" · "+n+"개":"<small>"+subtitle+"</small>"}</span></button>`;
+    const subtitle=early?`방금 본 ${n}개만`:picture?"소리를 듣고 골라요":lang==="ja"?"가나로 읽어요":"뜻을 보고 맞혀요";
+    return `<button type="button" data-recall>${early?"":symbol}<span>${title}<small>${subtitle}</small></span></button>`;
   }
   function bind(root,vm,{esc,icon,speak,stopYoungAudio,ids,next,child,early=false,round}) {
     const launch=root.querySelector("[data-recall]");

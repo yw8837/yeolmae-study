@@ -122,7 +122,7 @@ def verify(browser, base):
     expect(find(".round-mistakes .corrections")).to_be_hidden()
     expect(find(".round-mistakes summary")).to_have_text("오답 1개")
     expect(find(".graded-panel")).to_contain_text("다시 도전해 1개")
-    expect(find(".round-return")).to_contain_text("내일 헷갈린 단어 1개")
+    expect(find(".round-return")).to_have_text("헷갈린 단어 1개는 내일 다시 풀 수 있어요.")
     expect(find(".graded-exits .primary")).to_contain_text("다음 5개")
     expect(find(".mobile-nav,dialog[open]")).to_have_count(0)
     for w,h in [(320,568),(390,844),(768,900),(1280,800),(360,800)]:
@@ -153,6 +153,7 @@ def verify(browser, base):
     assert state() == after
     page.clock.set_fixed_time(now+timedelta(days=1, minutes=1))
     page.reload()
+    expect(find(".round-return")).to_have_text("헷갈린 단어 1개는 지금 다시 풀 수 있어요.")
     find('.graded-exits [data-graded="start"]').click()
     expect(find(".graded-panel h2").first).to_have_text("어떻게 읽을까요?")
     expect(find(".graded-clue")).to_have_text("趣旨")

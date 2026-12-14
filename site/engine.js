@@ -1904,7 +1904,9 @@
         ended?.();
         const hint=window.document?.querySelector("dialog[open] [data-scene-panel] [role=status]") ||
           window.document?.querySelector("dialog[open] [role=status]") || window.document?.querySelector(".notice");
-        if(hint) hint.textContent="소리를 재생하지 못했어요. 기기의 음성 출력 언어와 미디어 음량을 확인해 주세요.";
+        if(hint) hint.textContent=!window.speechSynthesis && !window.AudioContext && !window.webkitAudioContext
+          ?"소리를 재생할 수 없어요. 다른 브라우저에서 열어 보세요."
+          :"소리를 재생하지 못했어요. 기기의 음성 출력 언어와 미디어 음량을 확인해 주세요.";
       };
       if (!window.speechSynthesis || typeof SpeechSynthesisUtterance==="undefined") {
         report();

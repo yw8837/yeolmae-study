@@ -108,6 +108,9 @@ SOFTWARE.
   }
   applyTheme();
 
+  function notice(vm) {
+    return `<div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
+  }
   function shell(view, vm, content, round) {
     const active = ["graded","flash","marked"].includes(view) ? "words" : ["quiz","result","picturecards","trip"].includes(view) ? "home" : view;
     const lobby = view === "lobby";
@@ -128,7 +131,7 @@ SOFTWARE.
         ${lobby?`<nav class="desk-links" aria-label="주 메뉴">${nav}</nav>`:""}
         <nav aria-label="개인 메뉴">${account}${theme}${settings}</nav></div></header>
         <main id="main" class="lobby page-${view}" tabindex="-1">${content}</main>
-        <div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
+        ${lobby?"":notice(vm)}`;
     }
     if (round) {
       const lang=studyLanguage(vm), api=window.GradedVocab;
@@ -142,15 +145,14 @@ SOFTWARE.
             <div>${languageControl(vm)}</div>
           </details>
         </div></header>
-        <main id="main" tabindex="-1" class="page page-graded page-lang-${studyLanguage(vm)}">${content}</main>
-        <div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
+        <main id="main" tabindex="-1" class="page page-graded page-lang-${studyLanguage(vm)}">${notice(vm)}${content}</main>`;
     }
     const korean = view==="home" ? '<a class="learn-korean-link" href="?lang=ko#home" lang="en">Learn Korean<span class="topik-link-tail"> / TOPIK</span></a>' : "";
     return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
       <header class="masthead"><div class="mast-inner">${brand}<nav class="desktop-nav" aria-label="주 메뉴">${nav}</nav>
       ${languageControl(vm)}${korean}<div class="mast-tools">${theme}${settings}</div></div></header>
       <main id="main" tabindex="-1" class="page page-${view} page-lang-${studyLanguage(vm)} ${view==="quiz" && isMorning(vm.question?.prompt) && vm.run?.mode==="lesson" ? "page-illustrated" : ""}">${content}</main>
-      <nav class="mobile-nav" aria-label="모바일 주 메뉴">${nav}</nav><div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
+      <nav class="mobile-nav" aria-label="모바일 주 메뉴">${nav}</nav>${notice(vm)}`;
   }
   function heading(main,aside="") {
     return `<div class="page-heading"><h1>${esc(main)}</h1>${aside}</div>`;
@@ -339,7 +341,7 @@ SOFTWARE.
         const retry=due.filter(id=>p.gradedVocab.cards[id][0]===0).length;
         title=retry?`헷갈렸던 ${retry}개, 기억나요?`:due.length?`배운 단어 ${due.length}개, 기억나요?`:"다음 단어를 만나 볼까요?";
       }
-      cta=`<button type="submit" class="button primary"><span>${trialLabel(p,lang)}</span> ${icon("arrow")}</button>`;
+      cta=`<button type="submit" class="button primary"><span aria-live="polite">${trialLabel(p,lang)}</span> ${icon("arrow")}</button>`;
     }
     const lesson=`<form id="trial-round" class="desk-lesson trial-entry">
       <div class="orchard-cover"><div class="desk-subject"><div class="desk-meta">${meta}</div>
@@ -384,7 +386,7 @@ SOFTWARE.
     const scheduled=due?`<button type="button" class="desk-line" data-graded="due">${icon("repeat")}<b>단계별 어휘 복습</b><small>단계 보기</small>${icon("chevron")}</button>`:"";
     return `<section class="today-desk study-entry" aria-labelledby="lobby-title">
       <div class="desk-tabs">${languageControl(vm)}</div>
-      <div class="desk-start">${lesson}${review}${resume}</div>
+      <div class="desk-start">${lesson}${notice(vm)}${review}${resume}</div>
       <aside class="desk-journal" aria-label="나의 학습">
         ${studyWeek(vm,true)}
         ${growingSeed(vm,true)}
@@ -1232,11 +1234,18 @@ SOFTWARE.
       }
       if (event.target.id === "trial-round") {
         event.preventDefault();
-        const form = event.target;
-        if(!form.querySelector("[type=submit]")) return;
-        form.querySelector("button").disabled = true;
+        const start = event.target.querySelector("button[type=submit]");
+        if(!start || start.disabled) return;
+        const label=start.querySelector("span"), original=label.textContent;
+        start.disabled=true;
+        // Avoid a flash on cached rounds but acknowledge a slow first download.
+        const pending=setTimeout(()=>{if(start.isConnected) label.textContent="단어장을 열고 있어요…";},300);
         actions.startGuestRound(vm.studyLang).finally(() => {
-          if (form.isConnected) form.querySelector("button").disabled = false;
+          clearTimeout(pending);
+          if(start.isConnected) {
+            label.textContent=original;
+            start.disabled=false;
+          }
         });
         return;
       }
