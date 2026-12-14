@@ -505,15 +505,15 @@
     "result",
   ];
   const requested = () => location.hash.slice(1) === "family" ? "settings" : location.hash.slice(1);
+  const webMain = () => /^https?:$/.test(location.protocol) && location.pathname;
   function readView() {
     const route=requested();
-    if (views.includes(route)) return route;
-    // The public root, old bookmarks and PWA launches share a single entrance.
-    // Replace this entry in place. No redirect, extra request or Back-button loop.
-    if (!route && /^https?:$/.test(location.protocol) && typeof history!=="undefined" && typeof history.replaceState==="function") {
-      history.replaceState(history.state,"",location.pathname+location.search+"#lobby");
+    // Keep the public entrance fragment-free, including old lobby bookmarks.
+    // The study room (#home) is a distinct, explicitly selected lesson.
+    if (route==="lobby" && webMain() && typeof history!=="undefined" && typeof history.replaceState==="function") {
+      history.replaceState(history.state,"",location.pathname+location.search);
     }
-    return "lobby";
+    return views.includes(route) ? route : "lobby";
   }
   function scrollPolicy(screen) {
     if (typeof history!=="undefined" && "scrollRestoration" in history)
@@ -824,7 +824,7 @@
       extraWord = false;
       youngWord = null; youngRound = null;
       window.speechSynthesis?.cancel();
-      history.pushState(null, "", "#" + to);
+      history.pushState(null, "", to==="lobby" && webMain() ? location.pathname+location.search : "#" + to);
       scrollPolicy(to);
     }
     if (to!==view || to==="lobby") window.scrollTo(0,0);

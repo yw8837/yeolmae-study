@@ -75,8 +75,9 @@ SOFTWARE.
   const title = (item) => (item ? item.title || item.name || "" : "");
   const button = (text, action, cls = "button primary", extra = "") =>
     `<button type="button" class="${cls}" data-action="${action}" ${extra}>${text}</button>`;
+  const mainHref = () => location.protocol==="file:" ? "#lobby" : "./";
   const go = (text, view, cls = "text-link") =>
-    `<a class="${cls}" href="#${view}" data-go="${view}">${text}</a>`;
+    `<a class="${cls}" href="${view==="lobby"?mainHref():"#"+view}" data-go="${view}">${text}</a>`;
   const notebook = window.wordViews({esc, icon, button, go, number});
   const navigation = [["home","home","공부방"],["words","pencil","단어장"],["courses","book","과정"],["review","repeat","복습"],["records","chart","기록"]];
   let paperClock = null;
@@ -118,7 +119,7 @@ SOFTWARE.
     }).join("");
     const settings = `<a class="settings-link" href="#settings" data-go="settings" ${view==="settings"?'aria-current="page"':''}>${icon("settings")}<span>내 설정</span></a>`;
     const theme = button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`);
-    const brand = `<a class="wordmark" href="#lobby" data-go="lobby"${lobby?' aria-current="page"':""}>${icon("leaf")}열매스터디</a>`;
+    const brand = `<a class="wordmark" href="${mainHref()}" data-go="lobby"${lobby?' aria-current="page"':""}>${icon("leaf")}열매스터디</a>`;
     if (["lobby","pictures","account","plans"].includes(view)) {
       const account = lobby && location.protocol !== "file:"
         ? go("<study-account-label>로그인</study-account-label>","account","lobby-login") : "";
@@ -135,7 +136,7 @@ SOFTWARE.
       const label=api.labels[lang][level]+(lang==="ko" && level===0 && round.phase==="done"?" · 보호자용":"");
       return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
         <header class="masthead round-mast"><div>
-          <a class="wordmark" href="#lobby" data-go="lobby" aria-label="열매스터디 메인으로 돌아가기">${icon("arrow")} 메인</a>
+          <a class="wordmark" href="${mainHref()}" data-go="lobby" aria-label="열매스터디 메인으로 돌아가기">${icon("arrow")} 메인</a>
           <details class="round-settings">
             <summary aria-label="학습 언어와 단계 변경, ${languageName(vm)} ${esc(label)}">${lang==="ko"?"한글":languageName(vm)} · ${esc(label)} ${icon("chevron")}</summary>
             <div>${languageControl(vm)}</div>
@@ -338,9 +339,9 @@ SOFTWARE.
       cta=`<button type="submit" class="button primary"><span>${trialLabel(p,lang)}</span> ${icon("arrow")}</button>`;
     }
     const lesson=`<form id="trial-round" class="desk-lesson trial-entry">
-      <div class="desk-subject"><div class="desk-meta">${meta}</div>
+      <div class="orchard-cover"><div class="desk-subject"><div class="desk-meta">${meta}</div>
       <h1 id="lobby-title">${title}</h1>${hint?`<p>${hint}</p>`:""}${progress}</div>
-      ${reader(lang)}${cta}</form>`;
+      ${reader(lang)}</div>${cta}</form>`;
     const resume=mode!=="quiz" && vm.run ? button(esc(vm.course.name)+" 이어서 풀기 "+icon("chevron"),"resume","desk-line lobby-resume"):"";
     const gradedLink=mode==="graded"?"":go(icon("pencil")+"<b>단계별 어휘 퀴즈</b>"+(graded?"<small>풀던 문제</small>":"")+icon("chevron"),"graded","desk-line");
     return {lesson,resume,gradedLink};

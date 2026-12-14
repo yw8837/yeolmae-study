@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
@@ -14,7 +15,8 @@ def checks(suite):
     if suite == "live":
         return [[PY, "tools/verify_deployment.py"], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
                 [PY, "tests/young-audio.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
-                [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE]]
+                [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE],
+                [PY, "tests/login-entry.py", LIVE]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 ["node", "--check", "site/recall-play.js"], [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
     if suite == "full":
@@ -49,11 +51,15 @@ def main():
     args = parser.parse_args()
     suite = args.suite
     (ROOT/"output").mkdir(exist_ok=True)
+    log_lock = Lock()
     def run(command):
-        print("RUN", *command, flush=True)
+        # A line can otherwise contain fragments from two simultaneous commands.
+        with log_lock:
+            print("RUN " + " ".join(command), flush=True)
         result = subprocess.run(command, cwd=ROOT)
         if result.returncode:
-            print("FAILED", *command, "exit", result.returncode, file=sys.stderr)
+            with log_lock:
+                print("FAILED " + " ".join(command), "exit", result.returncode, file=sys.stderr)
         return result.returncode
 
     commands=checks(suite)

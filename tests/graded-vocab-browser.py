@@ -120,7 +120,7 @@ def verify(browser, base):
     page.locator(".graded-panel").screenshot(path=ROOT/"output"/"graded-round-result.png")
     page.get_by_role("link",name="오늘은 여기까지").click()
     expect(page.locator("#lobby-title")).to_be_visible()
-    assert page.url.endswith("#lobby")
+    assert page.url==base+("#lobby" if base.startswith("file:") else "")
     page.go_back()
     expect(page.locator(".graded-recap li")).to_have_count(3)
     assert state()["score"]==3

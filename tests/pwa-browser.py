@@ -21,7 +21,7 @@ def verify(base):
         wait_until(page, "!!navigator.serviceWorker.controller", timeout=45)
         def check_main():
             expect(page.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
-            assert page.url==base+"#lobby" and page.evaluate("scrollY===0")
+            assert page.url==base and page.evaluate("scrollY===0")
             assert page.evaluate("typeof window.StudyTime==='undefined'")
             expect(page.locator("[data-clock], .time-panel")).to_have_count(0)
             assert not page.evaluate("async()=>!!(await caches.match(new URL('study-time.js',location.href)))")
@@ -67,7 +67,9 @@ def verify(base):
         page.locator("[data-flash=flip]").click()
         page.locator("[data-flash=again]").click()
         page.locator(".wordmark").click()
+        check_main()
         page.reload()
+        check_main()
         page.locator("[data-go=marked]").click()
         expect(page.locator(".flash-sheet h2")).to_have_text(term)
         page.locator(".wordmark").click()

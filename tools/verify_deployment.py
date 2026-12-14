@@ -12,16 +12,26 @@ SITE = Path(__file__).resolve().parents[1] / "site"
 
 def verify():
     files = {p.relative_to(SITE).as_posix(): sha256(p.read_bytes()).hexdigest()
-             for p in SITE.rglob("*") if p.is_file() and p.name!="_headers"}
+             for p in SITE.rglob("*") if p.is_file() and p.name not in {"_headers", "_redirects"}}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=(None if os.getenv("MALSSI_BROWSER_CHANNEL")=="headless-shell" else os.getenv("MALSSI_BROWSER_CHANNEL","msedge")))
         page = browser.new_page(service_workers="block")
         home = page.goto(BASE)
+        assert home.status == 200 and page.url == BASE
+        page.locator(".page-lobby .orchard-cover").wait_for()
+        assert page.url == BASE
         assert "script-src 'self'" in home.headers["content-security-policy"]
         assert "payment=()" in home.headers["permissions-policy"]
         assert home.headers["x-frame-options"]=="DENY"
         assert home.headers["x-content-type-options"]=="nosniff"
         api=page.request
+        for alias in ("lobby", "lobby/", "home", "home/"):
+            redirected=api.get(BASE+alias, max_redirects=0)
+            assert redirected.status in (301, 302, 307, 308) and redirected.headers["location"] in ("/", BASE), alias
+        page.goto(BASE+"#lobby")
+        page.wait_for_url(BASE)
+        page.locator(".page-lobby #trial-round .primary").wait_for()
+        print("LIVE_MAIN_OK root, orchard, legacy paths and bookmark")
         account=api.get(BASE+"api/account")
         assert account.headers["cache-control"]=="no-store"
         assert account.json()=={"access":{"plan":"free","billingEnabled":False},"providers":{"google":True,"kakao":True},"user":None}
@@ -33,6 +43,8 @@ def verify():
             assert target.scheme=="https" and target.hostname==host
             params=parse_qs(target.query)
             assert params["redirect_uri"]==[path+"/callback"] and params["state"]
+            if provider=="kakao":
+                assert params["prompt"]==["select_account"]
             # No sign-in or consent. Simulate a declined prompt in this isolated browser.
             assert any(c["name"]=="__Host-flow" and c["secure"] and c["httpOnly"]
                        for c in page.context.cookies(BASE))

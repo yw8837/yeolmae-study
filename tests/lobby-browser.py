@@ -27,7 +27,7 @@ def verify(base):
         entry.on("pageerror",lambda e:errors.append(str(e)))
         entry.goto(base)
         expect(entry.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
-        assert entry.url==base+"#lobby" and len(documents)==1, (entry.url,documents)
+        assert entry.url==base and len(documents)==1, (entry.url,documents)
         expect(entry.locator("#trial-round .primary")).to_contain_text("단어 5개 배우기")
         expect(entry.locator(".page-lobby")).not_to_contain_text("15~20분")
         choose_language(entry,"ja")
@@ -36,23 +36,34 @@ def verify(base):
         assert entry.evaluate("scrollY")>0
         entry.reload()
         expect(entry.locator(".page-lobby .desk-tabs")).to_be_in_viewport()
+        assert entry.url==base
         assert entry.evaluate("scrollY===0") and entry.evaluate("history.length")==length
         expect(entry.locator(".desk-tabs [data-lang=ja]")).to_have_attribute("aria-pressed","true")
         entry.evaluate("window.scrollTo(0,199)")
         entry.evaluate("dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
         assert entry.evaluate("scrollY===0")
         entry.goto(base+"?lang=en&keep=ok")
-        assert entry.url==base+"?keep=ok#lobby"
+        assert entry.url==base+"?keep=ok"
         expect(entry.locator(".desk-tabs [data-lang=en]")).to_have_attribute("aria-pressed","true")
         entry.goto(base+"?lang=ja#home")
         expect(entry.locator(".page-home.page-lang-ja")).to_be_visible()
         entry.goto(base)
         expect(entry.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
-        assert entry.url==base+"#lobby"
+        assert entry.url==base
         entry.go_back()
         expect(entry.locator(".page-home.page-lang-ja")).to_be_visible()
         entry.goto(base+"#lobby")
         expect(entry.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
+        assert entry.url==base
+        entry.goto(base+"?keep=ok#lobby")
+        expect(entry.locator(".page-lobby")).to_be_visible()
+        assert entry.url==base+"?keep=ok"
+        entry.goto(base+"#home")
+        expect(entry.locator(".page-home")).to_be_visible()
+        assert entry.url==base+"#home"
+        entry.go_back()
+        expect(entry.locator(".page-lobby")).to_be_visible()
+        assert entry.url==base+"?keep=ok"
         assert not errors, errors
         entry.context.close()
         for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 800)]:
@@ -60,6 +71,7 @@ def verify(base):
             page.add_init_script("if (window.speechSynthesis) speechSynthesis.speak=()=>{}")
             page.goto(base)
             expect(page.locator("#lobby-title")).to_be_visible()
+            assert page.url==base
             shelves = page.locator(".desk-tabs [data-lang]")
             assert shelves.evaluate_all("els => els.map(e=>e.dataset.lang)") == ["ko","en","ja"]
             assert page.locator(".entry-still img").evaluate("img => img.complete && img.naturalWidth > 0")
@@ -69,6 +81,35 @@ def verify(base):
                 choose_language(page,lang,enter=True)
                 expect(page.locator(f".page-home.page-lang-{lang}")).to_be_visible()
                 page.locator(".wordmark").click()
+                expect(page.locator(".page-lobby")).to_be_visible()
+                assert page.url==base
+                page.reload()
+                expect(page.locator(".page-lobby")).to_be_visible()
+                assert page.url==base
+                page.go_back()
+                expect(page.locator(f".page-home.page-lang-{lang}")).to_be_visible()
+                assert page.url==base+"#home"
+                page.go_forward()
+                expect(page.locator(".page-lobby")).to_be_visible()
+                assert page.url==base
+            # Legacy bookmarks and browser history use the same canonical main URL
+            # on phone and desktop, without dropping unrelated query parameters.
+            page.goto(base+"?keep=ok#lobby")
+            expect(page.locator(".page-lobby")).to_be_visible()
+            assert page.url==base+"?keep=ok"
+            choose_language(page,"ja",enter=True)
+            expect(page.locator(".page-home.page-lang-ja")).to_be_visible()
+            page.locator(".wordmark").click()
+            expect(page.locator(".page-lobby")).to_be_visible()
+            assert page.url==base+"?keep=ok"
+            page.reload()
+            expect(page.locator(".page-lobby")).to_be_visible()
+            assert page.url==base+"?keep=ok"
+            page.go_back()
+            expect(page.locator(".page-home.page-lang-ja")).to_be_visible()
+            page.go_back()
+            expect(page.locator(".page-lobby")).to_be_visible()
+            assert page.url==base+"?keep=ok"
             page.goto(base + "?lang=ko#pictures")
             expect(page.locator("picture-words .picture-tile")).to_have_count(3)
             assert page.locator("[data-picture-choice]").all_text_contents() == ["", "", ""]

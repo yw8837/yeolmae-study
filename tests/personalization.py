@@ -1,5 +1,6 @@
 """Mobile preferences and account continuity using synthetic sessions only."""
 import sys
+import time
 from browser import BROWSER_CHANNEL, choose_language, expect, serving, sync_playwright, wait_until
 
 
@@ -8,6 +9,10 @@ def verify(browser, url):
                             reduced_motion="reduce",service_workers="block")
     page=ctx.new_page()
     page.set_default_timeout(10000)
+    # API interception disables the HTTP cache for every fresh navigation.
+    # Time those full downloads independently of the controls and assertions.
+    if url.startswith("https://"):
+        page.set_default_navigation_timeout(30000)
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
     account=None
@@ -24,6 +29,7 @@ def verify(browser, url):
     def home():
         tap(".wordmark")
         expect(page.locator(".page-lobby")).to_be_visible()
+        assert page.url==url
     def options(first,days=5):
         tap("[data-action=studyOptions]")
         tap(f'input[name=first][value="{first}"]')
@@ -80,11 +86,14 @@ def verify(browser, url):
     assert profile()==original
     for target in [url,url+"#lobby"]:
         page.goto("about:blank")
+        started=time.monotonic()
         page.goto(target)
         expect(page.locator(".lobby-login")).to_contain_text("내 계정")
         expect(page.locator(".page-lobby #trial-round .primary")).to_be_in_viewport()
         expect(page.locator("#flash-level")).to_have_value("4")
-        assert page.url==url+"#lobby" and page.evaluate("scrollY===0")
+        assert page.url==url and page.evaluate("scrollY===0")
+        print("PERSONAL_LOBBY_MS", "hash" if target!=url else "root",
+              round((time.monotonic()-started)*1000), flush=True)
         assert profile()==original
     # A direct learning URL must not leak the prior account after a change.
     account=dict(provider="google",revision=0,localKey="b"*64,viewTag="another-session")

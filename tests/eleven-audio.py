@@ -47,6 +47,8 @@ class FakeClient:
     def request(self, method, route, body=None):
         self.calls.append((method, route))
         if method == "POST":
+            # A new clip's timestamp belongs to synthesis, not client setup.
+            self.history["date_unix"] = int(time.time())
             self.body = body
             if self.fail_post:
                 raise ea.AudioError("Unknown transport result")
@@ -328,6 +330,8 @@ process.stdout.write('AUDIO_RENDER_OK');
         self.assertTrue(ea.build_bindings(self.root, hide_paid_attribution=True)[0]["attribution_required"],
                         "Historical provider matching alone is not paid-generation proof")
         client.history["voice_id"] = "v2"
+        # The historical clip may be much older than the replacement.
+        client.history["date_unix"] -= 3600
         ea.generate(client, self.row, "v2", self.root, self.evidence, self.row["input_characters"], True)
         self.assertTrue(ea.build_bindings(self.root)[0]["attribution_required"], "Agreement confirmation remains explicit")
         self.assertFalse(ea.build_bindings(self.root, hide_paid_attribution=True)[0]["attribution_required"])

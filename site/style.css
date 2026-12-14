@@ -1370,7 +1370,25 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 .desk-tabs .study-languages{border-bottom:1px solid var(--line)}
 .desk-tabs .study-languages button{font-size:1.1rem;min-width:0;min-height:52px;padding-inline:4px}
 .desk-tabs [aria-pressed=true]::after{width:100%;height:3px;bottom:-1px}
-.desk-lesson{display:grid;grid-template-columns:minmax(0,1fr) 32%;align-items:center;gap:18px 8px;padding:28px 0;margin:0}
+.desk-lesson{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:14px;padding:20px 0 24px;margin:0}
+.orchard-cover{
+  --mist:linear-gradient(90deg,#fff1da 0%,rgba(255,241,218,.94) 34%,rgba(255,241,218,.81) 51%,transparent 72%);
+  display:grid;grid-template-columns:minmax(0,1fr) 34%;align-items:center;
+  background:#fff1da var(--mist);position:relative;isolation:isolate;
+  min-height:196px;gap:4px; padding:21px 5% 21px 4.5%;border-radius:16px;
+}
+.orchard-cover::before{position:absolute;inset:0;content:"";z-index:-1;border-radius:inherit;
+  background:var(--mist),url("orchard.webp") right center/cover no-repeat}
+.orchard-cover .desk-reader{width:78%;align-self:end;justify-self:center;max-width:140px;filter:drop-shadow(0 2px 0 #ffffffe0)}
+.orchard-cover .desk-level .icon{color:var(--forest)}
+.orchard-cover .desk-subject{color:#213328}
+.orchard-cover .desk-subject p{color:#384a3e;font-weight:560}
+.orchard-cover .desk-meta{color:#214c38}
+.orchard-cover #lobby-title{font-size:clamp(1.55rem,2.65vw,2.14rem);text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.orchard-cover progress{max-width:85%}
+[data-theme=dark] .orchard-cover{--mist:linear-gradient(90deg,#142f2a 0%,#153630f7 34%,#153630c9 52%,#0e28242e 76%);background-color:#142f2a}
+[data-theme=dark] .orchard-cover .desk-subject,[data-theme=dark] .orchard-cover .desk-subject p,[data-theme=dark] .orchard-cover .desk-meta{color:#fffaf0}
+[data-theme=dark] .orchard-cover .desk-reader{filter:drop-shadow(0 2px 1px #0b2e24b0)}
 .desk-subject{min-width:0}
 .desk-reader{display:block;width:100%;max-width:182px;justify-self:end;color:var(--forest);overflow:visible}
 .reader-sprout{transform-origin:78px 33px}
@@ -1457,7 +1475,11 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
   .desk-links .icon{display:block}
   .today-desk{display:block}
   .desk-tabs .study-languages button{min-height:46px;font-size:1.05rem}
-  .desk-lesson{padding:14px 0 18px;gap:16px 4px}
+  .desk-lesson{padding:12px 0 18px;gap:12px 4px}
+  .orchard-cover{min-height:158px;padding:14px 2% 15px 4%;border-radius:13px}
+  .orchard-cover .desk-reader{max-width:110px;width:83%}
+  .orchard-cover #lobby-title{font-size:clamp(1.3rem,5.9vw,1.8rem)}
+  .orchard-cover .desk-subject p{font-size:clamp(.875rem,3.8vw,1rem);word-break:keep-all}
   .desk-lesson>.primary{min-height:54px;font-size:1.12rem}
   #lobby-title{font-size:clamp(1.4rem,6.8vw,2rem)}
   .desk-subject p{margin-top:6px;font-size:clamp(.9rem,4vw,1rem)}
@@ -1481,6 +1503,8 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
 }
 @media(max-width:360px){
   .page-lobby,.lobby-mast:has(+.page-lobby)>div{width:calc(100% - 32px)}
+  .orchard-cover{--mist:linear-gradient(90deg,#fff1da 0%,#fff1daee 44%,#fff1dacc 59%,transparent 75%)}
+  [data-theme=dark] .orchard-cover{--mist:linear-gradient(90deg,#142f2a 0%,#153630f7 44%,#153630d9 59%,#0e28242e 76%)}
   .lobby-mast:has(+.page-lobby) .wordmark{font-size:17px}
   .lobby-mast:has(+.page-lobby) .lobby-login{font-size:.83rem;padding:0 3px}
   .desk-line{gap:7px}
@@ -1489,8 +1513,11 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
 }
 @media(max-width:900px) and (orientation:landscape) and (max-height:520px){
   .desk-links .nav-link{flex-direction:row;gap:6px;min-height:44px;font-size:.8rem}
-  .desk-lesson{grid-template-columns:minmax(0,1fr) 16% auto;gap:12px;padding:8px 0}
-  .desk-lesson>.primary{grid-column:3;min-height:52px;font-size:1rem}
+  .desk-lesson{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0}
+  .orchard-cover{min-height:110px;padding-block:8px}
+  .orchard-cover .desk-reader{max-width:88px}
+  .orchard-cover #lobby-title{font-size:1.25rem}
+  .desk-lesson>.primary{grid-column:2;min-height:52px;font-size:1rem}
   .desk-subject p{display:none}
   #lobby-title{font-size:1.25rem}
 }

@@ -15,6 +15,8 @@ def verify(browser, url):
         page = ctx.new_page()
         page.add_init_script("if (window.speechSynthesis) speechSynthesis.speak=()=>{}")
         page.set_default_timeout(7000)
+        if url.startswith("https://"):
+            page.set_default_navigation_timeout(30000)
         page.on("pageerror", lambda error: failures.append(str(error)))
         page.on("console", lambda msg: failures.append(msg.text)
                 if msg.type == "error" and "Content Security Policy" in msg.text else None)

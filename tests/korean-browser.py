@@ -43,8 +43,12 @@ def verify(base):
         page.locator('[data-go=courses]:visible').first.click()
         expect(page.locator('[data-course=korean]')).to_have_count(7)
         page.locator('[data-course=korean][data-level="6"]').click()
+        # A pending lesson opens a confirmation. Wait for the course change
+        # before looking for its start button or closing the browser.
+        expect(page.locator('.page-home')).to_be_visible()
         if page.locator('[data-action=start]:visible').count():
             page.locator('[data-action=start]:visible').first.click()
+            expect(page.locator('.page-quiz')).to_be_visible()
         assert not errors,errors
         browser.close()
         print('KOREAN_OK',count,'items, 7 levels, vocabulary, language-switch and reload')

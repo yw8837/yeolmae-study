@@ -2,7 +2,9 @@
 
 **[열매스터디 메인](https://study.studioyeolmae.com/)**
 
-**공부방 바로가기**　[한글](https://study.studioyeolmae.com/?lang=ko#home) · [영어](https://study.studioyeolmae.com/?lang=en#home) · [일본어](https://study.studioyeolmae.com/?lang=ja#home)
+**언어별 메인**　[한글](https://study.studioyeolmae.com/?lang=ko) · [영어](https://study.studioyeolmae.com/?lang=en) · [일본어](https://study.studioyeolmae.com/?lang=ja)
+
+휴대폰과 PC 모두 [첫 화면](https://study.studioyeolmae.com/)에서 언어를 고릅니다. 귤밭 그림 왼쪽에서 단계를 바꾸고 아래의 큰 버튼을 누르면 바로 시작해요. 공부방이나 단어장에서 돌아올 땐 왼쪽 위 **열매스터디**를 누르세요.
 
 ## 서비스 소개
 

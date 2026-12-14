@@ -12,17 +12,17 @@
     {
       "name": "한글 이어서 공부하기",
       "short_name": "한글",
-      "url": "./?lang=ko#home"
+      "url": "./?lang=ko"
     },
     {
       "name": "영어 이어서 공부하기",
       "short_name": "영어",
-      "url": "./?lang=en#home"
+      "url": "./?lang=en"
     },
     {
       "name": "일본어 이어서 공부하기",
       "short_name": "일본어",
-      "url": "./?lang=ja#home"
+      "url": "./?lang=ja"
     }
   ],
   "icons": [

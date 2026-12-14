@@ -42,18 +42,26 @@ async function body(req,limit=12000){
 }
 async function oauth(req,env,url,provider,callback){
  const cfg=config(env,provider);
- if(!cfg.id||!cfg.secret) return callback?redirect("/?account=unavailable#account",[cookie("flow","",0)]):json({error:"provider_unavailable"},503);
+ const state=url.searchParams.get("state"),matches=!!state&&cookieValue(req,"flow")===provider+"."+state;
+ if(!cfg.id||!cfg.secret) return redirect("/?account=unavailable#account",callback&&matches?[cookie("flow","",0)]:[]);
  const redirectURI="https://"+HOST+"/api/auth/"+provider+"/callback";
  if(!callback){
-   const state=nonce(),u=new URL(authorizeURL[provider]);
+   const state=Date.now()+"."+nonce(),u=new URL(authorizeURL[provider]);
    const params={client_id:cfg.id,redirect_uri:redirectURI,response_type:"code",state};
    if(provider==="google")params.scope="openid";
+   if(provider==="kakao")params.prompt="select_account";
    u.search=new URLSearchParams(params);
    return redirect(u.href,[cookie("flow",provider+"."+state,600)]);
  }
- const state=url.searchParams.get("state");
- if(url.searchParams.has("error")||!state||cookieValue(req,"flow")!==provider+"."+state||!url.searchParams.get("code"))
-   return redirect("/?account=cancelled#account",[cookie("flow","",0)]);
+ // An older tab must never erase the current browser flow.
+ if(!matches)return redirect("/?account=expired#account");
+ const issued=Number(state.split(".")[0]),age=Date.now()-issued;
+ if(!Number.isFinite(issued)||age<0||age>=600000)
+   return redirect("/?account=expired#account",[cookie("flow","",0)]);
+ if(url.searchParams.has("error")||!url.searchParams.get("code")){
+   const outcome=url.searchParams.get("error")==="access_denied"?"cancelled":"failed";
+   return redirect("/?account="+outcome+"#account",[cookie("flow","",0)]);
+ }
  const token=await fetch(tokenURL[provider],{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),body:new URLSearchParams({grant_type:"authorization_code",
    client_id:cfg.id,client_secret:cfg.secret,redirect_uri:redirectURI,code:url.searchParams.get("code")})});
  if(!token.ok)return redirect("/?account=failed#account",[cookie("flow","",0)]);
@@ -91,7 +99,10 @@ async function handle(req,env){
  const auth=/^\/api\/auth\/(google|kakao)(\/callback)?$/.exec(p);
  if(auth && req.method==="GET"){
    try {return await oauth(req,env,u,auth[1],!!auth[2]);}
-   catch {return redirect("/?account=failed#account",[cookie("flow","",0)]);}
+   catch {
+     const state=u.searchParams.get("state"),matches=!!auth[2]&&!!state&&cookieValue(req,"flow")===auth[1]+"."+state;
+     return redirect("/?account=failed#account",matches?[cookie("flow","",0)]:[]);
+   }
  }
  const DB=env.DB,sid=cookieValue(req,"session"),hash=sid?await digest(sid):"";
  const user=sid?await DB.prepare("SELECT l.id,l.subject,l.revision,l.nickname,l.joined,l.updated,l.provider FROM sessions s JOIN learners l ON l.id=s.learner WHERE digest=? AND expires>?").bind(hash,Date.now()).first():null;

@@ -165,9 +165,15 @@ def check(browser, base):
     state["offline"] = True
     page.reload()
     expect(panel.get_by_role("status")).to_contain_text("계정 서버에 연결하지 못했어요")
-    expect(panel.get_by_role("button", name="Google 로그인 연결 대기")).to_be_disabled()
-    expect(panel.get_by_role("button", name="카카오 로그인 연결 대기")).to_be_disabled()
+    # A failed account lookup need not mean the sign-in endpoints are down.
+    expect(panel.locator('a[href="/api/auth/google"]')).to_be_visible()
+    expect(panel.locator('a[href="/api/auth/kakao"]')).to_be_visible()
     expect(panel.locator('[data-account="retry"]')).to_be_visible()
+    ctx.set_offline(True)
+    panel.locator('[data-account="retry"]').click()
+    expect(panel.get_by_role("status")).to_contain_text("인터넷에 연결한 뒤")
+    expect(panel.locator('a.login-kakao')).to_have_count(0)
+    ctx.set_offline(False)
     state["offline"] = False
     panel.locator('[data-account="retry"]').click()
     expect(panel.locator('a[href="/api/auth/kakao"]')).to_be_visible()
@@ -198,9 +204,26 @@ def check(browser, base):
     ctx.close()
 
 
+def slow_lookup(browser, base):
+    page = browser.new_page(viewport={"width": 360, "height": 800}, service_workers="block")
+    waiting = []
+    page.route("**/api/account", lambda route: waiting.append(route))
+    page.goto(base+"#account", wait_until="domcontentloaded")
+    panel = page.locator("study-account")
+    expect(panel.get_by_role("status")).to_contain_text("바로 로그인", timeout=4500)
+    expect(panel.locator("a.login-kakao")).to_have_attribute("href", "/api/auth/kakao")
+    assert waiting
+    for route in waiting:
+        route.fulfill(json={"user": None, "providers": {"google": True, "kakao": True}})
+    expect(panel).to_contain_text("다른 기기에서도 이어서 공부해요")
+    expect(panel.locator("a.login-kakao")).to_have_count(1)
+    page.context.close()
+
+
 if __name__ == "__main__":
     with serving() as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
         check(browser, base)
+        slow_lookup(browser, base)
         browser.close()
     print("ACCOUNT_BROWSER_OK real DOM/engine; providers, cloud cancel/restore/conflict, league lifecycle, logout, retry")

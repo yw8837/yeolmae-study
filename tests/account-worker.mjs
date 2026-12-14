@@ -76,6 +76,7 @@ async function login(provider="google",identity="learner-a") {
   const target=new URL(start.headers.get("Location"));
   assert.equal(target.searchParams.get("client_id"),env[provider.toUpperCase()+"_CLIENT_ID"]);
   assert.equal(target.searchParams.get("redirect_uri"),origin+"/api/auth/"+provider+"/callback");
+  assert.equal(target.searchParams.get("prompt"),provider==="kakao"?"select_account":null);
   const flow=cookiePair(start,"flow"),state=target.searchParams.get("state");
   assert.ok(state.length>40);
   const callback=await request(`/api/auth/${provider}/callback?state=${encodeURIComponent(state)}&code=test-code`,{cookie:flow});
@@ -107,14 +108,40 @@ try {
   const before=providerCalls.length;
   const bad=await request("/api/auth/google/callback?state=wrong&code=bad");
   assert.equal(bad.status,303);
-  assert.match(bad.headers.get("Location"),/account=cancelled/);
+  assert.match(bad.headers.get("Location"),/account=expired/);
+  assert.deepEqual(cookies(bad),[]);
   assert.equal(providerCalls.length,before,"invalid OAuth state must not exchange a code");
   const started=await request("/api/auth/google");
   const mismatch=await request("/api/auth/google/callback?state=wrong&code=bad",{cookie:cookiePair(started,"flow")});
-  assert.match(mismatch.headers.get("Location"),/account=cancelled/);
+  assert.match(mismatch.headers.get("Location"),/account=expired/);
+  assert.deepEqual(cookies(mismatch),[],"mismatched callbacks must preserve the latest flow");
   assert.equal(providerCalls.length,before);
 
   for(const provider of ["google","kakao"]){
+    const older=await request("/api/auth/"+provider),latest=await request("/api/auth/"+provider);
+    const oldState=new URL(older.headers.get("Location")).searchParams.get("state");
+    const latestState=new URL(latest.headers.get("Location")).searchParams.get("state");
+    assert.notEqual(oldState,latestState);
+    for(const suffix of ["&error=access_denied","&code=stale"]){
+      const stale=await request(`/api/auth/${provider}/callback?state=${oldState}${suffix}`,{cookie:cookiePair(latest,"flow")});
+      assert.equal(stale.headers.get("Location"),"/?account=expired#account");
+      assert.deepEqual(cookies(stale),[],"older tabs must preserve the latest flow cookie");
+      assert.equal(providerCalls.length,before);
+    }
+    const clock=Date.now;
+    try {
+      Date.now=()=>clock()+600001;
+      const expired=await request(`/api/auth/${provider}/callback?state=${latestState}&error=access_denied`,{cookie:cookiePair(latest,"flow")});
+      assert.equal(expired.headers.get("Location"),"/?account=expired#account");
+      assert.equal(cookiePair(expired,"flow"),"__Host-flow=");
+      assert.equal(providerCalls.length,before);
+    } finally {Date.now=clock;}
+    for(const suffix of ["&error=server_error","&error=temporarily_unavailable",""]){
+      const failed=await request(`/api/auth/${provider}/callback?state=${latestState}${suffix}`,{cookie:cookiePair(latest,"flow")});
+      assert.equal(failed.headers.get("Location"),"/?account=failed#account");
+      assert.equal(cookiePair(failed,"flow"),"__Host-flow=");
+      assert.equal(providerCalls.length,before);
+    }
     const cancelledStart=await request("/api/auth/"+provider);
     const state=new URL(cancelledStart.headers.get("Location")).searchParams.get("state");
     for(const code of ["","&code=ignored"]){
@@ -126,7 +153,9 @@ try {
     const key=provider.toUpperCase()+"_CLIENT_SECRET",secret=env[key];
     try {
       delete env[key];
-      await result("/api/auth/"+provider,{},503);
+      const unavailable=await request("/api/auth/"+provider);
+      assert.equal(unavailable.status,303);
+      assert.equal(unavailable.headers.get("Location"),"/?account=unavailable#account");
       const disabled=await request(`/api/auth/${provider}/callback?state=${state}&code=unused`,{cookie:cookiePair(cancelledStart,"flow")});
       assert.equal(disabled.headers.get("Location"),"/?account=unavailable#account");
       assert.equal(cookiePair(disabled,"flow"),"__Host-flow=");
@@ -135,6 +164,21 @@ try {
   }
 
   const a=await login(),b=await login("google","learner-b"),k=await login("kakao","learner-a");
+  for(const provider of ["google","kakao"]){
+    const older=await request("/api/auth/"+provider),latest=await request("/api/auth/"+provider);
+    const oldState=new URL(older.headers.get("Location")).searchParams.get("state");
+    const state=new URL(latest.headers.get("Location")).searchParams.get("state");
+    const preserved=cookiePair(latest,"flow")+"; "+a.cookie;
+    const stale=await request(`/api/auth/${provider}/callback?state=${oldState}&error=access_denied`,{cookie:preserved});
+    assert.deepEqual(cookies(stale),[]);
+    const completed=await request(`/api/auth/${provider}/callback?state=${state}&code=test-code`,{cookie:preserved});
+    assert.equal(completed.headers.get("Location"),"/#account","latest retry must still complete after an older cancellation");
+    for(const suffix of ["&error=access_denied","&error=server_error"]){
+      const failed=await request(`/api/auth/${provider}/callback?state=${state}${suffix}`,{cookie:preserved});
+      assert.ok(cookies(failed).every(value=>!value.startsWith("__Host-session=")),"provider errors must preserve a valid session");
+      assert.equal((await result("/api/account",{cookie:a.cookie})).user.id,a.id);
+    }
+  }
   assert.notEqual(a.id,b.id);
   assert.notEqual(a.localKey,b.localKey,"different learners must have different local profile keys");
   assert.notEqual(a.localKey,k.localKey,"provider namespaces must have different local profile keys");
