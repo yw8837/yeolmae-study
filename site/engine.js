@@ -1846,7 +1846,8 @@
       if(window.hangulAudio?.play(null,language,String(text))) return;
       window.hangulAudio?.stop();
       const report=()=>{
-        const hint=window.document?.querySelector("dialog[open] [role=status]") || window.document?.querySelector(".notice");
+        const hint=window.document?.querySelector("dialog[open] [data-scene-panel] [role=status]") ||
+          window.document?.querySelector("dialog[open] [role=status]") || window.document?.querySelector(".notice");
         if(hint) hint.textContent="소리를 재생하지 못했어요. 기기의 음성 출력 언어와 미디어 음량을 확인해 주세요.";
       };
       if (!window.speechSynthesis || typeof SpeechSynthesisUtterance==="undefined") {

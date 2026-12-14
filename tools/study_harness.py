@@ -13,7 +13,8 @@ PORTABLE = (ROOT / "열매스터디.html").as_uri()
 def checks(suite):
     if suite == "live":
         return [[PY, "tools/verify_deployment.py"], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
-                [PY, "tests/recall-play.py", LIVE], [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE]]
+                [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
+                [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 ["node", "--check", "site/recall-play.js"], [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
     if suite == "full":
@@ -21,11 +22,11 @@ def checks(suite):
         for path in sorted((ROOT/"tests").iterdir()):
             if path.suffix in (".py",".cjs",".mjs"):
                 commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
-        commands.extend([[PY, "tests/graded-vocab-browser.py", PORTABLE],
+        commands.extend([[PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
                          [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"]])
         return commands
     if suite in ("all", "round"):
-        commands.append([PY, "tests/recall-play.py"])
+        commands.extend([["node", "tests/scene-catalog.cjs"], [PY, "tests/recall-play.py"], [PY, "tests/recall-scenes.py"]])
         commands.extend([["node", "tests/account-worker.mjs"], [PY, "tests/account-browser.py"], [PY, "tests/personalization.py"], [PY, "tests/flash-backup.py"], [PY, "tests/harvest-browser.py"]])
         commands.extend([[PY, "tests/share-preview.py"], [PY, "tests/mobile-sounds.py"], [PY, "tests/study-desk.py"], [PY, "tests/return-browser.py"], [PY, "tests/lobby-browser.py"], ["node", "tests/graded-vocab.cjs"], [PY, "tests/graded-vocab-browser.py"],
                          [PY, "tests/graded-vocab-browser.py", PORTABLE],
@@ -40,7 +41,10 @@ def checks(suite):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=("full", "all", "round", "pathways", "live"), default="all")
-    suite = parser.parse_args().suite
+    parser.add_argument("--jobs", type=int, choices=(1, 2, 3), default=3,
+                        help="Concurrent checks for the full suite only. Use 1 on a busy machine.")
+    args = parser.parse_args()
+    suite = args.suite
     (ROOT/"output").mkdir(exist_ok=True)
     def run(command):
         print("RUN", *command, flush=True)
@@ -56,13 +60,17 @@ def main():
         for command in commands[:split]:
             if code:=run(command):
                 return code
-        # Chromium installs the complete offline bundle into a persistent profile.
-        # Keep its disk writes separate from the other browser sessions.
-        install=[PY,str(Path("tests")/"pwa-browser.py")]
+        # Keep installation, audio decoding and repeated full-HTML reloads
+        # separate from competing browser sessions on memory-limited machines.
+        isolated=[[PY,str(Path("tests")/name)] for name in
+                  ("pwa-browser.py","foundations-listening.py","mobile-sounds.py")]
         remaining=commands[split:]
-        remaining.remove(install)
-        results=[run(install)]
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        results=[]
+        for command in isolated:
+            remaining.remove(command)
+            if code:=run(command):
+                return code
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             results.extend(pool.map(run,remaining))
         if any(results):
             return 1

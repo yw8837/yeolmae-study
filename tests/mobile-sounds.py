@@ -11,20 +11,35 @@ def verify(url):
             p.set_default_timeout(8000)
             errors=[]
             p.on("pageerror",lambda e:errors.append(str(e)))
-            p.add_init_script("""window.log=[]; window.buffers=[];window.rejectPlay=false;
+            p.add_init_script("""window.log=[]; window.buffers=[];window.bufferEnds=[];window.rejectPlay=false;window.stallPlay=false;
               const play=HTMLMediaElement.prototype.play;
               HTMLMediaElement.prototype.play=function(){
-                log.push(this);return rejectPlay?Promise.reject(Error("test")):play.call(this);
+                log.push(this);
+                if(stallPlay) return new Promise(()=>{});
+                return rejectPlay?Promise.reject(Error("test")):play.call(this);
               };
               const start=AudioBufferSourceNode.prototype.start;
-              AudioBufferSourceNode.prototype.start=function(...args){buffers.push(this.buffer.duration);return start.apply(this,args)};
+              AudioBufferSourceNode.prototype.start=function(...args){
+                const startAt=this.context.currentTime;
+                buffers.push(this.buffer.duration);
+                this.addEventListener('ended',()=>bufferEnds.push(this.context.currentTime-startAt));
+                return start.apply(this,args);
+              };
               Object.defineProperty(window,'speechSynthesis',{value:undefined});""")
             def tap(selector, lang, text):
                 loc=p.locator(selector)
                 expect(loc).to_have_attribute("data-sound",text)
                 n=p.evaluate("log.length")
                 loc.tap()
-                wait_until(p,"n=>log.length===n+1 && log[n].currentTime>0",arg=n,timeout=6)
+                try:
+                    wait_until(p,"n=>log.length===n+1 && log[n].currentTime>0",arg=n,timeout=6)
+                except AssertionError as exc:
+                    details=p.evaluate("""() => ({
+                      plays:log.length, current:log.at(-1)?.currentTime, paused:log.at(-1)?.paused,
+                      ready:log.at(-1)?.readyState, error:log.at(-1)?.error?.code, buffers,
+                      visible:document.visibilityState, status:document.querySelector('[data-letter-status]')?.textContent
+                    })""")
+                    raise AssertionError((width,selector,text,n,details,errors)) from exc
                 assert p.evaluate("""([lang,text])=>log.at(-1).src===hangulAudio.clipFor(text,lang)
                   && !log.at(-1).error && log.slice(0,-1).every(a=>a.paused)""",[lang,text]),text
             p.goto(url+"?lang=ko#home")
@@ -36,6 +51,13 @@ def verify(url):
             p.evaluate("rejectPlay=true")
             p.locator('study-letters [data-sound="기역"]').tap()
             wait_until(p,"buffers.length===1 && buffers[0]>0.4")
+            wait_until(p,"bufferEnds.length===1 && bufferEnds[0]>=buffers[0]-0.05",timeout=6)
+            # A player can resolve neither success nor failure. Exercise the
+            # real 1.6s watchdog and require full output from the second decoder.
+            p.evaluate("rejectPlay=false;stallPlay=true")
+            p.locator('study-letters [data-sound="기역"]').tap()
+            wait_until(p,"bufferEnds.length===2 && bufferEnds[1]>=buffers[1]-0.05",timeout=6)
+            assert p.evaluate("buffers.length===2 && buffers[1]===buffers[0] && log.every(a=>a.paused)")
             p.goto(url+"?lang=en#basics")
             for sound in ["A","apple","ant"]:
                 tap(f'.alphabet-demo [data-sound="{sound}"]',"en",sound)
@@ -59,7 +81,7 @@ def verify(url):
             assert not errors,errors
             p.context.close()
         b.close()
-    print("TOUCH_AUDIO_OK 97 distinct recordings decoded, 26 pairs, Hangul taps and fallback, Android UA simulation")
+    print("TOUCH_AUDIO_OK 97 distinct recordings decoded, 26 pairs, Hangul taps, rejection and stall fallback through end, Android UA simulation")
 
 if __name__=="__main__":
     if len(sys.argv)>1: verify(sys.argv[1])

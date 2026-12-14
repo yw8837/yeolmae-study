@@ -24,3 +24,4 @@ https://creativecommons.org/licenses/by-sa/4.0/
 재생성 및 수록 자료
 tools/build_graded_reference.py
 site/graded-ref-ko.js, site/graded-ref-en.js, site/graded-ref-ja.js
+학습 문맥에 맞춰 뜻을 다듬고 직접 작성한 예문과 해석을 추가한 항목은 tools/data/graded-en-usage.tsv와 tools/data/graded-ref-ja-usage.tsv에 기록합니다.

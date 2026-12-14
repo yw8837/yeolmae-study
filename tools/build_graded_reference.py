@@ -125,15 +125,14 @@ def unpack(path, cefr, japanese_pairs, kanji):
             entry.clear()
     return foreign
 
-def apply_english_examples(bands):
+def apply_examples(bands, source):
     """Keep the curated meaning, example and translation on the same sense."""
     by_term = {row[0]: row for band in bands for row in band}
-    source = ROOT / "tools/data/graded-en-usage.tsv"
     seen = set()
     for line in source.read_text(encoding="utf-8").splitlines():
         term, meaning, example, translation = line.split("\t")
         if term in seen or term not in example or not meaning or not translation:
-            raise ValueError(f"Invalid English example: {term}")
+            raise ValueError(f"Invalid example in {source.name}: {term}")
         seen.add(term)
         row = by_term[term]
         row[1], row[3], row[4] = meaning, example, translation
@@ -162,7 +161,8 @@ def main():
             bands[level].append(row)
         result[lang]=bands
         print(lang,[len(group) for group in bands],flush=True)
-    apply_english_examples(result["en"])
+    apply_examples(result["en"], ROOT / "tools/data/graded-en-usage.tsv")
+    apply_examples(result["ja"], ROOT / "tools/data/graded-ref-ja-usage.tsv")
     for lang,bands in result.items():
         text=("/* 국립국어원 한국어기초사전. See vocab-licenses/GRADED-REFERENCE.txt. */\n"
               +f"window.StudyRef{lang.upper()} = "+json.dumps(bands,ensure_ascii=False,separators=(",",":"))+";\n")

@@ -62,6 +62,8 @@
     game.className="recall-game";
     game.setAttribute("aria-labelledby","recall-title");
     const gameName=gameNameFor(lang,picture);
+    const scene=window.ScenePlay?.create({game,lang,cards:all,picture,esc,icon,stop,
+      say:text=>speak(text,locales[lang]),aloud:vm.profile.gradedVocab?.readAloud!==false});
     const missed=new Set();
     let queue,pos,parts,pool,cursor,used,mode,phase,combo,best,lastScore;
     const find=selector=>game.querySelector(selector);
@@ -98,6 +100,7 @@
           `<div class="recall-tiles" lang="${lang}">${pool.map((v,i)=>`<button type="button" data-piece="${i}">${esc(v)}</button>`).join("")}</div>`}`}
         <p role="status"></p>
         ${picture?"":`<footer><button data-hint>${icon("leaf")} 힌트</button>${lang==="ja"?listen():""}<button data-switch>${mode==="write"?"글자 보기":"보기 없이 쓰기"}</button></footer>`}
+        ${pos===0 && !cursor && mode==="tiles" && queue.length===all.length && scene?scene.launch():""}
         </section>`;
       game.scrollTop=0;
       if(picture && vm.profile.gradedVocab?.readAloud!==false) sound(card);
@@ -178,13 +181,15 @@
         best>=2?`최고 연속 정답 ${best}개`:"";
       lastScore=num;
       const detail=missed.size?[...missed].map(e=>esc(e.term)).join(" · "):"";
+      const bonus=scene && !missed.size && !scene.played;
       game.innerHTML=title()+`<section data-recall-summary>
         <div class="recall-trophy">${fruit(true)}</div>
         <h3 tabindex="-1">${!num?"끝까지 풀었어요!":missed.size?`${queue.length}개 중 ${num}개를 한 번에!`:"모두 한 번에 맞혔어요!"}</h3>
         ${compare?`<p>${compare}</p>`:""}
         ${missed.size?`<p class="again-list">${detail}</p>${action("retry",`헷갈린 ${missed.size}개만 다시`)}`:""}
-        ${next?action("continue",early?"이어서 배우기":"다음 한 판",missed.size?"secondary":"primary"):""}
-        ${action("again",picture?"섞어서 한 번 더":mode==="write"?"글자로 다시 조립하기":"보기 없이 도전",next || missed.size?"secondary":"primary")}
+        ${bonus?scene.launch(true):""}
+        ${next?action("continue",early?"이어서 배우기":"다음 한 판",missed.size || bonus?"secondary":"primary"):""}
+        ${action("again",picture?"섞어서 한 번 더":mode==="write"?"글자로 다시 조립하기":"보기 없이 도전",next || missed.size || bonus?"scene-back":"primary")}
         <small>연습 결과는 학습 점수에 더하지 않아요.</small></section>`;
       game.scrollTop=0;
       focus("h3");
@@ -198,6 +203,7 @@
       const b=event.target.closest("button");
       if(!b || b.disabled) return;
       if(b.hasAttribute("data-recall-close")) return close(false);
+      if(scene?.handle(b)) return;
       if(b.hasAttribute("data-recall-audio")){
         if(!picture && phase==="ask"){
           mark();
@@ -228,6 +234,7 @@
     game.oncancel=stop;
     launch.onclick=()=>{
       if(game.open) return;
+      scene?.reset();
       root.append(game);
       mode="tiles";lastScore=undefined;
       game.showModal();

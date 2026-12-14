@@ -183,10 +183,18 @@ def verify(browser, url):
         assert set(seen) == set(second["fresh"][:2]), seen
         assert missed
         expect(game.locator("[data-recall-retry]")).to_be_visible()
+        expect(game.locator("[data-scene-open]")).to_have_count(0)
         game.locator("[data-recall-retry]").click()
         retried, _ = finish_game()
         assert set(retried) == set(missed), (retried, missed)
         expect(game.locator("[data-recall-retry]")).to_have_count(0)
+        assert snapshot() == before
+        # Once the missed words are resolved, returning from the optional
+        # situation must restore this summary rather than restart a round.
+        game.locator("[data-recall-summary] [data-scene-open]").click()
+        game.locator("[data-scene-choice]").first.click()
+        game.locator("[data-scene-return]").click()
+        expect(game.locator("[data-recall-summary]")).to_be_visible()
         assert snapshot() == before
         game.locator("[data-recall-continue]").click()
         expect(game).to_have_count(0)

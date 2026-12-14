@@ -2,7 +2,7 @@
   "license": "CC BY-SA 4.0",
   "jmdictRelease": "3.6.2+20261208010459",
   "jmdictArchiveSha256": "e7c338cdec0beea69fc26d6274a41ad9db1a94719ad9b3285df9f2efd41419d0",
-  "outputSha256": "0a2168d997e2a27a0490310bc70e647fc740f64af279e572306821189b280215",
+  "outputSha256": "e9c5b5ea85f21f8fdf949e563db508a974dedb2e7dbcfa42dfb0b3154751ff31",
   "reviewedKoreanMappingSha256": "b9f081d3422922febd12d5f863cf1b4c51ef198ebc3260b4a59b1fbdf13ce920",
   "bands": [
     653,
@@ -12,13 +12,13 @@
     644
   ],
   "total": 3449,
-  "examples": 1167,
+  "examples": 1176,
   "gradeConfidence": "Editorial approximate teaching difficulty; not independently validated official JLPT membership",
   "sourcesSha256": {
     "graded-ja-examples.json": "aceda742610b3a7d957b42d23122e1122e63228510f56c0e275e8ccb279c46c3",
-    "graded-ja-extra-examples.txt": "370cb016bbe98d1a26554b880af68149527945dcb1f21e19b786d09eaf230bae",
+    "graded-ja-extra-examples.txt": "c0fc0581740610d2342ba1eed969d5ea3493cacc3357ae76961883806c875ca3",
     "graded-ja-level-review.json": "55673a539e7a4b335dc4b9d854b278e9bb9ed781bc848d591e5ea82333023233",
-    "graded-ja-original.txt": "cdbfb12857d8fc0185e4dad32d1cd9f635845805bded9d113339197589f21283",
+    "graded-ja-original.txt": "d3fcfabf49f021b563e293cae88d3c1adca6557733b484da2fa6cfa644717c32",
     "graded-ja-reading-review.json": "5bcc42653ca86c9173172acc169681dc9e9d6178dc3f5c082a6ebfe5018bd908",
     "graded-ja-supplement-levels.txt": "139fc1b7df77610a18785e131eaf778524fd14e8cdc10c29694a0c73f813533b"
   },

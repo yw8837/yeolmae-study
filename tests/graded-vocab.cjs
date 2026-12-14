@@ -74,6 +74,12 @@ async function main() {
   }
   assert.equal(api.cloze({term:"art",example:"They signed the charter."},"en"),"");
   assert.equal(api.cloze({term:"apple",example:"I bought an apple."},"en"),"I bought an ＿＿.");
+  assert.equal(api.cloze({term:"you",example:"You are my friend."},"en"),"＿＿ are my friend.");
+  assert.equal(api.cloze({term:"you",example:"You know you can."},"en"),"");
+  assert.equal(api.cloze({term:"we",example:"We're leaving."},"en"),"");
+  assert.equal(api.cloze({term:"market",example:"A market by a supermarket."},"en"),"A ＿＿ by a supermarket.");
+  assert.equal(api.cloze({term:"偏る",example:"判断が偏る可能性があります。"},"ja"),"判断が＿＿可能性があります。");
+  assert.equal(api.cloze({term:"会",example:"会社に行きます。"},"ja"),"");
   assert.equal(api.cloze({term:"국",example:"한국에 갔어요."},"ko"),"");
   assert.equal(api.valid({version:1,levels:{},runs:{},cards:{garbage:[1,2]}}),false);
   const retryProfile={};

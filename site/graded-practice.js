@@ -153,12 +153,27 @@
   const normalize = text => String(text || "").normalize("NFKC").toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s+/gu," ");
   const hira = text => normalize(text).replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-96));
   function cloze(e, lang) {
-    const sentence=e.example || "", at=sentence.indexOf(e.term);
-    if(at<0 || sentence.lastIndexOf(e.term)!==at || sentence.trim()===e.term) return "";
+    const sentence=e.example || "";
+    if(!sentence || !e.term || normalize(sentence)===normalize(e.term)) return "";
+    // A capitalized example can still contain a lower-case headword. Only mask
+    // one complete occurrence. Never turn contractions or compounds into hints.
+    if(lang==="en"){
+      const hay=sentence.toLowerCase(), term=e.term.toLowerCase();
+      const bound=c=>c && /[\p{L}\p{N}'’\-]/u.test(c);
+      let match=-1;
+      for(let i=hay.indexOf(term);i>=0;i=hay.indexOf(term,i+1)){
+        if(bound(hay[i-1]) || bound(hay[i+term.length])) continue;
+        if(match>=0) return "";
+        match=i;
+      }
+      return match<0?"":sentence.slice(0,match)+"＿＿"+sentence.slice(match+term.length);
+    }
+    const at=sentence.indexOf(e.term);
+    if(at<0 || sentence.lastIndexOf(e.term)!==at) return "";
     const before=sentence[at-1] || "", after=sentence[at+e.term.length] || "";
-    if(lang==="en" && (/[a-z]/i.test(before) || /[a-z]/i.test(after))) return "";
     if(lang==="ko" && /[가-힣]/u.test(before)) return "";
-    if(lang==="ja" && (/[一-鿿]/u.test(before) || /[一-鿿]/u.test(after))) return "";
+    if(lang==="ja" && (/[一-鿿]/u.test(before) ||
+        (/[一-鿿]/u.test(after) && !/[一-鿿][ぁ-ゖ]+$/u.test(e.term)))) return "";
     return sentence.slice(0,at)+"＿＿"+sentence.slice(at+e.term.length);
   }
   function modeFor(p, lang, r, e) {
