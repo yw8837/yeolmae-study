@@ -57,12 +57,17 @@
     }
     return coreLoads.get(lang);
   }
-  function loadLevel(lang,level) {
+  function loadLevel(lang,level,profile) {
     if(level>=coreLevels[lang]) return load(lang);
     const core=loadCore(lang);
-    if(lang==="ko" && level===0 && typeof document!=="undefined" && !window.youngClips)
-      return Promise.all([core,waitForYoungAudio()]);
-    return core;
+    if(lang!=="ko" || level!==0 || typeof document==="undefined" || window.youngClips) return core;
+    // The first three pictures arrive with their own audio. For a returning
+    // learner the next word may still require the full library.
+    const audio=waitForYoungAudio();
+    return core.then(()=>{
+      if(profile && window.youngStarterClips && !summary(profile,lang,level).seen) return;
+      return audio;
+    });
   }
   function failed(lang,level) { return failures.has(level<coreLevels[lang]?lang+"-core":lang); }
   function retry(lang) { failures.delete(lang);failures.delete(lang+"-core"); }

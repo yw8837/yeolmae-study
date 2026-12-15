@@ -20,7 +20,8 @@ def verify(browser, url):
           const play=HTMLMediaElement.prototype.play;
           HTMLMediaElement.prototype.play=function(){
             this.muted=true;
-            const text=Object.keys(window.youngClips||{}).find(key=>youngClips[key]===this.src);
+            const library=window.youngClips || window.youngStarterClips || {};
+            const text=Object.keys(library).find(key=>library[key]===this.src);
             if(text) window.sceneSpeech.push({text,lang:'ko-KR',clip:true});
             return play.call(this);
           };

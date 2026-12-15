@@ -87,7 +87,10 @@
       root.innerHTML='<p role="status">그림을 꺼내고 있어요.</p>';
       const api=window.GradedVocab;
       try {
-        await api.load("ko");
+        // A new picnic day can feature words beyond the three starter fruits
+        // even if no vocabulary round has been played on this profile.
+        const firstMenu=!p.picnicDays?.length && !trigger.closest(".round-play");
+        await api.loadLevel("ko",0,firstMenu?p:undefined);
         if(active!==session) return;
         const cards=picnicCards(p,!!trigger.closest(".round-play"),day);
         if(cards.length<2) throw Error("Missing pictures");

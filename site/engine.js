@@ -1276,6 +1276,7 @@
   }
   // Only one reading may own the gap between two syllables. A new tap,
   // navigation or a re-render invalidates both playback and its continuation.
+  const youngClip = text => window.youngClips?.[text] || window.youngStarterClips?.[text];
   let youngReading;
   function stopYoungAudio() {
     if(!youngReading) return;
@@ -1308,7 +1309,7 @@
       actions.speak(text,"ko-KR",0.72,false,complete,()=>settle(failed));
     };
     job.timer=setTimeout(()=>settle(failed,true),4500);
-    const clip=window.youngClips?.[text];
+    const clip=youngClip(text);
     if(!clip || !window.hangulAudio?.play(null,"ko",text,{clip,ended:complete,failed:fallback})) fallback();
   }
   function youngPrompt(p,run,api=window.GradedVocab) {
@@ -1390,7 +1391,7 @@
         job.timer=setTimeout(timeout,Math.max(4500,text.length*360));
         actions.speak(text,"ko-KR",0.72,false,ended,()=>finish(true),started);
       };
-      const clip=window.youngClips?.[text];
+      const clip=youngClip(text);
       if(clip) job.timer=setTimeout(timeout,4500);
       if(!clip || !window.hangulAudio?.play(null,"ko",text,{clip,started,ended,failed:fallback})) fallback();
     }
@@ -1455,7 +1456,7 @@
       if (view !== "lobby" || !languages.includes(lang)) return;
       const id = learner().id, api = window.GradedVocab, level=api.levelFor(learner(),lang);
       const selected=p=>view==="lobby" && p.id===id && p.studyLang===lang && api.levelFor(p,lang)===level;
-      try { await api.loadLevel(lang,level); }
+      try { await api.loadLevel(lang,level,learner()); }
       catch {
         if (selected(learner())) { notice = "단어장을 열지 못했어요. 연결을 확인하고 다시 눌러 주세요."; render(); }
         return;
@@ -2081,9 +2082,10 @@
       if(!ended) stopYoungAudio();
       const young=language==="ko" && ((view==="graded" && window.GradedVocab.levelFor(learner(),"ko")===0) ||
         (view==="words" && (shownWord?.young || wordFeedback?.young)));
-      if(!ended && young && view==="graded" && window.youngClips?.[text]) {
+      const clip=!ended && young && view==="graded" && youngClip(text);
+      if(clip) {
         const failed=()=>actions.speak(text,locale,0.72,optional,()=>{});
-        if(window.hangulAudio?.play(null,language,String(text),{clip:window.youngClips[text],failed})) return;
+        if(window.hangulAudio?.play(null,language,String(text),{clip,failed})) return;
       }
       if(!ended && !young && window.hangulAudio?.play(null,language,String(text))) return;
       window.hangulAudio?.stop();

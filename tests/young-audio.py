@@ -9,14 +9,15 @@ import time
 from urllib.parse import urlsplit, urlunsplit
 
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, serving, wait_until
+from browser import BROWSER_CHANNEL, ROOT, serving, wait_until
 
 
 PROBE = """(() => {
   window.youngAudioProbe={events:[],players:[],spoken:[],serial:0};
   const probe=window.youngAudioProbe;
   const play=HTMLMediaElement.prototype.play;
-  const key=el=>Object.keys(window.youngClips||{}).find(k=>youngClips[k]===el.src)||null;
+  const key=el=>Object.entries(window.youngClips || window.youngStarterClips || {})
+    .find(([,uri])=>uri===el.src)?.[0] || null;
   const record=(el,type)=>probe.events.push({type,id:el.__youngProbeId,
     key:key(el),at:performance.now(),paused:el.paused,ended:el.ended,
     error:el.error?.code||null});
@@ -127,6 +128,9 @@ def verify(browser, base):
         assert len(plays(page)) == 1, "An example or syllable started without a learner action"
         assert page.evaluate("youngAudioProbe.spoken.length") == 0, "Automatic device TTS requested"
 
+        # Only the complete library is needed for the decoding audit. The
+        # automatic word above must already have played, with no TTS.
+        wait_until(page, "!!window.youngClips", timeout=20)
         decoded = decode_bank(page)
         word = page.locator('.graded-term [data-graded="sound"]')
         picture = page.locator('button.graded-picture, .graded-picture[role="button"]')
@@ -261,15 +265,83 @@ def verify(browser, base):
         context.close()
 
 
+def first_picnic(browser, base):
+    # The introductory game uses only Korean picture words. Neither the
+    # foreign-language extension nor the full voice library is required.
+    with browser.new_context(service_workers="block", viewport={"width":320,"height":568}) as ctx:
+        ctx.add_init_script(PROBE)
+        page = ctx.new_page()
+        blocked = []
+        def unavailable(route):
+            blocked.append(route.request.url.rsplit("/",1)[1])
+            route.fulfill(status=503)
+        for resource in ("graded-ref-ko.js", "young-bank.js"):
+            page.route("**/"+resource, unavailable)
+        page.goto(base+"?lang=ko")
+        page.locator(".desk-start [data-mini=picnic]").click()
+        expect(page.locator(".picnic-learn-card strong, .mini-content [role=alert]")).to_have_text("사과")
+        wait_until(page, "youngAudioProbe.spoken.length || youngAudioProbe.events.some(e=>e.type==='play')")
+        assert not page.evaluate("youngAudioProbe.spoken")
+        assert [event["key"] for event in plays(page)] == ["사과"]
+        ended(page, plays(page)[0])
+        assert blocked == ["young-bank.js"], blocked
+        page.locator("[data-mini-close]").click()
+        assert page.evaluate("studyCloudLocal.snapshot().profiles[0].answered===0")
+        print("YOUNG_PICNIC_OK first apple without extension or full library", flush=True)
+
+
+def delayed_library(browser, base):
+    # Withhold the full library through all three first words. Restore it
+    # during replay to catch a duplicate or interrupted clip.
+    with browser.new_context(service_workers="block", viewport={"width":320,"height":568}) as ctx:
+        ctx.add_init_script(PROBE)
+        page = ctx.new_page()
+        held = []
+        page.route("**/young-bank.js", lambda route: held.append(route))
+        page.goto(base + "?lang=ko")
+        assert not page.evaluate("!!window.youngStarterClips")
+        page.locator("#trial-round .primary").click()
+        for pos, word in enumerate(("사과","바나나","포도")):
+            if pos:
+                page.locator('[data-graded="next"]').click()
+            expect(page.locator(".graded-term h2")).to_have_text(word, timeout=6500)
+            wait_until(page, "youngAudioProbe.spoken.length || youngAudioProbe.events.some(e=>e.type==='play')")
+            assert not page.evaluate("youngAudioProbe.spoken"), ("Unexpected device TTS",word)
+            wait_until(page, "word=>youngAudioProbe.events.some(e=>e.type==='play'&&e.key===word)",arg=word)
+            if pos==0:
+                ready=page.evaluate("""performance.getEntriesByType('resource')
+                  .find(r=>r.name.endsWith('/graded-ko.js')).responseEnd""")
+                print("YOUNG_CORE_TO_PLAY_MS", round(plays(page)[0]["at"]-ready),flush=True)
+            ended(page, plays(page)[-1])
+            assert not page.evaluate("!!window.youngClips")
+            for i, letter in enumerate(word):
+                tile = page.locator(f'[data-graded="syllable"][data-value="{i}"]')
+                ended(page, start_after_click(page, tile, letter))
+        expected = ["사과","사","과","바나나","바","나","나","포도","포","도"]
+        assert [e["key"] for e in plays(page)] == expected
+        assert len(held)==1
+        manual = start_after_click(page, page.locator('.graded-term [data-graded="sound"]'), "포도")
+        held[0].fulfill(path=ROOT/"site/young-bank.js", content_type="application/javascript")
+        wait_until(page, "!!window.youngClips")
+        ended(page,manual)
+        assert page.evaluate("""Object.keys(youngStarterClips).length===9 &&
+            Object.keys(youngClips).length===212 &&
+            Object.entries(youngStarterClips).every(([key,src])=>youngClips[key]===src)""")
+        assert [e["key"] for e in plays(page)] == expected+["포도"]
+        assert not page.evaluate("youngAudioProbe.spoken")
+        print("YOUNG_STARTER_OK three words and syllables, same 9 clips, no duplicate on arrival",flush=True)
+
+
 def fallback(browser, base):
-    # Withhold the optional file while the local vocabulary still loads.
-    # A stalled audio host should never block the first exercise.
+    # Simulate an older core catalog without any starter recordings and
+    # withhold the optional library. A missing clip must retain device TTS.
     with browser.new_context(service_workers="block") as ctx:
         ctx.add_init_script(PROBE)
         page = ctx.new_page()
         held = []
         page.route("**/young-bank.js", lambda route: held.append(route))
         page.goto(base + "?lang=ko#lobby")
+        page.evaluate("async()=>{await GradedVocab.loadCore('ko'); delete window.youngStarterClips}")
         page.locator("#trial-round .primary").click()
         expect(page.locator(".graded-term h2")).to_have_text("사과", timeout=6500)
         assert held, "The test must intercept the audio download"
@@ -289,6 +361,8 @@ def main():
             for base in sys.argv[1:] or [local]:
                 verify(browser, base)
             if len(sys.argv)==1:
+                first_picnic(browser, local)
+                delayed_library(browser, local)
                 fallback(browser, local)
         finally:
             browser.close()

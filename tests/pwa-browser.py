@@ -35,6 +35,13 @@ def verify(base):
         # The Korean bank is optional on install, cached on first study and
         # available on a fresh offline navigation with no device TTS.
         assert not page.evaluate("async()=>!!(await caches.match('young-bank.js'))")
+        # The very first offline Korean round has its own audio even when
+        # the optional 212-clip library has never been requested.
+        ctx.set_offline(True)
+        page.evaluate("()=>GradedVocab.loadCore('ko')")
+        assert page.evaluate("""!window.youngClips && GradedVocab.deck('ko',0).slice(0,3).every(
+          ({term})=>[term,...term].every(k=>youngStarterClips[k].startsWith('data:audio/mpeg;')))""")
+        ctx.set_offline(False)
         await_bank = "async()=>!!(await caches.match('young-bank.js'))"
         page.evaluate("()=>GradedVocab.load('ko')")
         wait_until(page, await_bank)

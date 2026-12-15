@@ -49,7 +49,7 @@
       if(api.failed(lang,level)) return `${header}
         <p role="status">이 단계의 단어장을 열지 못했어요.</p><button class="button primary" data-graded="retry">다시 열기</button>`;
       const update=()=>{if(version===renderVersion) refresh();};
-      api.loadLevel(lang,level).then(update,update);
+      api.loadLevel(lang,level,p).then(update,update);
       return header+'<p role="status">단어장을 열고 있어요…</p>';
     }
     const stats=api.summary(p,lang,level), active=r && r.phase!=="done";
