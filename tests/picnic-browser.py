@@ -27,7 +27,8 @@ def fixture(page, base, *, aloud=True, cards=None, earned=0):
       const qa=window.picnicQA;
       window.cleanupPicnic=Picnic.mount({root:document.querySelector('#fixture'),
         cards:options.cards,aloud:options.aloud,day:'2026-12-15',earned:options.earned,
-        say:(term,onFail)=>{qa.calls.push(term);qa.current=term;qa.failure=onFail;if(qa.fails)onFail();},
+        say:(term,onFail,onEnd)=>{qa.calls.push(term);qa.current=term;qa.failure=onFail;
+          if(qa.fails)onFail();else onEnd();},
         stop:()=>qa.stops++,close:()=>qa.closed++,onFinish:result=>{
           qa.results.push(result);if(qa.saveFails)throw Error('fixture save failure');
           if(!qa.rewarded){qa.earned++;qa.rewarded=true;}return qa.earned;
@@ -79,7 +80,7 @@ def main():
         page.locator('[data-picnic-action=more]').click()
         # Explicit picture help is separate from a first independent answer.
         page.locator('[data-picnic-action=hint]').click()
-        expect(page.locator('.picnic-hinted')).to_have_count(1)
+        expect(page.locator('.picnic-sample')).to_have_count(1)
         right(page)
         page.locator('[data-picnic-action=more]').click()
         finish(page, remaining=2)
@@ -112,12 +113,12 @@ def main():
         learn(page, count=2)
         assert page.evaluate('picnicQA.calls.length') == 1
         page.locator('[data-picnic-choice]').first.click()
-        expect(page.locator('[data-picnic-status]')).to_contain_text('먼저')
+        expect(page.locator('.picnic-sample')).to_have_count(1)
         expect(page.locator('[data-picnic-choice]')).to_have_count(2)
         assert page.evaluate('picnicQA.calls.length') == 1
         page.evaluate('picnicQA.fails=true')
         page.locator('[data-picnic-action=replay]').click()
-        expect(page.locator('.picnic-hinted')).to_have_count(1)
+        expect(page.locator('.picnic-sample')).to_have_count(1)
         expect(page.locator('[data-picnic-status]')).to_contain_text('소리가 안 들려요')
         right(page)
         page.locator('[data-picnic-action=more]').click()
@@ -150,7 +151,7 @@ def main():
         right(page)
         page.locator('[data-picnic-action=more]').click()
         page.evaluate('picnicQA.oldFailure()')
-        expect(page.locator('.picnic-hinted')).to_have_count(0)
+        expect(page.locator('.picnic-sample')).to_have_count(0)
         page.evaluate('cleanupPicnic();picnicQA.failure()')
         expect(page.locator('#fixture')).to_be_empty()
 

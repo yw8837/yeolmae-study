@@ -930,6 +930,9 @@ SOFTWARE.
     actions.stopYoungAudio?.();
     window.StudyMini?.dispose();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
+    if(view==="pictures" || view==="basics") {
+      app.querySelector("picture-words")?.bindAudio(actions.playPictureWord,actions.stopYoungAudio);
+    }
     const activity=window.StudyMini && app.querySelector("[data-mini]");
     activity?.addEventListener("click",()=>window.StudyMini.open(activity,vm,actions));
     bind(app);
@@ -1184,6 +1187,7 @@ SOFTWARE.
         }
 
         else if (act === "letterSound") {
+          actions.stopYoungAudio();
           if(window.hangulAudio.play(el,studyLanguage(vm))) return;
           const audio=el.hasAttribute("data-foundation-audio") && app.querySelector(".foundation-audio audio");
           if (audio) {

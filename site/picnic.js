@@ -14,22 +14,35 @@
   function mount({root,cards,say=()=>{},stop=()=>{},close=()=>{},aloud=false,day="",earned=0,onFinish=()=>earned}){
     const deck=(cards||[]).filter((c,i,a)=>c&&c.id!=null&&c.term&&a.findIndex(x=>x&&x.id===c.id)===i).slice(0,3);
     if(!root||deck.length<2)return;
-    let dead=false,phase="learn",learnIndex=0,step=0,independent=0,helped=false,heard=false,packed=[],targets=[],order=[],version=0,soundVersion=0,submitted=false,runs=0,stamps=Math.max(0,Number(earned)||0);
+    let dead=false,phase="learn",learnIndex=0,step=0,independent=0,matched=0,helped=false,heard=false,waiting=false,packed=[],targets=[],order=[],version=0,soundVersion=0,submitted=false,runs=0,stamps=Math.max(0,Number(earned)||0);
     const button=(action,label,classes="")=>'<button type="button" data-picnic-action="'+action+'" class="picnic-button '+classes+'">'+label+'</button>';
     const status=message=>{const node=root.querySelector('[data-picnic-status]');if(node)node.textContent=message;};
-    const stopSound=()=>{soundVersion++;stop();};
+    const stopSound=()=>{soundVersion++;waiting=false;stop();};
     function play(card){
       stopSound();const token=soundVersion,current=version;
-      if(phase==="listen"){
-        heard=true;
-        root.querySelector('[data-picnic-action=replay]')?.classList.remove('picnic-listen-needed');
+      const live=()=>!dead && current===version && token===soundVersion;
+      const listenButton=root.querySelector('[data-picnic-action=replay]');
+      if(phase==="listen" && !heard && !helped){
+        waiting=true;
+        status("이름을 들어 봐요.");
+        listenButton.setAttribute("aria-busy","true");
       }
+      const ended=()=>{
+        if(!live() || phase!=="listen")return;
+        heard=true;
+        waiting=false;
+        listenButton.removeAttribute("aria-busy");
+        listenButton.classList.remove("picnic-listen-needed");
+        if(!helped)status("어떤 그림일까요?");
+      };
       const failed=()=>{
-        if(dead||current!==version||token!==soundVersion)return;
+        if(!live())return;
+        waiting=false;
+        listenButton?.removeAttribute("aria-busy");
         if(phase==="listen")hint(true);
         else status("소리가 안 들려요. 그림을 보며 같이 말해 봐요.");
       };
-      try{const pending=say(card.term,failed);if(pending&&typeof pending.catch==="function")pending.catch(failed);}catch(_){failed();}
+      try{const pending=say(card.term,failed,ended);if(pending&&typeof pending.catch==="function")pending.catch(failed);}catch(_){failed();}
     }
     function scene(){
       const slots=Array.from({length:targets.length||deck.length+1},(_,i)=>'<span class="picnic-slot'+(i===packed.length-1?' picnic-new':'')+'" role="img" aria-label="'+escape(packed[i]?.term||"빈 도시락 칸")+'">'+(packed[i]?picture(packed[i]):'<span aria-hidden="true">·</span>')+'</span>').join("");
@@ -48,7 +61,7 @@
       if(aloud)play(card);
     }
     function begin(){
-      submitted=false;independent=0;packed=[];step=0;
+      submitted=false;independent=0;matched=0;packed=[];step=0;
       // Every learned word appears; one returns so filling a slot cannot remove a choice.
       targets=shuffle(deck);targets.push(targets[Math.floor(Math.random()*targets.length)]);
       listen();
@@ -58,28 +71,48 @@
       const previous=order.map(c=>c.id).join("|");order=shuffle(deck);
       if(order.map(c=>c.id).join("|")===previous)order.push(order.shift());
       render("곰이 찾는 그림은?","도시락 · "+(step+1)+" / "+targets.length,
-        scene()+'<p class="picnic-status" role="status" data-picnic-status>'+(aloud?'소리를 듣고 하나를 눌러요.':'🔊 이름 듣기를 눌러 주세요.')+'</p><div class="picnic-controls">'+button("replay",speaker+"이름 듣기","picnic-primary picnic-listen"+(!aloud?' picnic-listen-needed':''))+button("hint","▧ 그림 힌트","picnic-hint")+'</div><div class="picnic-choices">'+order.map(c=>'<button type="button" class="picnic-choice" data-picnic-choice="'+escape(c.id)+'" aria-label="'+escape(c.term)+'">'+picture(c)+'</button>').join("")+'</div><p class="picnic-note">같은 그림을 또 담을 수도 있어요.</p>');
+        scene()+'<p class="picnic-status" role="status" data-picnic-status>'+(aloud?'소리를 듣고 하나를 눌러요.':'🔊 이름 듣기를 눌러 주세요.')+'</p><div class="picnic-controls">'+button("replay",speaker+"이름 듣기","picnic-primary picnic-listen"+(!aloud?' picnic-listen-needed':''))+button("hint",'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-4 3 2 5-6 6 7"/></svg>그림 힌트',"picnic-hint")+'</div><div class="picnic-choices">'+order.map(c=>'<button type="button" class="picnic-choice" data-picnic-choice="'+escape(c.id)+'" aria-label="'+escape(c.term)+'">'+picture(c)+'</button>').join("")+'</div><p class="picnic-note">같은 그림을 또 담을 수도 있어요.</p>');
       if(aloud)play(targets[step]);
     }
     function hint(failed=false){
       if(phase!=="listen")return;
+      if(waiting)stopSound();
       helped=true;
       const target=targets[step];
-      root.querySelectorAll('[data-picnic-choice]').forEach(b=>b.classList.toggle('picnic-hinted',b.dataset.picnicChoice===String(target.id)));
-      status((failed?'소리가 안 들려요. ':'')+target.term+" 그림을 찾아요.");
+      const replay=root.querySelector('[data-picnic-action=replay]');
+      replay.removeAttribute("aria-busy");
+      replay.classList.remove("picnic-listen-needed","picnic-primary");
+      const clue=root.querySelector('[data-picnic-action=hint]');
+      const focused=clue && document.activeElement===clue;
+      clue?.remove();
+      if(focused)root.querySelector("[data-picnic-choice]:enabled")?.focus({preventScroll:true});
+      if(!root.querySelector(".picnic-sample")){
+        root.querySelector(".picnic-scene").insertAdjacentHTML("beforeend",
+          '<span class="picnic-sample" role="img" aria-label="'+escape(target.term)+'">'+picture(target)+'</span>');
+      }
+      status((failed?'소리가 안 들려요. ':'')+"같은 그림을 담아요.");
     }
     function choose(node){
       if(phase!=="listen")return;
       if(!heard&&!helped){
-        status("먼저 🔊 이름 듣기를 눌러요. 소리 없이 하려면 그림 힌트를 눌러요.");
+        if(!waiting){hint();return;}
+        status("이름을 다 듣고 골라요.");
         root.querySelector('[data-picnic-action=replay]').focus({preventScroll:true});return;
       }
       const target=targets[step];
       if(node.dataset.picnicChoice!==String(target.id)){
-        helped=true;node.classList.add('picnic-miss');status("괜찮아요. 이름을 다시 듣고 골라요.");
-        if(aloud)play(target);return;
+        helped=true;
+        node.classList.add('picnic-miss');
+        node.disabled=true;
+        if(root.querySelector(".picnic-sample"))status("곰 옆의 그림을 찾아요.");
+        else {
+          status("다른 그림을 골라 봐요.");
+          if(aloud)play(target);
+        }
+        return;
       }
-      if(!helped)independent++;
+      if(root.querySelector(".picnic-sample"))matched++;
+      else if(heard && !helped)independent++;
       packed.push(target);step++;phase="packed";stopSound();
       if(step===targets.length){finish();return;}
       render("도시락에 쏙!","곰의 소풍 · "+step+" / "+targets.length,
@@ -96,7 +129,7 @@
       phase="done";runs++;
       const before=stamps;
       render("곰이 소풍을 떠나요!","도시락 완성 · "+(day?escape(day):"오늘의 소풍"),
-        scene()+'<p class="picnic-status" data-picnic-status role="status">담은 그림을 누르면 이름이 들려요.</p><div class="picnic-collection">'+deck.map(c=>'<button type="button" class="picnic-collected" data-picnic-collected="'+escape(c.id)+'" aria-label="'+escape(c.term)+' 듣기">'+picture(c)+'<span>'+escape(c.term)+'</span></button>').join("")+'</div><div class="picnic-reward" data-picnic-reward="pending"><span class="picnic-sticker" aria-hidden="true">🧺</span><p data-picnic-stamps>소풍 스티커를 챙기는 중이에요.</p></div><details class="picnic-receipt"><summary>어떻게 찾았나요?</summary><p>처음에 도움 없이 '+independent+' / '+targets.length+'개를 찾았어요.<br>힌트를 보거나 다시 골라 '+(targets.length-independent)+'개를 담았어요.</p><p>소풍 놀이는 학습 점수와 따로 기록해요. 스티커는 하루에 한 번 모아요.</p></details>'+button("again",runs>1?'🧺 이번에도 다른 순서로!':'🧺 한 번 더 싸기','picnic-primary picnic-wide')+button("close","소풍 마치기","picnic-wide"));
+        scene()+'<p class="picnic-status" data-picnic-status role="status">담은 그림을 누르면 이름이 들려요.</p><div class="picnic-collection">'+deck.map(c=>'<button type="button" class="picnic-collected" data-picnic-collected="'+escape(c.id)+'" aria-label="'+escape(c.term)+' 듣기">'+picture(c)+'<span>'+escape(c.term)+'</span></button>').join("")+'</div><div class="picnic-reward" data-picnic-reward="pending"><span class="picnic-sticker" aria-hidden="true">🧺</span><p data-picnic-stamps>소풍 스티커를 챙기는 중이에요.</p></div><details class="picnic-receipt"><summary>어떻게 찾았나요?</summary><p>힌트 없이 한 번에 담은 음식 '+independent+'개<br>힌트 없이 다시 골라 담은 음식 '+(targets.length-independent-matched)+'개<br>그림 힌트를 보고 짝지은 음식 '+matched+'개</p><p>소풍 놀이는 학습 점수와 따로 기록해요. 스티커는 하루에 한 번 모아요.</p></details>'+button("again",runs>1?'🧺 이번에도 다른 순서로!':'🧺 한 번 더 싸기','picnic-primary picnic-wide')+button("close","소풍 마치기","picnic-wide"));
       if(!submitted){
         submitted=true;
         const current=version;
@@ -111,7 +144,10 @@
     }
     function click(event){
       const node=event.target.closest('button');
-      if(dead||!node||!root.contains(node)||event.detail>1)return;
+      if(dead||!node||!root.contains(node))return;
+      // Only the learn-next button repeats in place. The same tap after
+      // listening finishes is a valid answer, even with a multi-tap count.
+      if(event.detail>1 && node.dataset.picnicAction==="learn-next")return;
       if(node.hasAttribute('data-picnic-choice')){choose(node);return;}
       if(node.hasAttribute('data-picnic-collected')){const card=deck.find(c=>String(c.id)===node.dataset.picnicCollected);if(card)play(card);return;}
       switch(node.dataset.picnicAction){

@@ -28,11 +28,18 @@
       document.head.append(script);
     });
   }
+  let youngLoad;
   function loadYoungAudio() {
+    if(window.youngClips) return Promise.resolve();
+    if(youngLoad) return youngLoad;
+    youngLoad=loadScript("young-bank.js","youngClips").catch(()=>{youngLoad=null;});
+    return youngLoad;
+  }
+  function waitForYoungAudio() {
     // Keep loading in the background if vocabulary is ready on a slow connection.
     return new Promise(resolve=>{
       const timeout=setTimeout(resolve,1800);
-      loadScript("young-bank.js","youngClips").catch(()=>{}).then(()=>{
+      loadYoungAudio().then(()=>{
         clearTimeout(timeout);
         resolve();
       });
@@ -43,7 +50,7 @@
       const code=lang.toUpperCase();
       // Korean recordings are optional: VM checks and failed downloads keep TTS available.
       const audio=lang==="ko" && typeof document!=="undefined" && !window.youngClips
-        ? [loadYoungAudio()] : [];
+        ? [waitForYoungAudio()] : [];
       const request=Promise.all([loadScript("graded-"+lang+".js","StudyVocab"+code),
         loadScript("graded-ref-"+lang+".js","StudyRef"+code),...audio])
         .then(()=>index(lang,window["StudyVocab"+code],window["StudyRef"+code]))
@@ -399,6 +406,6 @@
     if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,
     valid,speech,spelling,matchReadingScript,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

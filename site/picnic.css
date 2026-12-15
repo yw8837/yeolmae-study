@@ -30,11 +30,17 @@
 .picnic-choice .picnic-picture{width:min(100%,80px);height:80px}
 .picnic-choice .picnic-emoji{line-height:80px;font-size:58px}
 .picnic-choice.picnic-miss{border-color:#b9772c;background:#fff0d6;box-shadow:0 3px #b9772c}
-.picnic-choice.picnic-hinted{border:3px solid #276741;background:#e7f2db;box-shadow:0 3px #276741}
+.picnic-sample{position:absolute;top:6%;right:5%;width:clamp(58px,18vw,78px);aspect-ratio:1;display:grid;place-items:center;border-radius:50% 50% 50% 12%;background:#fffdf6;border:2px solid #73432c}
+.picnic-sample .picnic-picture{width:86%;height:auto}
+.picnic-sample .picnic-emoji{font-size:clamp(34px,11vw,46px);line-height:1.2}
+.picnic-listen[aria-busy]{outline:3px solid #db9926;outline-offset:2px}
+.picnic-choice:disabled{opacity:.55;box-shadow:none}
+.picnic-controls:has([aria-busy]) + .picnic-choices button{opacity:.7;box-shadow:none}
 .picnic-controls{display:flex;gap:8px;align-items:center}
 .picnic-listen{display:flex;gap:8px;align-items:center;justify-content:center;flex:1}
 .picnic-listen-needed{outline:3px solid #d19b43;outline-offset:3px}
-.picnic-hint{font-size:.8rem;background:transparent;padding:10px 6px;text-decoration:underline;text-underline-offset:4px}
+.picnic-hint{display:flex;align-items:center;gap:6px;font-size:.86rem;padding:10px 12px}
+.picnic-hint svg{width:23px;height:23px}
 .picnic-note{font-size:.74rem;text-align:center;color:#69775f;margin:11px 0 0}
 .picnic-packed-word{display:flex;justify-content:center;gap:12px;align-items:center;margin:16px 0 0;font-size:1.35rem}
 .picnic-packed-word .picnic-picture{margin:0;width:64px;height:64px}
@@ -55,7 +61,5 @@
 [data-theme=dark] .picnic-caption,[data-theme=dark] .picnic-note,[data-theme=dark] .picnic-receipt,html.dark .picnic-caption,html.dark .picnic-note,html.dark .picnic-receipt{color:#b6c7a7}
 [data-theme=dark] .picnic-button,html.dark .picnic-button{background:#344d37;color:#e1eed6}
 [data-theme=dark] .picnic-primary,html.dark .picnic-primary{background:#34764e;color:#fff}
-[data-theme=dark] .picnic-hint,html.dark .picnic-hint{background:transparent}
 [data-theme=dark] .picnic-choice.picnic-miss,html.dark .picnic-choice.picnic-miss{background:#554026}
-[data-theme=dark] .picnic-choice.picnic-hinted,html.dark .picnic-choice.picnic-hinted{background:#344e2c;border-color:#a6c68b}
 [data-theme=dark] .picnic-reward,html.dark .picnic-reward{background:#443d24;color:#f7e4ad}

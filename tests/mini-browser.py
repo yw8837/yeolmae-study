@@ -102,8 +102,10 @@ def verify(browser, target):
     def finish_picnic(reward='saved'):
         # Use the real visible help path: no internal target or learner state is injected.
         for index in range(4):
-            page.locator('[data-picnic-action=hint]').click()
-            page.locator('.picnic-hinted').click()
+            # Playback failure may already have opened the visual prompt.
+            page.locator('.picnic-controls').evaluate("e=>e.querySelector('[data-picnic-action=hint]')?.click()")
+            target = page.locator('.picnic-sample').get_attribute('aria-label')
+            page.get_by_role('button', name=target, exact=True).click()
             fits()
             if index < 3:
                 page.locator('[data-picnic-action=more]').click()

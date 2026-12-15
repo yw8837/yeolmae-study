@@ -62,14 +62,13 @@
       document.querySelector('[data-mini="'+kind+'"]')?.focus({preventScroll:true});
     }
     const session=active={end};
-    function say(text,failed) {
+    function say(text,failed,ended) {
+      if(picnic) return actions.playPictureWord(text,failed,ended);
       const token=++voice;
-      const live=()=>session===active && voice===token;
-      const fallback=()=>{
-        if(live()) actions.speak(text,picnic?"ko-KR":kind==="signs"?"ja-JP":"en-US",picnic?0.72:kind==="signs"?0.84:0.92,false,()=>{},()=>{if(live()) failed();});
-      };
-      const clip=picnic && window.youngClips?.[text];
-      if(!clip || !window.hangulAudio?.play(null,"ko",text,{clip,failed:fallback})) fallback();
+      const signs=kind==="signs";
+      actions.speak(text,signs?"ja-JP":"en-US",signs?0.84:0.92,false,()=>{},()=>{
+        if(session===active && voice===token) failed();
+      });
     }
     async function onFinish(data) {
       const result=await actions.finishMini(p,kind,data);

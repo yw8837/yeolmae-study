@@ -1266,12 +1266,37 @@
   let youngReading;
   function stopYoungAudio() {
     if(!youngReading) return;
-    const {timer,tile}=youngReading;
+    const {timer,tile,cancelled}=youngReading;
     youngReading=null;
     clearTimeout(timer);
     tile?.classList.remove("is-playing");
+    cancelled?.();
     window.hangulAudio?.stop();
     window.speechSynthesis?.cancel();
+  }
+  // A request to play is not a listening cue. Both games wait for the noun to
+  // finish, with a separate, immediately available visual way to play.
+  function playPictureWord(text,failed,ended,cancelled) {
+    stopYoungAudio();
+    const job=youngReading={cancelled};
+    function settle(callback,timeout=false) {
+      if(youngReading!==job) return;
+      youngReading=null;
+      clearTimeout(job.timer);
+      if(timeout) {
+        window.hangulAudio?.stop();
+        window.speechSynthesis?.cancel();
+      }
+      callback?.();
+    }
+    const complete=()=>settle(ended);
+    const fallback=()=>{
+      if(youngReading!==job) return;
+      actions.speak(text,"ko-KR",0.72,false,complete,()=>settle(failed));
+    };
+    job.timer=setTimeout(()=>settle(failed,true),4500);
+    const clip=window.youngClips?.[text];
+    if(!clip || !window.hangulAudio?.play(null,"ko",text,{clip,ended:complete,failed:fallback})) fallback();
   }
   function youngPrompt(p,run,api=window.GradedVocab) {
     if(p.studyLang!=="ko" || api.levelFor(p,"ko")!==0 || p.gradedVocab?.readAloud===false) return;
@@ -1406,6 +1431,7 @@
       }};
     },false).then(result=>({...result,earned:owner.picnicDays?.length || 0})),
     stopYoungAudio,
+    playPictureWord,
     matchesAnswer,
     tripAction: (lang, token, op, value) => change(p => {
       if (view !== "trip" || lang !== p.studyLang) return;

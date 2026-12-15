@@ -119,12 +119,14 @@ def verify(base):
             box=page.locator("picture-words")
             ids=box.evaluate("el=>el.round.map(w=>w.id)")
             for i,word in enumerate(ids):
+                box.locator("[data-picture-hint]").click()
                 if i==0:
                     box.locator(f'[data-picture-choice]:not([data-picture-choice="{word}"])').first.click()
                 box.locator(f'[data-picture-choice="{word}"]').click()
                 if i<2: box.locator("[data-picture-next]").click()
             box.locator("[data-picture-redo]").click()
             expect(box).to_contain_text("1 / 1")
+            box.locator("[data-picture-hint]").click()
             box.locator(f'[data-picture-choice="{ids[0]}"]').click()
             expect(box.locator("[data-picture-redo]")).to_have_count(0)
             box.locator('[data-action="finishPictures"]').click()

@@ -700,9 +700,10 @@ html{scroll-padding-top:80px;scroll-padding-bottom:calc(64px + env(safe-area-ins
 .picture-lesson { margin:16px 0; border-block:1px solid var(--line); padding:8px 0 }
 .picture-lesson summary { cursor:pointer; padding-block:12px; min-height:44px }
 picture-words { display:block; padding:12px 0 }
-.picture-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; max-width:420px }
-.picture-options button { min-height:76px; font-size:2.5rem; border:1px solid var(--line); border-radius:10px; background:var(--answer) }
-.picture-options button:disabled { opacity:.62 }
+.picture-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.picture-options button[data-picture-choice] { display:grid; place-items:center; min-height:76px; padding:3px; border:2px solid var(--line); border-radius:13px; background:var(--answer); box-shadow:0 3px var(--line) }
+.picture-options button:disabled { opacity:.55; box-shadow:none }
+.picture-options [data-picture-reload] { grid-column:1/-1 }
 
 /* The front door is a language shelf. Lesson controls live inside each subject. */
 .lobby-mast { border-bottom:1px solid var(--line) }
@@ -733,13 +734,31 @@ picture-words { display:block; padding:12px 0 }
 .picture-room { max-width:600px; margin:auto }
 .picture-room picture-words { display:block; padding:clamp(16px,4vw,38px) 0 }
 .picture-room h2 { font-size:clamp(1.6rem,4vw,2.6rem) }
-picture-words .picture-listen { min-height:56px; margin:14px 0; font-size:1.05rem }
-.picture-listen svg { width:24px;height:24px }
-.picture-room .picture-options { max-width:none }
-.picture-room .picture-options button { min-height:clamp(76px,17vw,132px); font-size:clamp(2.5rem,8vw,4rem);padding:3px;border-color:transparent;background:transparent }
-.picture-room .picture-options button:hover{border-color:var(--forest)}
-.picture-options button[data-found=true] { opacity:1; border:3px solid var(--forest); background:var(--soft) }
-picture-words [role=status]:not(:empty) { padding:12px 0 }
+picture-words .picture-tile { background-image:var(--picture-sheet,none) }
+.picture-heading,.picture-controls { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.picture-heading h2 { margin:0 }
+.picture-heading b { color:var(--muted); white-space:nowrap }
+.picture-controls { margin-top:14px }
+.picture-controls button,.picture-options button { -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+.picture-controls > * { display:flex; align-items:center; justify-content:center; min-width:0; min-height:60px; flex:1 }
+.picture-controls .button { padding:8px; gap:6px; font-size:1rem }
+.picture-controls svg { width:25px; height:25px; flex-shrink:0 }
+.picture-controls [aria-busy] { outline:3px solid #db9926; outline-offset:2px }
+.picture-sample .picture-tile { width:60px; border-radius:12px; outline:2px solid var(--forest); outline-offset:2px }
+picture-words[data-waiting] .picture-options [data-picture-choice] { opacity:.7; box-shadow:none }
+.picture-controls strong { font-size:1.4rem }
+picture-words [role=status] { text-align:center; padding:11px 0; margin:0; min-height:3em; word-break:keep-all }
+picture-words .picture-next:not(:empty) { margin-top:16px }
+picture-words summary { cursor:pointer; min-height:44px; padding-block:12px }
+picture-words details { margin-top:8px }
+.picture-options button[data-found=true] { opacity:1; border-color:var(--forest); background:var(--soft); box-shadow:0 3px var(--forest) }
+@media(hover:hover){.picture-options button:not(:disabled):hover{border-color:var(--forest)}}
+@media(prefers-reduced-motion:no-preference){
+  .picture-options [data-found=true] .picture-tile,.picture-sample,.picnic-sample { animation:picture-arrive .28s ease-out }
+  .picture-listen[aria-busy] svg,.picnic-listen[aria-busy] svg { animation:picture-speaker .55s ease-in-out 3 }
+  @keyframes picture-speaker { 50% { transform:scale(1.18) } }
+  @keyframes picture-arrive { 0%{transform:scale(.88)} 65%{transform:scale(1.06)} }
+}
 picture-words .picture-next button { min-height:52px }
 [data-action="convertRomaji"][hidden] { display:none }
 

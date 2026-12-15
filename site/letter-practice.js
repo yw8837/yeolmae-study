@@ -329,6 +329,7 @@
   customElements.define("foundation-reading",FoundationReading);
 
   const pictures = new Map(Object.entries(window.MalssiYoungWords).map(([term,material])=>[term,material.description]));
+  let pictureSheet="early-pictures.webp";
   class PictureWords extends HTMLElement {
     connectedCallback() {
       this.words = window.MALSSI_WORDS.filter(word => word.lang === "ko" && word.level === 0 && pictures.has(word.term));
@@ -364,27 +365,108 @@
         }
       };
     }
+    bindAudio(play,stop) {
+      this.playWord=play;
+      this.stopWord=stop;
+      const lesson=this.closest(".picture-lesson");
+      if(!lesson) window.GradedVocab.loadYoungAudio();
+      else lesson.ontoggle=()=>{
+        if(lesson.open) window.GradedVocab.loadYoungAudio();
+        else this.cancel();
+      };
+    }
+    disconnectedCallback() { this.cancel(); }
+    cancel() {
+      if(this.playing) this.stopWord?.();
+    }
     draw() {
+      this.cancel();
+      this.dataset.waiting="";
+      this.solved=false;
+      this.loaded=false;
       const word = this.targets[this.index];
       const others = shuffled(this.words.filter(w => w !== word)).slice(0,2);
-      this.innerHTML = `<h2>${this.targets===this.round?"듣고 그림 찾기":"헷갈린 그림 다시 찾기"}</h2><p>소리를 듣고 그림을 콕 눌러요. <small>${this.index + 1} / ${this.targets.length}</small></p>
-        <button class="button primary picture-listen" type="button" data-picture-sound><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg> 낱말 듣기</button>
+      this.innerHTML = `<div class="picture-heading"><h2>${this.targets===this.round?"듣고 그림 찾기":"다시 찾기"}</h2><b>${this.index + 1} / ${this.targets.length}</b></div>
+        <div class="picture-controls">
+          <button class="button primary picture-listen" type="button" data-picture-sound><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg><span>낱말 듣기</span></button>
+          <button class="button secondary" type="button" data-picture-hint><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-4 3 2 5-6 6 7"/></svg>그림 힌트</button>
+        </div>
+        <p role="status">그림을 꺼내고 있어요.</p>
         <div class="picture-options">${shuffled([word,...others]).map(w => `<button type="button" data-picture-choice="${w.id}" aria-label="${pictures.get(w.term)} 고르기"><span class="picture-tile tile-${w.term}" role="img" aria-label="${pictures.get(w.term)}"></span></button>`).join("")}</div>
-        <p role="status"></p><div class="picture-next"></div><details><summary>글자로 보기</summary><p>${word.term}</p></details>`;
-      this.querySelector("[data-picture-sound]").onclick = () => {
-        const status = this.querySelector('[role="status"]');
-        const fallback = () => {status.textContent = "소리를 들을 수 없으면 ‘글자로 보기’를 열어 주세요.";};
-        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return fallback();
-        const speech = new SpeechSynthesisUtterance(word.term);
-        speech.lang = "ko-KR";
-        speech.rate = 0.85;
-        speech.onerror = e => {if (!["canceled","interrupted"].includes(e.error)) fallback();};
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(speech);
+        <div class="picture-next"></div><details><summary>글자로 보기</summary><p>${word.term}</p></details>`;
+      const sound=this.querySelector("[data-picture-sound]");
+      const hint=this.querySelector("[data-picture-hint]");
+      const status=this.querySelector('[role="status"]');
+      const detail=this.querySelector("details");
+      const showHint=failed=>{
+        if(this.solved)return;
+        this.cancel();
+        delete this.dataset.waiting;
+        sound.classList.replace("primary","secondary");
+        if(hint.isConnected) {
+          const focused=document.activeElement===hint;
+          hint.outerHTML=`<span class="picture-sample"><span class="picture-tile tile-${word.term}" role="img" aria-label="${pictures.get(word.term)}"></span></span>`;
+          if(focused) this.querySelector("[data-picture-choice]:enabled")?.focus({preventScroll:true});
+        }
+        status.textContent=(failed?"소리가 안 나요. ":"")+"같은 그림을 찾아요.";
       };
+      const ready=()=>{
+        delete this.dataset.waiting;
+        if(!this.solved && hint.isConnected)status.textContent="어떤 그림일까요?";
+      };
+      detail.ontoggle=()=>{if(detail.open)ready();};
+      hint.onclick=()=>showHint(false);
+      sound.onclick=()=>{
+        this.cancel();
+        this.playing=true;
+        sound.setAttribute("aria-busy","true");
+        sound.lastElementChild.textContent="듣는 중";
+        const reset=()=>{
+          this.playing=false;
+          sound.removeAttribute("aria-busy");
+          sound.lastElementChild.textContent="다시 듣기";
+        };
+        this.playWord(word.term,()=>{
+          reset();
+          if(this.solved) return;
+          showHint(true);
+        },()=>{reset();ready();},reset);
+      };
+      const image=new Image();
+      image.onload=()=>{
+        if(!sound.isConnected) return;
+        // On retry the stylesheet may still hold the failed request. Point
+        // all tiles (including later hints and retries) at the image that loaded.
+        this.style.setProperty("--picture-sheet",'url("'+image.src+'")');
+        this.loaded=true;
+        if(this.hasAttribute("data-waiting"))status.textContent="소리를 듣고 그림을 골라요.";
+      };
+      image.onerror=()=>{
+        if(!sound.isConnected) return;
+        status.textContent="그림을 열지 못했어요.";
+        const box=this.querySelector(".picture-options");
+        box.innerHTML='<button type="button" class="button secondary" data-picture-reload>그림 다시 열기</button>';
+        box.firstElementChild.onclick=()=>{
+          if(!pictureSheet.startsWith("data:")) {
+            const retry=new URL(pictureSheet,location.href);
+            retry.searchParams.set("retry",String(Date.now()));
+            pictureSheet=retry.href;
+          }
+          this.draw();
+        };
+      };
+      image.src=pictureSheet;
     }
     choose(choice) {
       const word = this.targets[this.index], status = this.querySelector('[role="status"]');
+      if(!this.loaded || this.solved || choice.disabled) return;
+      if(this.hasAttribute("data-waiting") && !this.querySelector("details").open) {
+        const sound=this.querySelector("[data-picture-sound]");
+        sound.focus({preventScroll:true});
+        if(!this.playing) sound.click();
+        else status.textContent="다 듣고 골라요.";
+        return;
+      }
       if (choice.dataset.pictureChoice !== word.id) {
         this.missed.add(word);
         choice.disabled = true;
@@ -392,8 +474,11 @@
         return;
       }
       this.querySelectorAll("[data-picture-choice]").forEach(b => {b.disabled = true;});
+      this.solved=true;
+      delete this.dataset.waiting;
       choice.dataset.found = "true";
       status.textContent = word.example;
+      this.querySelector("[data-picture-hint]")?.replaceWith(Object.assign(document.createElement("strong"),{textContent:word.term}));
       this.finished = this.index === this.targets.length - 1;
       this.querySelector(".picture-next").innerHTML = this.finished
         ? '<button type="button" class="button primary" data-action="finishPictures">단어장에 담고 마치기 <span aria-hidden="true">✓</span></button>'
