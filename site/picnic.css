@@ -1,0 +1,61 @@
+.picnic-game{--picnic-ink:#214d38;--picnic-paper:#fffdf6;--picnic-line:#d4dfc9;color:var(--picnic-ink);max-width:490px;margin:auto;padding:4px 2px 14px;word-break:keep-all}
+.picnic-game *{box-sizing:border-box}
+.picnic-caption{font-size:.78rem;color:#64765c;font-weight:700;letter-spacing:.02em}
+.picnic-title{font-size:clamp(1.25rem,5vw,1.65rem);line-height:1.3;margin:7px 0 14px;letter-spacing:-.04em;color:var(--picnic-ink)}
+.picnic-title:focus{outline:0}
+.picnic-button,.picnic-choice,.picnic-learn-card,.picnic-collected{font:inherit;color:var(--picnic-ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.picnic-button{border:0;border-radius:14px;min-height:48px;padding:12px 14px;background:#eaf0df;font-weight:750;line-height:1.35}
+.picnic-game button:focus-visible,.picnic-game summary:focus-visible{outline:3px solid #bd641d;outline-offset:3px}
+.picnic-game button:active{transform:translateY(2px)}
+.picnic-primary{background:#205b3e;color:#fffdf4;box-shadow:0 3px #153d2a}
+.picnic-wide{display:block;width:100%;margin-top:12px}
+.picnic-scene{height:192px;border-radius:22px;isolation:isolate;position:relative;overflow:hidden;background:#f1e9c7 url(orchard.webp) right center/cover;display:grid;justify-items:center;align-content:end;padding:12px}
+.picnic-scene>.picnic-bear{height:121px;position:absolute;bottom:45px;z-index:-1;filter:drop-shadow(0 3px 0 #8d5d2920)}
+.picnic-blanket{position:absolute;z-index:-1;bottom:-12px;width:92%;height:58px;background-color:#fff6de;background-image:linear-gradient(90deg,#e96b5429 50%,transparent 50%),linear-gradient(#e96b5429 50%,transparent 50%);background-size:23px 23px;transform:perspective(160px) rotateX(22deg);border-radius:25px}
+.picnic-tray{display:flex;justify-content:center;background:#ffe4ad;border:3px solid #945434;border-radius:18px;gap:4px;padding:5px;box-shadow:0 4px #915036;max-width:100%}
+.picnic-slot{display:grid;place-items:center;width:clamp(43px,13vw,61px);aspect-ratio:1.08;border-radius:10px;background:#fff9ec;color:#c6a071;font-size:1.6rem}
+.picnic-picture{display:block;width:100%;max-width:90px;height:90px;margin:auto;object-fit:contain}
+.picnic-emoji{font-size:66px;line-height:90px;text-align:center}
+.picnic-slot .picnic-picture{width:90%;height:90%;max-height:58px}
+.picnic-slot .picnic-emoji{font-size:34px;line-height:1.4}
+.picnic-learn-card{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:0 14px;margin:14px 0 0;width:100%;padding:10px 16px;background:var(--picnic-paper);border:2px solid var(--picnic-line);border-radius:19px;text-align:left;box-shadow:0 3px var(--picnic-line)}
+.picnic-learn-card>.picnic-picture{grid-row:span 2}
+.picnic-learn-card>strong{font-size:1.55rem;align-self:end}
+.picnic-learn-sound{display:flex;align-items:center;gap:6px;font-size:.84rem;align-self:start}
+.picnic-learn-sound svg,.picnic-listen svg{height:23px;width:23px;flex-shrink:0}
+.picnic-status{text-align:center;font-size:.9rem;line-height:1.5;min-height:1.5em;margin:13px 0 10px;color:var(--picnic-ink)}
+.picnic-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 14px}
+.picnic-choices:has(>:last-child:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.picnic-choice{border:2px solid var(--picnic-line);border-radius:17px;min-height:98px;padding:7px 4px;background:var(--picnic-paper);box-shadow:0 3px var(--picnic-line)}
+.picnic-choice .picnic-picture{width:min(100%,80px);height:80px}
+.picnic-choice .picnic-emoji{line-height:80px;font-size:58px}
+.picnic-choice.picnic-miss{border-color:#b9772c;background:#fff0d6;box-shadow:0 3px #b9772c}
+.picnic-choice.picnic-hinted{border:3px solid #276741;background:#e7f2db;box-shadow:0 3px #276741}
+.picnic-controls{display:flex;gap:8px;align-items:center}
+.picnic-listen{display:flex;gap:8px;align-items:center;justify-content:center;flex:1}
+.picnic-listen-needed{outline:3px solid #d19b43;outline-offset:3px}
+.picnic-hint{font-size:.8rem;background:transparent;padding:10px 6px;text-decoration:underline;text-underline-offset:4px}
+.picnic-note{font-size:.74rem;text-align:center;color:#69775f;margin:11px 0 0}
+.picnic-packed-word{display:flex;justify-content:center;gap:12px;align-items:center;margin:16px 0 0;font-size:1.35rem}
+.picnic-packed-word .picnic-picture{margin:0;width:64px;height:64px}
+.picnic-packed-word .picnic-emoji{font-size:48px;line-height:64px}
+.picnic-collection{display:flex;justify-content:center;gap:8px;margin:12px 0}
+.picnic-collected{min-width:65px;flex:1;max-width:125px;border:1px solid var(--picnic-line);border-radius:16px;background:var(--picnic-paper);padding:6px 4px;font-size:.86rem}
+.picnic-collected .picnic-picture{height:58px;width:58px}
+.picnic-collected .picnic-emoji{font-size:42px;line-height:58px}
+.picnic-reward{display:flex;align-items:center;justify-content:center;gap:11px;background:#fff1cb;border:1px dashed #ba963f;padding:10px 12px;border-radius:16px;color:#694a1e;font-size:.84rem}
+.picnic-reward p{margin:0}
+.picnic-sticker{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border:3px solid white;border-radius:50%;background:#f6d26e;font-size:1.7rem;transform:rotate(-9deg);box-shadow:0 2px #bca15e}
+.picnic-receipt{font-size:.78rem;line-height:1.6;margin:13px 0 0;color:#586c51}
+.picnic-receipt summary{cursor:pointer;padding:10px 0;min-height:44px}
+.picnic-receipt p{margin:5px 0 10px}
+@media(prefers-reduced-motion:no-preference){.picnic-new .picnic-picture{animation:picnic-pop .35s ease-out}@keyframes picnic-pop{0%{transform:translateY(-25px) scale(.7)}70%{transform:scale(1.1)}}}
+@media(max-width:350px),(max-height:650px){.picnic-title{margin-bottom:10px}.picnic-scene{height:145px;padding:9px}.picnic-scene>.picnic-bear{height:103px;bottom:34px}.picnic-slot{width:clamp(39px,13vw,53px)}.picnic-learn-card{margin-top:11px;padding:8px 12px;grid-template-columns:72px 1fr}.picnic-learn-card>.picnic-picture{width:72px;height:72px}.picnic-learn-card>.picnic-emoji{line-height:72px;font-size:54px}.picnic-status{margin:10px 0 8px;font-size:.83rem}.picnic-choice{min-height:80px;padding:5px 3px}.picnic-choice .picnic-picture{height:64px;width:64px}.picnic-choice .picnic-emoji{font-size:48px;line-height:64px}.picnic-choices{margin:8px 0 12px}.picnic-wide{margin-top:10px}.picnic-collected .picnic-picture{height:44px;width:44px}.picnic-collected .picnic-emoji{line-height:44px;font-size:34px}.picnic-reward{padding:7px 10px}}
+[data-theme=dark] .picnic-game,html.dark .picnic-game{--picnic-ink:#e1eed6;--picnic-paper:#263b2d;--picnic-line:#506349}
+[data-theme=dark] .picnic-caption,[data-theme=dark] .picnic-note,[data-theme=dark] .picnic-receipt,html.dark .picnic-caption,html.dark .picnic-note,html.dark .picnic-receipt{color:#b6c7a7}
+[data-theme=dark] .picnic-button,html.dark .picnic-button{background:#344d37;color:#e1eed6}
+[data-theme=dark] .picnic-primary,html.dark .picnic-primary{background:#34764e;color:#fff}
+[data-theme=dark] .picnic-hint,html.dark .picnic-hint{background:transparent}
+[data-theme=dark] .picnic-choice.picnic-miss,html.dark .picnic-choice.picnic-miss{background:#554026}
+[data-theme=dark] .picnic-choice.picnic-hinted,html.dark .picnic-choice.picnic-hinted{background:#344e2c;border-color:#a6c68b}
+[data-theme=dark] .picnic-reward,html.dark .picnic-reward{background:#443d24;color:#f7e4ad}

@@ -16,19 +16,20 @@ def checks(suite):
         return [[PY, "tools/verify_deployment.py"], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
                 [PY, "tests/young-audio.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE],
-                [PY, "tests/login-entry.py", LIVE]]
+                [PY, "tests/mini-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
-                ["node", "--check", "site/recall-play.js"], [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
+                ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("mini", "cafe", "picnic")],
+                [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
     if suite == "full":
         # Standalone QA programs. The two historical Aside REPL snippets are not Node tests.
         for path in sorted((ROOT/"tests").iterdir()):
             if path.suffix in (".py",".cjs",".mjs"):
                 commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
-        commands.extend([[PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
+        commands.extend([[PY, "tests/mini-browser.py", "--portable"], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
                          [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"]])
         return commands
     if suite in ("all", "round"):
-        commands.extend([[PY, "tests/letter-loading.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"]])
+        commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/letter-loading.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"]])
         commands.extend([["node", "tests/typed-retry.cjs"], ["node", "tests/round-game-vocabulary.cjs"], [PY, "tests/round-game-vocabulary-browser.py"], ["node", "tests/typed-contrast.cjs"], ["node", "tests/graded-feedback.cjs"],
                          [PY, "tests/feedback-browser.py"], [PY, "tests/feedback-browser.py", PORTABLE]])
         commands.extend([["node", "tests/scene-catalog.cjs"], [PY, "tests/recall-play.py"], [PY, "tests/recall-scenes.py"]])

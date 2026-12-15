@@ -234,11 +234,24 @@ def verify(browser, base):
             ended(page,played)
         assert page.evaluate("studyCloudLocal.snapshot()")==snapshot
         assert page.evaluate("youngAudioProbe.spoken.length")==1
+        # From the result, the optional picnic uses the same single-word clips
+        # and leaves the user's automatic-reading preference untouched.
+        page.locator('.round-play [data-mini="picnic"]').click()
+        for word in ("사과","바나나","포도"):
+            expect(page.locator(".picnic-learn-card strong")).to_have_text(word)
+            clip = start_after_click(page, page.locator('[data-picnic-action="learn-sound"]'), word)
+            ended(page, clip)
+            page.locator('[data-picnic-action="learn-next"]').click()
+        expect(page.locator(".picnic-choice")).to_have_count(3)
+        page.locator("[data-mini-close]").click()
+        wait_quiet(page)
+        assert page.evaluate("studyCloudLocal.snapshot()")==snapshot
+        assert page.evaluate("youngAudioProbe.spoken.length")==1
         assert not [event for event in events(page) if event["type"] == "error"], events(page)
         assert not connection_errors, connection_errors
         assert not errors, errors
         print(f"YOUNG_AUDIO_OK {base} {decoded['terms']} words; {decoded['clips']} decoded clips; "
-              "automatic word only; manual word/syllables; split gap; cancellation; auto-off replay", flush=True)
+              "automatic word only; manual word/syllables; split gap; cancellation; auto-off replay; picnic", flush=True)
     finally:
         context.close()
 

@@ -59,6 +59,17 @@ def verify(browser, url):
                     e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})"""),(w,h)
                 page.screenshot(path=ROOT/"output"/f"finish-ko-{w}.png")
         before=snapshot()
+        extra=page.locator(".round-play [data-mini]")
+        if lang in ("ko","en"):
+            expect(extra).to_have_attribute("data-mini","picnic" if lang=="ko" else "cafe")
+            extra.click()
+            expect(page.locator(".mini-dialog .picnic-title" if lang=="ko" else ".mini-dialog .cafe-title")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(extra).to_be_focused()
+            assert before==snapshot()
+        else:
+            expect(extra).to_have_count(0)
+            expect(page.locator(".round-play .trip-invite")).to_be_visible()
         assert before["profiles"][0]["answered"]==sum({"ko":[3],"ja":[3,5],"en":[3,5,5]}[lang])
         play.focus()
         page.keyboard.press("Enter")

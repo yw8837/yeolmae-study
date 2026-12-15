@@ -386,8 +386,8 @@ SOFTWARE.
     const scheduled=due?`<button type="button" class="desk-line" data-graded="due">${icon("repeat")}<b>단계별 어휘 복습</b><small>단계 보기</small>${icon("chevron")}</button>`:"";
     return `<section class="today-desk study-entry" aria-labelledby="lobby-title">
       <div class="desk-tabs">${languageControl(vm)}</div>
-      <div class="desk-start">${lesson}${notice(vm)}${review}${resume}</div>
-      <aside class="desk-journal" aria-label="나의 학습">
+      <div class="desk-start">${lesson}${notice(vm)}${review}${resume}${window.StudyMini?.invite(vm,icon,esc)||""}</div>
+      <aside class="desk-journal${vm.profile.days.length?"":" is-new"}" aria-label="나의 학습">
         ${studyWeek(vm,true)}
         ${growingSeed(vm,true)}
         ${location.protocol!=="file:" && vm.profile.days.length?go("<span>내 진도 확인하고 보관하기</span>"+icon("chevron"),"account","desk-backup"):""}
@@ -617,6 +617,7 @@ SOFTWARE.
       <ol aria-label="공부한 날에 따른 성장 단계">${stages.map(([day,name],i)=>
         `<li ${index===i?'aria-current="step"':""}>${portrait(i)}<b>${name}</b>${day?day+"일":"시작"}</li>`).join("")}</ol>
       <p>하루 쉬어도 지금까지 키운 열매는 그대로예요.</p>
+      ${window.StudyMini?.collection(vm)||""}
     </details>`;
   }
   function records(vm) {
@@ -904,7 +905,10 @@ SOFTWARE.
     document.documentElement.dataset.studyLang=studyLanguage(vm);
     window.hangulAudio?.stop();
     actions.stopYoungAudio?.();
+    window.StudyMini?.dispose();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
+    const activity=window.StudyMini && app.querySelector("[data-mini]");
+    activity?.addEventListener("click",()=>window.StudyMini.open(activity,vm,actions));
     bind(app);
     if(["flash","marked"].includes(view)) window.Flash.bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked:view==="marked"});
     advanceFlash=false;

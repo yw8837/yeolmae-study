@@ -14,6 +14,8 @@ assets = ['index.html','privacy/index.html','install.js','recorder.js','dictatio
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "orchard.webp"])
+activities = ("picnic", "cafe", "mini")
+assets.extend(f"{name}.{ext}" for name in activities for ext in ("js", "css"))
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
 assets += picture_atlases
 assets.extend(["letter-bank.js","young-bank.js","flash.js","picture-cards.js","trip-scenes.js","trip.js","corrections.js","trip.webp"])
@@ -136,7 +138,8 @@ self.addEventListener('fetch', event => {
     html=(site/'index.html').read_text(encoding='utf-8-sig')
     html=re.sub(r'  <link rel="manifest"[^>]+>\n','',html)
     html=html.replace('href="icon-192.png"', 'href="'+uri(site/'icon-192.png','image/png')+'"')
-    html=html.replace('<link rel="stylesheet" href="style.css">','<style>\n'+(site/'style.css').read_text(encoding='utf-8-sig')+'\n</style>')
+    for name in ("style", *activities):
+        html=html.replace(f'<link rel="stylesheet" href="{name}.css">','<style>\n'+(site/f'{name}.css').read_text(encoding='utf-8-sig')+'\n</style>')
     # Keep the variable font and its OFL together in the single-file edition.
     font_license=(site/'fonts/SUIT-OFL.txt').read_text(encoding='utf8')
     html=html.replace('fonts/SUIT-Variable.woff2',uri(site/'fonts/SUIT-Variable.woff2','font/woff2'))
@@ -214,6 +217,7 @@ package_files.extend(['docs/디자인참고-학습화면.md','docs/ui-qa/word-ja
 package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','return','ko-finish','word-ko','split-ko'))
 package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-320','lobby-360-dark','lobby-1280','account-360','preferences-360','correction-phone','picture-390'))
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
+package_files.extend('docs/ui-qa/mini-'+name+'.png' for name in ('home-320','picnic-320','reward-320','order-320','offer-390'))
 package_files.extend('docs/ui-qa/recall-'+name+'.png' for name in ('ja-start','ja','ko'))
 package_files.extend('docs/ui-qa/scene-'+name+'.png' for name in ('ja4-ask','ja4-win','ko0-ask','ko0-win','en0-ask'))
 package_files.extend('docs/ui-qa/'+name+'-360.png' for name in ('review-home','review-done','finish-ko','feedback-kana'))

@@ -268,6 +268,10 @@
         !validPaperHistory(p.paperHistory) ||
         !plain(p.daily) ||
         !memory.valid(p.wordMemory) ||
+        (p.picnicDays !== undefined && (!Array.isArray(p.picnicDays) || !p.picnicDays.every(dateKey) ||
+          new Set(p.picnicDays).size !== p.picnicDays.length)) ||
+        (p.cafePractice !== undefined && (!plain(p.cafePractice) || !dateKey(p.cafePractice.day) ||
+          !validCount(p.cafePractice.lesson) || p.cafePractice.lesson >= 6 || Object.keys(p.cafePractice).length !== 2)) ||
         (p.trips !== undefined && !window.StudyTrip?.valid(p.trips)) ||
         (p.gradedVocab !== undefined && !window.GradedVocab?.valid(p.gradedVocab)) ||
         (p.flashCards !== undefined && (!window.Flash || !window.Flash.valid(p.flashCards))) ||
@@ -867,7 +871,7 @@
       const result = expired ? finish(current) : fn(current);
       write();
       if(!writable && result?.rollback) result.rollback();
-      if(redraw || !writable) render();
+      if(redraw || (!writable && !result?.handlesFailure)) render();
       return writable ? (result?.rollback ? {ok:true} : result) : {ok:false,reason:"storage"};
     };
     const fail = () => {
@@ -1167,7 +1171,7 @@
   }
   function hasProgress(p) {
     return Object.values(p.foundation || {}).some(groups=>groups.length) || p.answered > 0 || p.xp > 0 || !!Object.keys(p.cards).length ||
-      !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
+      !!p.picnicDays?.length || !!p.cafePractice || !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
       [p,...Object.values(p.languageStates || {})]
         .some(s => s.run || s.result || s.wordDraft?.text);
   }
@@ -1275,6 +1279,26 @@
   }
   const actions = {
     today: () => date(),
+    refreshMini: () => render(),
+    finishMini: (owner,kind,data) => change(p => {
+      if(p !== owner || !["lobby","graded"].includes(view)) return {ok:false};
+      const day=date();
+      const {days,picnicDays,cafePractice}=p;
+      // Completing a scene counts as participation only. Keep recall scheduling and scores intact.
+      if(kind==="picnic" && p.studyLang==="ko" && window.GradedVocab.levelFor(p,"ko")===0) {
+        if(!picnicDays?.includes(day)) p.picnicDays=[...(picnicDays || []),day];
+      } else if(kind==="cafe" && p.studyLang==="en" && validCount(data.lesson) && data.lesson<6) {
+        p.cafePractice={day,lesson:data.lesson};
+      } else return {ok:false};
+      if(!days.includes(day)) p.days=[...days,day];
+      return {handlesFailure:true,rollback:()=>{
+        p.days=days;
+        if(picnicDays) p.picnicDays=picnicDays;
+        else delete p.picnicDays;
+        if(cafePractice) p.cafePractice=cafePractice;
+        else delete p.cafePractice;
+      }};
+    },false).then(result=>({...result,earned:owner.picnicDays?.length || 0})),
     stopYoungAudio,
     matchesAnswer,
     tripAction: (lang, token, op, value) => change(p => {
@@ -1886,7 +1910,7 @@
           go("courses");
         }
       }),
-    speak: (text, lang, rate, optional=false, ended) => {
+    speak: (text, lang, rate, optional=false, ended, onFailure) => {
       const q = resolvedRun();
       const locale=lang || q?.course.lang;
       if(!locale || !text) return;
@@ -1901,6 +1925,7 @@
       if(!ended && !young && window.hangulAudio?.play(null,language,String(text))) return;
       window.hangulAudio?.stop();
       const report=()=>{
+        if(onFailure) return onFailure();
         ended?.();
         const hint=window.document?.querySelector("dialog[open] [data-scene-panel] [role=status]") ||
           window.document?.querySelector("dialog[open] [role=status]") || window.document?.querySelector(".notice");
