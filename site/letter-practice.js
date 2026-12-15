@@ -36,7 +36,7 @@
     stopLetter();
     window.speechSynthesis?.cancel();
     document.querySelectorAll("audio").forEach(a=>{if(!a.paused)a.pause();});
-    const message=button?.closest("study-letters, .hangul-demo, .alphabet-demo, .lesson-cover, .corrections")?.querySelector("[data-letter-status]") ||
+    const message=button?.closest("study-letters, .hangul-demo, .alphabet-demo, foundation-reading, .lesson-cover, .corrections")?.querySelector("[data-letter-status]") ||
       document.querySelector(".notice");
     if(message) message.textContent="";
     const job=current={button};
@@ -158,7 +158,13 @@
     }
     showCards() {
       const locale=this.dataset.code;
-      const tip=locale==="en"?"큰 글자와 작은 글자는 한 쌍이에요. 위쪽은 글자 이름, 아래쪽은 낱말이에요. 따로 눌러 보세요.":locale==="ja"?"같은 소리를 두 문자로 쓸 수 있어요. 카드 아래의 히라가나와 가타카나를 짝지어 보세요.":"글자를 누르면 이름만 들려요. 듣고 따라 해 보세요.";
+      const title=this.closest(".letter-table")?.querySelector("h2");
+      if(title) {
+        title.textContent=this.deck.name+" · "+this.group.name;
+        const jump=this.closest(".page-basics")?.querySelector(".page-heading [data-basics-jump=letters]");
+        if(jump) jump.firstChild.textContent=this.group.name+" 글자표 ";
+      }
+      const tip=locale==="en"?"위는 글자 이름, 아래는 낱말이에요. 하나씩 눌러 들어 보세요.":locale==="ja"?"눌러서 듣고, 소리가 같은 히라가나와 가타카나를 짝지어 봐요.":"글자를 누르면 이름만 들려요. 듣고 따라 해 보세요.";
       stopLetter();
       this.innerHTML=`<p class="letter-tip">${tip}</p><div class="letter-select"><label>문자<select name="alphabet">${this.options(this.decks,this.deckIndex)}</select></label><label>묶음<select name="letter-set">${this.options(this.deck.groups,this.groupIndex)}</select></label></div>
         ${locale==="en"?`<div class="alphabet-pairs">${this.group.cards.map(card=>`<div>
@@ -171,9 +177,13 @@
     ask() {
       const card=this.queue.shift();
       if (!card) {
-        this.innerHTML=`<p role="status">${this.group.name} 묶음의 ${this.group.cards.length}자를 모두 맞혔어요.</p><button type="button" class="button primary" data-finish-letters>완료하고 기록하기</button><button type="button" class="button secondary" data-learn>글자표로 돌아가기</button>`;
-        this.showCorrections(this,[...this.misses.values()]);
-        this.querySelector("button").focus();
+        this.innerHTML=`<p class="letter-finish" role="status">${this.group.cards.length}자를 모두 맞혔어요.${this.misses.size?`<span>놓친 ${this.misses.size}자도 다시 맞혔어요.</span>`:""}</p><div class="letter-actions"><button type="button" class="button primary" data-finish-letters>완료하고 기록하기</button><button type="button" class="button secondary" data-learn>글자표로 돌아가기</button></div>`;
+        if(this.misses.size) {
+          this.insertAdjacentHTML("beforeend",'<details class="round-mistakes"><summary>내 답과 정답 비교</summary></details>');
+          this.showCorrections(this.querySelector("details"),[...this.misses.values()].map(row=>({...row,recovered:true})));
+        }
+        this.querySelector("button").focus({preventScroll:true});
+        this.closest(".letter-table")?.scrollIntoView({block:"start",behavior:"instant"});
         return;
       }
       this.current=card;
@@ -185,7 +195,8 @@
         <strong class="letter-prompt">${this.reverse?card.reading:card.glyph}</strong>
         <div class="letter-actions">${this.choices.map((c,i)=>`<button type="button" class="button secondary" data-pick-letter="${i}">${this.reverse?c.glyph:c.reading}</button>`).join("")}</div>
         <p role="status"></p><p data-letter-status aria-live="polite"></p></div>`;
-      this.querySelector("h3").focus();
+      this.querySelector("h3").focus({preventScroll:true});
+      this.querySelector(".letter-test").scrollIntoView({block:"start",behavior:"instant"});
     }
     answer(button) {
       if (button.disabled) return;
@@ -204,7 +215,9 @@
       this.querySelectorAll("[data-pick-letter]").forEach(b=>b.disabled=true);
       this.querySelector('[role="status"]').textContent=(correct?"맞았어요. ":"다시 기억해 봐요. ")+card.glyph+" · "+card.reading+" · "+card.note;
       this.querySelector(".letter-test").insertAdjacentHTML("beforeend",`<div class="letter-actions"><button type="button" class="button quiet" data-action="letterSound" data-sound="${card.sound}">다시 듣기</button><button type="button" class="button primary" data-next-letter>계속</button></div>`);
-      this.querySelector("[data-next-letter]").focus();
+      const next=this.querySelector("[data-next-letter]");
+      next.focus({preventScroll:true});
+      next.scrollIntoView({block:"nearest",behavior:"instant"});
     }
   }
   customElements.define("study-letters",StudyLetters);
@@ -221,7 +234,7 @@
       this.escape=escape;
       const source=window.portableAudio?.["foundation-"+this.locale] || window.foundationAudio?.[this.locale];
       const recording=this.locale!=="ja"?"":`<div class="audio-block"><audio controls preload="metadata" src="${escape(source)}" aria-label="기초 글자와 낱말 발음 · elevenlabs.io" title="기초 글자와 낱말 발음 · elevenlabs.io"></audio><div class="letter-actions"><button type="button" class="button quiet" data-foundation-replay>처음부터 다시 듣기</button></div><p data-foundation-audio-status role="status"></p><details><summary>발음 원문 보기</summary><p lang="${this.locale}">${escape(this.material.transcript)}</p></details></div>`;
-      this.innerHTML=`<section class="foundation-reading" aria-label="글자에서 낱말로 읽기"><h2>글자에서 낱말로</h2>${recording}<div data-foundation-panel></div></section>`;
+      this.innerHTML=`<section class="foundation-reading" aria-label="글자에서 낱말로 읽기"><h2 tabindex="-1">글자에서 낱말로</h2>${recording}<div data-foundation-panel></div></section>`;
       this.onclick=event=>{
         const button=event.target.closest("button");
         if (!button || !this.contains(button)) return;
@@ -240,39 +253,77 @@
       };
       this.render();
     }
-    picture(lesson) {
+    picture(lesson,compare=false) {
       const picture=lesson.picture, escape=this.escape;
       if (!picture) return "";
       const visual=picture.scene==="morning" ? `<img src="morning.webp" width="920" height="613" alt="${escape(picture.alt)}">` :
         ["apple","우산"].includes(picture.tile) ? `<span class="picture-tile tile-${picture.tile}" role="img" aria-label="${escape(picture.alt)}"></span>` : "";
-      return visual ? `<figure class="foundation-picture">${visual}<figcaption lang="${this.locale}">${escape(picture.label)}</figcaption></figure>` : "";
+      if(compare && lesson.compare) {
+        const word=escape(lesson.compare);
+        return `<figure class="foundation-picture"><button type="button" data-action="letterSound" data-sound="${word}">${visual}<span>${word} 듣기</span></button></figure>`;
+      }
+      return visual ? `<figure class="foundation-picture">${visual}<figcaption>${escape(picture.label)}</figcaption></figure>` : "";
     }
     render(trying=false) {
       const panel=this.querySelector("[data-foundation-panel]");
       const lesson=this.material.lessons[this.position], escape=this.escape;
+      const audio=this.querySelector(".audio-block");
+      if(audio) {
+        audio.querySelector("audio").pause();
+        audio.hidden=trying || !lesson;
+      }
+      stopLetter();
       if (!lesson) {
-        panel.innerHTML='<p role="status">짧은 읽기 연습을 마쳤어요. 아래 글자표에서도 글자와 낱말을 이어 읽어 보세요.</p><button type="button" class="button secondary" data-foundation-restart>읽기 예시 다시 보기</button>';
-        this.showCorrections(panel,[...this.misses.values()]);
+        panel.innerHTML=`<p role="status">읽기 연습을 마쳤어요.</p>
+          <button type="button" class="button primary" data-basics-jump="letters">글자표에서 연습하기</button>
+          <button type="button" class="text-link" data-foundation-restart>읽기 예시 다시 보기</button>`;
+        if(this.misses.size) {
+          panel.insertAdjacentHTML("beforeend",'<details class="round-mistakes"><summary>내 답과 정답 비교</summary></details>');
+          this.showCorrections(panel.querySelector(".round-mistakes"),[...this.misses.values()].map(row=>({...row,recovered:true})));
+        }
         panel.querySelector("button").focus();
         return;
       }
-      panel.innerHTML=`<p class="lesson-position">읽기 예시 ${this.position+1} / ${this.material.lessons.length}</p><h3 tabindex="-1">${escape(lesson.title)}</h3>${this.locale==="ko" && !trying?demo(this.position===1):this.locale==="en" && !trying?englishDemo(this.position):""}<p>${escape(lesson.explain)}</p><p lang="${this.locale}"><strong>${escape(lesson.worked)}</strong></p>${trying?"":this.picture(lesson)}${trying?`<div data-foundation-question><h4>${escape(lesson.prompt)}</h4><div class="letter-actions">${lesson.choices.map((choice,index)=>`<button type="button" class="button secondary" data-foundation-pick="${index}">${escape(choice)}</button>`).join("")}</div><p data-foundation-feedback role="status"></p><div data-foundation-followup></div></div>`:'<button type="button" class="button primary" data-foundation-try>읽어 보고 연습하기</button>'}`;
-      if (trying) panel.querySelector("[data-foundation-pick]").focus();
-      else if (this.position) panel.querySelector("h3").focus();
+      const step=`<p class="lesson-position">${trying?"연습":"읽기 예시"} ${this.position+1} / ${this.material.lessons.length}</p>`;
+      if(trying) {
+        // A fresh prompt cannot show the worked example or name an audio-only answer.
+        const sound=lesson.listen?`<div class="listen-prompt">
+          <button type="button" class="button quiet" data-action="letterSound" data-sound="${escape(lesson.listen)}">${lesson.hint?"글자 이름":escape(lesson.listen)} 듣기</button>
+          ${lesson.hint?`<details><summary>소리 대신 글로 보기</summary>${escape(lesson.hint)}</details>`:""}
+          <p role="status" data-letter-status></p></div>`:"";
+        panel.innerHTML=step+`<div data-foundation-question><h3 tabindex="-1">${escape(lesson.prompt)}</h3>
+          ${sound}<div class="letter-actions">${lesson.choices.map((choice,index)=>`<button type="button" class="button secondary" data-foundation-pick="${index}">${escape(choice)}</button>`).join("")}</div>
+          <div data-foundation-followup></div></div>`;
+      } else {
+        const sounds=this.locale==="ko"?demo(this.position===1):this.locale==="en"?englishDemo(this.position):"";
+        panel.innerHTML=step+`<h3 tabindex="-1">${escape(lesson.title)}</h3>${sounds}
+          <div class="worked-example">${this.picture(lesson)}<div><p>${escape(lesson.explain)}</p>
+          <strong>${escape(lesson.worked)}</strong></div></div>
+          <button type="button" class="button primary" data-foundation-try>읽어 보고 연습하기</button>`;
+      }
+      if(trying || this.position) {
+        panel.querySelector("h3").focus({preventScroll:true});
+        this.querySelector(".foundation-reading").scrollIntoView({block:"start",behavior:"instant"});
+      }
     }
     answer(button) {
       if (button.disabled) return;
-      const lesson=this.material.lessons[this.position];
+      stopLetter();
+      const lesson=this.material.lessons[this.position], escape=this.escape;
       const correct=Number(button.dataset.foundationPick)===lesson.answer;
       if(!correct && !this.misses.has(lesson)) this.misses.set(lesson,{
-        prompt:lesson.prompt,mine:button.textContent,answer:lesson.choices[lesson.answer],
+        prompt:lesson.hint?lesson.prompt+" "+lesson.hint:lesson.prompt,mine:button.textContent,answer:lesson.choices[lesson.answer],
         options:lesson.choices,explain:lesson.feedback
       });
       this.querySelectorAll("[data-foundation-pick]").forEach(item=>item.disabled=true);
-      this.querySelector("[data-foundation-feedback]").textContent=(correct?"맞았어요. ":"예시를 한 번 더 살펴보세요. ")+lesson.feedback;
+      button.classList.add(correct?"picked-right":"picked-wrong");
       const followup=this.querySelector("[data-foundation-followup]");
-      followup.innerHTML=this.picture(lesson)+(correct?`<button type="button" class="button primary" data-foundation-next>${this.position+1===this.material.lessons.length?"읽기 연습 마치기":"다음 예시 배우기"}</button>`:'<button type="button" class="button secondary" data-foundation-try>다시 고르기</button>');
-      followup.querySelector("button").focus();
+      const label=this.position+1===this.material.lessons.length?"읽기 연습 마치기":"다음 예시 배우기";
+      followup.innerHTML=`<div class="worked-example">${this.picture(lesson,true)}
+        <p tabindex="-1" data-foundation-feedback role="status"><strong>${correct?"맞았어요.":"정답 · "+escape(lesson.choices[lesson.answer])}</strong> ${escape(lesson.feedback)}</p></div>
+        ${correct?`<button type="button" class="button primary" data-foundation-next>${label}</button>`:'<button type="button" class="button primary" data-foundation-try>다시 고르기</button>'}`;
+      followup.querySelector("[data-foundation-feedback]").focus({preventScroll:true});
+      followup.scrollIntoView({block:"nearest",behavior:"instant"});
     }
   }
   customElements.define("foundation-reading",FoundationReading);

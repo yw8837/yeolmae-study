@@ -1791,6 +1791,7 @@
       const key=deck+"-"+group;
       if (!completed.includes(key)) completed.push(key);
       if (!p.days.includes(date())) p.days.push(date());
+      window.Flash?.remember(p,p.studyLang,"basics");
       go("home");
       notice="글자 묶음을 마쳤어요.";
     }),

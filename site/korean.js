@@ -34,7 +34,7 @@
     const groups = [];
     for (let i=0;i<cards.length;i+=5) {
       const part=cards.slice(i,i+5);
-      groups.push({name:part[0].glyph+" ~ "+part.at(-1).glyph,cards:part});
+      groups.push({name:part.length===1?part[0].glyph:part[0].glyph+" ~ "+part.at(-1).glyph,cards:part});
     }
     cards.forEach((card,i)=>{
       const others=[1,2,3].map(n=>cards[(i+n)%cards.length]);

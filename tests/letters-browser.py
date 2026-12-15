@@ -18,6 +18,13 @@ def verify(base):
             assert counts==expected,counts
             for script in range(len(expected)):
                 box.locator('[name=alphabet]').select_option(str(script))
+                group_names=box.locator('[name=letter-set] option').all_text_contents()
+                if lang=="ja":
+                    kana="アイウエオ" if script else "あいうえお"
+                    assert group_names==[c+"행" for c in ("アカサタナハマヤラ" if script else "あかさたなはまやら")]+["ワ행 · ン" if script else "わ행 · ん"]
+                    expect(box.locator(".letter-cards b")).to_have_text(list(kana))
+                elif lang=="en" or script==3:
+                    assert group_names[-1]==("Z" if lang=="en" else "ㅢ")
                 for direction in ("reverse","forward"):
                     box.locator('[data-recall="'+direction+'"]').click()
                     first = True
@@ -31,6 +38,9 @@ def verify(base):
                             first=False
                         box.locator('[data-next-letter]').click()
                     expect(box.locator('[role=status]')).to_contain_text('모두 맞혔어요')
+                    expect(box.locator(".letter-finish")).to_contain_text("놓친 1자도 다시 맞혔어요.")
+                    expect(box.locator(".corrections")).to_be_hidden()
+                    box.locator(".round-mistakes summary").click()
                     expect(box.locator(".corrections article")).to_have_count(1)
                     if lang=="ko":
                         box.locator("[data-redo=start]").click()

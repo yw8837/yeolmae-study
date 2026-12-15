@@ -55,8 +55,10 @@ def verify(browser, base):
             panel.locator("[data-foundation-try]").click()
             answer = lesson.evaluate("e=>e.material.lessons[e.position].answer")
             if index == 0:
-                panel.locator(f"[data-foundation-pick='{(answer + 1) % 3}']").click()
-                expect(panel.locator("[data-foundation-feedback]")).to_contain_text("예시를 한 번 더")
+                options = panel.locator("[data-foundation-pick]")
+                assert options.count() >= 2
+                options.nth((answer + 1) % options.count()).click()
+                expect(panel.locator("[data-foundation-feedback]")).to_contain_text("정답 · ")
                 expect(panel.locator("[data-foundation-next]")).to_have_count(0)
                 panel.locator("[data-foundation-try]").click()
             panel.locator(f"[data-foundation-pick='{answer}']").click()

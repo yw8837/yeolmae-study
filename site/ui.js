@@ -185,9 +185,9 @@ SOFTWARE.
   }
   function foundation(vm) {
     const lang=studyLanguage(vm), sets=window.studyLetters[lang];
-    const groups=sets.flatMap((d,i)=>d.groups.map((g,j)=>({deck:i,group:j,name:d.name+" · "+g.name})));
+    const groups=sets.flatMap((d,i)=>d.groups.map((g,j)=>({deck:i,group:j,name:d.name+" · "+g.name,range:g.name})));
     const completed=vm.profile.foundation?.[lang] || [];
-    return {lang,example:window.foundationExamples[lang],next:groups.find(g=>!completed.includes(g.deck+"-"+g.group)) || groups[0],done:completed.length,total:groups.length};
+    return {lang,example:window.foundationExamples[lang],next:groups.find(g=>!completed.includes(g.deck+"-"+g.group)) || groups[0],done:groups.filter(g=>completed.includes(g.deck+"-"+g.group)).length,total:groups.length};
   }
   function pictureGame(vm) {
     const lastSeen = new Map((vm.profile.wordMemory?.records || []).map(r => [r.id, r.lastAt]));
@@ -199,10 +199,15 @@ SOFTWARE.
     return `<div class="picture-room">${go("← 처음으로","lobby","course-change")}${pictureGame(vm)}</div>`;
   }
   function basics(vm) {
-    const {lang,next}=foundation(vm);
-    const pictures = lang === "ko" ? `<details class="picture-lesson"><summary>듣고 그림 찾기 · 낱말 3개</summary>${pictureGame(vm)}</details>` : "";
-    return go("← 오늘의 학습","home","course-change")+heading("글자와 소리 익히기")+
-      `<p class="lesson-directions">글자를 눌러 듣고 따라 읽으세요. 익숙해지면 글자표를 가리고 기억해 보세요.</p>${pictures}<foundation-reading data-code="${lang}"></foundation-reading><study-letters data-code="${lang}" data-deck="${next.deck}" data-group="${next.group}"></study-letters>`;
+    const {lang,next,done}=foundation(vm);
+    const pictures=lang==="ko"?`<details class="picture-lesson"><summary>듣고 그림 찾기 · 낱말 3개</summary>${pictureGame(vm)}</details>`:"";
+    const reading=`<foundation-reading data-code="${lang}"></foundation-reading>`;
+    const letters=`<section class="letter-table" aria-label="글자표"><h2 tabindex="-1">${esc(next.name)}</h2>
+      <study-letters data-code="${lang}" data-deck="${next.deck}" data-group="${next.group}"></study-letters></section>`;
+    const skip=done?"읽기 예시":esc(next.range)+" 글자표";
+    const jump=`<button type="button" class="text-link" data-basics-jump="${done?"reading":"letters"}">${skip} ${icon("chevron")}</button>`;
+    return heading("글자와 소리 익히기",jump)+
+      (done?letters+reading:reading+letters)+pictures+go("← 공부방","home","course-change");
   }
   const foundationAudioSource = lang => window.portableAudio?.["foundation-"+lang] || window.foundationAudio?.[lang] || "audio/foundation-"+lang+".mp3";
   function learnerPaths(vm) {
@@ -296,7 +301,8 @@ SOFTWARE.
     const name={ko:"한글",en:"영어",ja:"일본어"}[lang];
     const meter=(pos,total)=>`<progress aria-label="이번 묶음 진행도" max="${total}" value="${pos}"></progress>`;
     const modes={
-      quiz:!!vm.run, flash:!!flash.run, graded, trip:trip && !["done","intro"].includes(trip.phase)
+      quiz:!!vm.run, flash:!!flash.run, graded, basics:!!p.foundation?.[lang]?.length,
+      trip:trip && !["done","intro"].includes(trip.phase)
     };
     const choice=p.startModes?.[lang] || "auto";
     const mode=vm.run?.paper?"quiz":choice!=="auto"?choice:modes[flash.last]?flash.last:
@@ -312,7 +318,13 @@ SOFTWARE.
       meta=name+" · "+startChoices[mode];
       title=mode==="basics"?({ko:"자음과 모음",en:"알파벳과 소리",ja:"히라가나와 가타카나"})[lang]:
         mode==="courses"?({ko:"국어와 TOPIK",en:"TOEIC과 TOEFL",ja:"JLPT N5부터 N1까지"})[lang]:esc(window.StudyTrip.label(p,vm.today));
-      const label=mode==="basics"?"글자부터 배우기":mode==="courses"?"시험 과정 고르기":"회화 연습하기";
+      let label=mode==="basics"?"글자부터 배우기":mode==="courses"?"시험 과정 고르기":"회화 연습하기";
+      if(mode==="basics" && modes.basics) {
+        const {next,done,total}=foundation(vm);
+        meta=`${name} · ${done}/${total}묶음 완료`;
+        title=done===total?"모든 묶음을 마쳤어요":"다음은 "+esc(next.range);
+        label=done===total?"글자표 다시 보기":esc(next.name.replace(" · "," "))+" 배우기";
+      }
       cta=`<a class="button primary" href="?lang=${lang}#${mode}" data-enter-language="${lang}" data-entry-view="${mode}">${label} ${icon("arrow")}</a>`;
     } else if(mode==="trip") {
       meta=name+" · 말하기 여행";
@@ -449,7 +461,7 @@ SOFTWARE.
       ${firstTopic && lang==="en"?'<img src="morning.webp" width="920" height="613" alt="">':""}<div><strong lang="${lang}">${esc(sample)}</strong><span>${esc(gloss)}</span></div>
       ${clip?`<button type="button" class="cover-listen" data-action="letterSound" data-sound="${esc(clip)}" aria-label="${esc(clip)} 듣기">${icon("sound")}</button>`:""}</div>
       <div class="lesson-invite resume-block" data-resume-question="${esc(saved?.id || "")}"><small>${esc(vm.course.name)}</small><h1>${esc(coverTitle)}</h1><p>${esc(description)}</p>
-      <div data-letter-status role="status"></div><div class="invite-actions">${startButton}${go(done?"글자 이어 배우기":"글자부터 배우기","basics","button secondary")}</div>
+      <div data-letter-status role="status"></div><div class="invite-actions">${startButton}${go(done?(done===total?"글자표 다시 보기":esc(next.range)+" 이어 배우기"):"글자부터 배우기","basics","button secondary")}</div>
       ${lang==="ko"&&beginner ? '<button type="button" class="text-link early-words" data-open-words="ko" data-word-tier="0">그림으로 낱말 배우기 '+icon("arrow")+'</button>' : ""}</div></section>`;
     const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go(icon("book")+" 단어 카드"+icon("arrow"),"flash","home-path")}${go(icon("leaf")+" "+window.StudyTrip.label(vm.profile,vm.today)+icon("arrow"),"trip","home-path")}${go('<span aria-hidden="true" class="picture-tile tile-나비"></span> 그림 한 판',"picturecards","home-path")}${go(icon("pencil")+" 단계별 어휘 퀴즈","graded","home-path")}${go(icon("book")+" 문장 단어장","words","home-path")}${paths}${go(icon("repeat")+" 과정 바꾸기","courses","home-path")}</nav>`;
     const audio = `<details class="practice-menu listen-example"><summary>글자와 낱말 발음 듣기</summary><div class="foundation-audio"><p>${esc(example.example)}</p>
@@ -945,6 +957,15 @@ SOFTWARE.
           child:vm.studyLang==="ko" && window.GradedVocab.levelFor(vm.profile,"ko")===0,
           next:app.querySelector(early?"[data-graded=next]":".graded-exits [data-graded=start]")});
       }
+    }
+    if(view==="basics") {
+      app.querySelector(".page-basics").addEventListener("click",event=>{
+        const jump=event.target.closest("[data-basics-jump]");
+        if(!jump) return;
+        const title=app.querySelector(jump.dataset.basicsJump==="reading"?"foundation-reading h2":".letter-table h2");
+        title.focus({preventScroll:true});
+        title.scrollIntoView({block:"start",behavior:"instant"});
+      });
     }
     app.querySelectorAll("study-letters,foundation-reading").forEach(activity=>{
       activity.showCorrections=(panel,items)=>{

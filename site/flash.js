@@ -14,7 +14,7 @@
     return Object.entries(data).every(([lang,state])=>plain(state) &&
       Object.entries(state).every(([key,value])=>{
         if(key==="level") return Number.isInteger(value) && !!window.GradedVocab?.labels[lang][value];
-        if(key==="last") return ["flash","graded","quiz","trip"].includes(value);
+        if(key==="last") return ["flash","graded","quiz","trip","basics"].includes(value);
         if(key==="saved") return Array.isArray(value) && value.length<=30000 &&
           new Set(value).size===value.length && value.every(id=>idFor(id,lang));
         if(key==="daily") return plain(value) && typeof value.day==="string" &&

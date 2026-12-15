@@ -21,7 +21,6 @@
   ];
   window.studyLetters ??= {};
   window.studyLetters.ja = [0,1].map(script => {
-    const rows = ["あ행","か행","さ행","た행","な행","は행","ま행","や행","ら행","わ행 · ん"];
     const lengths = [5,5,5,5,5,5,5,3,5,3];
     let start = 0;
     return {
@@ -32,7 +31,8 @@
           note:hira+" · "+kata+" · "+korean
         }));
         start += length;
-        return {name:rows[index],cards};
+        const end=index===lengths.length-1?" · "+cards.at(-1).glyph:"";
+        return {name:cards[0].glyph+"행"+end,cards};
       })
     };
   });
