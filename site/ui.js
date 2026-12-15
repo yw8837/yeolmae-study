@@ -51,6 +51,7 @@ SOFTWARE.
       '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3" /><path d="M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3" />',
     chart:
       '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M4 20h14" />',
+    choices: '<rect x="1" y="2" width="5.5" height="5.5" rx="1.4"/><rect x="9.25" y="2" width="5.5" height="5.5" fill="currentColor" rx="1.4"/><rect x="17.5" y="2" width="5.5" height="5.5" rx="1.4"/><path d="M10.4 21.8l-4.2-5a1.45 1.45 0 0 1 2-2l2.3 1.7v-5a1.5 1.5 0 0 1 3 0V14l4.3 1.1c1.2.3 1.5 1.5 1.3 2.7l-.8 4z"/>',
     arrow:
       '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" />',
     chevron:
@@ -927,7 +928,7 @@ SOFTWARE.
       review: m => {
         const due=window.GradedVocab?.dueCount(m.profile,m.studyLang) || 0;
         return (due?`<p><button class="button primary" data-graded="due">단계별 어휘 복습 · ${number(due)}단어</button></p>`:"")+notebook.dueLinks(m)+review(m);
-      }, records, words: m => `<p class="word-jumps">${go("단어 카드","flash","button secondary")}${go("단계별 어휘 퀴즈","graded","button primary")}</p>` + (studyLanguage(m)==="ja" ? `<p>${go("한자 어휘 읽기 연습","kanji","button secondary")}</p>` : "") + notebook.page(m), settings, result:m=>result(m,sheet,actions.matchesAnswer) };
+      }, records, words: notebook.page, settings, result:m=>result(m,sheet,actions.matchesAnswer) };
     const gradedRound=view==="graded" && window.GradedVocab.current(vm.profile,vm.studyLang);
     const gradedPosition=gradedRound ?
       [vm.studyLang,gradedRound.seed,gradedRound.phase,gradedRound.pos,gradedRound.taught].join("/") : "";
@@ -956,6 +957,7 @@ SOFTWARE.
     const activity=window.StudyMini && app.querySelector("[data-mini]");
     activity?.addEventListener("click",()=>window.StudyMini.open(activity,vm,actions));
     bind(app);
+    if(view==="words") notebook.bindDictionary(app,actions);
     if(["flash","marked"].includes(view)) window.Flash.bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked:view==="marked"});
     advanceFlash=false;
     if(view==="graded"){
@@ -1331,7 +1333,15 @@ SOFTWARE.
       else document.getElementById("main").focus({ preventScroll: true });
     } else if (view === "words") {
       const target = app.querySelector("[data-word-feedback], .word-exercise h2");
-      if (target) {target.tabIndex = -1; target.focus({preventScroll:true});}
+      if (target) {
+        target.tabIndex = -1;
+        target.focus({preventScroll:true});
+        // A lookup or an on-screen keyboard may have scrolled the previous task away.
+        const task=app.querySelector(".word-exercise");
+        const top=task.getBoundingClientRect().top;
+        const head=app.querySelector(".masthead")?.getBoundingClientRect().bottom || 0;
+        if(top<head || top>window.innerHeight-100) window.scrollTo({top:0,behavior:"instant"});
+      }
     } else if (view === "quiz" && (position !== lastPosition || previousFeedbackFocus)) {
       const target = app.querySelector(
         vm.run && vm.run.grade ? ".answer-feedback" : ".question-card h1",

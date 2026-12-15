@@ -3,14 +3,21 @@
   "use strict";
   const courses = window.MALSSI_COURSES;
   const languages = courses.some(c => /^ko(?:-|$)/i.test(c.lang || "")) ? ["en","ja","ko"] : ["en","ja"];
-  const words = window.MALSSI_WORDS;
+  // Never validate an existing dictionary draft against a partial list.
+  if(window.document?.querySelector?.('script[src="word-index.js"]') && !window.MALSSI_WORD_INDEX) return;
+  const dictionaryIndex = new Map(Object.entries(window.MALSSI_WORD_INDEX || {}).map(([id,term]) =>
+    [id,{id,term,lang:id.slice(4,6),type:"dictionary"}]));
+  // Only identity checks and exposure tracking use the compact headword index.
+  // Exercises always receive the full, validated catalog via MALSSI_WORDS.
+  if(dictionaryIndex.size) Object.freeze(window.MALSSI_WORDS);
+  const words = dictionaryIndex.size ? [...window.MALSSI_WORDS,...dictionaryIndex.values()] : window.MALSSI_WORDS;
   const memory = window.WordMemory;
   const wordLevels = {
     ko: courses.find(c => c.id === "korean")?.levels.map(l => l.title) || [],
     en: courses.find(c => c.id === "vocab").levels.map(l => l.title),
     ja: ["첫 생활 단어", "일상과 약속", "경험과 설명", "사회와 일", "논설과 비평"],
   };
-  if (window.MALSSI_LEXICON?.length) for (const lang of ["en","ja"])
+  if (dictionaryIndex.size || window.MALSSI_LEXICON?.length) for (const lang of ["en","ja"])
     wordLevels[lang].push("확장 사전 · 난도 미분류");
   const wordSources = new Map();
   for (const entry of words) {
@@ -645,20 +652,31 @@
   }
   function wordPage(p) {
     const {lang,level} = p.wordPrefs;
+    const catalogTotal=words.filter(w=>w.lang===lang).length;
+    const needsDefinitions=lang!=="ko" && dictionaryIndex.size && !window.MALSSI_LEXICON;
+    // A saved dictionary word might take priority over a new sentence. Do not
+    // issue a substitute question, advance its schedule or discard a draft.
+    if(needsDefinitions && (level===wordLevels[lang].length-1 ||
+        dictionaryIndex.has(p.wordDraft?.id) ||
+        p.wordMemory?.records.some(r=>dictionaryIndex.get(r.id)?.lang===lang))) {
+      shownWord=null;
+      return {lang,level,levels:wordLevels[lang],needsDictionary:true};
+    }
+    const catalog=window.MALSSI_WORDS;
     const feedback = wordFeedback?.owner === p.id ? wordFeedback : null;
     const now = Date.now();
     const young = lang === "ko" && level === 0;
-    shownWord = feedback ? null : young ? youngTask(p,now) : memory.next(p, words, lang, level, now, {extraNew:extraWord});
-    const canAdd = !young && !feedback && !shownWord && !!memory.next(p,words,lang,level,now,{extraNew:true});
+    shownWord = feedback ? null : young ? youngTask(p,now) : memory.next(p, catalog, lang, level, now, {extraNew:extraWord});
+    const canAdd = !young && !feedback && !shownWord && !!memory.next(p,catalog,lang,level,now,{extraNew:true});
     const visited = new Set((p.wordMemory?.records || []).map(r => r.id));
-    const learnedWords = words.filter(e => e.lang === lang && visited.has(e.id));
+    const learnedWords = catalog.filter(e => e.lang === lang && visited.has(e.id));
     return {lang, level, levels: wordLevels[lang], feedback, task: shownWord,young,
       youngCompleted:youngRound?.owner===p.id?youngRound.completed.size:0,
       draft: shownWord && p.wordDraft?.id === shownWord.entry.id && p.wordDraft.mode === shownWord.mode ? p.wordDraft.text : "",
-      canAdd, learnedWords, dictionary:words.some(w => w.lang === lang && w.level === level && w.type === "dictionary"),
-      catalogTotal:words.filter(w => w.lang === lang).length,
-      stats: memory.stats(p, words, lang),
-      total: words.filter(w => w.lang === lang && w.level === level).length};
+      canAdd, learnedWords, dictionary:catalog.some(w => w.lang === lang && w.level === level && w.type === "dictionary"),
+      catalogTotal, needsDefinitions,
+      stats: memory.stats(p, catalog, lang),
+      total: catalog.filter(w => w.lang === lang && w.level === level).length};
   }
   let lastRenderDay,lastRenderAt;
   const lobbyVocabLoads=new Set();
@@ -751,7 +769,7 @@
         backupScopeLabel: "현재 개인 기록과 보관 기록 " + (db.profiles.length - 1) + "개를 함께 저장합니다.",
         wordPage: view === "words" ? wordPage(p) : null,
         pictureCards: view === "picturecards" && window.PictureCards ? window.PictureCards.model(p,p.studyLang) : null,
-        wordStats: ["home","review","records"].includes(view) ? languages.map(lang => memory.stats(p, words, lang)) : null,
+        wordStats: ["home","review","records"].includes(view) ? languages.map(lang => memory.stats(p,window.MALSSI_WORDS,lang,Date.now(),dictionaryIndex)) : null,
         courses:visibleCourses,
         course,
         level,
@@ -1523,6 +1541,7 @@
       });
     },
     refreshGraded: () => {if(view==="graded") render();},
+    refreshWords: () => {if(view==="words") render();},
     openGradedDue: async () => {
       const p=learner(), lang=p.studyLang, origin=view;
       try {
@@ -1780,7 +1799,7 @@
     },
     openWordCard: id => change(p => {
       if (view !== "words") return;
-      const entry = words.find(w => w.id === id);
+      const entry = window.MALSSI_WORDS.find(w => w.id === id);
       if (!entry || entry.lang !== p.studyLang) return;
       if (!memory.noteExposure(p,id,Date.now())) memory.teach(p,id,Date.now());
       p.wordPrefs = {lang:entry.lang,level:entry.level};

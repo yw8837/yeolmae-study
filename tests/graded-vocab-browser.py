@@ -69,6 +69,13 @@ def verify(browser, base):
     expect(page.locator(".graded-mixup")).to_contain_text(wrong.split("/",1)[1])
     page.set_viewport_size({"width":320,"height":568})
     expect(page.locator('.graded-phase-feedback [data-graded="next"]')).to_be_in_viewport(ratio=1)
+    # Both labelled controls must fit their own text, not the icon-only notebook style.
+    assert page.locator(".graded-phase-feedback .young-sounds .button").evaluate_all("""buttons=>
+      buttons.length===2 && buttons.every(b=>{
+        const text=document.createRange();
+        text.selectNodeContents(b.lastChild);
+        return text.getClientRects().length===1 && b.scrollWidth<=b.clientWidth+1;
+      })""")
     page.screenshot(path=ROOT/"output"/"feedback-young-320.png")
     page.set_viewport_size({"width":360,"height":800})
     click("next")
@@ -165,8 +172,9 @@ def verify(browser, base):
     page.goto(base+"?lang=en#graded")
     expect(page.locator(".graded-feedback")).to_contain_text("맞혔어요")
     if not base.startswith("file:"):
-        page.evaluate("navigator.serviceWorker.ready")
-        wait_until(page, "!!navigator.serviceWorker.controller")
+        # A stale build can reject installation and leave ready pending forever.
+        wait_until(page,"!!navigator.serviceWorker.controller || window.StudyOffline?.state()==='failed'",timeout=45)
+        assert page.evaluate("!!navigator.serviceWorker.controller"),"Worker install failed. Check the asset hashes."
         ctx.set_offline(True)
         page.reload()
         expect(page.locator(".graded-feedback")).to_contain_text("맞혔어요")

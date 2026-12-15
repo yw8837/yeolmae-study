@@ -62,6 +62,20 @@ def delayed_sound(browser,srv,url,action):
         };
         const start=AudioBufferSourceNode.prototype.start;
         AudioBufferSourceNode.prototype.start=function(...args){buffers++;return start.apply(this,args)}""")
+    if action=="decode":
+        # Deterministic timing boundary. Run the first watchdog when the real MP3
+        # finishes downloading but before Chromium emits 'playing'. Do not mock
+        # play(), the media state, the current time or completion of the clip.
+        page.add_init_script("""const schedule=window.setTimeout;
+            window.setTimeout=function(fn,delay,...args){
+              if(delay!==1600 || fn.name!=="check") return schedule(fn,delay,...args);
+              document.addEventListener('watchDecoder',()=>{
+                const audio=attempts[0];
+                window.decodeBoundary=!audio.paused && audio.networkState===audio.NETWORK_IDLE && !heard.length;
+                fn();
+              },{once:true});
+              return 0;
+            };""")
     korean=action=="quiz"
     clip="/jamo/ae30-c5ed.mp3" if korean else "/alphabet/letter-A.mp3"
     gate=srv.delay[clip]=Event()
@@ -77,7 +91,17 @@ def delayed_sound(browser,srv,url,action):
         expect(msg).to_have_text("소리 준비 중")
         expect(btn).to_have_attribute("aria-busy","true")
         assert not btn.evaluate("b=>b.classList.contains('playing')")
-        if action=="repeat":
+        if action=="decode":
+            page.evaluate("""() => {
+                attempts[0].addEventListener("suspend",()=>{
+                  document.dispatchEvent(new Event('watchDecoder'));
+                },{once:true});
+            }""")
+            gate.set()
+            wait_until(page,"!!window.decodeBoundary")
+            wait_until(page,"attempts[0].ended || buffers")
+            assert page.evaluate("attempts[0].ended && heard.join()==='letter-A.mp3' && !buffers")
+        elif action=="repeat":
             shot(page,"wait")
             btn.tap()
             # Cross the old 1.6s decoder timeout without releasing the MP3.
@@ -409,7 +433,7 @@ def run():
         browser=pw.webkit.launch() if webkit else pw.chromium.launch(channel=BROWSER_CHANNEL,args=["--mute-audio"])
         try:
             if not webkit:
-                for action in ("repeat","switch","quiz","timeout"):
+                for action in ("repeat","decode","switch","quiz","timeout"):
                     delayed_sound(browser,srv,url,action)
                 revalidate(browser,srv,url)
             for lang in ("ja","en","ko"):

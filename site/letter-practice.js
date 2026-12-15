@@ -134,9 +134,15 @@
       // A slow transfer is different from a decoder that never starts.
       // Let a live request finish. Once playable, a stalled player can
       // still use Web Audio, just like an immediate play() rejection.
+      // NETWORK_IDLE can precede 'playing' while the first sample is decoded.
+      // Give this transition one poll before interrupting the original player.
+      let allowedDecode=false;
       const check=()=>{
         if(current!==job || job.started || job.fallback || audio.currentTime>0) return;
         if(!audio.paused && audio.networkState===audio.NETWORK_LOADING && audio.readyState<audio.HAVE_CURRENT_DATA) {
+          job.timer=setTimeout(check,400);
+        } else if(!allowedDecode && !audio.paused && !audio.error && audio.networkState===audio.NETWORK_IDLE) {
+          allowedDecode=true;
           job.timer=setTimeout(check,400);
         } else fallback();
       };

@@ -68,6 +68,15 @@ def verify(base):
           const asset=await caches.match(new URL('fonts/SUIT-Variable.woff2',location.href));
           return faces.length>0 && faces.every(face=>face.status==='loaded') && asset?.ok;
         }""")
+        # First search must still work after installation with no network.
+        page.goto(base+"?lang=en#words")
+        assert page.evaluate("!window.MALSSI_LEXICON")
+        page.locator(".word-catalog>summary").click()
+        page.locator("malssi-lexicon[data-mode=catalog] input").fill("zipper")
+        expect(page.locator('[data-lookup="lex-en-04238321-n-5827d8b6"]')).to_be_visible()
+        print("PWA_FIRST_OFFLINE_DICTIONARY_OK",flush=True)
+        page.locator(".wordmark").click()
+        check_main()
         choose_language(page,"ja")
         page.locator("[data-quick][data-entry-view=flash]").click()
         term=page.locator(".flash-sheet h2").inner_text()

@@ -152,17 +152,17 @@
     if (r.stage !== "initial") return false;
     return new Set(m.recent.filter(e => e.seq > r.lastSeq && e.id !== r.id).map(e => e.id)).size >= 3;
   }
-  function stats(profile, entries, lang, now = Date.now()) {
+  function stats(profile, entries, lang, now = Date.now(), dictionaryIndex) {
     clock(now); const index = catalog(entries);
     const m = memory(profile), ids = index.langIds[lang] || new Set();
-    const records = (m?.records || []).filter(r => ids.has(r.id));
+    const records = (m?.records || []).filter(r => ids.has(r.id) || dictionaryIndex?.get(r.id)?.lang === lang);
     let seen = records.length, due = 0, tested = 0, recalled = 0, paired = 0,
       gained = 0, baselineKnown = 0, pendingChecks = 0, omitted = 0, omittedOpportunities = 0;
     let nextDue = null;
     const groups = {sentence:{seen:0,tested:0,recalled:0,paired:0,gained:0},
       dictionary:{seen:0,tested:0,recalled:0,paired:0,gained:0}};
     for (const r of records) {
-      const group = groups[index.byId.get(r.id).type === "dictionary" ? "dictionary" : "sentence"];
+      const group = groups[(index.byId.get(r.id) || dictionaryIndex.get(r.id)).type === "dictionary" ? "dictionary" : "sentence"];
       group.seen++;
       const check = now >= r.checkDue, practice = practiceReady(m, r, now);
       due += Number(check || practice);

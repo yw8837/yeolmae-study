@@ -4,7 +4,7 @@ import gzip
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from browser import serving
+from browser import BROWSER_CHANNEL, serving
 
 
 def verify(base, browser, lang):
@@ -20,13 +20,13 @@ def verify(base, browser, lang):
     if lang=="ja":
         page.locator('[data-lang="ja"]').click()
     expect(page.locator('#word-level')).to_have_attribute('data-lang-code',lang)
-    entry=page.evaluate("""lang => MALSSI_LEXICON.find(e=>e.lang===lang&&e.term===(lang==='en'?'zipper':'冷蔵庫'))""",lang)
-    assert entry, lang
     page.locator('#word-level').select_option('6' if lang=='en' else '5')
     expect(page.locator('.word-exercise')).to_contain_text('원하는 사전 항목')
+    entry=page.evaluate("""lang => MALSSI_LEXICON.find(e=>e.lang===lang&&e.term===(lang==='en'?'zipper':'冷蔵庫'))""",lang)
+    assert entry, lang
     expect(page.locator('#word-answer')).to_have_count(0)
     catalog=page.locator('.word-catalog')
-    catalog.locator('summary').click()
+    expect(catalog).to_have_attribute('open','')
     component=catalog.locator('malssi-lexicon')
     expect(component).to_have_attribute('lang','ko')
     expect(component.locator('[data-lookup]')).to_have_count(0)
@@ -140,6 +140,6 @@ def verify(base, browser, lang):
 
 if __name__=='__main__':
     with serving() as base,sync_playwright() as pw:
-        browser=pw.chromium.launch()
+        browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
         for lang in ['en','ja']: verify(base,browser,lang)
         browser.close()

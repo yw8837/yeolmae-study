@@ -8,6 +8,8 @@
 
 [영어 글자](https://study.studioyeolmae.com/?lang=en#basics)에서 **A**를 누르면 글자 이름만, **apple**을 누르면 낱말만 들려요. 점선과 ‘소리 준비 중’이 보이면 한 번 더 누르지 않아도 돼요. 다른 칸을 누르면 그 소리로 바뀌어요.
 
+[영어 단어장](https://study.studioyeolmae.com/?lang=en#words)에서는 빈칸에 들어갈 단어를 써 보세요. 막히면 **모르겠어요 · 답 보기**를 눌러 단어와 예문을 따로 들을 수 있어요. [일본어 단어장](https://study.studioyeolmae.com/?lang=ja#words)에서 ‘히라가나도 돼요’가 보이면 읽는 대로 적어도 돼요. [한글 첫 단계](https://study.studioyeolmae.com/?lang=ko#words)에서는 **듣고 보기**를 눌러 낱말을 듣고 세 그림 중 하나를 고르세요.
+
 ## 서비스 소개
 
 열매스터디는 국어·영어·일본어를 공부하는 설치형 웹앱이다. 일상에서 상대의 말을 듣고 자기 말로 답하는 연습과 TOEIC·TOEFL·JLPT·TOPIK 준비를 한곳에서 할 수 있다.
