@@ -13,6 +13,7 @@
   }
   function invite(vm,icon,esc,compact=false) {
     const p=vm.profile, level=window.GradedVocab.levelFor(p,vm.studyLang);
+    if(vm.studyLang==="ja") return window.Signs.invite(level,vm.today,p.signTrips,icon,compact);
     const picnic=vm.studyLang==="ko" && level===0;
     if(!picnic && vm.studyLang!=="en") return "";
     const name=picnic?"곰의 소풍":"카페 영어";
@@ -37,7 +38,8 @@
     const dialog=document.createElement("dialog");
     dialog.className="mini-dialog";
     dialog.setAttribute("aria-labelledby","mini-title");
-    dialog.innerHTML='<div class="mini-bar"><strong id="mini-title">'+(picnic?"곰의 소풍":"카페 영어")+
+    const title={picnic:"곰의 소풍",cafe:"카페 영어",signs:"표지판 여행"}[kind];
+    dialog.innerHTML='<div class="mini-bar"><strong id="mini-title">'+title+
       '</strong><button type="button" data-mini-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div class="mini-content"></div>';
     const root=dialog.querySelector(".mini-content");
     let cleanup,updated=false,closed=false,voice=0;
@@ -64,7 +66,7 @@
       const token=++voice;
       const live=()=>session===active && voice===token;
       const fallback=()=>{
-        if(live()) actions.speak(text,picnic?"ko-KR":"en-US",picnic?0.72:0.92,false,()=>{},()=>{if(live()) failed();});
+        if(live()) actions.speak(text,picnic?"ko-KR":kind==="signs"?"ja-JP":"en-US",picnic?0.72:kind==="signs"?0.84:0.92,false,()=>{},()=>{if(live()) failed();});
       };
       const clip=picnic && window.youngClips?.[text];
       if(!clip || !window.hangulAudio?.play(null,"ko",text,{clip,failed:fallback})) fallback();
@@ -74,7 +76,7 @@
       updated=true;
       if(closed && !active && trigger.isConnected) actions.refreshMini();
       if(!result?.ok) throw Error("Practice could not be saved");
-      return result.earned;
+      return kind==="signs"?p.signTrips:result.earned;
     }
     function close(){end();}
     const common={root,day,say,stop,close,onFinish};
@@ -100,6 +102,7 @@
     dialog.showModal();
     stop();
     if(picnic) loadPicnic();
+    else if(kind==="signs") cleanup=window.Signs.mount({...common,level:window.GradedVocab.levelFor(p,"ja"),previous:p.signTrips,owner:p,today:actions.today});
     else cleanup=window.Cafe.mount({...common,level:window.GradedVocab.levelFor(p,"en"),previous:p.cafePractice});
   }
   window.addEventListener("pagehide",dispose);

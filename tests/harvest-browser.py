@@ -60,16 +60,13 @@ def verify(browser, url):
                 page.screenshot(path=ROOT/"output"/f"finish-ko-{w}.png")
         before=snapshot()
         extra=page.locator(".round-play [data-mini]")
-        if lang in ("ko","en"):
-            expect(extra).to_have_attribute("data-mini","picnic" if lang=="ko" else "cafe")
-            extra.click()
-            expect(page.locator(".mini-dialog .picnic-title" if lang=="ko" else ".mini-dialog .cafe-title")).to_be_visible()
-            page.keyboard.press("Escape")
-            expect(extra).to_be_focused()
-            assert before==snapshot()
-        else:
-            expect(extra).to_have_count(0)
-            expect(page.locator(".round-play .trip-invite")).to_be_visible()
+        activity={"ko":"picnic","en":"cafe","ja":"signs"}[lang]
+        expect(extra).to_have_attribute("data-mini",activity)
+        extra.click()
+        expect(page.locator(f".mini-dialog .{activity}-title")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(extra).to_be_focused()
+        assert before==snapshot()
         assert before["profiles"][0]["answered"]==sum({"ko":[3],"ja":[3,5],"en":[3,5,5]}[lang])
         play.focus()
         page.keyboard.press("Enter")

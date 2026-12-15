@@ -149,7 +149,7 @@ def verify(browser, target):
     expect(opener('picnic')).to_have_count(0)
     expect(opener('cafe')).to_have_count(0)
     choose_language(page, 'ja')
-    expect(page.locator('.desk-start [data-mini]')).to_have_count(0)
+    expect(page.locator('.desk-start [data-mini]')).to_have_attribute('data-mini','signs')
     choose_language(page, 'en')
     levels = page.locator('#desk-level option').evaluate_all('items=>items.map(item=>item.value)')
     for level in levels:

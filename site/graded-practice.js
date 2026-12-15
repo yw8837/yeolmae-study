@@ -82,7 +82,10 @@
     for (const [id,record] of Object.entries(data.cards))
       if (!isId(id) || !Array.isArray(record) || record.length !== 2 ||
           !between(record[0],0,intervals.length) || !between(record[1],0,8640000000000000)) return false;
-    for (const [band, r] of Object.entries(data.runs)) {
+    if(data.paused!==undefined && (!plain(data.paused) ||
+        Object.entries(data.paused).some(([band,r])=>!plain(r) || r.phase==="done" ||
+          !Array.isArray(data.runs[band]?.fresh) || data.runs[band].fresh.length))) return false;
+    for (const [band, r] of [...Object.entries(data.runs),...Object.entries(data.paused || {})]) {
       if (!validBands.has(band) || !plain(r) || !Array.isArray(r.queue) || !Array.isArray(r.fresh) ||
           !Array.isArray(r.missed) || !between(r.seed,0,0xffffffff) || !between(r.size,1,limit) ||
           r.queue.length < r.size || r.queue.length > 2*r.size ||
@@ -137,15 +140,27 @@
     if (Number.isInteger(level) && validBands.has(lang+level)) dataFor(p).levels[lang] = level;
   }
   const batchSize=(p,lang)=>lang==="ko" && levelFor(p,lang)===0 ? 3 : limit;
-  function start(p,lang,now) {
+  function start(p,lang,now,dueOnly=false) {
     const data=dataFor(p), band=lang+levelFor(p,lang), old=current(p,lang);
-    if (old && old.phase!=="done") return;
+    const paused=data.paused?.[band];
+    const running=old && old.phase!=="done";
+    if(running && (!dueOnly || paused || !old.fresh.length)) return;
+    if(paused && !dueOnly) {
+      data.runs[band]=paused;
+      delete data.paused[band];
+      if(!Object.keys(data.paused).length) delete data.paused;
+      if(current(p,lang)) return;
+    }
     const rows=bands.get(band);
     const roundSize=batchSize(p,lang);
-    const due=rows.filter(e=>data.cards[e.id]?.[1]<=now).sort((a,b)=>data.cards[a.id][1]-data.cards[b.id][1]).slice(0,roundSize);
-    const fresh=rows.filter(e=>!data.cards[e.id]).slice(0,roundSize-due.length);
+    // A due-only round must not grade cards that still belong to an unfinished batch.
+    const reserved=dueOnly?(paused || (running && old))?.queue:[];
+    const due=rows.filter(e=>data.cards[e.id]?.[1]<=now && !reserved?.includes(e.id))
+      .sort((a,b)=>data.cards[a.id][1]-data.cards[b.id][1]).slice(0,roundSize);
+    const fresh=dueOnly?[]:rows.filter(e=>!data.cards[e.id]).slice(0,roundSize-due.length);
     const queue=[...due,...fresh].map(e=>e.id);
     if (!queue.length) return;
+    if(running) (data.paused ??= {})[band]=old;
     // Capture the last independent attempts before this round updates the interval boxes.
     const previousMisses=due.filter(e=>data.cards[e.id][0]===0).map(e=>e.id);
     data.runs[band]={format:2,queue,size:queue.length,fresh:fresh.map(e=>e.id),previousMisses,missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
@@ -292,7 +307,7 @@
       if(!answer || !prompt) return [];
       const pool=choices(p,lang,{...r,pos:r.queue.indexOf(id)},e,mode);
       const picture=mode==="picture";
-      return [{prompt,answer,typed:!!x.typed,mine:x.typed || optionValue(other,mode),
+      return [{recovered:!!r.recalled?.includes(id),prompt,answer,typed:!!x.typed,mine:x.typed || optionValue(other,mode),
         spelling:x.typed?value=>spelling(e,lang,mode,value):null,
         options:x.typed?null:pool.map(o=>optionValue(o,mode)),
         labels:picture?Object.fromEntries(pool.map(o=>[o.picture,o.term])):null,

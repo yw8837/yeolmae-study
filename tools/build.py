@@ -14,7 +14,8 @@ assets = ['index.html','privacy/index.html','install.js','recorder.js','dictatio
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "orchard.webp"])
-activities = ("picnic", "cafe", "mini")
+activities = ("picnic", "cafe", "signs", "mini")
+assets.append("sign-posts.js")
 assets.extend(f"{name}.{ext}" for name in activities for ext in ("js", "css"))
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
 assets += picture_atlases
@@ -217,11 +218,13 @@ package_files.extend(['docs/디자인참고-학습화면.md','docs/ui-qa/word-ja
 package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','return','ko-finish','word-ko','split-ko'))
 package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-320','lobby-360-dark','lobby-1280','account-360','preferences-360','correction-phone','picture-390'))
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
+package_files.extend('docs/ui-qa/signs-'+name+'.png' for name in ('n5-explain','n5-quiz','n5-arrival','n5-recall','n1-390'))
+package_files.extend(['docs/ui-qa/feedback-young-320.png','docs/ui-qa/feedback-kana-compact.png'])
 package_files.extend('docs/ui-qa/mini-'+name+'.png' for name in ('home-320','picnic-320','reward-320','order-320','offer-390'))
 package_files.extend('docs/ui-qa/recall-'+name+'.png' for name in ('ja-start','ja','ko'))
 package_files.extend('docs/ui-qa/scene-'+name+'.png' for name in ('ja4-ask','ja4-win','ko0-ask','ko0-win','en0-ask'))
 package_files.extend('docs/ui-qa/'+name+'-360.png' for name in ('review-home','review-done','finish-ko','feedback-kana'))
-package_files.extend('docs/ui-qa/feedback-'+name+'.png' for name in ('ask-320','result-320','kana-320','scene-320','explain-360','result-360','choice-360'))
+package_files.extend('docs/ui-qa/feedback-'+name+'.png' for name in ('ask-320','result-320','kana-320','scene-320','explain-360','result-360','choice-360','optional-360'))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',
                       '.agents/skills/yeolmae-study-harness/SKILL.md'])

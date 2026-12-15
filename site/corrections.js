@@ -67,14 +67,24 @@
     function sheet(items) {
       rows=items;
       if(!rows.length) return "";
+      const pending=rows.filter(row=>!row.recovered).length;
+      if(rows.length===1 && !pending) {
+        const row=rows[0];
+        return `<section class="corrections" aria-label="다시 맞힌 단어">
+          <h3>${esc(row.prompt)}</h3>
+          <article>${audio(row,0)}${comparison(row)}</article>
+          <p>한 번 더 풀어도 첫 점수는 그대로예요.</p>
+          <button type="button" class="button secondary" data-redo="start">지금 한 번 더 풀기</button>
+        </section>`;
+      }
       return `<section class="corrections" aria-label="이번 판 오답">
-        <h3>틀린 것만 <span>${rows.length}개</span></h3>
+        <h3>${rows.some(row=>row.recovered)?"첫 시도 오답":"틀린 것만"} <span>${rows.length}개</span></h3>
         <p>다시 풀 문제만 체크하세요. 점수는 그대로예요.</p>
         ${rows.length>1?'<button type="button" class="button primary" data-redo="quick"></button>':""}
         <div class="correction-list">${rows.map((row,i)=>`<article>
-          <label><input type="checkbox" checked value="${i}"><span>${esc(row.prompt)}</span></label>
+          <label><input type="checkbox" ${row.recovered?"":"checked"} value="${i}"><span>${esc(row.prompt)}${row.recovered?" · 다시 맞힘":""}</span></label>
           ${row.picture||""}${audio(row,i)}${row.voice && !row.labels?`<p>${esc(row.voice)}</p>`:""}${comparison(row)}</article>`).join("")}</div>
-        <button type="button" class="button primary" data-redo="start">체크한 ${rows.length}개 다시 풀기</button>
+        <button type="button" class="button primary" data-redo="start">체크한 ${pending}개 다시 풀기</button>
       </section>`;
     }
     function bind(app) {
@@ -92,6 +102,7 @@
         root.scrollIntoView({block:"start"});
       }
       function update() {
+        if(rows.length===1 && rows[0].recovered) {selected=[0]; return;}
         selected=Array.from(root.querySelectorAll("input:checked"),e=>Number(e.value));
         root.querySelectorAll("[data-redo=start],[data-redo=quick]").forEach(start=>{
           start.disabled=!selected.length;

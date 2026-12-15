@@ -67,6 +67,10 @@ def verify(browser, base):
     wrong=page.locator(".graded-emoji").evaluate_all("(els,id)=>els.find(el=>el.dataset.value!==id).dataset.value",target)
     page.locator(f'.graded-emoji[data-value="{wrong}"]').click()
     expect(page.locator(".graded-mixup")).to_contain_text(wrong.split("/",1)[1])
+    page.set_viewport_size({"width":320,"height":568})
+    expect(page.locator('.graded-phase-feedback [data-graded="next"]')).to_be_in_viewport(ratio=1)
+    page.screenshot(path=ROOT/"output"/"feedback-young-320.png")
+    page.set_viewport_size({"width":360,"height":800})
     click("next")
     for index in range(3):
         expect(page.locator(".graded-emoji")).to_have_count(3)
@@ -147,7 +151,7 @@ def verify(browser, base):
     select.select_option("12") # C2 source-matched extension.
     click("start")
     for _ in range(5): click("next")
-    page.locator(".graded-write summary").click()
+    page.locator(".graded-write").click()
     correct=state()["answer"].split("/",1)[1]
     page.locator("#graded-input").fill(correct)
     page.locator("#graded-answer button").click()
@@ -170,14 +174,17 @@ def verify(browser, base):
     page.goto(base+"?lang=en#graded")
     click("next")
     term=state()["answer"].split("/",1)[1]
-    page.locator(".graded-write summary").click()
+    page.locator(".graded-write").click()
     page.locator("#graded-input").fill(term+"<x>")
     page.locator("#graded-answer button").click()
     expect(page.locator(".graded-feedback")).to_be_visible()
     click("next")
     while not state()["done"]:
         answer=state()["answer"]
-        page.locator('[data-graded=answer]').evaluate_all("(els,id)=>els.find(e=>e.dataset.value===id).click()",answer)
+        if page.locator("#graded-input").is_visible():
+            expect(page.locator(".graded-write")).to_have_text("보기에서 고르기")
+            page.locator(".graded-write").click()
+        page.locator(f'.graded-options [data-value="{answer}"]').click()
         expect(page.locator(".graded-feedback")).to_be_visible()
         click("next")
     expect(errors_only.locator("article")).to_have_count(1)

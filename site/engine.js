@@ -272,6 +272,7 @@
           new Set(p.picnicDays).size !== p.picnicDays.length)) ||
         (p.cafePractice !== undefined && (!plain(p.cafePractice) || !dateKey(p.cafePractice.day) ||
           !validCount(p.cafePractice.lesson) || p.cafePractice.lesson >= 6 || Object.keys(p.cafePractice).length !== 2)) ||
+        (p.signTrips !== undefined && !window.Signs.valid(p.signTrips)) ||
         (p.trips !== undefined && !window.StudyTrip?.valid(p.trips)) ||
         (p.gradedVocab !== undefined && !window.GradedVocab?.valid(p.gradedVocab)) ||
         (p.flashCards !== undefined && (!window.Flash || !window.Flash.valid(p.flashCards))) ||
@@ -483,6 +484,7 @@
   function rememberMode() {
     if(["graded","quiz","trip"].includes(view)) window.Flash?.remember(learner(),learner().studyLang,view);
   }
+  let failedWriteBase;
   function write() {
     rememberMode();
     if (!writable) return;
@@ -492,7 +494,9 @@
       const text = JSON.stringify(db);
       localStorage.setItem(KEY, text);
       raw = text;
+      failedWriteBase = undefined;
     } catch {
+      failedWriteBase = raw;
       writable = false;
       notice =
         "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
@@ -655,9 +659,23 @@
       total: words.filter(w => w.lang === lang && w.level === level).length};
   }
   let lastRenderDay;
+  const lobbyVocabLoads=new Set();
+  function loadLobbyReview(p) {
+    const api=window.GradedVocab, lang=p.studyLang;
+    if(view!=="lobby" || !api || api.ready(lang) || lobbyVocabLoads.has(lang) || !api.dueCount(p,lang)) return;
+    lobbyVocabLoads.add(lang);
+    const owner=p.id;
+    api.load(lang).then(()=>{
+      // Avoid replacing an open activity or a control the learner is using.
+      // A later normal render can use the loaded catalog if this one is busy.
+      if(view==="lobby" && learner().id===owner && learner().studyLang===lang &&
+          !document.querySelector('dialog[open],button:focus,a:focus,input:focus,textarea:focus,select:focus,[contenteditable="true"]:focus')) render();
+    },()=>{});
+  }
   function render() {
     lastRenderDay=date();
     const p = learner();
+    loadLobbyReview(p);
     const visibleCourses = courses.filter(c => courseLang(c.id) === p.studyLang);
     if ((view === "quiz" && !p.run) || (view === "result" && !p.result))
       view = "home";
@@ -1171,7 +1189,7 @@
   }
   function hasProgress(p) {
     return Object.values(p.foundation || {}).some(groups=>groups.length) || p.answered > 0 || p.xp > 0 || !!Object.keys(p.cards).length ||
-      !!p.picnicDays?.length || !!p.cafePractice || !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
+      !!p.picnicDays?.length || !!p.cafePractice || !!Object.keys(p.signTrips || {}).length || !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
       [p,...Object.values(p.languageStates || {})]
         .some(s => s.run || s.result || s.wordDraft?.text);
   }
@@ -1283,12 +1301,21 @@
     finishMini: (owner,kind,data) => change(p => {
       if(p !== owner || !["lobby","graded"].includes(view)) return {ok:false};
       const day=date();
-      const {days,picnicDays,cafePractice}=p;
+      const {days,picnicDays,cafePractice,signTrips}=p;
+      // Retry a failed write under the existing Web Lock only when the saved
+      // profile is unchanged. A failed initial read never sets failedWriteBase.
+      if(kind==="signs" && !writable && failedWriteBase && failedWriteBase===raw) {
+        try { writable=localStorage.getItem(KEY)===failedWriteBase; } catch { /* still unavailable */ }
+      }
       // Completing a scene counts as participation only. Keep recall scheduling and scores intact.
       if(kind==="picnic" && p.studyLang==="ko" && window.GradedVocab.levelFor(p,"ko")===0) {
         if(!picnicDays?.includes(day)) p.picnicDays=[...(picnicDays || []),day];
       } else if(kind==="cafe" && p.studyLang==="en" && validCount(data.lesson) && data.lesson<6) {
         p.cafePractice={day,lesson:data.lesson};
+      } else if(kind==="signs" && p.studyLang==="ja") {
+        const next=window.Signs.advance(signTrips,window.GradedVocab.levelFor(p,"ja"),day,data);
+        if(!next) return {ok:false};
+        p.signTrips=next;
       } else return {ok:false};
       if(!days.includes(day)) p.days=[...days,day];
       return {handlesFailure:true,rollback:()=>{
@@ -1297,6 +1324,8 @@
         else delete p.picnicDays;
         if(cafePractice) p.cafePractice=cafePractice;
         else delete p.cafePractice;
+        if(signTrips) p.signTrips=signTrips;
+        else delete p.signTrips;
       }};
     },false).then(result=>({...result,earned:owner.picnicDays?.length || 0})),
     stopYoungAudio,
@@ -1379,7 +1408,17 @@
       try {
         await window.GradedVocab.load(lang);
         if(view!==origin || learner().id!==p.id || learner().studyLang!==lang) return;
-        actions.openGraded(window.GradedVocab.dueLevel(learner(),lang));
+        await change(owner=>{
+          if(view!==origin || owner!==p || owner.studyLang!==lang) return;
+          const api=window.GradedVocab, now=Date.now();
+          api.select(owner,lang,api.dueLevel(owner,lang,now));
+          api.start(owner,lang,now,true);
+          gradedExposure(owner);
+          go("graded");
+          const run=api.current(owner,lang);
+          if(lang==="ko" && api.levelFor(owner,lang)===0 && run?.phase==="ask" && owner.gradedVocab.readAloud!==false)
+            return api.entryFor(run).term;
+        }).then(text=>{if(typeof text==="string") readYoung([text,"그림을 골라요."]);});
       } catch { if(view===origin) go("graded"); }
     },
     gradedSound: (op,value) => {
@@ -1940,7 +1979,7 @@
       const u = new SpeechSynthesisUtterance(String(text));
       u.lang = locale;
       if(ended) u.onend=ended;
-      u.rate = young || rate === 0.72 ? 0.72 : 0.92;
+      u.rate = young || rate === 0.72 ? 0.72 : rate === 0.84 ? 0.84 : 0.92;
       if (navigator.onLine === false) {
         // Prefer an installed voice offline, retaining the system fallback if
         // voices are not yet available or no matching local language exists.

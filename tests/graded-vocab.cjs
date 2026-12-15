@@ -95,6 +95,39 @@ async function main() {
   assert.ok(api.cloze(target,"en"));
   assert.equal(api.modeFor(retryProfile,"en",retryRound,target),"meaning","Without another authored sentence, retry changes to meaning choices");
   const child={};
+  for(const [lang,level] of [["ko",0],["en",6],["ja",4],["ja",9]]) {
+    const p={};
+    api.select(p,lang,level);
+    api.start(p,lang,startTime);
+    const r=api.current(p,lang);
+    while(r.phase!=="done") {
+      if(r.phase==="ask") api.assess(p,lang,api.entryFor(r).id,false,startTime);
+      else api.advance(p,lang);
+    }
+    api.start(p,lang,startTime+3600000);
+    api.advance(p,lang);
+    const suspended=JSON.stringify(api.current(p,lang));
+    const later=startTime+86400001;
+    api.start(p,lang,later,true);
+    const review=api.current(p,lang);
+    assert.equal(review.phase,"ask");
+    assert.equal(review.fresh.length,0);
+    assert.equal(JSON.stringify(review.queue),JSON.stringify(r.queue));
+    assert.ok(api.valid(p.gradedVocab));
+    assert.ok(!api.valid({...p.gradedVocab,paused:{invalid:r}}));
+    while(review.phase!=="done") {
+      api.start(p,lang,later,true);
+      assert.equal(api.current(p,lang),review);
+      if(review.phase==="ask") api.assess(p,lang,api.entryFor(review).id,false,later);
+      else api.advance(p,lang);
+    }
+    const reloaded=JSON.parse(JSON.stringify(p));
+    const cards=JSON.stringify(reloaded.gradedVocab.cards);
+    api.start(reloaded,lang,later);
+    assert.equal(JSON.stringify(api.current(reloaded,lang)),suspended);
+    assert.equal(JSON.stringify(reloaded.gradedVocab.cards),cards);
+    assert.ok(!reloaded.gradedVocab.paused);
+  }
   api.start(child,"ko",startTime);
   const round=api.current(child,"ko");
   for(let i=0;i<round.fresh.length;i++) api.advance(child,"ko");

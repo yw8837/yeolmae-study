@@ -14,6 +14,25 @@ html[data-theme=dark] dialog{background:#1b3029}button{font:inherit}
 </style><dialog open><button id="fixture-close">닫기</button><div id="fixture"></div></dialog>
 <script src="/cafe.js"></script></html>'''
 
+# Expected material in the four prompts, followed by next-day transfer.
+SCENE_PROPS = [
+    ['☕', '🧊 🥤 🥤', '🧊 🥤', '🍴 🍴', '🥯 🥯'],
+    ['☕ 🥛', '🧊 🥤 🥤', '☕ ☕ 🥛', '🥗 🫙', '🥪'],
+    ['🍰 🚫', '🍰 🍽️', '🍫 🍰', '🍝 🥬', '🥣 🍽️'],
+    ['🥐 🌰', '🥛 ❓', '📋 ❓', '🫙 🥜', '🥖 📋'],
+    ['🧾 💳', '🥤 🥤 🧾', '🧾 ❓', '💳 💵', '📚 🧾'],
+    ['🛍️ ⏱️', '🛍️ 🛍️', '🥤 ⏱️', '🥡 🫙', '🚕 ⏱️'],
+]
+SCENE_DETAILS = [
+    ['따뜻한 차 한 잔', '아이스티 두 잔', '한 잔만 받은', '포크 두 개', '베이글 두 개'],
+    ['오트밀크 라테', '차가운 오트 라테 두 잔', '따뜻한 일반 우유', '드레싱', '치즈를 빼'],
+    ['품절', '덜 단 디저트', '초콜릿 케이크를 받은', '채식 메뉴', '유제품 없는 메뉴'],
+    ['견과류 성분', '교차 접촉', '주방의 재료', '땅콩', '참깨 성분'],
+    ['각자 계산', '자기 음료 값', '세 잔이 청구', '카드와 현금', '두 번 청구'],
+    ['10분 안에 포장', '각각 다른 봉투', '15분 걸리는 주문', '소스를 따로 포장', '10분 안에 택시'],
+]
+RECALL_SIGNS = ['BAGELS', 'SANDWICH', 'BREAKFAST', 'BAKERY', 'BOOKS', 'HOTEL']
+
 
 def main():
     with serving() as base, sync_playwright() as pw:
@@ -49,11 +68,22 @@ def main():
         def no_overflow():
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
+        def scene_matches(lesson, step):
+            expect(page.locator('.cafe-props')).to_have_text(SCENE_PROPS[lesson][step])
+            expect(page.locator('.cafe-scene')).to_have_attribute('role', 'img')
+            description = page.locator('.cafe-scene').get_attribute('aria-label')
+            assert SCENE_DETAILS[lesson][step] in description, description
+            sign = RECALL_SIGNS[lesson] if step == 4 else 'BISTRO' if step == 3 else 'CAFÉ'
+            expect(page.locator('.cafe-menu')).to_contain_text(sign)
+            no_overflow()
+
         mount()
+        scene_matches(0, 0)
         expect(action('start')).to_be_visible()
         assert page.evaluate('voices.length') == 0
         assert '차 주문' in page.evaluate("Cafe.label(0,'2026-12-15',null)")
         assert page.evaluate("Cafe.label(7,'2026-12-15',null) === Cafe.label(0,'2026-12-15',null)")
+        assert page.evaluate("Cafe.label(0,'2026-12-15',{lesson:5,day:'2026-12-14'})") == '지난 표현을 다른 장소에서 떠올리기'
         assert page.evaluate('localStorage.length') == 0
         action('start').click()
         expect(page.locator('.cafe-example')).to_be_visible()
@@ -97,6 +127,7 @@ def main():
             page.locator(f'[data-cafe-lesson="{lesson}"]').click()
             for step in range(4):
                 expect(page.locator('.cafe-eyebrow')).to_contain_text(f'{step+1} / 4')
+                scene_matches(lesson, step)
                 if step:
                     expect(page.locator('.cafe-example')).to_be_hidden()
                     page.locator('.cafe-hint>summary').click()
@@ -107,6 +138,7 @@ def main():
                 no_overflow()
                 action('next').click()
             assert page.evaluate('receipts') == [{'lesson': lesson}]
+            scene_matches(lesson, 3)
             assert page.evaluate('voices.length') == 0
 
         # Async persistence cannot promise next-day recall before saving succeeds.
@@ -145,6 +177,7 @@ def main():
         # Next day begins with retrieval in a different place, with optional prior-expression help.
         for last in range(6):
             mount(previous={'day': '2026-12-14', 'lesson': last})
+            scene_matches(last, 4)
             expect(page.locator('.cafe-recall-note')).to_contain_text('어제')
             expect(page.locator('.cafe-example')).to_be_hidden()
             expect(page.locator('.cafe-previous')).not_to_have_attribute('open', '')
@@ -177,7 +210,7 @@ def main():
         assert not errors, errors
         ctx.close()
         browser.close()
-    print('CAFE_BROWSER_OK: six lessons, transfer recall, hints, manual voice/failure, cleanup, no draft storage/network, light/dark 320–1280px')
+    print('CAFE_BROWSER_OK: six lessons, 30 matching scene props/signs/descriptions, transfer recall, hints, manual voice/failure, cleanup, no draft storage/network, light/dark 320–1280px')
 
 
 if __name__ == '__main__':

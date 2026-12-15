@@ -2,6 +2,16 @@
   "use strict";
   const api = window.GradedVocab;
   const names = {ko:"한글·국어",en:"영어",ja:"일본어"};
+  // Scheduling stays timestamp-based; show its date and clock in the device timezone.
+  window.gradedReviewTime = (timestamp,now=Date.now()) => {
+    if(timestamp<=now) return "지금";
+    const when=new Date(Math.ceil(timestamp/60000)*60000), today=new Date(now), tomorrow=new Date(now);
+    tomorrow.setDate(tomorrow.getDate()+1);
+    const day=when.toDateString()===today.toDateString()?"오늘":
+      when.toDateString()===tomorrow.toDateString()?"내일":`${when.getMonth()+1}월 ${when.getDate()}일`;
+    const clock=String(when.getHours()).padStart(2,"0")+":"+String(when.getMinutes()).padStart(2,"0");
+    return `${day} ${clock}부터`;
+  };
   function inputFeedback(p,r,e,lang,esc) {
     const typed=r.pos<r.size?r.errors?.[e.id]?.typed:r.retryInput;
     if(r.correct || !typed) return "";
@@ -71,14 +81,18 @@
     const available=stats.total-stats.seen+stats.due;
     const nextCount=Math.min(perDay,available);
     const finish=r?.phase==="done";
+    const resume=finish && p.gradedVocab?.paused?.[lang+level];
     if(finish) {
       const errors=api.corrections(p,lang,r);
+      // "모르겠어요" and hinted answers can be recalled too, but aren't submitted errors.
+      const recovered=errors.filter(row=>row.recovered).length;
       const regained=r.previousMisses?.filter(id=>!r.missed.includes(id)).length;
       const win=regained?`<p class="memory-win">지난번에 헷갈린 ${regained}개를 한 번에 맞혔어요.</p>`:"";
       const corrected=r.recalled?.length || 0;
       const first=r.size-r.missed.length;
       const score=first===r.size?`${r.size}개 모두 한 번에 맞혔어요!`:`첫 시도 ${first} / ${r.size}개 정답`;
-      const retry=corrected?`다시 도전해 ${corrected}개를 더 맞혔어요.`:first===0?"다시 볼 단어를 아래에 모았어요.":"";
+      const shownBelow=!shortRound && recovered>0 && recovered===r.missed.length;
+      const retry=shownBelow?"":corrected?`다시 도전해 ${corrected}개를 더 맞혔어요.`:first===0?"다시 볼 단어를 아래에 모았어요.":"";
       const {days,stages,index,next,portrait}=seedProgress(vm);
       const goal=p.gradedVocab.practiceDays || 3;
       const week=vm.week.filter(d=>d.studied).length;
@@ -88,21 +102,24 @@
       // days ago, so derive the invitation from the next actual scheduled card.
       const missed=r.missed.length>0;
       const dates=(missed?r.missed:ids).map(id=>p.gradedVocab.cards[id]?.[1]).filter(Number.isFinite);
-      const when=new Date(Math.min(...dates));
-      const midnight=new Date();midnight.setHours(0,0,0,0);
-      const tomorrow=new Date(midnight);tomorrow.setDate(tomorrow.getDate()+1);
-      const dayName=when<=Date.now()?"지금":when.toDateString()===midnight.toDateString()?"오늘":
-        when.toDateString()===tomorrow.toDateString()?"내일":`${when.getMonth()+1}월 ${when.getDate()}일`;
-      const numDue=dates.filter(t=>when<=Date.now()?t<=Date.now():new Date(t).toDateString()===when.toDateString()).length;
+      const now=Date.now(), firstDate=new Date(Math.min(...dates)).toDateString();
+      const due=dates.filter(t=>t<=now);
+      const nextDates=due.length?due:dates.filter(t=>new Date(t).toDateString()===firstDate);
+      const dayName=window.gradedReviewTime(due.length?now:Math.max(...nextDates),now);
+      const numDue=nextDates.length;
       const reminder=shortRound?`그림 ${numDue}개를 ${dayName} 다시 봐요.`:
-        `${missed?"헷갈린 단어":"배운 단어"} ${numDue}개는 ${dayName} 다시 풀 수 있어요.`;
+        due.length?`지금 복습할 단어 ${numDue}개`:`다음 복습 · ${dayName} ${numDue}개`;
       const follow=dates.length?`<p class="round-return">${icon("repeat")}${reminder}</p>`:"";
-      const correction=errors.length?`<details class="round-mistakes"><summary>오답 ${errors.length}개 ${icon("chevron")}</summary>${sheet(errors)}</details>`:"";
+      const status=recovered===1 && errors.length===1?"다시 맞힌 1개 보기":
+        recovered===errors.length?`다시 맞힌 ${recovered}개 · 골라서 복습`:
+        recovered?`첫 시도 오답 ${errors.length}개 · ${recovered}개 다시 맞힘`:`첫 시도 오답 ${errors.length}개 · 골라서 복습`;
+      const correction=errors.length?`<details class="round-mistakes"><summary>${status} ${icon("chevron")}</summary>${sheet(errors)}</details>`:"";
       const recap=`<details class="all-answers"><summary>이번 판 단어 ${r.size}개 ${icon("chevron")}</summary><ul class="graded-recap">${ids.map(id=>{
         const e=api.getEntry(id);
         const attempt=r.errors?.[id];
         const reason=!r.errors?"":!attempt?"힌트로 맞힘":attempt.pick===null?"모르겠어요":"첫 시도 오답";
-        return `<li><strong lang="${lang}">${esc(e.term)}</strong><span>${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${reason || "복습 예정"}</small>`:""}</li>`;}).join("")}</ul></details>`;
+        const result=r.recalled?.includes(id)?"다시 맞힘":reason || "복습 예정";
+        return `<li><strong lang="${lang}">${esc(e.term)}</strong><span>${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${result}</small>`:""}</li>`;}).join("")}</ul></details>`;
       const pictureReplay=shortRound?`<div class="picture-replay" role="group" aria-label="그림을 누르면 낱말을 다시 들어요">
         ${ids.map((id,i)=>{
           const e=api.getEntry(id);
@@ -130,10 +147,10 @@
         ${shortRound?pictureReplay:target}${follow}
         ${!shortRound || correction?`<div class="round-notes">${correction}${shortRound?"":recap}</div>`:""}
         <div class="round-play">${games}${window.StudyMini?.invite(vm,icon,esc,true)||go(icon("chat")+"<span>말하기 여행</span>","trip","trip-invite")}</div>
-        ${!available?"<p>이 단계의 단어를 모두 연습했어요. 위에서 다른 단계를 고를 수 있어요.</p>":""}
+        ${!available && !resume?"<p>이 단계의 단어를 모두 연습했어요. 위에서 다른 단계를 고를 수 있어요.</p>":""}
         <footer class="round-bottom"><div class="graded-exits">
-          ${available?button("다음 "+nextCount+"개 "+icon("arrow"),"start","primary"):""}
-          ${go("오늘은 여기까지","lobby","button "+(available?"secondary":"primary"))}
+          ${resume?button("풀던 한 판 이어가기","start","primary"):available?button("다음 "+nextCount+"개 "+icon("arrow"),"start","primary"):""}
+          ${go("오늘은 여기까지","lobby","button "+(available || resume?"secondary":"primary"))}
         </div>${shortRound?"":account}</footer></section>`;
     } else if(!active) {
       const preview=api.preview(lang,level).slice(0,shortRound?3:4).map(e=>esc(e.term)).join(" · ");
@@ -162,7 +179,9 @@
       }
       else if(r.phase==="feedback") {
         const chosen=api.getEntry(r.chosen);
-        const contrast=chosen?`<p class="graded-mixup">내가 고른 단어 · ${chosen.picture?esc(chosen.picture)+" ":""}<strong lang="${lang}">${esc(chosen.term)}${chosen.reading && chosen.reading!==chosen.term?" ("+esc(chosen.reading)+")":""}</strong> · ${esc(chosen.meaning)}</p>`:"";
+        const contrast=chosen && shortRound?
+          `<p class="graded-mixup">고른 그림　${esc(chosen.picture)} <strong>${esc(chosen.term)}</strong>　·　정답 <strong>${esc(e.term)}</strong></p>`:
+          chosen?`<p class="graded-mixup">내가 고른 단어 · ${chosen.picture?esc(chosen.picture)+" ":""}<strong lang="${lang}">${esc(chosen.term)}${chosen.reading && chosen.reading!==chosen.term?" ("+esc(chosen.reading)+")":""}</strong> · ${esc(chosen.meaning)}</p>`:"";
         let streak=0;
         if(r.pos<r.size) for(let j=r.pos;j>=0 && !r.missed.includes(r.queue[j]);j--) streak++;
         const comparison=inputFeedback(p,r,e,lang,esc);
@@ -176,16 +195,18 @@
         const mode=api.modeFor(p,lang,r,e), options=api.choices(p,lang,r,e,mode);
         const prompt=mode==="picture"?"소리를 듣고 그림을 골라요.":mode==="meaning"?"어떤 뜻일까요?":mode==="reading"?"어떻게 읽을까요?":mode==="definition"?"이 풀이에 맞는 단어는?":mode==="context"?"빈칸에 들어갈 단어는?":"이 뜻을 가진 단어는?";
         const clue=mode==="picture"?(r.hint?`<span class="graded-picture">${esc(e.picture)}</span>${esc(e.term)} · 같은 그림을 골라요.`:speak()+" "+button("그림 힌트","hint")):mode==="meaning"?esc(e.term)+" "+speak():mode==="reading"?esc(e.term):mode==="definition"?esc(e.definition):mode==="context"?esc(api.cloze(e,lang)):esc(e.meaning)+(lang==="ko" && level>=api.coreLevels.ko && e.gloss?`<p lang="en">${esc(e.gloss)}</p>`:"");
-        const answerInput=["picture","meaning"].includes(mode)?"":`<details class="graded-write" ${api.writing(r,e)?"open":""}><summary>${api.writing(r,e)?icon("book")+" 보기에서 고르기":icon("pencil")+" 직접 입력하기"}</summary>
-          <form id="graded-answer"><label for="graded-input">${mode==="reading"?"히라가나 또는 가타카나로 입력":"단어 입력"}</label>
+        const canWrite=!["picture","meaning"].includes(mode);
+        const writing=canWrite && api.writing(r,e);
+        const switchMode=canWrite?button(writing?icon("book")+" 보기에서 고르기":icon("pencil")+" 직접 입력하기","writing","graded-write",String(!writing)):"";
+        const answerInput=writing?`<form id="graded-answer"><label for="graded-input">${mode==="reading"?"히라가나 또는 가타카나로 입력":"단어 입력"}</label>
             <input id="graded-input" name="answer" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" required>
-            <button class="button secondary">답 확인</button></form></details>`;
+            <button class="button secondary">답 확인</button></form>`:"";
         const line=scene && window.ScenePlay.fill(scene,lang);
         const reading=scene && mode==="reading";
         const cue=reading?"밑줄 친 말은 어떻게 읽을까요?":scene?scene.cue:mode==="context"?api.contextCue(e):"";
         const gap=reading?`<strong class="retry-word">${esc(e.term)}</strong>`:'<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>';
         const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(scene?`<div class="graded-clue retry-line" lang="${lang}">${esc(line.before)}${gap}${esc(line.after)}</div>`:`<div class="graded-clue">${clue}</div>`);
-        const answers=`<div class="graded-options${mode==="picture" && options.length===3?" picture-trio":""}">${options.map((item,index)=>{
+        const answers=writing?answerInput:`<div class="graded-options${mode==="picture" && options.length===3?" picture-trio":""}">${options.map((item,index)=>{
           const value=esc(line && !reading?line.show(item.term):api.optionValue(item,mode));
           const picture=mode==="picture";
           const badge=picture?"":`<span class="graded-option-number" data-number="${index+1}" aria-hidden="true"></span>`;
@@ -193,9 +214,9 @@
         }).join("")}</div>`;
         const skip=button("잘 모르겠어요","answer","graded-skip");
         const retry=r.format===2 && r.pos>=r.size;
-        const retryNote=retry && !scene && mode!=="picture"?`<p class="retry-cue">${mode==="reading"?"읽기를 보기에서 한 번 더 골라요.":"배운 단어와 뜻을 보기에서 한 번 더 골라요."}</p>`:"";
+        const retryNote=retry && !writing && !scene && mode!=="picture"?`<p class="retry-cue">${mode==="reading"?"읽기를 보기에서 한 번 더 골라요.":"배운 단어와 뜻을 보기에서 한 번 더 골라요."}</p>`:"";
         contents=`<h2 class="graded-prompt" data-graded-focus tabindex="-1">${scene?"다른 문장으로 한 번 더":prompt}</h2>${retryNote}${question}`+
-          answers+`<div class="retry-tools">${answerInput}${skip}</div>`;
+          answers+`<div class="retry-tools">${switchMode}${skip}</div>`;
       }
       panel=`<section class="graded-panel graded-phase-${r.phase}">${tag}${contents}</section>`;
     }

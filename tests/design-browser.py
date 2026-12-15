@@ -201,8 +201,8 @@ def japanese_round(browser, base):
 
         # Resize while focused, as when an on-screen keyboard reduces usable height.
         writing = page.locator(".graded-write")
-        if writing.get_attribute("open") is None:
-            writing.locator("summary").click()
+        if not page.locator("#graded-input").is_visible():
+            writing.click()
         field = page.locator("#graded-input")
         field.fill(before["answer"])
         field.focus()

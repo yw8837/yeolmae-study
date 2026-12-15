@@ -177,6 +177,17 @@ def verify(browser, url):
         expect(page.locator(".teach-actions [data-recall] small")).to_have_text("방금 본 2개만")
         entry_screenshot("entry")
         opener = launch()
+        # Reopen before the browser delivers the previous dialog's close event.
+        # Wait for that event before checking focus and progress.
+        game.evaluate("""dialog => new Promise(resolve => {
+          dialog.addEventListener("close", () => resolve(), {once:true});
+          dialog.querySelector("[data-recall-close]").click();
+          document.querySelector("[data-recall]").click();
+        })""")
+        expect(game).to_have_count(1)
+        expect(game.locator("[data-recall-id]")).to_be_visible()
+        assert game.evaluate("dialog => dialog.contains(document.activeElement)")
+        assert snapshot() == before
         layout(f"{lang}{level}")
         page.keyboard.press("Escape")
         expect(game).to_have_count(0)

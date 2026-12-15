@@ -231,7 +231,8 @@ SOFTWARE.
     if(run.phase==="teach") return lang==="ko" && level===0?"그림 이어 보기":"퀴즈 준비 이어가기";
     if(run.phase==="feedback") return "풀이 이어 보기";
     if(run.phase!=="done") return "퀴즈 이어 풀기";
-    if(run.queue.slice(0,run.size).some(id=>data.cards[id]?.[1]<=Date.now())) return "복습 한 판 시작";
+    if(data.paused?.[lang+level]) return "풀던 한 판 이어가기";
+    if((window.GradedVocab.deck(lang,level) || []).some(e=>data.cards[e.id]?.[1]<=Date.now())) return "복습 한 판 시작";
     return "다음 한 판";
   }
   const startChoices={auto:"최근 학습 이어가기",graded:"단계별 어휘 퀴즈",flash:"단어 카드",basics:"글자·발음",trip:"회화",courses:"시험 준비"};
@@ -336,10 +337,19 @@ SOFTWARE.
         const pos=teach?run.taught:run.pos+Number(run.phase==="feedback");
         progress=meter(pos,total);
         title=run.phase==="feedback"?"풀이를 확인해요":(teach?"새 단어 ":"남은 문제 ")+(total-pos)+"개";
+      } else if(p.gradedVocab?.paused?.[lang+level]) {
+        title="복습을 마쳤어요";
+        hint="잠시 멈춘 곳부터 이어서 풀어요.";
       } else if(run) {
-        const due=run.queue.slice(0,run.size).filter(id=>p.gradedVocab.cards[id]?.[1]<=Date.now());
-        const retry=due.filter(id=>p.gradedVocab.cards[id][0]===0).length;
+        const learned=(api.deck(lang,level) || run.queue.slice(0,run.size).map(id=>({id}))).filter(e=>p.gradedVocab.cards[e.id]);
+        const due=learned.filter(e=>p.gradedVocab.cards[e.id][1]<=Date.now());
+        const retry=due.filter(e=>p.gradedVocab.cards[e.id][0]===0).length;
         title=retry?`헷갈렸던 ${retry}개, 기억나요?`:due.length?`배운 단어 ${due.length}개, 기억나요?`:"다음 단어를 만나 볼까요?";
+        if(!due.length && !api.dueCount(p,lang)) {
+          const dates=Object.entries(p.gradedVocab.cards).filter(([id])=>id.startsWith(lang+"/") ||
+            (lang==="ko" && id.startsWith("learn-ko/"))).map(([,record])=>record[1]);
+          if(dates.length) hint=`다음 어휘 복습은 ${window.gradedReviewTime(Math.min(...dates))} 시작해요.`;
+        }
       }
       cta=`<button type="submit" class="button primary"><span aria-live="polite">${trialLabel(p,lang)}</span> ${icon("arrow")}</button>`;
     }
@@ -383,7 +393,7 @@ SOFTWARE.
     const due=window.GradedVocab.dueCount(vm.profile,current);
     const review=flash.reviewed?go(icon("check")+"<b>표시한 단어 "+flash.reviewed+"개 복습 완료</b><span>복습 노트 "+icon("chevron")+"</span>","review","desk-review review-done"):
       flash.batch?go(window.Harvest.fruit(true)+"<b>다시 볼 단어 "+flash.batch+"개</b><span>복습하기 "+icon("chevron")+"</span>","marked","desk-review"):"";
-    const scheduled=due?`<button type="button" class="desk-line" data-graded="due">${icon("repeat")}<b>단계별 어휘 복습</b><small>단계 보기</small>${icon("chevron")}</button>`:"";
+    const scheduled=due?`<button type="button" class="desk-line" data-graded="due">${icon("repeat")}<b>단계별 어휘 복습</b><small>${number(due)}개 복습하기</small>${icon("chevron")}</button>`:"";
     return `<section class="today-desk study-entry" aria-labelledby="lobby-title">
       <div class="desk-tabs">${languageControl(vm)}</div>
       <div class="desk-start">${lesson}${notice(vm)}${review}${resume}${window.StudyMini?.invite(vm,icon,esc)||""}</div>
@@ -401,7 +411,7 @@ SOFTWARE.
       <dt>첫 화면을 바꾸려면</dt><dd>최근 7일의 열매 옆 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
       <dt>단어만 공부하려면</dt><dd>언어를 고르고 ‘단어 카드’를 누르세요. 뜻을 떠올린 다음 확인하고, 헷갈리면 ‘다시 볼래요’를 눌러요. 다섯 개씩 공부해요. 다음 묶음으로 넘어가도 헷갈린 단어는 남아요. 메인에는 하루에 세 개까지만 나와요. ‘알아요’를 누르면 목록에서 빠져요. 더 보고 싶을 땐 복습 노트를 열어 보세요.</dd>
       <dt>열매를 따려면</dt><dd>단계별 어휘 한 판을 마치고 ‘열매 따기’를 눌러 보세요. 방금 배운 낱말과 그림이나 뜻을 짝지어 봐요. 몇 번을 해도 처음 점수는 그대로예요.</dd>
-      <dt>틀린 것만 다시 풀려면</dt><dd>어휘 한 판을 마치면 ‘오답’ 옆에 개수가 나와요. 이 줄을 눌러 보세요. 다시 풀 문제만 체크하고 시작하면 돼요. 처음 점수는 바뀌지 않아요.</dd>
+      <dt>틀린 것만 다시 풀려면</dt><dd>어휘 한 판을 마치면 ‘다시 맞힌’이나 ‘첫 시도 오답’으로 시작하는 줄을 펼쳐 보세요. 지금 다시 풀 문제만 골라요. 첫 점수와 다음 복습 시간은 그대로예요.</dd>
       <dt>아이와 그림으로 시작하려면</dt><dd>한글 탭에서 ‘한글 그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
       <dt>글자부터 배울 때</dt><dd>언어를 고르고 ‘글자·발음’을 누르세요. 예시를 듣고 글자 한 묶음씩 따라 해 보세요.</dd>
       <dt>회화 연습은 어떻게 하나요?</dt><dd><figure class="entry-still"><img src="trip.webp" alt="" width="2172" height="724"></figure>‘회화’에서 여행지를 골라 보세요. 예문을 듣고 낱말을 바꿔 말한 다음, 직접 녹음해 들어 볼 수 있어요.</dd>
@@ -1000,6 +1010,12 @@ SOFTWARE.
       } else if (el.hasAttribute("data-graded")) {
         const op=el.dataset.graded;
         if(op==="due") actions.openGradedDue();
+        else if(op==="writing") {
+          const write=el.dataset.value==="true";
+          actions.gradedAction(op,el.dataset.value).then(()=>{
+            app.querySelector(write?"#graded-input":".graded-options button")?.focus();
+          });
+        }
         else if(op==="retry") {window.GradedVocab.retry(vm.studyLang);actions.refreshGraded();}
         else if(["sound","example","syllable","split","recap-sound"].includes(op)) actions.gradedSound(op,el.dataset.value);
         else actions.gradedAction(op,el.dataset.value);
@@ -1187,17 +1203,6 @@ SOFTWARE.
       if (event.target.id === "response-draft" && actions.draft)
         actions.draft(event.target.value);
     };
-    const writePanel=view==="graded" && app.querySelector(".graded-write");
-    if(writePanel) {
-      // Open only after the state change so the new field cannot replace the first keystroke.
-      writePanel.querySelector("summary").onclick=event=>{
-        event.preventDefault();
-        const open=!writePanel.open;
-        actions.gradedAction("writing",String(open)).then(()=>{
-          app.querySelector(open?"#graded-input":".graded-write summary")?.focus();
-        });
-      };
-    }
     app.onchange = function (event) {
       if (event.target.hasAttribute("data-kana-layout")) {
         for (const panel of event.target.closest(".kana-keys").querySelectorAll("[data-kana-panel]")) panel.hidden=panel.dataset.kanaPanel!==event.target.value;

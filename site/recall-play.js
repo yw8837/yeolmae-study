@@ -232,7 +232,12 @@
         }
       }
     });
-    game.onclose=()=>{game.remove();if(launch.isConnected) launch.focus({preventScroll:true});};
+    game.onclose=()=>{
+      // The same dialog can reopen before its previous close event arrives.
+      if(game.open) return;
+      game.remove();
+      if(launch.isConnected) launch.focus({preventScroll:true});
+    };
     game.oncancel=stop;
     launch.onclick=()=>{
       if(game.open) return;

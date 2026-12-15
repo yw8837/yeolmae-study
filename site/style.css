@@ -961,12 +961,10 @@ picture-words .picture-next button { min-height:52px }
 .memory-win{margin-block:10px 0}
 .graded-feedback .orchard-fruit,.memory-win .orchard-fruit{width:32px}
 .graded-definition+.button {margin-top:20px}
-.graded-write,.graded-options {margin:20px 0}
-.graded-write summary,.graded-panel .button.graded-skip {display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--forest);background:var(--soft);border:0;border-radius:10px;padding:10px 12px;list-style:none;font-size:.92rem;font-weight:690;min-height:48px}
+.graded-options {margin:20px 0}
+.graded-panel .button.graded-write,.graded-panel .button.graded-skip {display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--forest);background:var(--soft);border:0;border-radius:10px;padding:10px 12px;list-style:none;font-size:.92rem;font-weight:690;min-height:48px}
 .graded-panel .button.graded-skip {background:var(--wash);color:var(--ink);white-space:normal;box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line)}
-.graded-write summary:hover,.graded-panel .button.graded-skip:hover {box-shadow:inset 0 0 0 1px var(--forest)}
-.graded-write summary::-webkit-details-marker {display:none}
-.graded-write form {display:grid;gap:10px;justify-items:start;margin-top:14px}
+.graded-panel .button.graded-write:hover,.graded-panel .button.graded-skip:hover {box-shadow:inset 0 0 0 1px var(--forest)}
 .graded-options {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .graded-options button {display:flex;align-items:center;gap:16px;text-align:left;overflow-wrap:anywhere;min-width:0;min-height:60px;background:var(--answer);color:var(--ink);border:1px solid var(--line);border-radius:12px;font:inherit;font-size:1.1rem;font-weight:600;padding:12px 16px;cursor:pointer}
 .graded-option-number {display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--wash);color:var(--muted);font-size:.8rem;font-weight:650;font-variant-numeric:tabular-nums}
@@ -1011,18 +1009,11 @@ picture-words .picture-next button { min-height:52px }
 .graded-clue.retry-line {padding:14px 16px;border-radius:12px;background:var(--soft);line-height:1.55;font-size:1.3rem;overflow-wrap:anywhere}
 .graded-panel [lang=ja] {word-break:normal;line-break:strict}
 .retry-word {display:inline-block;color:var(--forest);text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:2px}
-.graded-write input {min-width:0;width:100%;max-width:100%}
-.graded-write form {grid-template-columns:minmax(0,1fr)}
-.graded-panel:has(.retry-tools details[open]) .graded-options {display:none}
-.graded-panel .retry-tools .graded-write {margin:0}
 .retry-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
-.graded-panel:has(.retry-tools details[open]) .retry-tools {display:block}
-.graded-panel .retry-tools .graded-write[open] {margin-bottom:8px}
-.graded-write input {min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:1rem;background:var(--answer);color:var(--ink)}
-.retry-tools .graded-write[open] {width:100%}
-.retry-tools .graded-write[open] form {grid-template-columns:minmax(0,1fr) auto;align-items:center}
-.retry-tools .graded-write[open] label {grid-column:1/-1}
-.retry-tools .graded-write[open] form .button {background:var(--button);color:var(--on-button);margin:0}
+#graded-answer {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:14px}
+#graded-answer label {grid-column:1/-1}
+#graded-answer input {min-width:0;width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:1rem;background:var(--answer);color:var(--ink)}
+#graded-answer .button {background:var(--button);color:var(--on-button);margin:0}
 .graded-feedback .orchard-fruit {flex:none}
 .retry-cue {line-height:1.55;margin-bottom:12px}
 .round-mistakes>summary,.practice-goal>summary {padding-block:13px;cursor:pointer;color:var(--forest);font-weight:720;min-height:48px}
@@ -1036,7 +1027,6 @@ picture-words .picture-next button { min-height:52px }
   .graded-panel {padding:0 0 20px}
   .graded-exits .button {flex:1;white-space:normal}
   .round-mast>div {min-height:56px}
-  .in-round .graded-write {margin:0}
   .in-round .graded-options {margin-block:18px 10px}
   .in-round .graded-panel h2 {margin-bottom:10px}
   .in-round .graded-example {margin-bottom:0;padding:12px 16px 16px}
@@ -1075,6 +1065,14 @@ picture-words .picture-next button { min-height:52px }
   .in-round .graded-options button:not(.graded-emoji) {min-height:52px;padding-block:8px}
   .young-definition .graded-term {gap:4px}
   .in-round .retry-tools,.in-round .teach-actions {margin-top:10px}
+  .in-round .graded-phase-feedback .graded-mixup {margin:4px 0 8px;padding-inline-start:8px;font-size:.95rem}
+  .graded-phase-feedback .answer-compare {margin-bottom:4px;padding:6px 12px;gap:2px}
+  .in-round .graded-phase-feedback .graded-example:has(.graded-example-head) {padding:8px 10px;display:flow-root}
+  .graded-phase-feedback .graded-example-head {float:right;margin:0 0 3px 6px}
+  .graded-phase-feedback .graded-example-head>span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .in-round .graded-phase-feedback .graded-example p {line-height:1.45}
+  .in-round .graded-phase-feedback>.button.primary {margin-top:10px}
+  .in-round .graded-phase-feedback .young-definition .graded-reading {margin-top:0}
 }
 /* Daily speaking journey */
 .trip-invite {
@@ -1709,6 +1707,8 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
 .vocab-result .round-play :is(svg,.icon){width:23px;height:26px;color:var(--forest)}
 .vocab-result .round-play small{display:none}
 .round-bottom{position:sticky;bottom:0;z-index:2;background:var(--paper);margin:0;padding:10px 0 max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.round-notes:has(.round-mistakes[open])~.round-bottom{position:static}
+.round-mistakes .corrections h3{white-space:pre-line;overflow-wrap:anywhere}
 .vocab-result .graded-exits{margin:0;gap:8px}
 .vocab-result .graded-exits .button{flex:1 0 auto;padding-inline:10px;min-height:52px}
 .vocab-result .graded-exits .primary{box-shadow:0 2px 0 color-mix(in srgb,var(--button),black 30%)}
@@ -1716,13 +1716,17 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
 @media(max-width:460px){
  .round-celebration{gap:10px}
  .round-celebration .seed-portrait{width:64px;transform:scale(1.3)}
- .vocab-result .round-play{gap:5px}
+ .vocab-result .round-play{gap:5px;align-items:stretch}
  .vocab-result .round-play :is(button,.trip-invite){font-size:.9rem;padding:5px;gap:4px}
  .vocab-result .round-play :is(svg,.icon){width:20px}
 }
+@media(max-width:400px){
+ /* Keep the three optional activities on one row even with wider Korean system fonts. */
+ .vocab-result .round-play :is(button,.trip-invite){flex:1 1 0;min-width:0;flex-direction:column;gap:2px;word-break:keep-all}
+ .vocab-result .round-play :is(svg,.icon){width:22px;height:22px}
+}
 @media(max-width:374px){
  .vocab-result .round-play :is(button,.trip-invite){padding-inline:3px;font-size:.875rem}
- .vocab-result .round-play :is(svg,.icon){width:17px}
  .vocab-result .growing-seed,.vocab-result .study-week{font-size:.87rem}
  .round-celebration .seed-portrait{width:52px;transform:scale(1.1)}
  .round-celebration p{font-size:.94rem}

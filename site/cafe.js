@@ -53,19 +53,64 @@
   ];
   // Keep every lesson’s key distinction to two readable rows.
   lessons[3].frames.push(['확인이 필요할 때','Could you check whether …?']);
+  // Four lesson scenes and one next-day transfer scene, in the same order as lessons.
+  const sceneArt = [
+    [
+      ['CAFÉ','☕','카페에서 따뜻한 차 한 잔을 주문하는 장면'],
+      ['CAFÉ','🧊 🥤 🥤','카페에서 친구 두 명의 아이스티 두 잔을 주문하는 장면'],
+      ['CAFÉ','🧊 🥤','카페에서 주문한 아이스티 두 잔 중 한 잔만 받은 장면'],
+      ['BISTRO','🍴 🍴','식당에서 두 사람이 쓸 포크 두 개를 부탁하는 장면'],
+      ['BAGELS','🥯 🥯','빵집에서 친구와 먹을 베이글 두 개를 부탁하는 장면']
+    ],
+    [
+      ['CAFÉ','☕ 🥛','카페에서 오트밀크 라테 한 잔을 주문하는 장면'],
+      ['CAFÉ','🧊 🥤 🥤','카페에서 차가운 오트 라테 두 잔을 주문하는 장면'],
+      ['CAFÉ','☕ ☕ 🥛','카페에서 차가운 오트 라테 대신 따뜻한 일반 우유 라테를 받은 장면'],
+      ['BISTRO','🥗 🫙','식당에서 샐러드 드레싱을 따로 부탁하는 장면'],
+      ['SANDWICH','🥪','샌드위치 가게에서 치즈를 빼 달라고 부탁하는 장면']
+    ],
+    [
+      ['CAFÉ','🍰 🚫','카페에서 초콜릿 케이크가 품절되어 다른 메뉴를 묻는 장면'],
+      ['CAFÉ','🍰 🍽️','카페에서 두 사람이 나눌 덜 단 디저트를 찾는 장면'],
+      ['CAFÉ','🍫 🍰','카페에서 과일 타르트로 바꿨는데 초콜릿 케이크를 받은 장면'],
+      ['BISTRO','🍝 🥬','식당에서 채소 파스타가 채식 메뉴인지 확인하는 장면'],
+      ['BREAKFAST','🥣 🍽️','호텔 조식에서 두유 요거트 대신 유제품 없는 메뉴를 묻는 장면']
+    ],
+    [
+      ['CAFÉ','🥐 🌰','카페에서 페이스트리의 견과류 성분을 확인하는 장면'],
+      ['CAFÉ','🥛 ❓','카페에서 두 친구의 유제품 알레르기와 교차 접촉 가능성을 확인하는 장면'],
+      ['CAFÉ','📋 ❓','카페에서 직원에게 주방의 재료 확인을 부탁하는 장면'],
+      ['BISTRO','🫙 🥜','식당에서 소스에 땅콩이 들어 있는지 확인하는 장면'],
+      ['BAKERY','🥖 📋','베이커리에서 롤빵의 참깨 성분을 확인하는 장면']
+    ],
+    [
+      ['CAFÉ','🧾 💳','카페에서 각자 계산할 수 있는지 묻는 장면'],
+      ['CAFÉ','🥤 🥤 🧾','카페에서 친구들이 각자 자기 음료 값을 내는 장면'],
+      ['CAFÉ','🧾 ❓','카페에서 두 잔 주문에 세 잔이 청구된 영수증을 확인하는 장면'],
+      ['BISTRO','💳 💵','식당에서 카드와 현금으로 반씩 나눠 결제하는 장면'],
+      ['BOOKS','📚 🧾','서점에서 책 한 권이 두 번 청구된 영수증을 확인하는 장면']
+    ],
+    [
+      ['CAFÉ','🛍️ ⏱️','카페에서 10분 안에 포장할 수 있는지 묻는 장면'],
+      ['CAFÉ','🛍️ 🛍️','카페에서 친구들의 음료를 각각 다른 봉투에 담아 달라는 장면'],
+      ['CAFÉ','🥤 ⏱️','카페에서 15분 걸리는 주문을 바로 나오는 음료로 바꾸는 장면'],
+      ['BISTRO','🥡 🫙','식당에서 남은 음식과 소스를 따로 포장해 달라는 장면'],
+      ['HOTEL','🚕 ⏱️','호텔에서 10분 안에 택시를 불러 줄 수 있는지 묻는 장면']
+    ]
+  ];
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const speaker = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>';
   function art(stage, lesson, recall) {
-    const cups=stage===1?2:stage===2?1:0;
-    return '<div class="cafe-scene" role="img" aria-label="'+(recall?'다른 가게에서 다시 쓰는 표현':stage===3?'식당으로 옮겨 온 장면':'초록 차양 아래의 작은 카페')+'">'+
-      '<span class="cafe-window"></span><span class="cafe-menu" aria-hidden="true">'+(recall?'TODAY':stage===3?'BISTRO':'CAFÉ')+'<i>— —<br>— —<br>— —</i></span>'+
+    const [sign,props,description]=sceneArt[lessons.indexOf(lesson)][recall?4:stage];
+    return '<div class="cafe-scene" role="img" aria-label="'+esc(description)+'">'+
+      '<span class="cafe-window"></span><span class="cafe-menu" aria-hidden="true">'+sign+'<i>— —<br>— —<br>— —</i></span>'+
       '<svg class="cafe-barista" viewBox="0 0 140 135" aria-hidden="true"><g stroke="#5e3c29" stroke-width="3" fill="#bc753e"><circle cx="30" cy="28" r="18"/><circle cx="110" cy="28" r="18"/><path d="M20 131Q21 80 70 80Q119 80 120 131Z" fill="#508474"/><path d="M14 64C14 1 126 1 126 64C126 115 14 115 14 64Z"/></g><ellipse cx="70" cy="75" rx="25" ry="19" fill="#ffe5bc"/><g fill="#472d1b"><ellipse cx="70" cy="65" rx="7" ry="5"/><circle cx="44" cy="55" r="4"/><circle cx="96" cy="55" r="4"/></g><path d="M70 69v5m-11 0q11 14 22 0" stroke="#5e3c29" stroke-linecap="round" stroke-width="3" fill="none"/></svg>'+
-      '<span class="cafe-plant" aria-hidden="true">✿</span><span class="cafe-counter" aria-hidden="true"></span><span class="cafe-props" aria-hidden="true">'+(recall?'🥯':stage===3?'🍽️':cups===2?'☕ ☕':cups===1?'☕':lesson.icon)+'</span></div>';
+      '<span class="cafe-plant" aria-hidden="true">✿</span><span class="cafe-counter" aria-hidden="true"></span><span class="cafe-props" aria-hidden="true">'+props+'</span></div>';
   }
   // Seven core bands followed by the A1–C2 extension. A1 starts over.
   const recommended = level => [0,0,1,2,4,3,5,0,1,2,4,3,5][level] ?? 0;
   function label(level,day,previous) {
-    if(previous && Number.isInteger(previous.lesson) && lessons[previous.lesson] && previous.day < day) return '지난 표현을 다른 가게에서 떠올리기';
+    if(previous && Number.isInteger(previous.lesson) && lessons[previous.lesson] && previous.day < day) return '지난 표현을 다른 장소에서 떠올리기';
     return lessons[recommended(level)].title;
   }
   function mount({root,level=0,day='',previous=null,say=()=>{},stop=()=>{},close=()=>{},onFinish=()=>{}}) {

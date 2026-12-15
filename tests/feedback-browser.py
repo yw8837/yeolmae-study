@@ -7,7 +7,10 @@ from browser import BROWSER_CHANNEL, ROOT, expect, serving, sync_playwright, wai
 def verify(browser, base):
     ctx = browser.new_context(viewport={"width": 320, "height": 680}, is_mobile=True,
                               has_touch=True, reduced_motion="reduce", timezone_id="Asia/Seoul")
+    # Windows WebKit has no utterance constructor. Check the speech request,
+    # not sound output, with the same spy on both browser engines.
     ctx.add_init_script("""window.utterances=[];
+        window.SpeechSynthesisUtterance ??= class { constructor(text){ this.text=text; } };
         Object.defineProperty(window,'speechSynthesis',{value:{
           cancel(){}, getVoices(){return []}, speak(u){utterances.push([u.text,u.lang])}
         }});""")
@@ -18,7 +21,8 @@ def verify(browser, base):
     page.clock.set_fixed_time(now)
     page.goto(base+"?lang=ja#graded")
     find = page.locator
-    output = ROOT/"output"/("portable" if base.startswith("file:") else ".")
+    variant = "webkit" if browser.browser_type.name == "webkit" else "portable" if base.startswith("file:") else "."
+    output = ROOT/"output"/variant
     output.mkdir(exist_ok=True)
 
     def state():
@@ -51,7 +55,7 @@ def verify(browser, base):
     assert find('.graded-options [data-value="ja/趣向"]').count()==1
     assert find('.graded-options [data-value="ja/意図的"]').count()==0
     capture("ask-320")
-    find(".graded-write summary").click()
+    find(".graded-write").click()
     find("#graded-input").fill("しゅじ")
     find("#graded-answer button").click()
     expect(find(".answer-compare mark")).to_have_text(["じ", "し"])
@@ -60,6 +64,8 @@ def verify(browser, base):
     capture("kana-320")
     for w,h in [(360,800),(390,844),(320,568)]:
         page.set_viewport_size(dict(width=w,height=h))
+        expect(find('.graded-phase-feedback [data-graded="next"]')).to_be_in_viewport(ratio=1)
+        if h==568: capture("kana-compact")
         assert find(".answer-compare dd").evaluate_all("""rows=>rows.length===2 &&
             Math.abs(rows[0].getBoundingClientRect().left-rows[1].getBoundingClientRect().left)<1 &&
             rows.every(row=>row.scrollWidth<=row.clientWidth)""")
@@ -79,9 +85,17 @@ def verify(browser, base):
     expect(find("#graded-input")).to_be_visible()
     expect(find(".graded-options")).to_be_hidden()
     assert "しゅし" not in find(".graded-panel").inner_text()
+    expect(find(".graded-write")).to_have_text("보기에서 고르기")
+    assert find("#graded-answer").evaluate("""el=>{
+        const choices=document.querySelector(".graded-write");
+        return !!(el.compareDocumentPosition(choices) & Node.DOCUMENT_POSITION_FOLLOWING)
+          && el.getBoundingClientRect().bottom <= choices.getBoundingClientRect().top;
+    }""")
+    expect(find(".graded-write")).to_be_in_viewport(ratio=1)
     capture("scene-320")
-    find(".retry-tools summary").click()
+    find(".retry-tools .graded-write").click()
     expect(find(".graded-options button")).to_have_count(2)
+    expect(find(".graded-options button").first).to_be_focused()
     expect(find("#graded-input")).to_be_hidden()
     expect(find('.graded-options [data-value="ja/趣旨"]')).to_have_text("しゅし")
     assert find(".graded-options button").evaluate_all("""buttons=>buttons.every(button=>{
@@ -100,8 +114,9 @@ def verify(browser, base):
     expect(find(".retry-line")).to_have_text(sentence)
     expect(find(".graded-options button")).to_have_text(choices)
     page.set_viewport_size({"width": 360, "height": 800})
-    find(".retry-tools summary").click()
+    find(".retry-tools .graded-write").click()
     expect(find("#graded-input")).to_be_visible()
+    expect(find("#graded-input")).to_be_focused()
     find("#graded-input").fill("しゅし")
     find("#graded-answer button").click()
     expect(find(".scene-reason")).to_be_visible()
@@ -120,9 +135,9 @@ def verify(browser, base):
     expect(find(".graded-exits")).to_be_in_viewport()
     expect(find(".graded-exits .button")).to_have_count(2)
     expect(find(".round-mistakes .corrections")).to_be_hidden()
-    expect(find(".round-mistakes summary")).to_have_text("오답 1개")
-    expect(find(".graded-panel")).to_contain_text("다시 도전해 1개")
-    expect(find(".round-return")).to_have_text("헷갈린 단어 1개는 내일 다시 풀 수 있어요.")
+    expect(find(".round-mistakes summary")).to_have_text("다시 맞힌 1개 보기")
+    expect(find(".round-celebration")).to_have_text("첫 시도 4 / 5개 정답")
+    expect(find(".round-return")).to_have_text("다음 복습 · 내일 01:05부터 1개")
     expect(find(".graded-exits .primary")).to_contain_text("다음 5개")
     expect(find(".mobile-nav,dialog[open]")).to_have_count(0)
     for w,h in [(320,568),(390,844),(768,900),(1280,800),(360,800)]:
@@ -141,8 +156,43 @@ def verify(browser, base):
         assert before[key] == after[key], key
     assert after["run"]["errors"] == before["run"]["errors"]
     assert after["run"]["recalled"] == ["ja/趣旨"]
+    # Two submitted errors plus an unknown. Recalling only the unknown must
+    # not mark either error as recovered. No changes to the browser profile.
+    statuses = page.evaluate("""() => [0,1,2].map(count=>{
+        const api=GradedVocab, p={}, now=Date.now();
+        api.select(p,"ja",4);
+        api.start(p,"ja",now);
+        const r=api.current(p,"ja");
+        while(r.phase==="teach") api.advance(p,"ja");
+        while(r.phase!=="done") {
+          const i=r.pos, id=r.queue[i];
+          const wrong=i<2;
+          const skip=i===2 || (i>=r.size+count && i<r.size+2);
+          api.assess(p,"ja",wrong?"しゅじ":skip?"":id,wrong,now);
+          api.advance(p,"ja");
+        }
+        const blank=()=>"";
+        const html=renderGradedVocab({profile:p,studyLang:"ja",week:[],today:"2026-12-14"},{
+          esc:String,number:String,go:blank,icon:blank,sheet:createCorrectionSheet({esc:String,icon:blank,lang:"ja"}).sheet,
+          seedProgress:()=>({days:1,stages:[[1,"새싹"]],index:0,portrait:blank})
+        });
+        const out=document.createElement("div");
+        out.innerHTML=html;
+        return [out.querySelector(".round-mistakes summary").textContent.trim(),
+                Array.from(out.querySelectorAll(".corrections input:checked"),el=>el.value)];
+    })""")
+    assert statuses == [["첫 시도 오답 2개 · 골라서 복습", ["0","1"]],
+                        ["첫 시도 오답 2개 · 1개 다시 맞힘", ["1"]],
+                        ["다시 맞힌 2개 · 골라서 복습", []]], statuses
+    assert state() == after
     find(".round-mistakes summary").click()
+    expect(find(".corrections")).to_contain_text("점수는 그대로예요")
+    expect(find(".graded-recap li").first.locator("small")).to_have_text("다시 맞힘")
     expect(find(".corrections mark")).to_have_text(["じ", "し"])
+    expect(find(".corrections input[type=checkbox]")).to_have_count(0)
+    expect(find(".corrections [data-redo=start]")).to_have_text("지금 한 번 더 풀기")
+    find(".round-mistakes summary").evaluate("el=>el.scrollIntoView({block:'start',behavior:'instant'})")
+    capture("optional-360")
     find(".corrections [data-redo=start]").click()
     find(".corrections form input").fill("シュシ")
     find(".corrections form input").press("Enter")
@@ -153,7 +203,7 @@ def verify(browser, base):
     assert state() == after
     page.clock.set_fixed_time(now+timedelta(days=1, minutes=1))
     page.reload()
-    expect(find(".round-return")).to_have_text("헷갈린 단어 1개는 지금 다시 풀 수 있어요.")
+    expect(find(".round-return")).to_have_text("지금 복습할 단어 1개")
     find('.graded-exits [data-graded="start"]').click()
     expect(find(".graded-panel h2").first).to_have_text("어떻게 읽을까요?")
     expect(find(".graded-clue")).to_have_text("趣旨")
@@ -194,7 +244,10 @@ def verify(browser, base):
 
 if __name__ == "__main__":
     with serving() as local, sync_playwright() as pw:
-        browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
-        verify(browser, sys.argv[1] if len(sys.argv)>1 else local)
-        browser.close()
+        args = [arg for arg in sys.argv[1:] if arg != "--webkit"]
+        browser = pw.webkit.launch() if "--webkit" in sys.argv else pw.chromium.launch(channel=BROWSER_CHANNEL)
+        try:
+            verify(browser, args[0] if args else local)
+        finally:
+            browser.close()
     print("FEEDBACK_BROWSER_OK N1 kana, English choices, 320/360, new context, speech request, first score, KST 01:05 to 08:05")
