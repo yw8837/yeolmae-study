@@ -18,7 +18,7 @@
     if(!picnic && vm.studyLang!=="en") return "";
     const name=picnic?"곰의 소풍":"카페 영어";
     const hint=picnic?(p.picnicDays?.includes(vm.today)?"오늘도 도시락 완성!":"바로 도시락 싸기"):
-      window.Cafe.label(level,vm.today,p.cafePractice);
+      window.Cafe.label(level,vm.today,p.cafePractice,p.cafeHistory);
     return '<button type="button" class="mini-invite" data-mini="'+(picnic?"picnic":"cafe")+'" aria-haspopup="dialog">'+
       (picnic?window.Picnic.icon():cup)+'<span>'+name+'</span>'+(compact?"":'<small>'+esc(hint)+'</small>'+icon("chevron"))+'</button>';
   }
@@ -76,6 +76,10 @@
       updated=true;
       if(closed && !active && trigger.isConnected) actions.refreshMini();
       if(!result?.ok) throw Error("Practice could not be saved");
+      if(kind==="cafe") {
+        const record=p.cafeHistory[data.lesson];
+        return {day:data.review===undefined?p.cafePractice.day:record.reviewed,history:p.cafeHistory};
+      }
       return kind==="signs"?p.signTrips:result.earned;
     }
     function close(){end();}
@@ -103,7 +107,7 @@
     stop();
     if(picnic) loadPicnic();
     else if(kind==="signs") cleanup=window.Signs.mount({...common,level:window.GradedVocab.levelFor(p,"ja"),previous:p.signTrips,owner:p,today:actions.today});
-    else cleanup=window.Cafe.mount({...common,level:window.GradedVocab.levelFor(p,"en"),previous:p.cafePractice});
+    else cleanup=window.Cafe.mount({...common,level:window.GradedVocab.levelFor(p,"en"),previous:p.cafePractice,history:p.cafeHistory,today:actions.today});
   }
   window.addEventListener("pagehide",dispose);
   window.StudyMini={invite,collection,open,dispose};

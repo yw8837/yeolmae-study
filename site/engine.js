@@ -272,6 +272,7 @@
           new Set(p.picnicDays).size !== p.picnicDays.length)) ||
         (p.cafePractice !== undefined && (!plain(p.cafePractice) || !dateKey(p.cafePractice.day) ||
           !validCount(p.cafePractice.lesson) || p.cafePractice.lesson >= 6 || Object.keys(p.cafePractice).length !== 2)) ||
+        (p.cafeHistory !== undefined && !window.Cafe.valid(p.cafeHistory)) ||
         (p.signTrips !== undefined && !window.Signs.valid(p.signTrips)) ||
         (p.trips !== undefined && !window.StudyTrip?.valid(p.trips)) ||
         (p.gradedVocab !== undefined && !window.GradedVocab?.valid(p.gradedVocab)) ||
@@ -1189,7 +1190,8 @@
   }
   function hasProgress(p) {
     return Object.values(p.foundation || {}).some(groups=>groups.length) || p.answered > 0 || p.xp > 0 || !!Object.keys(p.cards).length ||
-      !!p.picnicDays?.length || !!p.cafePractice || !!Object.keys(p.signTrips || {}).length || !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
+      !!p.picnicDays?.length || !!p.cafePractice || !!Object.keys(p.cafeHistory || {}).length || !!Object.keys(p.signTrips || {}).length ||
+      !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
       [p,...Object.values(p.languageStates || {})]
         .some(s => s.run || s.result || s.wordDraft?.text);
   }
@@ -1362,17 +1364,29 @@
     finishMini: (owner,kind,data) => change(p => {
       if(p !== owner || !["lobby","graded"].includes(view)) return {ok:false};
       const day=date();
-      const {days,picnicDays,cafePractice,signTrips}=p;
+      const {days,picnicDays,cafePractice,cafeHistory,signTrips}=p;
       // Retry a failed write under the existing Web Lock only when the saved
       // profile is unchanged. A failed initial read never sets failedWriteBase.
-      if(kind==="signs" && !writable && failedWriteBase && failedWriteBase===raw) {
+      if((kind==="signs" || kind==="cafe") && !writable && failedWriteBase && failedWriteBase===raw) {
         try { writable=localStorage.getItem(KEY)===failedWriteBase; } catch { /* still unavailable */ }
       }
       // Completing a scene counts as participation only. Keep recall scheduling and scores intact.
       if(kind==="picnic" && p.studyLang==="ko" && window.GradedVocab.levelFor(p,"ko")===0) {
         if(!picnicDays?.includes(day)) p.picnicDays=[...(picnicDays || []),day];
-      } else if(kind==="cafe" && p.studyLang==="en" && validCount(data.lesson) && data.lesson<6) {
-        p.cafePractice={day,lesson:data.lesson};
+      } else if(kind==="cafe" && p.studyLang==="en" && validCount(data?.lesson) && data.lesson<6) {
+        const {lesson,review}=data;
+        const history=window.Cafe.history(cafePractice,cafeHistory);
+        if(review!==undefined) {
+          // Complete only the lesson date shown when the recall opened.
+          const last=history[lesson];
+          if(!last || last.day!==review || last.day>=day || last.reviewed) return {ok:false};
+          history[lesson]={day:last.day,reviewed:day};
+        } else {
+          // Keep the outstanding transfer until the learner explicitly finishes it.
+          if(!history[lesson] || history[lesson].reviewed) history[lesson]={day};
+          p.cafePractice={day,lesson};
+        }
+        p.cafeHistory=history;
       } else if(kind==="signs" && p.studyLang==="ja") {
         const next=window.Signs.advance(signTrips,window.GradedVocab.levelFor(p,"ja"),day,data);
         if(!next) return {ok:false};
@@ -1385,6 +1399,8 @@
         else delete p.picnicDays;
         if(cafePractice) p.cafePractice=cafePractice;
         else delete p.cafePractice;
+        if(cafeHistory) p.cafeHistory=cafeHistory;
+        else delete p.cafeHistory;
         if(signTrips) p.signTrips=signTrips;
         else delete p.signTrips;
       }};

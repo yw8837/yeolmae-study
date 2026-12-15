@@ -221,6 +221,7 @@ package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','j
 package_files.extend('docs/ui-qa/quiet-'+name+'-320.png' for name in ('listen','match','feedback','finish'))
 package_files.extend('docs/ui-qa/signs-'+name+'.png' for name in ('n5-explain','n5-quiz','n5-arrival','n5-recall','n1-390'))
 package_files.extend(['docs/ui-qa/feedback-young-320.png','docs/ui-qa/feedback-kana-compact.png'])
+package_files.extend('docs/ui-qa/cafe-'+name+'.png' for name in ('done','offer','prompt','check','one','both'))
 package_files.extend('docs/ui-qa/mini-'+name+'.png' for name in ('home-320','picnic-320','reward-320','order-320','offer-390'))
 package_files.extend('docs/ui-qa/recall-'+name+'.png' for name in ('ja-start','ja','ko'))
 package_files.extend('docs/ui-qa/scene-'+name+'.png' for name in ('ja4-ask','ja4-win','ko0-ask','ko0-win','en0-ask'))

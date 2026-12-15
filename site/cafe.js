@@ -9,7 +9,7 @@
         ['친구 두 명에게 아이스티를 한 잔씩','What would your friends like?','친구분들은 무엇을 드실까요?','Could we have two iced teas, please?','둘의 주문을 대표해서 I를 써도 괜찮아요. two iced teas처럼 수량도 말해요.','친구들이 받을 음료와 두 잔이라는 수량이 전달되나요?'],
         ['두 잔을 주문했는데 한 잔만 나왔어요','Here’s your iced tea.','아이스티 한 잔 나왔습니다.','Sorry, I ordered two iced teas. Could I have the other one?','새 주문을 추가하는 상황이 아니에요. ordered로 이미 한 주문을 알려 주고 빠진 한 잔을 부탁해요.','이미 두 잔을 주문했다는 사실이 전달되나요?'],
         ['이번엔 식당! 두 사람이 쓸 포크를 부탁해요','Anything else you need?','더 필요한 게 있으세요?','Could we have two forks, please?','Could we get two forks?도 자연스러워요. 음료 대신 물건을 부탁할 수 있어요.','포크 두 개가 필요하다는 뜻이 전해지나요?']
-      ],recall:['빵집에서 친구와 먹을 베이글 두 개를 부탁해요','What would you like?','무엇을 드릴까요?','Could we have two bagels, please?','부탁의 틀을 떠올리고 개수와 물건을 바꿔 보세요.','두 개를 새로 부탁하는 말인지 확인해 보세요.']},
+      ],recall:['빵집에서 친구와 먹을 베이글 두 개를 부탁해요','What would you like?','무엇을 드릴까요?','Could we have two bagels, please?','베이글은 bagel이에요. 두 개라면 bagels라고 해요.','베이글 두 개를 주문한다는 뜻이 전해졌나요?']},
     {title:'취향을 말하고 잘못 나온 옵션 고치기',tag:'기초 · 우유와 온도',skill:'원하는 옵션 설명',icon:'🥛',
       frames:[['원하는 옵션','Could I have … with oat milk?'],['옵션 정정','I asked for …, not …']],
       steps:[
@@ -33,7 +33,7 @@
         ['친구 둘 다 유제품 알레르기가 있어요','Is oat milk okay for your friends?','친구분들은 오트밀크가 괜찮나요?','They both have a dairy allergy. Is there any risk of cross-contact?','both로 두 사람 모두임을 알려요. cross-contact는 준비 과정에서 알레르기 유발 성분이 닿는 상황이에요.','재료뿐 아니라 준비 과정도 확인했나요?'],
         ['직원이 확실하지 않다고 해요','I’m not sure about the ingredients.','재료는 확실히 모르겠어요.','Could you check the ingredients with the kitchen? If you can’t confirm, I won’t order it.','추측을 받아들이기보다 확인을 요청해요. 확인할 수 없으면 주문하지 않겠다는 조건도 말할 수 있어요.','확인 요청과 확인 불가 시 선택이 전달되나요?'],
         ['식당에서 소스의 땅콩 성분을 확인해요','The sauce is made in-house.','소스는 매장에서 만들어요.','I have a peanut allergy. Could you check whether the sauce contains peanuts?','whether로 들어 있는지 여부를 물어요. 매장에서 만든다는 말만으로 성분을 알 수 없어요.','알레르기와 구체적인 확인 대상을 함께 말했나요?']
-      ],recall:['베이커리에서 참깨 알레르기와 재료 확인을 말해요','These rolls are freshly baked.','갓 구운 롤빵이에요.','I’m allergic to sesame. Could you check whether these contain sesame?','신선하다는 설명과 성분 확인은 다른 정보예요.','알레르기를 알리고 확인을 요청했나요?']},
+      ],recall:['참깨 알레르기를 알리고 빵에 참깨가 들었는지 물어요','These rolls are freshly baked.','갓 구운 롤빵이에요.','I’m allergic to sesame. Could you check whether these contain sesame?','신선하다는 설명과 성분 확인은 다른 정보예요.','알레르기를 알리고 확인을 요청했나요?']},
     {title:'나눠 결제하고 계산 실수 설명하기',tag:'중급 · 결제와 근거',skill:'결제 방식과 오류 설명',icon:'🧾',
       frames:[['결제 방식 부탁','Could we pay separately?'],['계산 오류 설명','We were charged for …']],
       steps:[
@@ -109,15 +109,58 @@
   }
   // Seven core bands followed by the A1–C2 extension. A1 starts over.
   const recommended = level => [0,0,1,2,4,3,5,0,1,2,4,3,5][level] ?? 0;
-  function label(level,day,previous) {
-    if(previous && Number.isInteger(previous.lesson) && lessons[previous.lesson] && previous.day < day) return '지난 표현을 다른 장소에서 떠올리기';
-    return lessons[recommended(level)].title;
+  // A lesson and its transfer exercise are distinct. Retain at most six pairs
+  // of dates. The older single-lesson record remains a readable fallback.
+  const route=[0,1,2,4,3,5];
+  const trips=[
+    ['따뜻한 차 주문하기','빵집','베이글 두 개 부탁하기','빵집에서 베이글 두 개를 부탁해 봐요.'],
+    ['오트밀크로 바꿔 주문하기','샌드위치 가게','치즈 빼 달라고 하기','샌드위치 가게에서 치즈를 빼 달라고 해 봐요.'],
+    ['품절된 케이크 대신 고르기','호텔 조식','유제품 없는 메뉴 묻기','호텔 조식에서 유제품 없는 메뉴를 찾아봐요.'],
+    ['알레르기 성분 확인하기','빵집','참깨 성분 확인하기','빵집에서 롤빵에 참깨가 들었는지 물어봐요.'],
+    ['계산 실수 바로잡기','서점','두 번 찍힌 책값 확인하기','서점에서 두 번 찍힌 책값을 확인해 봐요.'],
+    ['기차 시간에 맞춰 포장하기','호텔','10분 안에 택시 부탁하기','호텔에서 10분 안에 택시를 불러 달라고 해 봐요.']
+  ];
+  const record=value=>value!==null && typeof value==='object' && !Array.isArray(value);
+  const dateKey=value=>typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;
+  function valid(stored) {
+    return record(stored) && Object.entries(stored).every(([key,row])=>
+      /^[0-5]$/.test(key) && record(row) && dateKey(row.day) &&
+      Object.keys(row).every(k=>k==='day' || k==='reviewed') &&
+      (!Object.hasOwn(row,'reviewed') || (dateKey(row.reviewed) && row.day<row.reviewed)));
   }
-  function mount({root,level=0,day='',previous=null,say=()=>{},stop=()=>{},close=()=>{},onFinish=()=>{}}) {
+  function history(previous,stored) {
+    const rows=valid(stored)?{...stored}:{};
+    if(previous && Number.isInteger(previous.lesson) && lessons[previous.lesson] && dateKey(previous.day)){
+      const {lesson,day}=previous;
+      // A replay of the original lesson cannot displace an unfinished transfer.
+      if(!rows[lesson] || (rows[lesson].reviewed && rows[lesson].reviewed<day)) rows[lesson]={day};
+    }
+    return rows;
+  }
+  const pending=(rows,day)=>route.filter(id=>rows[id]?.day<day && !rows[id].reviewed)
+    .sort((a,b)=>rows[a].day.localeCompare(rows[b].day));
+  function suggest(level,rows,last,day) {
+    const start=route.indexOf(recommended(level));
+    const order=route.slice(start).concat(route.slice(0,start));
+    const fresh=order.find(id=>!rows[id]);
+    if(fresh!==undefined) return fresh;
+    // When every lesson has been tried, offer a different one, oldest first.
+    const due=pending(rows,day);
+    return order.filter(id=>id!==last).sort((a,b)=>
+      Number(due.includes(a))-Number(due.includes(b)) || rows[a].day.localeCompare(rows[b].day))[0];
+  }
+  function label(level,day,previous,stored) {
+    const rows=history(previous,stored),due=pending(rows,day);
+    if(due.length>1) return '다른 장소에서 복습 '+due.length+'개';
+    if(due.length) return trips[due[0]][1]+' 복습 · '+trips[due[0]][2];
+    return trips[suggest(level,rows,previous?.lesson,day)][0];
+  }
+  function mount({root,level=0,day='',previous=null,history:stored,today=()=>day,say=()=>{},stop=()=>{},close=()=>{},onFinish=()=>{}}) {
     if(!root)throw new Error('Cafe.mount requires root');
-    let lessonIndex=recommended(level),step=0,recalling=false,dead=false,finished=false,voiceToken=0;
-    const suggested=lessonIndex;
-    const old=previous && Number.isInteger(previous.lesson) && lessons[previous.lesson] && /^\d{4}-\d{2}-\d{2}$/.test(previous.day) && previous.day<day ? previous : null;
+    let rows=history(previous,stored),last=previous?.lesson;
+    let lessonIndex,step=0,recalling=false,dead=false,saving=false,voiceToken=0;
+    const suggested=()=>suggest(level,rows,last,day);
     const btn=(action,label,primary=false)=>'<button type="button" data-cafe="'+action+'" class="cafe-button'+(primary?' cafe-primary':'')+'">'+label+'</button>';
     function hush(){voiceToken++;stop();}
     function render(html){
@@ -126,15 +169,36 @@
       root.scrollTop=0;
       const dialog=root.closest('dialog');if(dialog)dialog.scrollTop=0;
     }
-    function picker(){return '<details class="cafe-picker"><summary>다른 수업 고르기 · 6가지</summary><div class="cafe-lesson-list">'+lessons.map((l,i)=>'<button type="button" data-cafe-lesson="'+i+'"><span aria-hidden="true">'+l.icon+'</span><span><b>'+l.title+(i===suggested?' (추천)':'')+'</b><small>'+l.tag+'</small></span></button>').join('')+'</div></details>';}
+    function picker(){return '<details class="cafe-picker"><summary>다른 수업 고르기 · 6가지</summary><div class="cafe-lesson-list">'+lessons.map((l,i)=>'<button type="button" data-cafe-lesson="'+i+'"><span aria-hidden="true">'+l.icon+'</span><span><b>'+l.title+(i===suggested()?' (추천)':'')+'</b><small>'+l.tag+'</small></span></button>').join('')+'</div></details>';}
     function heading(kicker,title){return '<p class="cafe-eyebrow">'+kicker+'</p><h2 class="cafe-title" tabindex="-1">'+title+'</h2>';}
     function contrast(l){return '<dl class="cafe-contrast">'+l.frames.map(([label,text])=>'<div><dt>'+label+'</dt><dd lang="en">'+esc(text)+'</dd></div>').join('')+'</dl>';}
-    function home(){
+    function reviewRows(ids) {
+      return ids.map(id=>'<button type="button" data-cafe-review="'+id+'" class="cafe-review-row">'+
+        '<span>'+trips[id][1]+'</span><strong>'+trips[id][2]+'</strong><span aria-hidden="true">›</span></button>').join('');
+    }
+    function home(completed=''){
+      day=today();
       recalling=false;
-      const l=lessons[suggested];
-      render(heading('카페에서 식당까지 · 4장면','오늘은 뭘 주문할까요?')+art(0,l,false)+
-        '<p class="cafe-intro">주문이 잘못 나왔다면 뭐라고 할까요?</p><div class="cafe-recommend"><small>내 단계에 맞는 수업</small><strong>'+l.title+'</strong><p>'+l.tag+'</p></div>'+btn('start','주문 연습 시작',true)+picker()+
-        '<p class="cafe-privacy">말하거나 써 보세요. 녹음·자동 채점 없이, 쓴 문장은 화면을 떠나면 지워져요.</p>');
+      const id=suggested(),l=lessons[id],due=pending(rows,day);
+      const reviewed=route.filter(key=>rows[key]?.reviewed);
+      const again=reviewed.length?'<details class="cafe-picker cafe-repeat"><summary>마친 복습 다시 보기 · '+reviewed.length+'개</summary>'+reviewRows(reviewed)+'</details>':'';
+      const welcome=completed?'<p role="status" class="cafe-complete">'+esc(completed)+'</p>':'';
+      const next=rows[id]?'다시 연습':'새 수업';
+      const offer='<p class="cafe-eyebrow">'+next+' · 4장면</p>'+btn('start',trips[id][0],!due.length);
+      if(due.length){
+        render(welcome+heading('다른 장소에서 써 보기','복습할 표현 '+due.length+'개')+
+          '<div class="cafe-stops">'+reviewRows(due)+'</div>'+offer+again+picker());
+      } else {
+        render(welcome+heading(next+' · 4장면',l.steps[0][0])+art(0,l,false)+
+          '<p class="cafe-lesson-tag">'+l.tag+'</p>'+btn('start',trips[id][0],true)+again+picker()+
+          '<p class="cafe-privacy">말하거나 써 보세요. 녹음하거나 자동으로 채점하지 않아요. 쓴 문장은 화면을 떠나면 지워져요.</p>');
+      }
+    }
+    function start(id,review=false) {
+      lessonIndex=id;
+      recalling=review;
+      step=0;
+      scene();
     }
     function scene(){
       const l=lessons[lessonIndex],p=recalling?l.recall:l.steps[step],model=!recalling&&step===0;
@@ -142,19 +206,26 @@
         '<textarea id="cafe-draft" class="cafe-draft" lang="en" maxlength="500" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="영어로 직접 써 보기"></textarea>';
       const hint='<details class="cafe-hint"><summary>표현 힌트</summary><p>'+p[4]+'</p></details>';
       const example='<section class="cafe-example" '+(model?'':'hidden')+' aria-label="예문과 자기 점검">'+
+        (recalling?'<div class="cafe-own" hidden><small>내 문장</small><p lang="en" dir="auto"></p></div>':'')+
         '<small>'+(model?'이렇게 말해 보세요':'이렇게도 말할 수 있어요')+'</small><strong lang="en">'+esc(p[3])+'</strong>'+
         btn('example',speaker+' 예문 듣기')+'</section>';
-      const previousHelp=recalling?'<details class="cafe-hint cafe-previous"><summary>지난 표현 보기</summary>'+contrast(l)+'<p lang="en">'+esc(l.steps[0][3])+'</p></details>':'';
-      const task=model?example+draft+hint:
-        '<p class="cafe-instruction">먼저 말하거나 써 보세요.</p>'+draft+previousHelp+hint+btn('compare','예문과 비교하기',true)+example;
-      const nextLabel=recalling?'오늘의 수업 고르기 →':['친구들 주문하기 →','상황이 달라졌다면? →','식당에서 써 보기 →','이 수업 마치기'][step];
-      render(heading(recalling?'지난 표현 · 다른 장소에서 떠올리기':l.title+' · '+(step+1)+' / 4',p[0])+art(step,l,recalling)+
-        (recalling?'<p class="cafe-recall-note">'+(Math.round((Date.parse(day)-Date.parse(old.day))/86400000)===1?'어제':'지난번')+' 연습한 ‘'+l.skill+'’, 예문을 열기 전에 떠올려 보세요.</p>':'')+
+      const response=recalling?'<div class="cafe-prep">'+
+        '<details class="cafe-hint cafe-previous"><summary>표현 힌트</summary><p>'+esc(p[4])+'</p>'+contrast(l)+'</details>'+
+        '<details class="cafe-write"><summary>직접 써 보기</summary>'+draft+'</details></div>':
+        '<p class="cafe-instruction">먼저 말하거나 써 보세요.</p>'+draft+hint;
+      const task=model?example+draft+hint:response+btn('compare','예문과 비교하기',true)+example;
+      const nextLabel=recalling?(rows[lessonIndex].reviewed?'다시 보기 마치기':'복습 마치기'):
+        ['친구들 주문하기 →','상황이 달라졌다면? →','식당에서 써 보기 →','이 수업 마치기'][step];
+      const when=recalling && Date.parse(day)-Date.parse(rows[lessonIndex].day)===86400000?'어제':'지난번';
+      const caption=recalling?'<p class="cafe-eyebrow cafe-recall-note">'+when+' 배운 표현 · '+
+        (rows[lessonIndex].reviewed?'다시 보기':'복습')+'</p><h2 class="cafe-title" tabindex="-1">'+p[0]+'</h2>':
+        heading(l.title+' · '+(step+1)+' / 4',p[0]);
+      render(caption+art(step,l,recalling)+
         '<div class="cafe-dialogue"><small>직원의 말</small><p lang="en">'+esc(p[1])+'</p><span>'+p[2]+'</span>'+btn('listen',speaker+' 직원 말 듣기')+'</div>'+
         '<p class="cafe-status" role="status" aria-live="polite"></p>'+task+
-        '<div class="cafe-next" '+(model?'':'hidden')+'>'+contrast(l)+'<p class="cafe-check">'+p[5]+'</p>'+
+        '<div class="cafe-next" '+(model?'':'hidden')+'>'+(recalling?'':contrast(l))+'<p class="cafe-check">'+p[5]+'</p>'+
         (!model?'<p class="cafe-nograde">예문과 문장이 달라도 뜻이 통하면 돼요.</p>'+btn('hide','예문 가리고 다시 말하기'):'')+
-        btn('next',nextLabel,true)+'</div>'+picker()+
+        btn('next',nextLabel,true)+'</div>'+(recalling?btn('home','수업 목록으로'):picker())+
         '<p class="cafe-privacy">입력한 문장은 저장하거나 전송하지 않아요.</p>');
     }
     function speak(text){
@@ -164,37 +235,108 @@
       catch(_){if(!dead)root.querySelector('.cafe-status').textContent='음성을 재생할 수 없어요. 영어 문장을 보며 말해 보세요.';}
     }
     function finish(){
-      if(finished)return;finished=true;
-      const l=lessons[lessonIndex];
-      render(heading('오늘의 카페 영어','다른 상황까지 말해 봤어요')+art(3,l,false)+contrast(l)+
-        '<p class="cafe-intro">예문과 비교하며 네 장면을 연습했어요.</p><p class="cafe-check cafe-save-status" role="status" aria-live="polite">연습 기록을 저장하고 있어요.</p>'+btn('close','연습 마치기',true)+btn('home','다른 수업 연습하기')+picker());
-      const status=root.querySelector('.cafe-save-status');
-      const report=ok=>{
-        if(dead||!root.contains(status))return;
-        status.textContent=ok?'다음 날, 이 표현을 새로운 장소에서 먼저 떠올려 봐요.':'연습 기록을 저장하지 못했어요. 다음 날 복습에 반영되지 않을 수 있어요.';
+      const id=lessonIndex,l=lessons[id],review=recalling;
+      if(saving) return;
+      if(review && rows[id].reviewed){home();return;}
+      saving=true;
+      hush();
+      const data=review?{lesson:id,review:rows[id].day}:{lesson:id};
+      const waiting=!review && pending(rows,day).includes(id);
+      const message='<p class="cafe-check cafe-save-status" role="status" aria-live="polite">연습 기록을 저장하고 있어요.</p>';
+      if(review){
+        const next=root.querySelector('[data-cafe="next"]');
+        next.disabled=true;
+        root.querySelector('.cafe-save-status')?.remove();
+        next.insertAdjacentHTML('afterend',message);
+      } else {
+        render(heading('카페 영어 · 4 / 4','네 장면을 연습했어요')+
+          art(3,l,false)+contrast(l)+message+'<div class="cafe-finish-actions"></div>');
+      }
+      const report=result=>{
+        if(dead)return;
+        saving=false;
+        const status=root.querySelector('.cafe-save-status');
+        if(result===false) {
+          status.textContent='연습 기록을 저장하지 못했어요.';
+          if(review){
+            const next=root.querySelector('[data-cafe="next"]');
+            next.disabled=false;next.textContent='다시 저장';
+          }else root.querySelector('.cafe-finish-actions').innerHTML=btn('save','다시 저장',true)+btn('close','저장하지 않고 닫기');
+          return;
+        }
+        day=result?.day || today();
+        const record=review?{...rows[id],reviewed:day}:waiting?rows[id]:{day};
+        rows=result?.history || {...rows,[id]:record};
+        if(review){
+          home(pending(rows,day).length?trips[id][1]+' 복습을 마쳤어요.':'오늘 복습을 모두 마쳤어요.');
+          return;
+        }
+        last=id;
+        const next=suggested();
+        const due=pending(rows,day).includes(id);
+        status.textContent=due?'지난번에 연습한 표현을 '+trips[id][1]+'에서 써 볼 수 있어요.':'내일은 '+trips[id][3];
+        const action=due?btn('review',trips[id][1]+' 복습하기',true):btn('more','지금 · '+trips[next][0],true);
+        root.querySelector('.cafe-finish-actions').innerHTML=action+
+          btn('close','오늘은 여기까지')+picker();
       };
-      try{Promise.resolve(onFinish({lesson:lessonIndex})).then(result=>report(result!==false),()=>report(false));}
+      try{Promise.resolve(onFinish(data)).then(report,()=>report(false));}
       catch(_){report(false);}
     }
     function click(e){
-      const b=e.target.closest('button');if(!b||!root.contains(b)||dead)return;
-      if(b.hasAttribute('data-cafe-lesson')){lessonIndex=Number(b.dataset.cafeLesson);step=0;recalling=false;finished=false;scene();return;}
-      const l=lessons[lessonIndex],p=recalling?l.recall:l.steps[step];
+      const b=e.target.closest('button');if(!b||!root.contains(b)||dead||saving)return;
+      if(b.hasAttribute('data-cafe-lesson')){start(Number(b.dataset.cafeLesson));return;}
+      if(b.hasAttribute('data-cafe-review')){start(Number(b.dataset.cafeReview),true);return;}
       switch(b.dataset.cafe){
-        case 'start':lessonIndex=suggested;step=0;finished=false;scene();break;
+        case 'start':case 'more':start(suggested());break;
+        case 'review':start(lessonIndex,true);break;
+        case 'save':finish();break;
         case 'home':home();break;
-        case 'example':case 'listen':
+        case 'example':case 'listen':{
+          const l=lessons[lessonIndex],p=recalling?l.recall:l.steps[step];
           b.after(root.querySelector('.cafe-status'));
           speak(b.dataset.cafe==='example'?p[3]:p[1]);break;
-        case 'compare':root.querySelector('.cafe-example').hidden=false;root.querySelector('.cafe-next').hidden=false;b.hidden=true;root.querySelector('.cafe-example').scrollIntoView({block:'nearest'});break;
-        case 'hide':root.querySelector('.cafe-example').hidden=true;root.querySelector('.cafe-next').hidden=true;root.querySelector('[data-cafe="compare"]').hidden=false;root.querySelector('.cafe-label').scrollIntoView({block:'nearest'});root.querySelector('.cafe-draft').focus({preventScroll:true});hush();break;
-        case 'next':if(recalling){recalling=false;home();}else if(step<3){step++;scene();}else finish();break;
+        }
+        case 'compare':{
+          const example=root.querySelector('.cafe-example');
+          if(recalling){
+            const own=root.querySelector('.cafe-own');
+            const text=root.querySelector('.cafe-draft').value.trim();
+            own.hidden=!text;
+            own.querySelector('p').textContent=text;
+            root.querySelector('.cafe-prep').hidden=true;
+          }
+          example.hidden=false;
+          root.querySelector('.cafe-next').hidden=false;
+          b.hidden=true;
+          example.tabIndex=-1;
+          example.focus({preventScroll:true});
+          example.scrollIntoView({block:'start'});
+          break;
+        }
+        case 'hide':{
+          const compare=root.querySelector('[data-cafe="compare"]');
+          root.querySelector('.cafe-example').hidden=true;
+          root.querySelector('.cafe-next').hidden=true;
+          root.querySelectorAll('.cafe-hint').forEach(item=>item.open=false);
+          if(recalling){
+            root.querySelector('.cafe-prep').hidden=false;
+            root.querySelector('.cafe-own p').textContent='';
+          }
+          compare.hidden=false;
+          const field=root.querySelector('.cafe-draft');
+          const target=field.getClientRects().length?field:compare;
+          target.focus({preventScroll:true});
+          root.scrollTop=0;
+          target.scrollIntoView({block:'nearest'});
+          hush();break;
+        }
+        case 'next':if(!recalling && step<3){step++;scene();}else finish();break;
         case 'close':hush();close();break;
       }
     }
     root.addEventListener('click',click);
-    if(old){lessonIndex=old.lesson;recalling=true;scene();}else home();
+    home();
     return ()=>{dead=true;hush();root.removeEventListener('click',click);root.replaceChildren();root.classList.remove('cafe-root');};
   }
-  window.Cafe=Object.freeze({mount,label});
+  window.Cafe=Object.freeze({mount,label,valid,history});
 })();

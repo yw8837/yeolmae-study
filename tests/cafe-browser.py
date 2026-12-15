@@ -83,7 +83,7 @@ def main():
         assert page.evaluate('voices.length') == 0
         assert '차 주문' in page.evaluate("Cafe.label(0,'2026-12-15',null)")
         assert page.evaluate("Cafe.label(7,'2026-12-15',null) === Cafe.label(0,'2026-12-15',null)")
-        assert page.evaluate("Cafe.label(0,'2026-12-15',{lesson:5,day:'2026-12-14'})") == '지난 표현을 다른 장소에서 떠올리기'
+        assert page.evaluate("Cafe.label(0,'2026-12-15',{lesson:5,day:'2026-12-14'})") == '호텔 복습 · 10분 안에 택시 부탁하기'
         assert page.evaluate('localStorage.length') == 0
         action('start').click()
         expect(page.locator('.cafe-example')).to_be_visible()
@@ -115,8 +115,8 @@ def main():
         action('compare').click()
         action('next').click()
         assert page.evaluate('receipts') == [{'lesson': 0}]
-        expect(page.locator('.cafe-save-status')).to_contain_text('다음 날,')
-        expect(action('close')).to_have_text('연습 마치기')
+        expect(page.locator('.cafe-save-status')).to_contain_text('내일은')
+        expect(action('close')).to_have_text('오늘은 여기까지')
         action('close').click()
         assert page.evaluate('cafeClosed') == 1
 
@@ -154,17 +154,17 @@ def main():
         expect(page.locator('.cafe-save-status')).to_have_text('연습 기록을 저장하고 있어요.')
         page.evaluate('finishReject(new Error("Synthetic storage failure"))')
         expect(page.locator('.cafe-save-status')).to_contain_text('저장하지 못했어요')
-        expect(page.locator('.cafe-save-status')).not_to_contain_text('다음 날,')
+        expect(page.locator('.cafe-save-status')).not_to_contain_text('내일은')
         complete('pending')
         page.evaluate('finishResolve(true)')
-        expect(page.locator('.cafe-save-status')).to_contain_text('다음 날,')
+        expect(page.locator('.cafe-save-status')).to_contain_text('내일은')
         for mode in ['throw','false']:
             complete(mode)
             expect(page.locator('.cafe-save-status')).to_contain_text('저장하지 못했어요')
         complete('pending')
-        action('home').click()
+        expect(action('more')).to_have_count(0)
+        page.evaluate('disposeCafe()')
         page.evaluate('finishReject(new Error("Late synthetic storage failure"))')
-        expect(action('start')).to_be_visible()
         expect(page.locator('.cafe-save-status')).to_have_count(0)
 
         # The integration root can scroll independently inside its parent dialog.
@@ -177,6 +177,7 @@ def main():
         # Next day begins with retrieval in a different place, with optional prior-expression help.
         for last in range(6):
             mount(previous={'day': '2026-12-14', 'lesson': last})
+            page.locator(f'.cafe-stops [data-cafe-review="{last}"]').click()
             scene_matches(last, 4)
             expect(page.locator('.cafe-recall-note')).to_contain_text('어제')
             expect(page.locator('.cafe-example')).to_be_hidden()
@@ -186,7 +187,20 @@ def main():
             action('compare').click()
             action('next').click()
             expect(action('start')).to_be_visible()
-            assert page.evaluate('receipts') == []
+            assert page.evaluate('receipts') == [{'lesson':last,'review':'2026-12-14'}]
+            expect(page.locator('.cafe-stops')).to_have_count(0)
+        mount(previous={'day':'2026-12-14','lesson':0},finish_mode='pending')
+        page.locator('[data-cafe-review="0"]').click()
+        action('compare').click()
+        action('next').click()
+        expect(action('next')).to_be_disabled()
+        page.evaluate('finishReject(new Error("Synthetic storage failure"))')
+        expect(action('next')).to_have_text('다시 저장')
+        expect(page.locator('.cafe-save-status')).to_contain_text('저장하지 못했어요')
+        action('next').click()
+        page.evaluate('finishResolve(true)')
+        expect(page.locator('.cafe-complete')).to_be_visible()
+        expect(page.locator('.cafe-stops')).to_have_count(0)
         mount(previous={'day':'2026-12-15','lesson':0})
         expect(action('start')).to_be_visible()
         mount(previous={'day':'2026-12-14','lesson':99})

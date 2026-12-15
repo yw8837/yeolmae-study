@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 PRIVATE_DRAFT = 'MINI_PRIVATE_DRAFT_6d26882a Two teas, please.'
 PRIVATE_TOKEN = PRIVATE_DRAFT.split()[0]
-ALLOWED_PROGRESS = {'days', 'picnicDays', 'cafePractice'}
+ALLOWED_PROGRESS = {'days', 'picnicDays', 'cafePractice', 'cafeHistory'}
 
 
 def verify(browser, target):
@@ -126,7 +126,7 @@ def verify(browser, target):
             cafe_action('next').click()
         expect(cafe_action('close')).to_be_visible()
         # Web Locks may still be waiting to commit when the result first appears.
-        expect(page.locator('.cafe-save-status')).to_contain_text('다음 날,' if saved else '저장하지 못했어요')
+        expect(page.locator('.cafe-save-status')).to_contain_text('내일은' if saved else '저장하지 못했어요')
 
     choose_language(page, 'ko')
     page.select_option('#desk-level', '0')
@@ -187,33 +187,137 @@ def verify(browser, target):
     assert after.get('cafePractice') == {'day': '2026-12-15', 'lesson': 0}, after.get('cafePractice')
     assert after.get('picnicDays') == before.get('picnicDays')
     assert after.get('days', []).count('2026-12-15') == 1
+    def shot(name):
+        if not target.startswith('file:'):
+            folder=ROOT/'output'
+            if browser.browser_type.name=='webkit':
+                folder=folder/'webkit'
+            folder.mkdir(exist_ok=True,parents=True)
+            page.screenshot(path=folder/f'cafe19-{name}.png')
+
+    def visible_button(locator):
+        expect(locator).to_be_in_viewport(ratio=1)
+        assert locator.evaluate("""el=>{
+          const r=el.getBoundingClientRect();
+          return r.height>=44 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        }""")
+
+    expect(page.locator('.cafe-save-status')).to_contain_text('베이글 두 개')
+    expect(cafe_action('more')).to_contain_text('오트밀크')
+    visible_button(cafe_action('more'))
+    visible_button(cafe_action('close'))
+    shot('after-done')
+    cafe_action('more').click()
+    expect(page.locator('.cafe-title')).to_contain_text('오트밀크')
+    finish_cafe()
+    expect(page.locator('.cafe-save-status')).to_contain_text('치즈')
+    second = unchanged(before)
+    assert second['cafePractice']=={'day':'2026-12-15','lesson':1}
+    assert second['cafeHistory']=={str(i):{'day':'2026-12-15'} for i in range(2)}
     cafe_action('close').click()
     expect(page.locator('dialog.mini-dialog[open]')).to_have_count(0)
     private()
     opened('cafe')
-    expect(cafe_action('start')).to_be_visible()
+    expect(cafe_action('start')).to_contain_text('케이크')
     expect(page.locator('.cafe-recall-note')).to_have_count(0)
     closed(kind='cafe')
 
-    # A new Korean calendar day opens retrieval in a new setting before the example.
+    # A new day offers both transfers without making them prerequisites.
     page.clock.set_fixed_time(now + timedelta(days=1))
     page.reload()
     before = profile()
     opened('cafe')
+    review=lambda i:page.locator(f'.cafe-stops [data-cafe-review="{i}"]')
+    expect(page.locator('.cafe-stops button')).to_have_count(2)
+    visible_button(review(0))
+    visible_button(review(1))
+    visible_button(cafe_action('start'))
+    shot('after-offer')
+    review(0).click()
     expect(page.locator('.cafe-recall-note')).to_contain_text('어제')
     expect(page.locator('.cafe-example')).to_be_hidden()
     expect(page.locator('.cafe-previous')).not_to_have_attribute('open', '')
+    visible_button(cafe_action('compare'))
+    shot('after-prompt')
+    visible_button(cafe_action('home'))
+    page.locator('.cafe-previous>summary').click()
+    expect(page.locator('.cafe-previous')).to_contain_text('bagels')
+    page.locator('.cafe-previous>summary').click()
+    page.locator('.cafe-write>summary').click()
     expect(page.locator('#cafe-draft')).to_have_value('')
     page.locator('#cafe-draft').fill(PRIVATE_DRAFT)
     cafe_action('compare').click()
     expect(page.locator('.cafe-example')).to_be_visible()
+    expect(page.locator('.cafe-own p')).to_have_text(PRIVATE_DRAFT)
+    expect(page.locator('.cafe-prep')).to_be_hidden()
+    private()
+    cafe_action('hide').click()
+    expect(page.locator('#cafe-draft')).to_have_value(PRIVATE_DRAFT)
+    expect(page.locator('.cafe-own p')).to_be_empty()
+    closed(kind='cafe')
+    assert profile()==before, 'Viewing an example alone cannot finish a review'
+    opened('cafe')
+    review(0).click()
+    expect(page.locator('#cafe-draft')).to_have_value('')
+    page.locator('.cafe-write>summary').click()
+    page.locator('#cafe-draft').fill('Two bagels, please.')
+    cafe_action('compare').click()
+    expect(page.locator('.cafe-own p')).to_have_text('Two bagels, please.')
+    visible_button(cafe_action('next'))
+    shot('after-check')
+    # A rejected write must leave the review pending, both on disk and in memory.
+    page.evaluate('''key=>{
+      const save=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,v){
+        if(k===key){
+          Storage.prototype.setItem=save;
+          throw new DOMException('Full','QuotaExceededError');
+        }
+        return save.call(this,k,v);
+      };
+    }''', KEY)
     cafe_action('next').click()
-    expect(cafe_action('start')).to_be_visible()
-    assert profile() == before, 'Recalling an old expression completed an unstarted new lesson'
+    expect(cafe_action('next')).to_have_text('다시 저장')
+    expect(page.locator('.cafe-save-status')).to_contain_text('저장하지 못했어요')
+    assert profile()==before
+    memory=page.evaluate('studyCloudLocal.snapshot().profiles[0]')
+    assert memory['cafeHistory']==before['cafeHistory'] and memory['days']==before['days']
+    cafe_action('next').click()
+    expect(page.locator('.cafe-complete')).to_contain_text('빵집')
+    expect(page.locator('.cafe-stops button')).to_have_count(1)
+    shot('after-one')
+    firstReview = unchanged(before)
+    assert firstReview['cafePractice']==before['cafePractice']
+    assert firstReview['cafeHistory']=={'0':{'day':'2026-12-15','reviewed':'2026-12-16'},'1':{'day':'2026-12-15'}}
+    assert firstReview['days'].count('2026-12-16')==1
     closed(kind='cafe')
     page.reload()
     opened('cafe')
+    expect(review(0)).to_have_count(0)
+    review(1).click()
+    expect(page.locator('.cafe-title')).to_contain_text('치즈')
+    cafe_action('compare').click()
+    cafe_action('next').click()
+    expect(page.locator('.cafe-complete')).to_have_text('오늘 복습을 모두 마쳤어요.')
+    expect(page.locator('.cafe-eyebrow')).to_contain_text('새 수업')
+    expect(page.locator('.cafe-stops button')).to_have_count(0)
+    after = unchanged(before)
+    assert after['cafePractice']==before['cafePractice']
+    assert after['cafeHistory']=={str(i):{'day':'2026-12-15','reviewed':'2026-12-16'} for i in range(2)}
+    assert after['days'].count('2026-12-16')==1
+    shot('after-both')
+    closed(kind='cafe')
+    page.reload()
+    opened('cafe')
+    expect(cafe_action('start')).to_contain_text('케이크')
+    expect(page.locator('.cafe-stops')).to_have_count(0)
+    page.locator('.cafe-repeat>summary').click()
+    page.locator('.cafe-repeat [data-cafe-review="0"]').click()
     expect(page.locator('#cafe-draft')).to_have_value('')
+    cafe_action('compare').click()
+    cafe_action('next').click()
+    expect(cafe_action('start')).to_be_visible()
+    assert profile()==after, 'Optional replay must not change progress'
     closed(kind='cafe')
 
     choose_language(page, 'ko')
@@ -239,6 +343,8 @@ def verify(browser, target):
             closed(kind='picnic')
             choose_language(page, 'en')
             opened('cafe')
+            page.locator('.cafe-repeat>summary').click()
+            page.locator('.cafe-repeat [data-cafe-review="0"]').click()
             expect(page.locator('.cafe-example')).to_be_hidden()
             cafe_action('compare').click()
             fits()
@@ -251,8 +357,7 @@ def verify(browser, target):
         choose_language(page, lang)
         opened(kind)
         if kind == 'cafe':
-            cafe_action('compare').click()
-            cafe_action('next').click()
+            expect(page.locator('.cafe-stops')).to_have_count(0)
             cafe_action('start').click()
         else:
             learn_picnic()
@@ -274,19 +379,53 @@ def verify(browser, target):
         for field in ALLOWED_PROGRESS:
             assert current.get(field) == memory.get(field), field
         closed(kind=kind)
+    # This disposable profile now simulates a backup from before per-lesson history.
+    page.reload(wait_until='domcontentloaded',timeout=45000)
+    choose_language(page,'en')
+    page.evaluate('''key=>{
+      const db=JSON.parse(localStorage.getItem(key));
+      const p=db.profiles.find(x=>x.id===db.active);
+      delete p.cafeHistory;
+      p.cafePractice={lesson:0,day:'2026-12-15'};
+      localStorage.setItem(key,JSON.stringify(db));
+    }''',KEY)
+    page.reload(wait_until='domcontentloaded',timeout=45000)
+    opened('cafe')
+    expect(review(0)).to_be_visible()
+    page.locator('.cafe-picker>summary').click()
+    page.locator('[data-cafe-lesson="0"]').click()
+    for i in range(4):
+        if i:
+            cafe_action('compare').click()
+        cafe_action('next').click()
+    expect(cafe_action('review')).to_contain_text('빵집')
+    expect(page.locator('.cafe-save-status')).not_to_contain_text('내일')
+    assert profile()['cafePractice']=={'day':'2026-12-18','lesson':0}
+    assert profile()['cafeHistory']=={'0':{'day':'2026-12-15'}}
+    closed(kind='cafe')
+    page.reload(wait_until='domcontentloaded',timeout=45000)
+    opened('cafe')
+    review(0).click()
+    expect(page.locator('.cafe-recall-note')).to_contain_text('지난번')
+    cafe_action('compare').click()
+    cafe_action('next').click()
+    expect(page.locator('.cafe-complete')).to_be_visible()
+    assert profile()['cafeHistory']=={'0':{'day':'2026-12-15','reviewed':'2026-12-18'}}
+    closed(kind='cafe')
     private()
     assert not errors, errors
     ctx.close()
-    print('MINI_BROWSER_OK', target, 'home entry, restart/close, daily stickers, cafe recall, progress isolation, draft privacy, 320px/dark', flush=True)
+    print('MINI_BROWSER_OK', target, 'home entry, restart/close, daily stickers, two cafe reviews, rollback, legacy replay, progress isolation, draft privacy, 320px/dark', flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('targets', nargs='*', help='HTTP(S)/file URL or existing local HTML path')
+    parser.add_argument('--webkit', action='store_true', help='Use WebKit in an isolated context')
     parser.add_argument('--portable', action='store_true', help='Check the existing portable HTML, without building it')
     args = parser.parse_args()
     with serving() as local, sync_playwright() as pw:
-        browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
+        browser = pw.webkit.launch() if args.webkit else pw.chromium.launch(channel=BROWSER_CHANNEL)
         targets = args.targets[:]
         if args.portable:
             targets.append((ROOT / '열매스터디.html').as_uri())
