@@ -93,6 +93,10 @@ def verify(browser, base):
     assert vocab()['cards']==pending['cards']
     page.reload(wait_until='domcontentloaded')
     expect(page.locator('.graded-step')).to_contain_text('떠올리기 1 / 3')
+    # A reload has no playback gesture. Request the prompt before picking a picture.
+    expect(page.locator(".graded-emoji").first).to_be_disabled()
+    page.locator(".young-replay").click()
+    expect(page.locator(".graded-emoji").first).to_be_enabled()
     for i in range(3):
         run=vocab()['runs']['ko0']
         assert not run['fresh'] and run['queue'][i] in fixture['cards']

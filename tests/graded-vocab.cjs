@@ -135,7 +135,72 @@ async function main() {
   assert.equal(api.assess(child,"ko",round.queue[0],false,startTime).correct,false);
   assert.equal(child.gradedVocab.cards[round.queue[0]][0],0,"picture hint is guided practice");
   assert.deepEqual(api.corrections(child,"ko",round),[],"assisted correct is not a wrong choice");
+  assert.equal(api.roundProgress(round).total,round.size+1,"intentional hint keeps retry");
+  api.advance(child,"ko");
+  api.pictureHint(child,"ko",true);
+  const assisted=api.entryFor(round).id;
+  assert.equal(api.assess(child,"ko",assisted,false,startTime).correct,false);
+  assert.equal(api.roundProgress(round).total,round.size+1,"automatic match adds no retry");
+  api.advance(child,"ko");
+  api.pictureHint(child,"ko",true);
+  const miss=api.entryFor(round).id;
+  api.assess(child,"ko","",false,startTime);
+  assert.equal(api.roundProgress(round).total,round.size+2);
+  assert.ok(api.valid(child.gradedVocab));
+  for(const invalid of [[assisted,assisted],[miss]]) {
+    const copy=JSON.parse(JSON.stringify(child.gradedVocab));
+    copy.runs.ko0.quietMatches=invalid;
+    assert.ok(!api.valid(copy));
+  }
+  const badLanguage=JSON.parse(JSON.stringify(retryProfile.gradedVocab));
+  Object.values(badLanguage.runs)[0].quietMatches=[target.id];
+  assert.ok(!api.valid(badLanguage));
+  api.advance(child,"ko");
+  assert.equal(api.entryFor(round).id,round.queue[0]);
+  assert.equal(api.roundProgress(round).next,round.size+2);
   assert.deepEqual(api.corrections(retryProfile,"en",retryRound),[],"unknown is not an incorrect submission");
+  // Order matters: automatic picture matches may be interleaved with real retries.
+  const outcomes=["unaided","manual","silent","wrong","skip"];
+  for(const first of outcomes) for(const second of outcomes) for(const third of outcomes) {
+    const trial={}, order=[first,second,third], repeat=[], errors=[], assisted=[];
+    api.start(trial,"ko",startTime);
+    const run=api.current(trial,"ko");
+    while(run.phase==="teach") api.advance(trial,"ko");
+    for(const kind of order) {
+      const e=api.entryFor(run);
+      if(kind==="silent" || kind==="manual") {
+        api.pictureHint(trial,"ko",kind==="silent");
+        assisted.push(e.id);
+      }
+      if(kind==="wrong" || kind==="skip") errors.push(e.id);
+      if(kind!=="silent" && kind!=="unaided") repeat.push(e.id);
+      const picked=kind==="skip"?"":kind==="wrong"?run.queue[(run.pos+1)%run.size]:e.id;
+      const result=api.assess(trial,"ko",picked,false,startTime);
+      assert.equal(result.correct,kind==="unaided");
+      assert.equal(api.roundProgress(run).total,run.size+repeat.length);
+      api.advance(trial,"ko");
+    }
+    const stored=JSON.stringify(trial.gradedVocab.cards);
+    assert.deepEqual(Object.keys(trial.gradedVocab.pictureMatches||{}),assisted);
+    for(const [index,id] of repeat.entries()) {
+      assert.equal(api.entryFor(run).id,id);
+      assert.equal(api.roundProgress(run).pos,run.size+index);
+      assert.equal(api.assess(trial,"ko",id,false,startTime+60000).first,false);
+      api.advance(trial,"ko");
+    }
+    assert.equal(run.phase,"done");
+    assert.equal(JSON.stringify(trial.gradedVocab.cards),stored);
+    assert.ok(api.valid(trial.gradedVocab));
+    api.start(trial,"ko",startTime+day);
+    const review=api.current(trial,"ko");
+    assert.deepEqual(review.previousMisses,errors);
+    while(review.phase!=="done") {
+      api.assess(trial,"ko",api.entryFor(review).id,false,startTime+day);
+      api.advance(trial,"ko");
+    }
+    assert.deepEqual(Object.keys(trial.gradedVocab.pictureMatches||{}),[]);
+    assert.ok(api.valid(trial.gradedVocab));
+  }
   console.log("GRADED_VOCAB_OK", JSON.stringify({counts,unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size]))}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

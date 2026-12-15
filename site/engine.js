@@ -1271,11 +1271,29 @@
     window.hangulAudio?.stop();
     window.speechSynthesis?.cancel();
   }
+  function youngPrompt(p,run,api=window.GradedVocab) {
+    if(p.studyLang!=="ko" || api.levelFor(p,"ko")!==0 || p.gradedVocab?.readAloud===false) return;
+    if(run?.phase==="teach") return [api.entryFor(run).term];
+    if(run?.phase==="ask") return [api.entryFor(run).term,run.hint?"같은 그림을 골라요.":"그림을 골라요."];
+  }
   function readYoung(parts,firstTile=null) {
     stopYoungAudio();
     const panel=window.document?.querySelector(".in-round .graded-panel,.young-result");
     if(!panel || view!=="graded" || learner().studyLang!=="ko") return;
     const job=youngReading={};
+    const question=panel.querySelector(".young-question");
+    const status=panel.closest(".graded")?.querySelector("[data-young-status]");
+    if(status) status.textContent="";
+    // Do not grade a guess before there is a prompt. The picture hint stays usable.
+    if(question?.querySelector('[data-graded="hint"]')) {
+      const answers=panel.querySelectorAll(".graded-emoji");
+      job.unlock=()=>{
+        for(const button of answers) button.disabled=false;
+        const prompt=panel.querySelector(".graded-prompt");
+        if(prompt && prompt.textContent!=="듣고 그림을 찾아요.") prompt.textContent="듣고 그림을 찾아요.";
+        delete job.unlock;
+      };
+    }
     function play(index) {
       if(youngReading!==job || !panel.isConnected) return;
       const text=parts[index];
@@ -1283,15 +1301,58 @@
         job.tile=panel.querySelector(`[data-graded="syllable"][data-value="${firstTile+index}"]`);
         job.tile?.classList.add("is-playing");
       }
-      const ended=()=>{
-        if(youngReading!==job) return;
+      let settled=false;
+      const started=()=>{if(!settled && youngReading===job) job.unlock?.();};
+      const finish=(failed=false)=>{
+        if(settled || youngReading!==job || !panel.isConnected) return;
+        settled=true;
+        clearTimeout(job.timer);
         job.tile?.classList.remove("is-playing");
+        if(failed && question && index===0) {
+          // A failed instruction after a successful noun must never reveal the answer.
+          const message="소리가 안 나서 그림을 보여 줘요.";
+          youngReading=null;
+          if(!question.querySelector('[data-graded="hint"]')) {
+            if(status) status.textContent=message;
+            return;
+          }
+          change(p=>{
+            if(!panel.isConnected || view!=="graded" || p.studyLang!=="ko") return;
+            window.GradedVocab.pictureHint(p,"ko",true);
+            gradedExposure(p);
+            return true;
+          }).then(opened=>{
+            const note=opened===true && document.querySelector(".graded:has(.young-listen.matching) [data-young-status]");
+            if(note) note.textContent=message;
+          });
+          return;
+        }
+        job.unlock?.();
+        if(failed && !question && status && (parts.length===1 || index===parts.length-1 || firstTile!==null)) {
+          status.textContent=panel.classList.contains("young-result")
+            ?`소리가 안 나요. ‘${text}’ 그림을 다시 눌러 보세요.`
+            :"소리가 안 나요. 스피커를 다시 눌러 보세요.";
+        }
         if(index+1<parts.length) job.timer=setTimeout(()=>play(index+1),300);
         else youngReading=null;
       };
-      const fallback=()=>actions.speak(text,"ko-KR",0.72,false,ended);
+      const ended=()=>finish();
+      const timeout=()=>{
+        if(youngReading!==job || settled || !panel.isConnected) return;
+        finish(true);
+        window.hangulAudio?.stop();
+        window.speechSynthesis?.cancel();
+      };
+      const fallback=()=>{
+        if(youngReading!==job || !panel.isConnected || settled) return;
+        clearTimeout(job.timer);
+        // Some device voices never report an error or end. Let the next noun play.
+        job.timer=setTimeout(timeout,Math.max(4500,text.length*360));
+        actions.speak(text,"ko-KR",0.72,false,ended,()=>finish(true),started);
+      };
       const clip=window.youngClips?.[text];
-      if(!clip || !window.hangulAudio?.play(null,"ko",text,{clip,ended,failed:fallback})) fallback();
+      if(clip) job.timer=setTimeout(timeout,4500);
+      if(!clip || !window.hangulAudio?.play(null,"ko",text,{clip,started,ended,failed:fallback})) fallback();
     }
     play(0);
   }
@@ -1349,10 +1410,8 @@
         api.start(p,lang,Date.now());
         gradedExposure(p);
         go("graded");
-        const round = api.current(p,lang);
-        if (lang === "ko" && api.levelFor(p,lang) === 0 && round?.phase === "teach" && p.gradedVocab.readAloud !== false)
-          return api.entryFor(round).term;
-      }).then(text => { if (typeof text === "string") readYoung([text]); });
+        return youngPrompt(p,api.current(p,lang));
+      }).then(parts=>{if(Array.isArray(parts)) readYoung(parts);});
     },
     studyPlan: (lang,days,preference) => change(p=>{
       if (view!=="lobby" || lang!==p.studyLang || ![3,5,7].includes(days) ||
@@ -1415,10 +1474,8 @@
           api.start(owner,lang,now,true);
           gradedExposure(owner);
           go("graded");
-          const run=api.current(owner,lang);
-          if(lang==="ko" && api.levelFor(owner,lang)===0 && run?.phase==="ask" && owner.gradedVocab.readAloud!==false)
-            return api.entryFor(run).term;
-        }).then(text=>{if(typeof text==="string") readYoung([text,"그림을 골라요."]);});
+          return youngPrompt(owner,api.current(owner,lang));
+        }).then(parts=>{if(Array.isArray(parts)) readYoung(parts);});
       } catch { if(view===origin) go("graded"); }
     },
     gradedSound: (op,value) => {
@@ -1465,8 +1522,7 @@
         const r=api.current(p,lang);
         if(r && r.phase!=="done") {
           const word=api.entryFor(r);
-          if(r.phase==="teach") return {speech:[word.term]};
-          if(r.phase==="ask") return {speech:[word.term,"그림을 골라요."]};
+          if(r.phase==="teach" || r.phase==="ask") return {speech:youngPrompt(p,r)};
           if(r.phase==="feedback") {
             const chosen=api.getEntry(r.chosen);
             const cue=r.correct?(r.hint?"그림을 보고 찾았어요. ":r.pos>=r.size?"다시 떠올렸어요. ":"맞았어요. "):
@@ -1949,7 +2005,7 @@
           go("courses");
         }
       }),
-    speak: (text, lang, rate, optional=false, ended, onFailure) => {
+    speak: (text, lang, rate, optional=false, ended, onFailure, onStart) => {
       const q = resolvedRun();
       const locale=lang || q?.course.lang;
       if(!locale || !text) return;
@@ -1978,6 +2034,7 @@
       }
       const u = new SpeechSynthesisUtterance(String(text));
       u.lang = locale;
+      if(onStart) u.onstart=onStart;
       if(ended) u.onend=ended;
       u.rate = young || rate === 0.72 ? 0.72 : rate === 0.84 ? 0.84 : 0.92;
       if (navigator.onLine === false) {

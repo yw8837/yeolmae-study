@@ -75,6 +75,7 @@ def verify(browser, base):
     for index in range(3):
         expect(page.locator(".graded-emoji")).to_have_count(3)
         correct=state()["answer"]
+        expect(page.locator(".graded-emoji").first).to_be_enabled()
         page.locator('[data-graded="answer"]').evaluate_all("(els,id)=>els.find(e=>e.dataset.value===id).click()",correct)
         expect(page.locator(".graded-feedback")).to_contain_text("다시 떠올렸어요" if index==2 else "맞혔어요")
         click("next")
@@ -136,6 +137,7 @@ def verify(browser, base):
     assert state()["phase"]=="ask"
     for i in range(3):
         ident=state()["answer"]
+        expect(page.locator(".graded-emoji").first).to_be_enabled()
         page.locator(".graded-emoji").evaluate_all("(els,id)=>els.find(e=>e.dataset.value===id).click()",ident)
         expect(page.locator(".graded-feedback")).to_contain_text("지난번엔" if ident==target else "맞혔어요")
         click("next")

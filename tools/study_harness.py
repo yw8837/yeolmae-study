@@ -14,7 +14,7 @@ PORTABLE = (ROOT / "열매스터디.html").as_uri()
 def checks(suite):
     if suite == "live":
         return [[PY, "tools/verify_deployment.py"], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
-                [PY, "tests/young-audio.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
+                [PY, "tests/young-audio.py", LIVE], [PY, "tests/young-silent.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE],
                 [PY, "tests/mini-browser.py", LIVE], [PY, "tests/signs-browser.py", LIVE],
                 [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE]]
@@ -27,11 +27,12 @@ def checks(suite):
             if path.suffix in (".py",".cjs",".mjs"):
                 commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
         commands.extend([[PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
-                         [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"]])
+                         [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"], [PY, "tests/young-silent.py", PORTABLE]])
         return commands
     if suite in ("all", "round"):
         commands.extend([["node", "tests/sign-posts.cjs"], [PY,"tests/signs-browser.py"], [PY,"tests/review-timing-browser.py"]])
-        commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/letter-loading.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"]])
+        commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/letter-loading.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"],
+                         [PY, "tests/young-silent.py"], [PY, "tests/young-silent.py", PORTABLE]])
         commands.extend([["node", "tests/typed-retry.cjs"], ["node", "tests/round-game-vocabulary.cjs"], [PY, "tests/round-game-vocabulary-browser.py"], ["node", "tests/typed-contrast.cjs"], ["node", "tests/graded-feedback.cjs"],
                          [PY, "tests/feedback-browser.py"], [PY, "tests/feedback-browser.py", PORTABLE]])
         commands.extend([["node", "tests/scene-catalog.cjs"], [PY, "tests/recall-play.py"], [PY, "tests/recall-scenes.py"]])

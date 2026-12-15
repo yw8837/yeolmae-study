@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urldefrag
 
-from browser import BROWSER_CHANNEL, KEY, ROOT, choose_language, serving
+from browser import BROWSER_CHANNEL, KEY, ROOT, choose_language, serving, wait_until
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -40,12 +40,22 @@ def verify(browser, target):
           return db.profiles.find(p=>p.id===id)||db.profiles[0];
         }''', KEY)
 
+    def select_level(level):
+        # Web Locks can defer the saved level until after select_option returns.
+        page.select_option('#desk-level', level)
+        wait_until(page, """([key,level])=>{
+          const db=JSON.parse(localStorage.getItem(key));
+          const p=db.profiles.find(v=>v.id===db.active);
+          return p.gradedVocab?.levels[p.studyLang]===level;
+        }""",arg=[KEY,int(level)])
+
     def stable(value):
         return {key: field for key, field in value.items() if key not in ALLOWED_PROGRESS}
 
     def unchanged(before):
         after = profile()
-        assert stable(before) == stable(after), 'Mini practice changed graded progress or another profile field'
+        assert stable(before) == stable(after), [k for k in set(stable(before)) | set(stable(after))
+                                                  if before.get(k) != after.get(k)]
         return after
 
     def private():
@@ -145,7 +155,7 @@ def verify(browser, target):
     assert profile().get('picnicDays') == ['2026-12-15']
 
     # Entry visibility follows language and level, without borrowing another language's flow.
-    page.select_option('#desk-level', '1')
+    select_level('1')
     expect(opener('picnic')).to_have_count(0)
     expect(opener('cafe')).to_have_count(0)
     choose_language(page, 'ja')
@@ -153,10 +163,10 @@ def verify(browser, target):
     choose_language(page, 'en')
     levels = page.locator('#desk-level option').evaluate_all('items=>items.map(item=>item.value)')
     for level in levels:
-        page.select_option('#desk-level', level)
+        select_level(level)
         expect(opener('cafe')).to_be_visible()
         expect(opener('picnic')).to_have_count(0)
-    page.select_option('#desk-level', '0')
+    select_level('0')
 
     before = profile()
     opened('cafe')
@@ -207,7 +217,7 @@ def verify(browser, target):
     closed(kind='cafe')
 
     choose_language(page, 'ko')
-    page.select_option('#desk-level', '0')
+    select_level('0')
     before = profile()
     opened('picnic')
     learn_picnic()

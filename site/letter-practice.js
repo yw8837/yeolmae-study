@@ -90,13 +90,17 @@
         source.connect(context.destination);
         source.onended=done;
         source.start();
+        options.started?.();
       } catch { fail(); }
     }
     try {
       const audio=job.audio=new Audio(uri);
       audio.onended=()=>{if(!job.fallback) done();};
       audio.onerror=fallback;
-      audio.onplaying=()=>{if(job.fallback || current!==job)audio.pause();};
+      audio.onplaying=()=>{
+        if(job.fallback || current!==job) audio.pause();
+        else options.started?.();
+      };
       job.timer=setTimeout(()=>{if(audio.currentTime===0) fallback();},1600);
       audio.play().catch(fallback);
     } catch { fallback(); }

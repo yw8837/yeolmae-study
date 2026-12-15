@@ -117,7 +117,7 @@
       const recap=`<details class="all-answers"><summary>이번 판 단어 ${r.size}개 ${icon("chevron")}</summary><ul class="graded-recap">${ids.map(id=>{
         const e=api.getEntry(id);
         const attempt=r.errors?.[id];
-        const reason=!r.errors?"":!attempt?"힌트로 맞힘":attempt.pick===null?"모르겠어요":"첫 시도 오답";
+        const reason=!r.errors?"":r.quietMatches?.includes(id)?"소리 대신 그림으로 찾음":!attempt?"힌트로 맞힘":attempt.pick===null?"모르겠어요":"첫 시도 오답";
         const result=r.recalled?.includes(id)?"다시 맞힘":reason || "복습 예정";
         return `<li><strong lang="${lang}">${esc(e.term)}</strong><span>${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${result}</small>`:""}</li>`;}).join("")}</ul></details>`;
       const pictureReplay=shortRound?`<div class="picture-replay" role="group" aria-label="그림을 누르면 낱말을 다시 들어요">
@@ -125,7 +125,7 @@
           const e=api.getEntry(id);
           return `<button type="button" data-graded="recap-sound" data-value="${i}" aria-label="${esc(e.term)} 다시 듣기">
             <span aria-hidden="true">${esc(e.picture)}</span><b>${icon("sound")}${esc(e.term)}</b></button>`;
-        }).join("")}</div>`:"";
+        }).join("")}</div><span role="status" data-young-status></span>`:"";
       const gameIds=window.Harvest.practiceIds(p,lang,r);
       const games=gameIds.length>1?`${window.RecallPlay.launchLabel(lang,shortRound,gameIds.length)}
           <button type="button" data-harvest>${window.Harvest.fruit(true)}<span>열매 따기</span></button>`:"";
@@ -139,11 +139,13 @@
       const account=location.protocol==="file:"?go("기록을 파일로 보관하기","settings","backup-link"):
         go(shortRound?"보호자용 · 계정에 기록 보관하기":"계정에 기록 보관하기","account","backup-link");
       if(shortRound) adultSettings=`<h3>보호자용</h3>${account}${target}${recap}`;
-      const youngScore=first===r.size?`${first}개 다 맞혔어요!`:`처음에 ${first}개 맞혔어요`;
+      const matched=shortRound && r.errors?r.missed.filter(id=>!r.errors[id] && !r.recalled?.includes(id)).length:0;
+      const youngScore=matched && !first?`그림으로 ${matched}개 찾았어요!`:first===r.size?`${first}개 다 맞혔어요!`:`처음에 ${first}개 맞혔어요`;
       panel=`<section class="graded-panel vocab-result${shortRound?" young-result":""}">
         <div class="round-celebration">${shortRound?window.Harvest.fruit(true):portrait(index)}
           <div><h2 data-graded-focus tabindex="-1">${shortRound?youngScore:score}</h2>
-          ${retry?`<p>${retry}</p>`:""}${win}</div></div>
+          ${matched && first?`<p>그림을 보고 ${matched}개 더 찾았어요.</p>`:""}
+          ${retry && (!matched || corrected)?`<p>${retry}</p>`:""}${win}</div></div>
         ${shortRound?pictureReplay:target}${follow}
         ${!shortRound || correction?`<div class="round-notes">${correction}${shortRound?"":recap}</div>`:""}
         <div class="round-play">${games}${window.StudyMini?.invite(vm,icon,esc,true)||go(icon("chat")+"<span>말하기 여행</span>","trip","trip-invite")}</div>
@@ -161,19 +163,21 @@
         ${available?`<div class="graded-exits">${button(shortRound?"그림 세 개 찾기":"단어 공부 시작","start","primary")}</div>`:""}</section>`;
     } else {
       const e=api.entryFor(r), scene=api.retryScene(lang,r,e);
+      const stepInfo=api.roundProgress(r);
       const step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
-        r.pos>=r.size?`한 번 더 떠올리기 · ${r.pos-r.size+1} / ${r.missed.length}`:`떠올리기 ${r.pos+1} / ${r.size}`;
+        r.pos>=r.size?`한 번 더 떠올리기 · ${stepInfo.pos-r.size+1} / ${stepInfo.total-r.size}`:`떠올리기 ${r.pos+1} / ${r.size}`;
       const teaching=r.phase==="teach";
       const trailItems=teaching?r.fresh:r.queue.slice(0,r.size);
       const trail=`<span class="graded-trail" aria-hidden="true">${trailItems.map((id,i)=>{
         if(teaching) return window.Harvest.fruit(i<=r.taught);
+        if(r.quietMatches?.includes(id)) return icon("picture","guided-match");
         if(r.missed.includes(id) && !r.recalled?.includes(id)) return icon("repeat","pending-retry");
         return window.Harvest.fruit(i<r.pos || (i===r.pos && r.phase==="feedback"));
       }).join("")}</span>`;
       const tag=`<p class="graded-step">${esc(step)}${trail}</p>`;
       let contents;
       if(r.phase==="teach") {
-        const next=button(r.taught+1===r.fresh.length?"기억해 보기":"다음 단어","next","primary");
+        const next=button((r.taught+1===r.fresh.length?"기억해 보기":"다음 단어")+(shortRound?icon("arrow"):""),"next","primary");
         const play=r.taught>=1?window.RecallPlay.launchLabel(lang,lang==="ko" && level===0,r.taught+1,true):"";
         contents=details(e)+`<div class="teach-actions">${play}${next}</div>`;
       }
@@ -189,12 +193,17 @@
         const feedback=!r.correct?(comparison?"이 부분만 달라요.":typedMiss?"정답을 확인해요.":r.pos<r.size?"끝에 한 번 더 나와요.":"정답을 확인해요."): r.hint?"그림을 보고 찾았어요.":r.pos>=r.size?esc(scene?.after || "다시 떠올렸어요!"):
           r.previousMisses?.includes(e.id)?"지난번엔 헷갈렸던 단어, 이번엔 맞혔어요!":
           streak>1?`${streak}개 연속으로 맞혔어요!`:"맞혔어요.";
-        contents=`<p role="status" class="graded-feedback" tabindex="-1" data-graded-focus>${r.correct?window.Harvest.fruit(true):""} ${feedback}</p>`+comparison+contrast+details(e,scene)+button(r.pos+1===r.queue.length?"한 판 마치기":"다음으로","next","primary");
+        contents=`<p role="status" class="graded-feedback" tabindex="-1" data-graded-focus>${r.correct?window.Harvest.fruit(true):""} ${feedback}</p>`+comparison+contrast+details(e,scene)+button((stepInfo.next===r.queue.length?"한 판 마치기":"다음으로")+(shortRound?icon(stepInfo.next===r.queue.length?"check":"arrow"):""),"next","primary");
       }
       else {
         const mode=api.modeFor(p,lang,r,e), options=api.choices(p,lang,r,e,mode);
-        const prompt=mode==="picture"?"소리를 듣고 그림을 골라요.":mode==="meaning"?"어떤 뜻일까요?":mode==="reading"?"어떻게 읽을까요?":mode==="definition"?"이 풀이에 맞는 단어는?":mode==="context"?"빈칸에 들어갈 단어는?":"이 뜻을 가진 단어는?";
-        const clue=mode==="picture"?(r.hint?`<span class="graded-picture">${esc(e.picture)}</span>${esc(e.term)} · 같은 그림을 골라요.`:speak()+" "+button("그림 힌트","hint")):mode==="meaning"?esc(e.term)+" "+speak():mode==="reading"?esc(e.term):mode==="definition"?esc(e.definition):mode==="context"?esc(api.cloze(e,lang)):esc(e.meaning)+(lang==="ko" && level>=api.coreLevels.ko && e.gloss?`<p lang="en">${esc(e.gloss)}</p>`:"");
+        const picturePrompt=r.hint?"같은 그림을 찾아요.":p.gradedVocab.readAloud===false?"듣기를 눌러요.":"듣고 그림을 찾아요.";
+        const prompt=mode==="picture"?picturePrompt:mode==="meaning"?"어떤 뜻일까요?":mode==="reading"?"어떻게 읽을까요?":mode==="definition"?"이 풀이에 맞는 단어는?":mode==="context"?"빈칸에 들어갈 단어는?":"이 뜻을 가진 단어는?";
+        const pictureClue=mode!=="picture"?"":`<div class="young-listen${r.hint?" matching":""}">
+          ${r.hint?`<span class="young-match"><span class="graded-picture" aria-hidden="true">${esc(e.picture)}</span>${esc(e.term)}</span>`:""}
+          ${button(icon("sound")+(r.hint?"다시 듣기":"듣기"),"sound","young-replay")}
+          ${r.hint?"":button(icon("picture")+"그림 힌트","hint","young-hint")}</div>`;
+        const clue=mode==="picture"?pictureClue:mode==="meaning"?esc(e.term)+" "+speak():mode==="reading"?esc(e.term):mode==="definition"?esc(e.definition):mode==="context"?esc(api.cloze(e,lang)):esc(e.meaning)+(lang==="ko" && level>=api.coreLevels.ko && e.gloss?`<p lang="en">${esc(e.gloss)}</p>`:"");
         const canWrite=!["picture","meaning"].includes(mode);
         const writing=canWrite && api.writing(r,e);
         const switchMode=canWrite?button(writing?icon("book")+" 보기에서 고르기":icon("pencil")+" 직접 입력하기","writing","graded-write",String(!writing)):"";
@@ -205,12 +214,12 @@
         const reading=scene && mode==="reading";
         const cue=reading?"밑줄 친 말은 어떻게 읽을까요?":scene?scene.cue:mode==="context"?api.contextCue(e):"";
         const gap=reading?`<strong class="retry-word">${esc(e.term)}</strong>`:'<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>';
-        const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(scene?`<div class="graded-clue retry-line" lang="${lang}">${esc(line.before)}${gap}${esc(line.after)}</div>`:`<div class="graded-clue">${clue}</div>`);
+        const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(scene?`<div class="graded-clue retry-line" lang="${lang}">${esc(line.before)}${gap}${esc(line.after)}</div>`:`<div class="graded-clue${mode==="picture"?" young-question":""}">${clue}</div>`);
         const answers=writing?answerInput:`<div class="graded-options${mode==="picture" && options.length===3?" picture-trio":""}">${options.map((item,index)=>{
           const value=esc(line && !reading?line.show(item.term):api.optionValue(item,mode));
           const picture=mode==="picture";
           const badge=picture?"":`<span class="graded-option-number" data-number="${index+1}" aria-hidden="true"></span>`;
-          return `<button type="button" data-graded="answer" data-value="${esc(item.id)}" ${picture?`class="graded-emoji" aria-label="${esc(item.term)}"`:""}>${badge}<span>${value}</span></button>`;
+          return `<button type="button" data-graded="answer" data-value="${esc(item.id)}" ${picture?`class="graded-emoji" aria-label="${esc(item.term)}"${r.hint?"":" disabled"}`:""}>${badge}<span>${value}</span></button>`;
         }).join("")}</div>`;
         const skip=button("잘 모르겠어요","answer","graded-skip");
         const retry=r.format===2 && r.pos>=r.size;
@@ -224,7 +233,7 @@
       ?button("이 수준의 한자어 더 익히기","level","secondary",level+api.coreLevels.ja):"";
     const sources=level>=api.coreLevels[lang]?`<p>국립국어원 한국어기초사전 · <a href="https://creativecommons.org/licenses/by-sa/2.0/kr/">CC BY-SA 2.0 KR</a>. 표제어와 뜻을 선별해 재구성했습니다.${lang==="en"?" 영어 난도 자료는 도쿄외국어대학교 토노 연구실의 CEFR-J와 Octanove Labs의 C1/C2 등급(CC BY-SA 4.0)을 사용했습니다.":lang==="ja"?" JMdict의 일반 표기와 읽기를 대조하고 KANJIDIC2의 한자 난도와 빈도를 이용해 읽기 단계를 정했습니다.":""}</p>`:lang==="ja"?`<p>일본어 표기와 읽기는 JMdict(EDRDG), 일부 뜻은 위키낱말사전과 OMW 자료를 사용했습니다. <a href="https://study.studioyeolmae.com/vocab-licenses/GRADED-JA-LICENSE.txt">출처와 이용 조건</a></p>`:"";
     const info=!active && sources?`<details class="graded-credit"><summary>어휘 자료</summary>${sources}</details>`:"";
-    const voice=lang==="ko" && level===0?'<small class="young-voice-note">AI 합성 음성</small>':"";
+    const voice=shortRound?'<small class="young-voice-note"><span role="status" data-young-status></span>AI 합성 음성</small>':"";
     if(finish) return `<div class="graded finished">${heading}
       <div class="graded-level">${levelSelect}${adultSettings}${shelf}${extension}${info}${go("무료·플러스 이용 안내","plans","text-link")}</div>${panel}</div>`;
     return `<div class="graded${active?" in-round":""}">${heading}${controls}${panel}${voice}${active?"":shelf}${extension}${info}</div>`;

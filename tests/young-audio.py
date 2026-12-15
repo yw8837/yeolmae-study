@@ -223,7 +223,12 @@ def verify(browser, base):
             expect(page.locator(".graded-phase-ask")).to_be_visible()
             answer=page.evaluate("""()=>{const p=studyCloudLocal.snapshot().profiles[0];
               return GradedVocab.entryFor(GradedVocab.current(p,"ko")).id}""")
-            page.locator(f'[data-graded="answer"][data-value="{answer}"]').click()
+            option=page.locator(f'[data-graded="answer"][data-value="{answer}"]')
+            expect(option).to_be_disabled()
+            played=start_after_click(page,page.locator(".young-replay"),answer.split("/",1)[1])
+            expect(option).to_be_enabled()
+            ended(page,played)
+            option.click()
             page.locator('[data-graded="next"]').click()
         expect(page.locator(".young-result")).to_be_visible()
         snapshot=page.evaluate("studyCloudLocal.snapshot()")

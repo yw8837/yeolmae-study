@@ -218,6 +218,7 @@ package_files.extend(['docs/디자인참고-학습화면.md','docs/ui-qa/word-ja
 package_files.extend('docs/ui-qa/'+name+'-390.png' for name in ('lobby','flash','basics','return','ko-finish','word-ko','split-ko'))
 package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-320','lobby-360-dark','lobby-1280','account-360','preferences-360','correction-phone','picture-390'))
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
+package_files.extend('docs/ui-qa/quiet-'+name+'-320.png' for name in ('listen','match','feedback','finish'))
 package_files.extend('docs/ui-qa/signs-'+name+'.png' for name in ('n5-explain','n5-quiz','n5-arrival','n5-recall','n1-390'))
 package_files.extend(['docs/ui-qa/feedback-young-320.png','docs/ui-qa/feedback-kana-compact.png'])
 package_files.extend('docs/ui-qa/mini-'+name+'.png' for name in ('home-320','picnic-320','reward-320','order-320','offer-390'))

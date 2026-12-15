@@ -333,8 +333,9 @@ SOFTWARE.
       title=firstWords?"그림으로 낱말 3개":"오늘의 "+name+" 단어";
       if(!run) hint=firstWords?"소리를 듣고 그림을 찾아요.":lang==="ja"?"읽는 법을 익히고 퀴즈를 풀어요.":"뜻을 익히고 퀴즈를 풀어요.";
       if(graded) {
-        const teach=run.phase==="teach", total=teach?run.fresh.length:run.queue.length;
-        const pos=teach?run.taught:run.pos+Number(run.phase==="feedback");
+        const step=api.roundProgress(run);
+        const teach=run.phase==="teach", total=teach?run.fresh.length:step.total;
+        const pos=teach?run.taught:step.pos+Number(run.phase==="feedback");
         progress=meter(pos,total);
         title=run.phase==="feedback"?"풀이를 확인해요":(teach?"새 단어 ":"남은 문제 ")+(total-pos)+"개";
       } else if(p.gradedVocab?.paused?.[lang+level]) {
@@ -343,7 +344,7 @@ SOFTWARE.
       } else if(run) {
         const learned=(api.deck(lang,level) || run.queue.slice(0,run.size).map(id=>({id}))).filter(e=>p.gradedVocab.cards[e.id]);
         const due=learned.filter(e=>p.gradedVocab.cards[e.id][1]<=Date.now());
-        const retry=due.filter(e=>p.gradedVocab.cards[e.id][0]===0).length;
+        const retry=due.filter(e=>p.gradedVocab.cards[e.id][0]===0 && !p.gradedVocab.pictureMatches?.[e.id]).length;
         title=retry?`헷갈렸던 ${retry}개, 기억나요?`:due.length?`배운 단어 ${due.length}개, 기억나요?`:"다음 단어를 만나 볼까요?";
         if(!due.length && !api.dueCount(p,lang)) {
           const dates=Object.entries(p.gradedVocab.cards).filter(([id])=>id.startsWith(lang+"/") ||

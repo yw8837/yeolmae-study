@@ -42,7 +42,7 @@ def verify(browser, url):
             expect(page.locator(".graded-options button").first).to_be_visible()
             answer=page.evaluate("""()=>{const p=studyCloudLocal.snapshot().profiles[0];
               return GradedVocab.entryFor(GradedVocab.current(p,p.studyLang)).id}""")
-            page.locator(".graded-options button").evaluate_all("(list,id)=>list.find(b=>b.dataset.value===id).click()",answer)
+            page.locator(f'.graded-options button[data-value="{answer}"]').click()
             page.locator('[data-graded="next"]').click()
         play=page.locator("[data-harvest]")
         expect(play).to_be_visible()

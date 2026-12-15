@@ -18,6 +18,8 @@
 
 ## 오늘의 공부
 
+**한글 낱말이 안 들리면 그림으로 찾아요.** [한글 유아](https://study.studioyeolmae.com/?lang=ko)에서 **낱말 3개 배우기**를 누르세요. [듣기 옆 그림 힌트](docs/ui-qa/quiet-listen-320.png)를 누르면 [찾을 그림](docs/ui-qa/quiet-match-320.png)이 보여요. 녹음과 기기 음성이 모두 재생에 실패하면 그림이 저절로 열려요. 이때 바르게 찾은 그림은 다음 날 다시 만나요. [결과 화면](docs/ui-qa/quiet-finish-320.png)에서 그림을 누르면 이름을 다시 들을 수 있어요.
+
 **일본어 표지판을 읽고 길을 찾아요.** [일본어](https://study.studioyeolmae.com/?lang=ja)에서 단계를 고른 뒤 **표지판 여행**을 누르세요. N5라면 [기차역 안내문](docs/ui-qa/signs-n5-explain.png)에서 出口·左·右를 하나씩 눌러 들어 보세요. 다음 역에서는 출구 방향이 달라져요. [길을 고른 뒤](docs/ui-qa/signs-n5-quiz.png) 근거를 읽고 [여행 도장](docs/ui-qa/signs-n5-arrival.png)을 받습니다. 다음 날엔 [버스 터미널](docs/ui-qa/signs-n5-recall.png)에서 복습해요. N1에서는 [전시관에서 사진을 찍어도 되는 조건](docs/ui-qa/signs-n1-390.png)을 찾아보세요.
 
 **복습만 먼저 할 수 있어요.** 맨 아래 **단계별 어휘 복습**을 누르면 복습할 시간이 된 단어부터 나옵니다. 하던 판이 있으면 결과에서 **풀던 한 판 이어가기**를 누르세요. [한글 그림](docs/ui-qa/feedback-young-320.png)을 잘못 고르거나 [일본어 읽기](docs/ui-qa/feedback-kana-compact.png)를 한 글자 틀렸을 때는 내 답과 정답을 나란히 볼 수 있어요.

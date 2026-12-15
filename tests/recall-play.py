@@ -230,8 +230,7 @@ def verify(browser, url):
         n = round_state()["size"]
         for _ in range(n):
             ident = round_state()["queue"][round_state()["pos"]]
-            page.locator('[data-graded="answer"]').evaluate_all(
-                "(bs,id)=>bs.find(b=>b.dataset.value===id).click()", ident)
+            page.locator(f'[data-graded="answer"][data-value="{ident}"]').click()
             expect(page.locator(".graded-feedback")).to_be_visible()
             graded_next()
         assert round_state()["phase"] == "done"

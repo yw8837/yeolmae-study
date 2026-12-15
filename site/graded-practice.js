@@ -75,6 +75,8 @@
     if (data?.practiceDays!==undefined && ![3,5,7].includes(data.practiceDays)) return false;
     if (data?.readAloud!==undefined && typeof data.readAloud!=="boolean") return false;
     if (!plain(data) || data.version !== 1 || !plain(data.levels) || !plain(data.runs) || !plain(data.cards)) return false;
+    if(data.pictureMatches!==undefined && (!plain(data.pictureMatches) ||
+        Object.entries(data.pictureMatches).some(([id,flag])=>flag!==true || !id.startsWith("ko/") || data.cards[id]?.[0]!==0))) return false;
     if(data.readingReviews!==undefined && (!plain(data.readingReviews) ||
         Object.entries(data.readingReviews).some(([id,flag])=>flag!==true || !id.startsWith("ja/") || data.cards[id]?.[0]!==0))) return false;
     for (const [lang,level] of Object.entries(data.levels))
@@ -101,6 +103,9 @@
         typeof r.retryInput!=="string" || !r.retryInput || r.retryInput.length>120)) return false;
       if(r.recalled!==undefined && (!Array.isArray(r.recalled) || r.recalled.length>r.size ||
           new Set(r.recalled).size!==r.recalled.length || r.recalled.some(id=>!r.missed.includes(id)))) return false;
+      if(r.quietMatches!==undefined && (band!=="ko0" || !Array.isArray(r.quietMatches) ||
+          new Set(r.quietMatches).size!==r.quietMatches.length ||
+          r.quietMatches.some(id=>!r.missed.includes(id) || r.errors?.[id] || r.recalled?.includes(id)))) return false;
       const original = new Set(r.queue.slice(0,r.size));
       if(r.previousMisses!==undefined && (!Array.isArray(r.previousMisses) ||
           new Set(r.previousMisses).size!==r.previousMisses.length ||
@@ -162,7 +167,7 @@
     if (!queue.length) return;
     if(running) (data.paused ??= {})[band]=old;
     // Capture the last independent attempts before this round updates the interval boxes.
-    const previousMisses=due.filter(e=>data.cards[e.id][0]===0).map(e=>e.id);
+    const previousMisses=due.filter(e=>data.cards[e.id][0]===0 && !data.pictureMatches?.[e.id]).map(e=>e.id);
     data.runs[band]={format:2,queue,size:queue.length,fresh:fresh.map(e=>e.id),previousMisses,missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
       phase:fresh.length?"teach":"ask", taught:0, pos:0};
   }
@@ -171,6 +176,15 @@
     return r && r.queue.every(id=>cards.get(id)?.band===band) ? r : null;
   }
   function entryFor(r) {return cards.get(r.phase==="teach" ? r.fresh[r.taught] : r.queue[r.pos]);}
+  // Keep the original queue readable by older backups. A correct match made
+  // after playback failed stays due tomorrow, but isn't another task today.
+  function roundProgress(r) {
+    const skip=i=>i>=r.size && r.quietMatches?.includes(r.queue[i]);
+    let next=r.pos+1;
+    while(next<r.queue.length && skip(next)) next++;
+    const before=r.queue.slice(r.size,r.pos).filter(id=>r.quietMatches?.includes(id)).length;
+    return {pos:r.pos-before,total:r.queue.length-(r.quietMatches?.length || 0),next};
+  }
   function advance(p,lang) {
     const r=current(p,lang);
     if (r?.phase==="teach") {
@@ -180,7 +194,8 @@
       delete r.chosen;
       delete r.retryInput;
       delete r.writing;
-      r.phase=++r.pos===r.queue.length ? "done" : "ask";
+      r.pos=roundProgress(r).next;
+      r.phase=r.pos===r.queue.length ? "done" : "ask";
       return r.phase==="done";
     }
   }
@@ -333,10 +348,14 @@
     if(r.format===2 && r.pos>=r.size && typed && !correct && value) r.retryInput=value.slice(0,120);
     if(!independent && !r.missed.includes(e.id)){r.missed.push(e.id);r.queue.push(e.id);}
     if(r.pos<r.size) {
+      if(correct && mode==="picture" && r.hint==="audio") (r.quietMatches ??= []).push(e.id);
       if(!correct) (r.errors ??= {})[e.id]=typed && value ? {mode,typed:value.slice(0,120)} : {mode,pick:r.chosen || null};
       const data=dataFor(p), previous=data.cards[e.id]?.[0] || 0;
       const box=independent?Math.min(previous+1,intervals.length):0;
       data.cards[e.id]=[box,now+(intervals[Math.max(0,box-1)]*day)];
+      // A picture match is due again without implying that the child made a mistake.
+      if(mode==="picture" && correct && r.hint) (data.pictureMatches ??= {})[e.id]=true;
+      else if(data.pictureMatches) delete data.pictureMatches[e.id];
       // Keep the skill, never the input text, across later batches. Only an
       // independent scheduled attempt can retire a reading that was missed.
       if(lang==="ja" && r.format===2) {
@@ -373,11 +392,11 @@
     if(!writing(r,e)) return choices(p,lang,r,e,mode);
     return mode==="reading"?[e]:[];
   }
-  function pictureHint(p,lang) {
+  function pictureHint(p,lang,unavailable=false) {
     const r=current(p,lang);
-    if(r?.phase==="ask" && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=true;
+    if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
   window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,
-    valid,speech,spelling,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),getEntry:id=>cards.get(id)};
+    valid,speech,spelling,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();
