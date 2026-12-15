@@ -303,7 +303,7 @@ process.stdout.write(JSON.stringify(window.MALSSI_COURSES.flatMap(c=>c.levels.fl
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const host={URL,window:{wordViews:()=>({}),addEventListener:()=>{}},location:{protocol:'file:',href:'file:///E:/fixture.html'},
  document:{documentElement:{dataset:{}},querySelector:()=>null},localStorage:{getItem:()=> 'light'}};
-const source=fs.readFileSync('site/ui.js','utf8').replace('window.MalssiUI = { render };','window.MalssiUI = { render, renderQuiz:quiz };');
+const source=fs.readFileSync('site/ui.js','utf8').replace('window.MalssiUI = {','window.MalssiUI = { renderQuiz:quiz,');
 vm.runInNewContext(source,host);
 const state={course:{id:'toeic',lang:'en-US',name:'TOEIC'},
  question:{id:'advanced-test',kind:'listen',prompt:'Choose a response',audio:'Original source stays hidden.',options:['a','b','c','d']},

@@ -407,7 +407,37 @@ progress{accent-color:var(--forest);width:100%;height:7px}
 .result-scope{margin-top:12px}
 .settings-backup{margin:0;padding:0;background:none;border:0;max-width:620px}
 .settings-backup .backup-actions{margin:0;gap:12px}
-.storage-error{color:var(--ink);background:var(--wrong);padding:14px 16px;margin-bottom:18px;font-size:14px}
+.temporary-progress{
+  display:flex;align-items:center;gap:10px;grid-column:1/-1;max-width:620px;
+  margin:0 auto 16px;padding:9px 12px;background:var(--wash);border-inline-start:3px solid var(--accent);
+  font-size:.93rem;line-height:1.45;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere
+}
+.temporary-progress strong{display:block;color:var(--accent)}
+.temporary-progress button{
+  flex:none;min-height:44px;padding:0 2px;font-size:inherit;margin-left:auto;
+  text-decoration:underline;text-underline-offset:.2em;color:var(--forest)
+}
+:is(.page-flash,.page-marked)>.temporary-progress{max-width:560px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+@media(max-height:660px){
+  .page:is(.page-flash,.page-marked):has(>.temporary-progress){padding-top:4px}
+  :is(.page-flash,.page-marked)>.temporary-progress{font-size:.875rem;line-height:1.3;margin-bottom:4px;padding:0 8px}
+  .temporary-progress+.flash-room .flash-sheet:not(.flash-finish){min-height:0;padding-block:3px}
+  .temporary-progress+.flash-room .flash-sheet [data-flash=say]{margin-top:0}
+  .temporary-progress+.flash-room>.flash-buttons{margin-block:4px 0}
+  .temporary-progress+.flash-room .flash-answer{margin:0;padding-top:1px}
+  .temporary-progress+.flash-room .flash-context{margin-top:0}
+}
+@media(min-width:540px) and (orientation:landscape) and (max-height:520px){
+  .page:is(.page-flash,.page-marked):has(>.temporary-progress){padding-top:0}
+  :is(.page-flash,.page-marked)>.temporary-progress{margin-bottom:0}
+  .temporary-progress strong{display:inline;margin-right:6px}
+  .temporary-progress+.flash-room .flash-sheet:not(.flash-finish){padding:0}
+  .temporary-progress+.flash-room .flash-sheet:not(.flash-finish)>small{display:none}
+  .temporary-progress+.flash-room .flash-sheet:not(.flash-finish) h2{font-size:1.8rem}
+  .temporary-progress+.flash-room .flash-sheet p{line-height:1.15}
+  .temporary-progress+.flash-room .flash-sheet .flash-answer{padding:0}
+}
 .word-measure-counts{display:flex;gap:24px;margin:12px 0}
 .word-measure-counts div{display:flex;gap:8px}
 .word-measure-counts dt,.word-measure-counts dd{margin:0}

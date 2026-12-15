@@ -110,6 +110,7 @@ self.addEventListener('install', event => {
 // before calling the library ready. Only a deliberate retry fetches gaps.
 async function checkFiles(repair) {
   const cache = await caches.open(CACHE);
+  await resumeAudio(cache);
   const keys = new Set((await cache.keys()).map(req => req.url));
   const missing = PATHS.map(requestFor).filter(req => !keys.has(req.url));
   if (!missing.length) return true;
@@ -139,13 +140,33 @@ async function reuseAudio(from,to) {
     if (hash===expected) await to.put(req,audio);
   }
 }
-async function carryForward(current,retire) {
+function activeAlone() {
+  const reg = self.registration;
+  return self.serviceWorker?.state==='activated' && reg.active===self.serviceWorker &&
+    !reg.installing && !reg.waiting;
+}
+async function carryForward(current,retire,resuming=false) {
   for (const name of await caches.keys()) {
+    // keys() is in creation order. A later cache might already belong
+    // to a new installer. An older worker may never retire that cache.
+    if (resuming && name===CACHE) return true;
+    if (resuming && !activeAlone()) return false;
     if (name===CACHE || !name.startsWith('malssi-')) continue;
     try { await reuseAudio(await caches.open(name),current); }
     catch { /* Low space must not block access to the lessons. */ }
+    if (resuming && !activeAlone()) return false;
     if (retire) await caches.delete(name);
   }
+  return !resuming;
+}
+// If a browser suspended activation when the last window closed, a clip
+// fetched while this version waited may still be in the previous cache.
+let resumed;
+function resumeAudio(current) {
+  if (!activeAlone()) return;
+  return resumed ||= carryForward(current,true,true).catch(()=>false).then(done=>{
+    if (!done) resumed=undefined;
+  });
 }
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
@@ -161,6 +182,7 @@ self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
     // Store the extra Korean recordings on first use, without delaying installation.
     if (url.pathname === '/young-bank.js') {
+      await resumeAudio(cache);
       const saved = await cache.match(event.request);
       if (saved) return saved;
       const response = await fetch(new Request(event.request,{integrity:AUDIO[url.pathname]}));
@@ -172,6 +194,7 @@ self.addEventListener('fetch', event => {
     if ((url.pathname.startsWith('/audio/') || url.pathname.startsWith('/jamo/') || url.pathname.startsWith('/alphabet/')) && url.pathname.endsWith('.mp3')) {
       // Store the full clip once so replay and seeking work without the network.
       const key = url.href;
+      if (AUDIO[url.pathname]) await resumeAudio(cache);
       let saved = await cache.match(key);
       if (!saved) {
         if (url.pathname.startsWith('/jamo/') || url.pathname.startsWith('/alphabet/')) {
@@ -285,6 +308,7 @@ package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-320','lobby-3
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
 package_files.extend('docs/ui-qa/letters-'+name+'.png' for name in (
     'ko-intro','en-intro','en-prompt','en-help','ja-intro','ja-prompt','en-completed','en-return','en-group','ko-return','ja-return'))
+package_files.extend('docs/ui-qa/temporary-'+name+'.png' for name in ('front-320','back-320','wide-568','settings-320'))
 package_files.extend('docs/ui-qa/offline-'+name+'-320.png' for name in ('failed','previous','waiting','ready','playing'))
 package_files.extend('docs/ui-qa/cards-'+name+'-320.png' for name in ('n1','back','example','finish','three','two','new-day','c2'))
 package_files.append('docs/ui-qa/cards-wide-568.png')

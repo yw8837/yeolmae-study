@@ -103,7 +103,7 @@
       }
       this.innerHTML='<p role="status">계정을 확인하고 있어요.</p>';
       // A guest can start OAuth while a slow account lookup is still pending.
-      if(!local().ownerKey() && navigator.onLine!==false) {
+      if(local().canSave() && !local().ownerKey() && navigator.onLine!==false) {
         this.slowLookup=setTimeout(()=>{
           if(!this.isConnected || navigator.onLine===false || local().ownerKey()) return;
           this.innerHTML=`<section class="account-space"><p role="status">${escape(message)} 계정 확인이 늦어지고 있어요. 바로 로그인할 수 있어요.</p>
@@ -127,6 +127,17 @@
         if(!current()) return;
         clearTimeout(this.slowLookup);
         const key=user?.localKey || "";
+        if(!local().canSave()) {
+          if(local().ownerKey() && local().ownerKey()!==key) {
+            local().leavePrivateRecord();
+            return;
+          }
+          this.user=user;
+          this.innerHTML=`<section class="account-space">${sectionTitle}
+            <p role="status">기기에 진도를 저장할 수 없어 계정과 기록을 주고받을 수 없어요.</p>
+            ${user?'<button class="button quiet" data-account="logout">로그아웃</button>':""}</section>`;
+          return;
+        }
         if((user && !key) || !await local().useAccount(key)) {
           if(current()) this.innerHTML='<p role="status">학습 기록을 바꿀 수 없어요. 기기 저장 공간을 확인해 주세요.</p><button class="button secondary" data-account="retry">다시 확인</button>';
           return;
@@ -170,7 +181,7 @@
         clearTimeout(this.slowLookup);
         // The account lookup can time out while the sign-in endpoints are healthy.
         // A failed lookup must not replace the current local or cloud profile.
-        const online=navigator.onLine!==false;
+        const online=navigator.onLine!==false && local().canSave();
         this.innerHTML=`<section class="account-space">${sectionTitle}
           <p role="status">${escape(message)} 계정 서버에 연결하지 못했어요. ${online?"로그인 화면을 바로 열거나 연결을 다시 확인해 주세요.":"인터넷에 연결한 뒤 다시 확인해 주세요."}</p>
           <div class="account-actions">${online?providerButtons({google:true,kakao:true}):""}
@@ -187,7 +198,10 @@
         const request=(path,method,data)=>api(path,method,data,this.user?.viewTag);
         const action=button.dataset.account;
         const key=this.user?.localKey;
-        if(action!=="retry" && (!key || local().ownerKey()!==key)) return await this.refresh("계정이 바뀌었어요. 기록을 확인해 주세요.");
+        if(!local().canSave() && !["logout","retry"].includes(action)) return await this.refresh();
+        const sessionLogout=action==="logout" && !local().canSave() && !local().ownerKey();
+        if(action!=="retry" && (!key || (local().ownerKey()!==key && !sessionLogout)))
+          return await this.refresh("계정이 바뀌었어요. 기록을 확인해 주세요.");
         if(action==="retry"){
           await this.refresh();
         }else if(action==="save"){
@@ -215,7 +229,9 @@
           if(erase && !confirm("이 계정과 서버 진도, 이 브라우저의 해당 계정 기록을 삭제할까요? 복구할 수 없습니다."))return;
           await request(erase?"account":"logout",erase?"DELETE":"POST",erase?undefined:{});
           if(local().ownerKey()===key && !await local().useAccount("",erase)) {
-            this.note("서버 연결은 종료됐어요. 기기 기록을 분리하려면 저장 공간을 확인하고 새로고침해 주세요.");
+            const message=erase?"계정은 삭제했지만 기기에 기록이 남아 있을 수 있어요.":"로그아웃했어요. 기기에 기록이 남아 있을 수 있어요.";
+            if(local().ownerKey()===key) local().leavePrivateRecord(message);
+            else this.note(message);
             return;
           }
           await this.refresh(erase?"계정과 기록을 삭제했어요.":"로그아웃했어요. 같은 계정으로 로그인하면 이 기기의 기록을 다시 열 수 있어요.");

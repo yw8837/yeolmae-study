@@ -27,6 +27,17 @@ class StagedFiles(QuietHandler):
             source=(SITE/"sw.js").read_text("utf8")
             if self.server.variant:
                 source=re.sub("const CACHE = '[^']+';",f"const CACHE = 'malssi-test-{self.server.variant}';",source)
+                if "--interrupted" in sys.argv:
+                    # Stage a browser which activated the new worker but did
+                    # not finish the final pass over the previous recordings.
+                    step="await carryForward(await caches.open(CACHE),true);"
+                    assert source.count(step)==1
+                    source=source.replace(step,"")
+                    # The first recovery is interrupted by a competing
+                    # install. The next audio request must still retry.
+                    guard="function activeAlone() {"
+                    assert source.count(guard)==1
+                    source=source.replace(guard,"let probes=0; "+guard+" if(++probes===2)return false;")
             return self.respond(source.encode("utf8"),"text/javascript")
         if path=="/style.css" and self.server.stale:
             return self.respond((SITE/"style.css").read_bytes()+b"\n/* Previous release */","text/css")
@@ -191,10 +202,10 @@ def verify(ctx,engine,url,server=None):
         if server and engine=="webkit":
             # In WebKit, shut down the actual server rather than having
             # Playwright reject navigations before they reach the worker.
-            play.close()
+            again=ctx.new_page()
             server.shutdown()
             server.server_close()
-            again=ctx.pages[0] if ctx.pages else ctx.new_page()
+            play.close()
         else:
             play.close()
             ctx.set_offline(True)
@@ -203,16 +214,44 @@ def verify(ctx,engine,url,server=None):
         if engine=="chromium":
             assert response.from_service_worker
         wait_until(again,"navigator.serviceWorker.controller?.state==='activated'",timeout=45)
+        again.locator(".flash-head select").select_option("4")
+        expect(again.locator(".flash-sheet h2")).to_have_text("趣旨")
+        again.locator("[data-flash=flip]").tap()
+        expect(again.locator(".flash-sheet")).to_contain_text("しゅし")
         if server:
+            print("REOPEN",engine,again.evaluate("""async()=>{const r=await navigator.serviceWorker.getRegistration();
+                return [r.active?.state,r.waiting?.state,StudyOffline.state(),await caches.keys()]}"""))
+            if engine=="webkit" and again.evaluate("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting"):
+                # Immediate re-entry can keep the previous version in use.
+                # It must still be playable, including the last recording.
+                # Waiting for removal while holding this page would deadlock.
+                check_cache(again,CACHE,FILES+[AUDIO[2]])
+                assert again.evaluate("async path=>(await fetch(path)).ok",AUDIO[2])
+                wait_until(again,"studyCloudLocal.snapshot().profiles[0].flashCards.ja?.level===4")
+                standby=ctx.new_page()
+                again.close()
+                standby.wait_for_timeout(2500)  # Model leaving the app closed between visits.
+                again=standby
+                again.goto(url+"?lang=ja#flash",timeout=45000)
+                expect(again.locator(".flash-sheet h2")).to_have_text("趣旨")
+                wait_until(again,"navigator.serviceWorker.controller?.state==='activated'",timeout=45)
+                assert again.evaluate("async()=>!(await navigator.serviceWorker.getRegistration()).waiting")
+                print("WEBKIT_REOPEN_AFTER_WAIT_OK N1 level retained")
+            if "--interrupted" in sys.argv:
+                assert again.evaluate("""()=>new Promise(resolve=>{
+                  const c=new MessageChannel();
+                  c.port1.onmessage=e=>resolve(e.data);
+                  navigator.serviceWorker.controller.postMessage({type:"check-study-files"},[c.port2]);
+                  setTimeout(()=>resolve(false),10000);
+                })""")
+            # Hear the late recording immediately, even if cached media
+            # recovery wasn't able to finish during worker activation.
+            assert again.evaluate("async path=>(await fetch(path)).ok",AUDIO[2])
             wait_until(again,"async n=>!await caches.has(n)",arg=CACHE,timeout=45)
         check_cache(again,active,FILES+[CLIP,"young-bank.js"])
         if server:
             check_cache(again,active,[AUDIO[2]])
         assert not again.evaluate("async path=>!!await caches.match(path)",OTHER)
-        again.locator(".flash-head select").select_option("4")
-        expect(again.locator(".flash-sheet h2")).to_have_text("趣旨")
-        again.locator("[data-flash=flip]").tap()
-        expect(again.locator(".flash-sheet")).to_contain_text("しゅし")
         assert again.evaluate("""async file=>{
           const r=await fetch(file,{headers:{Range:'bytes=0-49'}});
           return r.status===206 && (await r.arrayBuffer()).byteLength===50;
@@ -236,7 +275,10 @@ if __name__=="__main__":
     with sync_playwright() as pw:
         if "--webkit" in sys.argv:
             # Cache storage may disappear as the last private tab closes.
-            with TemporaryDirectory(dir=ROOT/"output",prefix="offline-qa-",ignore_cleanup_errors=True) as folder:
+            # This Windows WebKit build loses localStorage on a non-ASCII
+            # profile path. Keep the test profile on the project drive.
+            parent=ROOT.anchor if sys.platform=="win32" and not str(ROOT).isascii() else ROOT/"output"
+            with TemporaryDirectory(dir=parent,prefix="offline-qa-",ignore_cleanup_errors=True) as folder:
                 ctx=pw.webkit.launch_persistent_context(folder,viewport={"width":320,"height":568},
                     is_mobile=True,has_touch=True,reduced_motion="reduce",timezone_id="Asia/Seoul")
                 run(ctx,"webkit")

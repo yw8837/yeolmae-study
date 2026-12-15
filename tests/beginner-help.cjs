@@ -18,7 +18,7 @@ for(const [courseId,count] of Object.entries(totals)){
  assert.ok(course.levels.slice(1).every(l=>l.items.every(q=>!q.lessonHelp)),'Do not add beginner notes to advanced stages');
 }
 assert.ok(courses.filter(c=>!Object.keys(totals).includes(c.id)).every(c=>c.levels.every(l=>l.items.every(q=>!q.lessonHelp))),'Exam banks remain unchanged');
-let source=fs.readFileSync(path.join(root,'ui.js'),'utf8').replace('window.MalssiUI = { render };','window.MalssiUI = { render, renderQuiz:quiz };');
+let source=fs.readFileSync(path.join(root,'ui.js'),'utf8').replace('window.MalssiUI = {','window.MalssiUI = { renderQuiz:quiz,');
 vm.runInNewContext(source,host);
 const english=courses.find(c=>c.id==='english'),japanese=courses.find(c=>c.id==='japanese');
 const base=(course,q,extra={})=>({course,level:course.levels[0],question:{...q,options:Array.from(q.options||[])},

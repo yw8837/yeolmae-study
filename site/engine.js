@@ -473,8 +473,6 @@
   } catch {
     db ||= { version: 2, profiles: [fresh("나")] };
     writable = false;
-    notice =
-      "기기의 저장 공간을 읽을 수 없어요. 지금 공부한 기록은 내 설정에서 파일로 보관해 주세요.";
   }
   db.profiles.forEach(p => normalizeProfile(p,{preferWords:location.hash === "#words",migrateFlash:true}));
   function learner() {
@@ -486,6 +484,11 @@
     if(["graded","quiz","trip"].includes(view)) window.Flash?.remember(learner(),learner().studyLang,view);
   }
   let failedWriteBase;
+  function stopSaving() {
+    writable=false;
+    failedWriteBase=undefined;
+    window.MalssiUI?.showTemporaryProgress?.();
+  }
   function write() {
     rememberMode();
     if (!writable) return;
@@ -497,10 +500,8 @@
       raw = text;
       failedWriteBase = undefined;
     } catch {
+      stopSaving();
       failedWriteBase = raw;
-      writable = false;
-      notice =
-        "기기에 기록을 저장할 공간이 없어요. 내 설정에서 백업 파일을 받아 주세요.";
     }
   }
   const views = ["marked", "flash", "trip", "plans", "graded", "lobby", "account", "kanji", "papers", "pictures", "picturecards", "basics",
@@ -830,11 +831,7 @@
               };
             }),
         },
-        notice:
-          notice ||
-          (writable
-            ? ""
-            : "이 탭에서만 기록을 보관하고 있어요. 내 설정에서 백업 파일을 받아 주세요."),
+        notice,
       },
       actions,
     );
@@ -863,22 +860,50 @@
     window.speechSynthesis?.cancel();
     if ((view === "quiz" && !p.run) || (view === "result" && !p.result)) go("home");
   }
-  function sync() {
-    if (!writable) return true;
-    const latest = localStorage.getItem(KEY);
-    if (latest === raw) return true;
-    if (latest) {
-      db = validate(JSON.parse(latest));
-      db.profiles.forEach(normalizeProfile);
-      active = db.profiles.some(p => p.id === db.active) ? db.active : db.profiles[0].id;
+  // A missing record is not an edit from another tab. Do not recreate it
+  // from stale state, or repeatedly redraw the screen trying to save it.
+  function readUpdate() {
+    if (!writable) return false;
+    try {
+      const latest = localStorage.getItem(KEY);
+      if (latest === null) { stopSaving(); return false; }
+      if (latest === raw) return false;
+      const next = validate(JSON.parse(latest));
+      next.profiles.forEach(normalizeProfile);
+      active = next.profiles.some(p => p.id === next.active) ? next.active : next.profiles[0].id;
+      db = next;
       raw = latest;
+      return true;
+    } catch {
+      stopSaving();
+      return false;
     }
+  }
+  function sync() {
+    const before=ownerKey();
+    if (!readUpdate()) return true;
+    if(before!==ownerKey()) { go("lobby"); return false; }
     notice = "다른 탭에서 기록이 바뀌었어요. 최신 내용을 확인해 주세요.";
     render();
     return false;
   }
   // Reject actions from an old screen, including a second click queued behind a write lock.
   let pending = false;
+  async function lockedUpdate(update) {
+    let entered=false;
+    try {
+      return await navigator.locks.request(KEY,()=>{
+        entered=true;
+        return update();
+      });
+    } catch (error) {
+      // A browser can expose Web Locks but deny access. Only fall back
+      // before the callback has started, and never write without its lock.
+      if(entered || error.name!=="SecurityError") throw error;
+      stopSaving();
+      return update();
+    }
+  }
   function change(fn,redraw=true) {
     if (pending) return Promise.resolve({ok:false,reason:"busy"});
     pending = true;
@@ -890,7 +915,7 @@
       const result = expired ? finish(current) : fn(current);
       write();
       if(!writable && result?.rollback) result.rollback();
-      if(redraw || (!writable && !result?.handlesFailure)) render();
+      if(redraw) render();
       return writable ? (result?.rollback ? {ok:true} : result) : {ok:false,reason:"storage"};
     };
     const fail = () => {
@@ -898,8 +923,8 @@
       render();
       return {ok:false,reason:"storage"};
     };
-    if (navigator.locks)
-      return navigator.locks.request(KEY, commit).catch(fail).finally(() => {pending = false;});
+    if ((writable || failedWriteBase) && navigator.locks)
+      return lockedUpdate(commit).catch(fail).finally(() => {pending = false;});
     try {
       return Promise.resolve(commit());
     } catch {
@@ -1090,14 +1115,8 @@
       question = run.queue[position],
       session = run.id, branchIndex = run.branchIndex;
     const update = () => {
-      if (writable) {
-        const latest = localStorage.getItem(KEY);
-        if (latest && latest !== raw) {
-          db = validate(JSON.parse(latest));
-          db.profiles.forEach(normalizeProfile);
-          raw = latest;
-        }
-      }
+      const before=ownerKey();
+      if(readUpdate() && ownerKey()!==before) { go("lobby"); return; }
       const profile = db.profiles.find(p => p.id === owner.id);
       const current = profile?.studyLang === lang ? profile.run : profile?.languageStates[lang].run;
       if (
@@ -1108,13 +1127,11 @@
         !current.grade
       ) {
         current.draft = String(text).slice(0, 6000);
-        const previous = writable;
         write();
-        if (previous && !writable) render();
       }
     };
-    if (navigator.locks)
-      navigator.locks.request(KEY, update).catch(() => {
+    if (writable && navigator.locks)
+      lockedUpdate(update).catch(() => {
         notice = "입력을 저장할 수 없어요. 내 설정에서 백업을 받아 주세요.";
         render();
       });
@@ -1124,12 +1141,8 @@
     const owner = learner(), lang = owner.studyLang, task = shownWord;
     if (view !== "words" || wordFeedback || !task || (id && id !== task.entry.id)) return;
     const update = () => {
-      if (writable) {
-        const latest = localStorage.getItem(KEY);
-        if (latest && latest !== raw) {
-          db = validate(JSON.parse(latest)); db.profiles.forEach(normalizeProfile); raw = latest;
-        }
-      }
+      const before=ownerKey();
+      if(readUpdate() && ownerKey()!==before) { go("lobby"); return; }
       const profile = db.profiles.find(p => p.id === owner.id);
       if (!profile) return;
       const draft = {id:task.entry.id,mode:task.mode,text:String(text).slice(0,6000)};
@@ -1137,7 +1150,7 @@
       else profile.languageStates[lang].wordDraft = draft;
       write();
     };
-    if (navigator.locks) return navigator.locks.request(KEY,update).then(() => true).catch(() => {
+    if (writable && navigator.locks) return lockedUpdate(update).then(() => true).catch(() => {
       notice = "입력을 저장할 수 없어요. 내 설정에서 백업을 받아 주세요."; render();
       return false;
     });
@@ -1418,7 +1431,7 @@
         p.signTrips=next;
       } else return {ok:false};
       if(!days.includes(day)) p.days=[...days,day];
-      return {handlesFailure:true,rollback:()=>{
+      return {rollback:()=>{
         p.days=days;
         if(picnicDays) p.picnicDays=picnicDays;
         else delete p.picnicDays;
@@ -1489,7 +1502,7 @@
       const base=raw;
       const journal="malssi-flash-pending";
       let intent;
-      if(term && flashCards && window.Flash?.valid(flashCards)) {
+      if(writable && term && flashCards && window.Flash?.valid(flashCards)) {
         intent=receipt || {base:raw,owner:db.owner || "",id:owner.id,lang,term,
           flashCards:JSON.parse(JSON.stringify(flashCards)),day:date(),at:Date.now()};
         try { sessionStorage.setItem(journal,JSON.stringify(intent)); } catch {}
@@ -2118,7 +2131,7 @@
         const incoming = validate(JSON.parse(await file.text()));
         incoming.profiles.forEach(normalizeProfile);
         return await change(() => {
-          if (cloudKey!==undefined && (cloudKey!==ownerKey() || !writable)) return {ok:false,reason:"changed"};
+          if (!writable || (cloudKey!==undefined && cloudKey!==ownerKey())) return {ok:false,reason:"changed"};
           const profiles = restorePlan(incoming);
           if (profiles.length > 100) {
             notice = "보관할 이전 기록이 많아 복원하지 못했어요. 현재 기록은 그대로이며 백업 파일도 바뀌지 않았어요.";
@@ -2153,11 +2166,25 @@
   // Account ownership belongs to this device only. The active workspace and its
   // parked siblings switch in one localStorage write, never through an import.
   const ownerKey = () => db.owner || "";
+  function leavePrivateRecord(reason="") {
+    // Even when storage is unavailable a signed-out tab must not display
+    // the last account or offer it as a guest's export.
+    stopSaving();
+    const guest=fresh("나");
+    normalizeProfile(guest);
+    db={version:2,active:guest.id,profiles:[guest]};
+    raw=undefined;
+    activateRecord(guest.id);
+    youngWord=null; youngRound=null;
+    try { sessionStorage.removeItem("malssi-flash-pending"); } catch {}
+    notice=reason;
+    go("lobby");
+  }
   async function useAccount(key,erase=false) {
     if (key!=="" && !/^[a-f0-9]{64}$/.test(key)) return false;
     if (ownerKey()===key) return true;
     const swap = () => {
-      if (!writable || !sync()) return false;
+      if (!sync() || !writable) return false;
       if (ownerKey()===key) return true;
       const parked={...db.parked}, current=ownerKey(), destination=key || "guest";
       let next=parked[destination];
@@ -2193,7 +2220,7 @@
   // Cloud synchronization is manual. Authentication belongs to the account client;
   // a backup never supplies an account identity or selects another local record.
   window.studyCloudLocal = {
-    ownerKey, useAccount,
+    ownerKey, useAccount, canSave:()=>writable, leavePrivateRecord,
     hasProgress: () => hasProgress(learner()) || !!learner().days?.length,
     refresh: () => render(),
     snapshot: () => {
@@ -2251,6 +2278,21 @@
     render();
   });
   window.addEventListener("storage", (e) => {
+    if (e.key!==KEY && e.key!==null) return;
+    if (e.newValue===null) {
+      if(ownerKey()) leavePrivateRecord();
+      else stopSaving();
+      return;
+    }
+    // Never replace unsaved guest work with a subsequent write from another tab.
+    if (!writable) {
+      if(ownerKey()) {
+        try {
+          if((JSON.parse(e.newValue).owner || "")!==ownerKey()) leavePrivateRecord();
+        } catch { leavePrivateRecord(); }
+      }
+      return;
+    }
     if (e.key === KEY && e.newValue) {
       try {
         wordFeedback = null;
@@ -2320,7 +2362,10 @@
     }
     try {
       const key=await window.StudySession.current();
-      if(before===ownerKey() && !await useAccount(key)) throw Error("switch");
+      if(before===ownerKey() && !await useAccount(key)) {
+        if(writable || key===before) throw Error("switch");
+        leavePrivateRecord("계정이 바뀌어 이전 학습 기록을 닫았어요.");
+      }
       finish();
     } catch(error) {
       gate.innerHTML='<p>계정을 확인할 수 없어요. 연결과 기기 저장 공간을 확인해 주세요.</p>'+

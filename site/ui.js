@@ -109,7 +109,17 @@ SOFTWARE.
   applyTheme();
 
   function notice(vm) {
-    return `<div role="status" aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
+    return `<div ${vm.writable===false?'':'role="status"'} aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
+  }
+  function showTemporaryProgress() {
+    const main=document.querySelector("#app main");
+    if(!main || main.querySelector(".temporary-progress")) return;
+    const settings=main.classList.contains("page-settings");
+    const note=settings?"오프라인 교재와 진도는 따로 저장돼요. 창을 닫거나 새로고침하기 전에 기록을 파일로 저장하세요.":
+      "닫거나 새로고침하기 전에";
+    main.insertAdjacentHTML("afterbegin",`<section class="temporary-progress">
+      <div role="status"><strong>진도가 자동 저장되지 않아요</strong> ${note}${settings?"":'<span class="sr-only"> 기록을 파일로 저장하세요.</span>'}</div>
+      ${settings?"":button("파일로 저장","export","text-link",'aria-label="학습 기록을 파일로 저장"')}</section>`);
   }
   function shell(view, vm, content, round) {
     const active = ["graded","flash","marked"].includes(view) ? "words" : ["quiz","result","picturecards","trip"].includes(view) ? "home" : view;
@@ -726,7 +736,12 @@ SOFTWARE.
   window.addEventListener("studyofflinechange",refreshDevicePanels);
   window.MalssiInstall?.listen(refreshDevicePanels);
   function settings(vm) {
-    return heading("내 설정") + (location.protocol!=="file:"?"<study-account></study-account>":"") + `<section class="settings-backup" aria-label="학습 기록 백업">${vm.writable===false?'<p class="storage-error" role="status">저장할 수 없는 브라우저예요. 탭을 닫기 전에 기록 파일을 저장하세요.</p>':""}<div class="backup-actions">${button(icon("download")+"학습 기록 내보내기","export","button primary")}<label class="button secondary file-button">${icon("upload")}기록 가져오기<input type="file" id="import-data" accept=".json,application/json" aria-label="학습 기록 JSON 파일 가져오기"></label></div></section><section class="settings-device" aria-label="앱 설치와 오프라인 상태"><div data-install-options data-install-state="${esc(installState())}">${installOptions()}</div><div class="offline-status" data-offline-status data-offline-state="${offlineState()}" tabindex="-1">${offlinePanel(offlineState())}</div></section>`;
+    const account=location.protocol!=="file:"?"<study-account></study-account>":"";
+    const upload=vm.writable===false?"":`<label class="button secondary file-button">${icon("upload")}기록 가져오기<input type="file" id="import-data" accept=".json,application/json" aria-label="학습 기록 JSON 파일 가져오기"></label>`;
+    const backup=`<section class="settings-backup" aria-label="학습 기록 백업"><div class="backup-actions">
+      ${button(icon("download")+"학습 기록 내보내기","export","button primary")}${upload}</div></section>`;
+    return heading("내 설정") + (vm.writable===false?backup+account:account+backup) +
+      `<section class="settings-device" aria-label="앱 설치와 오프라인 상태"><div data-install-options data-install-state="${esc(installState())}">${installOptions()}</div><div class="offline-status" data-offline-status data-offline-state="${offlineState()}" tabindex="-1">${offlinePanel(offlineState())}</div></section>`;
   }
   function papers(vm) {
     const courses = [...new Set(vm.papers.map(paper => paper.courseId))];
@@ -934,6 +949,7 @@ SOFTWARE.
     actions.stopYoungAudio?.();
     window.StudyMini?.dispose();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
+    if(vm.writable===false) showTemporaryProgress();
     if(view==="pictures" || view==="basics") {
       app.querySelector("picture-words")?.bindAudio(actions.playPictureWord,actions.stopYoungAudio);
     }
@@ -1360,5 +1376,5 @@ SOFTWARE.
     lastView = view;
     lastPosition = position;
   }
-  window.MalssiUI = { render };
+  window.MalssiUI = { render, showTemporaryProgress };
 })();

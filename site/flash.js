@@ -129,7 +129,13 @@
       const seen=new Set([...(run.past||[]),...run.queue]);
       return markedIds.filter(id=>!seen.has(id));
     }
-    function open() {
+    function writing(value) {
+      saving=value;
+      root.setAttribute("aria-busy",String(value));
+      for(const control of root.querySelectorAll("select,[data-flash]:not([data-flash=say],[data-flash=example])"))
+        control.disabled=value;
+    }
+    function open(selected=false) {
       window.hangulAudio.stop();
       window.speechSynthesis?.cancel();
       markedIds=saved(p,lang).filter(id=>api.getEntry(id)?.band.startsWith(lang));
@@ -167,10 +173,22 @@
       }
       save(p,lang,runKey(),run);
       draw();
-      if(JSON.stringify(p.flashCards)!==JSON.stringify(vm.profile.flashCards))
-        setTimeout(()=>{
-          if(root.isConnected) actions.flashSeen(lang,null,p.flashCards,p.id);
-        },0);
+      if(JSON.stringify(p.flashCards)!==JSON.stringify(vm.profile.flashCards)) {
+        // A fresh screen may itself have been opened as part of a commit.
+        // A deliberate level change can be saved immediately, before leaving.
+        writing(true);
+        const rememberLevel=async()=>{
+          if(!root.isConnected) return;
+          try { await actions.flashSeen(lang,null,p.flashCards,p.id); }
+          finally {
+            writing(false);
+            if(selected && root.isConnected && document.activeElement===document.body)
+              root.querySelector("select")?.focus({preventScroll:true});
+          }
+        };
+        if(selected) rememberLevel();
+        else setTimeout(rememberLevel,0);
+      }
     }
     function draw(focus=false) {
       const card=api.getEntry(run.queue[run.pos]);
@@ -240,13 +258,13 @@
         if(saving) return;
         level=Number(e.target.value);
         save(p,lang,"level",level);remember(p,lang,"flash");
-        revealed=false;open();
-        root.querySelector("select")?.focus({preventScroll:true});
+        revealed=false;open(true);
       };
       root.onclick=e=>{
         const op=e.target.closest("[data-flash]")?.dataset.flash;
-        if(!op || saving) return;
+        if(!op) return;
         if(op==="say" || op==="example") return actions.speak(op==="example"?card.example:card.reading || card.term,locale);
+        if(saving) return;
         if(op==="flip") {
           revealed=true;draw();
           const rate=root.querySelector('[data-flash="again"]');
@@ -303,11 +321,11 @@
         save(p,lang,runKey(),run);
         window.hangulAudio.stop();
         window.speechSynthesis?.cancel();
-        saving=true;
         const persisted=actions.flashSeen(lang,card?.term,p.flashCards,p.id);
         draw(true);
+        writing(true);
         Promise.resolve(persisted).then(()=>{
-          saving=false;
+          writing(false);
           app.querySelector(".flash-room .flash-sheet>h2")?.focus({preventScroll:true});
         });
       };

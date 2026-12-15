@@ -13,7 +13,7 @@ PORTABLE = (ROOT / "열매스터디.html").as_uri()
 
 def checks(suite):
     if suite == "live":
-        return [[PY, "tools/verify_deployment.py"], [PY, "tests/offline-update.py", LIVE], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/card-review.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
+        return [[PY, "tools/verify_deployment.py"], [PY, "tests/offline-update.py", LIVE], [PY, "tests/temporary-cards.py", LIVE], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/card-review.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
                 [PY, "tests/young-audio.py", LIVE], [PY, "tests/young-silent.py", LIVE], [PY, "tests/picture-cues.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/letters-return.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE],
                 [PY, "tests/mini-browser.py", LIVE], [PY, "tests/signs-browser.py", LIVE],
@@ -27,11 +27,12 @@ def checks(suite):
             if path.suffix in (".py",".cjs",".mjs"):
                 commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
         commands.extend([[PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
-                         [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"], [PY, "tests/young-silent.py", PORTABLE], [PY, "tests/picture-cues.py", PORTABLE], [PY, "tests/card-review.py", PORTABLE]])
+                         [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"], [PY, "tests/young-silent.py", PORTABLE], [PY, "tests/picture-cues.py", PORTABLE], [PY, "tests/card-review.py", PORTABLE],
+                         [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/offline-update.py", "--interrupted"]])
         return commands
     if suite in ("all", "round"):
         commands.extend([["node", "tests/sign-posts.cjs"], [PY,"tests/signs-browser.py"], [PY,"tests/review-timing-browser.py"]])
-        commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/offline-update.py"], [PY, "tests/letter-loading.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"],
+        commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/offline-update.py"], [PY, "tests/offline-update.py", "--interrupted"], [PY, "tests/temporary-cards.py"], [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/letter-loading.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"],
                          [PY, "tests/young-silent.py"], [PY, "tests/young-silent.py", PORTABLE],
                          [PY, "tests/picnic-browser.py"], [PY, "tests/self-study-browser.py"],
                          [PY, "tests/picture-cues.py"], [PY, "tests/picture-cues.py", PORTABLE]])
@@ -80,6 +81,7 @@ def main():
         # separate from competing browser sessions on memory-limited machines.
         isolated=[[PY,str(Path("tests")/name)] for name in
                   ("offline-update.py","pwa-browser.py","foundations-listening.py","mobile-sounds.py","hangul-audio.py","young-audio.py")]
+        isolated.append([PY, "tests/offline-update.py", "--interrupted"])
         remaining=commands[split:]
         results=[]
         for command in isolated:
