@@ -66,7 +66,10 @@ def verify():
         browser.close()
     changed = [name for name in files if files[name] != actual.get(name)]
     if changed:
-        raise RuntimeError("Files differ from the local release: " + ", ".join(changed))
+        # Keep the mismatching digests so later checks can distinguish a prior
+        # deployment from an unrelated response, even after the edge updates.
+        details = [f"{name} (local {files[name]}, live {actual.get(name, 'missing')})" for name in changed]
+        raise RuntimeError("Files differ from the local release: " + ", ".join(details))
     print(f"DEPLOYED_ASSETS_OK {len(files)} files at {BASE}")
 
 

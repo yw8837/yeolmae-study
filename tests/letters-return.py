@@ -59,8 +59,19 @@ def check(browser, base):
         start = panel.locator("[data-foundation-try]")
         expect(start).to_be_visible()
         page.evaluate("document.fonts.ready")
+        # Fonts can settle before the hosted illustration arrives. Verify the
+        # actual asset before capturing it, including CSS-backed sprite tiles.
+        if lang=="en":
+            tile=panel.locator(".foundation-picture .tile-apple")
+            assert tile.evaluate(r"""async el=>{
+              const img=new Image();
+              img.src=getComputedStyle(el).backgroundImage.match(/url\(["']?(.*?)["']?\)$/)[1];
+              await img.decode();
+              return img.naturalWidth>100 && img.naturalHeight>100;
+            }""")
         if lang=="ja":
             wait_until(page, "document.querySelector('foundation-reading audio').duration>1")
+            assert panel.locator(".foundation-picture img").evaluate("async img=>{await img.decode();return img.naturalWidth>100}")
         for audio in lesson.locator(".hangul-sounds button,.alphabet-sounds button").all():
             readable(audio)
         assert page.evaluate("scrollY===0")
@@ -202,4 +213,4 @@ if __name__=="__main__":
         browser = pw.webkit.launch() if "--webkit" in sys.argv else pw.chromium.launch(channel=BROWSER_CHANNEL)
         check(browser, next((a for a in sys.argv[1:] if not a.startswith("--")),local))
         browser.close()
-    print("LETTERS_RETURN_OK three languages, mobile intro, hidden examples, feedback, separate audio, confirmed progress, next day, language switch, flash resume and restore")
+    print("LETTERS_RETURN_OK three languages, mobile intro with decoded pictures, hidden examples, feedback, separate audio controls, confirmed progress, next day, language switch, flash resume and restore")
