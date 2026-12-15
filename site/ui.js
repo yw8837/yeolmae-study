@@ -615,7 +615,7 @@ SOFTWARE.
     const resumeLabel=runMode==="exam"?"실전 연습 이어서":vm.run?.grade?"해설 이어 보기":runMode==="review"?"복습 이어서":"풀던 학습 이어서";
     const action=vm.run && (due.length || runMode==="review") ? `<div class="review-action"><p class="review-run-state">${runMode==="review"?"복습 진행 중":runMode==="exam"?"실전 연습 진행 중":"학습 진행 중"}</p><div class="review-action-controls">${button(resumeLabel+" "+icon("arrow"),"resume")}${due.length && runMode!=="review"?button("마치고 복습 시작","finishAndReview","button secondary"):""}</div></div>` : due.length ? button("복습 시작 "+icon("arrow"),"review") : go("학습으로 돌아가기 "+icon("arrow"),"home","text-link");
     const saved=window.Flash?.info(vm.profile,studyLanguage(vm),vm.today);
-    const cards=saved?.count?`<section class="review-saved">${go("다시 볼 단어 "+saved.count+"개 "+icon("arrow"),"marked")}<p>‘다시 볼래요’를 누른 단어를 한 번에 최대 세 개씩 연습해요.</p></section>`:"";
+    const cards=saved?.count?`<section class="review-saved">${go("다시 볼 단어 "+saved.count+"개 "+icon("arrow"),"marked")}<p>한 번에 세 장까지 봐요. 오늘 복습을 마쳤다면 결과에서 더 볼 수 있어요.</p></section>`:"";
     return heading("복습 노트") + cards + action +
       (vm.result?.misses?.some(gradedMiss)?go("지난 학습에서 틀린 문제 보기","result","button secondary"):"") +
       (due.length?`<section class="review-group" data-review-group="due"><h2>오늘 복습 <span>${number(due.length)}개</span></h2><div class="review-list">${due.map(reviewCard).join("")}</div></section>`:`<p class="empty-message review-empty">${items.length?"오늘 복습할 문제가 없어요.":saved?.count?"문제를 틀리면 아래에 따로 모아 둘게요.":"문제를 풀다가 틀리면 여기에 모아 둘게요."}</p>`) +

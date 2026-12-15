@@ -220,6 +220,8 @@ package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-320','lobby-3
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
 package_files.extend('docs/ui-qa/letters-'+name+'.png' for name in (
     'ko-intro','en-intro','en-prompt','en-help','ja-intro','ja-prompt','en-completed','en-return','en-group','ko-return','ja-return'))
+package_files.extend('docs/ui-qa/cards-'+name+'-320.png' for name in ('n1','back','example','finish','three','two','new-day','c2'))
+package_files.append('docs/ui-qa/cards-wide-568.png')
 package_files.extend('docs/ui-qa/cues-'+name+'-320.png' for name in ('start','match','retry','picnic','receipt'))
 package_files.extend('docs/ui-qa/quiet-'+name+'-320.png' for name in ('listen','match','feedback','finish'))
 package_files.extend('docs/ui-qa/signs-'+name+'.png' for name in ('n5-explain','n5-quiz','n5-arrival','n5-recall','n1-390','n5-resume','n5-miss-resume','n5-helped','n5-bookshop','n5-other'))

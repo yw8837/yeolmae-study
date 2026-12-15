@@ -92,7 +92,7 @@ def verify(browser, url):
     page.reload()
     tap("[data-go=marked]")
     assert rate("know")==terms[2]
-    expect(page.locator(".flash-finish>h2")).to_have_text("오늘 카드 복습 완료")
+    expect(page.locator(".flash-finish>h2")).to_have_text("이번 복습 3장 완료")
     tap(".flash-buttons [data-go=lobby]")
     for _ in range(2):
         expect(page.locator(".desk-review b")).to_have_text("표시한 단어 3개 복습 완료")

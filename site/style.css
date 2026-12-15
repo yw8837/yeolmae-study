@@ -1677,15 +1677,18 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
 [data-letter-status]:empty{display:none}
 /* Recall cards */
 .flash-room{max-width:560px;margin:auto}
-.flash-head h1{font-size:clamp(1.55rem,3vw,2rem)}
-.flash-head select{max-width:62%;padding:6px 0 6px 8px;text-align:end}
+.flash-head h1{font-size:clamp(1.55rem,3vw,2rem);flex-shrink:0}
+.flash-head select{padding:6px 0 6px 8px;text-align:end;flex:1;max-width:62%;text-overflow:ellipsis}
+.flash-head select:focus-visible{outline-offset:0}
 .flash-progress{margin:12px 0 0;padding:0 0 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:.96rem;font-variant-numeric:tabular-nums}
 .flash-progress svg{width:clamp(22px,6vw,30px)}
 .flash-sheet{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:clamp(242px,40svh,388px);padding:24px 4px;text-align:center}
 
 .flash-sheet h2{font-size:clamp(2.2rem,8.5vw,3.3rem);letter-spacing:-.025em;max-width:100%;outline:none}
 .flash-sheet p{color:var(--muted)}
-.flash-sheet button{min-height:44px;color:var(--forest);font-weight:700;padding:4px 14px}
+.flash-sheet [data-flash=say],.flash-context button,.flash-finish>.text-link{min-height:44px;color:var(--forest);font-weight:700;padding:4px 14px}
+.flash-context button{display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.flash-context .icon{width:20px;height:20px}
 .flash-answer{margin-top:16px;padding:0 8px}
 .flash-answer p{font-size:1.4rem;color:var(--forest);font-weight:750}
 .flash-answer span{font-size:2.4rem}
@@ -1703,13 +1706,28 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
 .flash-sheet>small{color:var(--muted);font-weight:650;margin-bottom:18px;font-size:.9rem}
 .flash-sheet button[data-flash=say]{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:var(--radius);margin:8px auto 0;min-width:92px}
 .flash-sheet [aria-live]{max-width:100%}
-.flash-context{margin:5px auto 0;font-size:.95rem}
+.flash-context{margin:5px auto 0;font-size:.95rem;text-align:center}
+.flash-context[open] {padding-bottom:12px}
+.flash-context[open] summary{margin-bottom:4px}
+.flash-context p{max-width:36em;margin:auto;text-wrap:pretty;font-size:1rem;font-weight:500}
+.flash-context p[lang=ja]{line-height:1.75}
+.flash-context button{margin-top:6px}
 .flash-context summary{color:var(--forest);min-height:44px;padding:10px;font-weight:650}
-.flash-context p{font-size:1rem;font-weight:500}
 .flash-context p+p{color:var(--muted);margin-top:4px}
 .flash-empty{display:grid;justify-items:center;text-align:center;gap:14px;margin:40px auto}
 .flash-empty .orchard-fruit{width:74px;height:78px;margin-bottom:16px}
-.flash-finish .study-week{width:100%;flex:none;padding:0 0 15px}
+.flash-finish{min-height:0;justify-content:flex-start;padding:22px 0 12px}
+.flash-finish .study-week{width:100%;flex:none;margin-top:18px;border-top:1px solid var(--line);padding:14px 0}
+.flash-finish .flash-buttons{width:100%;margin:18px 0 6px;gap:8px}
+.flash-finish .flash-buttons :is(button,a.button){font-size:1rem;padding:9px 6px;word-break:keep-all}
+.flash-finish>p{font-size:.94rem;text-wrap:balance;word-break:keep-all}
+.flash-finish>.text-link{font-size:.96rem;text-decoration:underline;text-underline-offset:4px}
+.flash-finish .round-play{margin-top:14px}
+.flash-room footer {flex-wrap:wrap}
+.flash-sheet:has(.flash-answer) h2{line-height:1.18}
+.flash-sheet:has(.flash-answer) .flash-answer span{font-size:1.75rem;line-height:1.25}
+.flash-answer:has(span){display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.flash-answer:has(span) small{flex-basis:100%}
 .flash-finish .study-week h2{font-size:1rem}
 .flash-room :is(h2,p),.graded-panel .study-week{overflow-wrap:anywhere}
 .flash-head a,.flash-room footer a{display:inline-flex;align-items:center;min-height:44px}
@@ -1721,11 +1739,41 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
  @keyframes fruit-bounce{0%{opacity:0;transform:scale(.6) rotate(-12deg)}70%{transform:scale(1.1) rotate(4deg)}100%{opacity:1;transform:none}}
 }
 @media(max-height:660px){
- .flash-sheet{min-height:190px;padding:10px}
- .flash-progress{margin-top:8px}
+ .flash-sheet{min-height:172px;padding:10px 2px}
+ .flash-progress{margin-top:4px;padding-bottom:7px}
+ .flash-sheet:has(.flash-answer) {padding:6px 0;min-height:0}
+ .flash-sheet:has(.flash-answer)>small{display:none}
+ .flash-sheet:has(.flash-answer) [data-flash=say]{margin-top:0}
+ .flash-sheet .flash-answer p{font-size:1.2rem}
+ .flash-finish{padding:16px 0 4px}
+ .flash-finish .flash-buttons{margin-top:12px}
+ .flash-finish .flash-buttons :is(button,a.button){font-size:.94rem;padding:8px 4px}
+ .flash-finish .round-play{margin-top:8px}
+ .flash-finish .round-play button {align-items:center;flex-direction:row;justify-content:center;gap:6px;padding:8px 4px;min-height:52px}
+ .flash-finish .round-play small{display:none}
+ .flash-finish .round-play svg{width:26px;height:28px}
+ .flash-finish .study-week{margin-top:12px;padding:10px 0}
+ .flash-head h1{font-size:1.35rem}
  .flash-sheet>small{margin-bottom:4px}
  .flash-answer{margin-top:4px;padding-top:6px}
  .flash-buttons{margin-top:12px}
+}
+
+@media(min-width:540px) and (orientation:landscape) and (max-height:520px){
+ .flash-room:has(.flash-sheet){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+ .flash-head,.flash-progress{border-bottom:1px solid var(--line)}
+ .flash-head h1{font-size:1.15rem}
+ .flash-progress{margin:0;padding:0;font-size:.9rem;gap:4px}
+ .flash-progress svg{width:21px}
+ .flash-sheet:not(.flash-finish){grid-row:2/4;min-height:146px;padding:8px 0}
+ .flash-sheet:not(.flash-finish) h2{font-size:2rem;line-height:1.15}
+ .flash-sheet .flash-answer{margin:0;padding:0}
+ .flash-room>.flash-buttons{align-self:end;gap:6px;margin:12px 0 4px}
+ .flash-room>.flash-buttons .button{padding-inline:5px;font-size:1rem;word-break:keep-all}
+ .flash-tip,.flash-context{margin:0;align-self:start;text-wrap:balance}
+ .flash-context[open],.flash-finish,.flash-room footer{grid-column:1/-1}
+ .flash-finish{padding-top:10px}
+ .flash-finish .flash-buttons{margin-top:8px}
 }
 
 /* Personal starting point */

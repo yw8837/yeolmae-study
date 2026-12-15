@@ -3,7 +3,7 @@
   "use strict";
   const size=5;
   const dailySize=3;
-  let temporary=false, completedPractice;
+  let temporary=false;
   const plain=v=>v!==null && typeof v==="object" && !Array.isArray(v);
   const idFor=(id,lang)=>typeof id==="string" && id.length<=155 &&
     !/[\u0000-\u001f]/u.test(id) &&
@@ -26,7 +26,12 @@
         return (key==="practice" || /^(0|[1-9][0-9]?)$/.test(key) &&
           !!window.GradedVocab?.labels[lang][Number(key)]) && validRun(value) &&
           [...value.queue,...value.again].every(id=>idFor(id,lang)) &&
-          (value.review===undefined || typeof value.review==="boolean");
+          (value.review===undefined || typeof value.review==="boolean") &&
+          (key!=="practice" || (
+            (value.day===undefined || typeof value.day==="string" && /^\d{4}-\d\d-\d\d$/.test(value.day)) &&
+            (value.extra===undefined || typeof value.extra==="boolean") &&
+            (value.past===undefined || Array.isArray(value.past) && value.past.length<=30000 &&
+              new Set(value.past).size===value.past.length && value.past.every(id=>idFor(id,lang)))));
       }));
   }
   function normalize(p,{migrate=false}={}) {
@@ -87,8 +92,12 @@
     const limit=daily.done?dailySize:dailySize-daily.ids.length;
     const practice=read(p,lang,"practice");
     const pending=validRun(practice)?practice.queue.slice(practice.pos):[];
-    const resume=pending.length>0 && pending.length<=limit && pending.every(id=>available.includes(id));
-    return {daily,resume,queue:resume?pending:ordered.slice(0,limit)};
+    // Carry unfinished words across midnight, never yesterday's counter.
+    const sameDay=(practice?.day || previous?.day)===today;
+    const remaining=pending.filter(id=>available.includes(id));
+    const resume=sameDay && pending.length>0 && pending.length<=limit && remaining.length===pending.length;
+    const queue=resume?pending:[...remaining,...ordered.filter(id=>!remaining.includes(id))].slice(0,limit);
+    return {daily,resume,sameDay,queue};
   }
   function info(p,lang,today) {
     const labels=window.GradedVocab.labels[lang];
@@ -104,33 +113,47 @@
   }
   function bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked}) {
     const p={id:vm.profile.id,gradedVocab:vm.profile.gradedVocab,flashCards:JSON.parse(JSON.stringify(vm.profile.flashCards||{}))};
-    if(changed) completedPractice=undefined;
     const root=app.querySelector(".flash-room"), api=window.GradedVocab, lang=vm.studyLang;
-    const key=p.id+":"+lang, locale=({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang];
+    const locale=({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang];
     const labels=api.labels[lang];
     let {level}=info(p,lang,vm.today);
     let deck,run,revealed=false,markedIds,saving=false;
     const runKey=()=>marked?"practice":String(level);
-    const newRun=offset=>({offset,queue:deck.slice(offset,offset+(marked?dailySize:size)).map(e=>e.id),pos:0,again:[],review:false});
+    const newRun=offset=>({offset,queue:deck.slice(offset,offset+size).map(e=>e.id),pos:0,again:[],review:false});
+    const practiceRun=(queue,day,extra=false,past=[],review=false)=>({
+      offset:0,queue,pos:0,again:[],review,day,extra,past
+    });
+    // "More" always means different cards. The study list is deliberately
+    // independent: a card marked again must still be there tomorrow.
+    function otherCards() {
+      const seen=new Set([...(run.past||[]),...run.queue]);
+      return markedIds.filter(id=>!seen.has(id));
+    }
     function open() {
       window.hangulAudio.stop();
       window.speechSynthesis?.cancel();
       markedIds=saved(p,lang).filter(id=>api.getEntry(id)?.band.startsWith(lang));
       const plan=marked && reviewPlan(p,lang,vm.today,markedIds);
-      deck=marked ? plan.queue.map(id=>api.getEntry(id)) : api.deck(lang,level);
+      if(!marked) deck=api.deck(lang,level);
       run=read(p,lang,runKey());
       if(marked) {
-        if(validRun(run) && run.pos===run.queue.length && completedPractice===key &&
+        // Finishing a chosen subset must leave its result on screen. On
+        // re-entry from home, resume today's unfinished daily cards instead.
+        if(validRun(run) && run.pos===run.queue.length && plan.sameDay &&
+          (plan.daily.done || (!changed && run.extra)) &&
           run.queue.every(id=>api.getEntry(id)?.band.startsWith(lang))) {
+          run.again=run.again.filter(id=>markedIds.includes(id));
           draw();
           return;
         }
-        if(!deck.length) {
+        if(!plan.queue.length) {
           root.innerHTML=`<h1>다시 볼 단어</h1><div class="flash-empty">${window.Harvest.fruit(true)}<h2>지금은 모아 둔 단어가 없어요.</h2>
             <p>단어 카드에서 ‘다시 볼래요’를 누르면 여기에 모여요.</p>${go("단어 보러 가기","flash","button primary")}</div>`;
           return;
         }
-        if(!plan.resume || !run.queue.every(id=>api.getEntry(id)?.band.startsWith(lang))) run=newRun(0);
+        if(!plan.resume || !run.queue.every(id=>api.getEntry(id)?.band.startsWith(lang))) {
+          run=practiceRun(plan.queue,vm.today,plan.daily.done,plan.daily.ids);
+        } else run.day=vm.today;
       } else if(!validRun(run) || !deck[run.offset] ||
           !run.queue.every(id=>api.getEntry(id)?.band===lang+level)) run=newRun(0);
       if(!marked) {
@@ -152,42 +175,62 @@
     function draw(focus=false) {
       const card=api.getEntry(run.queue[run.pos]);
       const count=run.again.length;
-      const more=markedIds.filter(id=>!run.queue.includes(id));
+      const more=marked && !card?otherCards():[];
       const button=(op,label,style="primary")=>`<button class="button ${style}" type="button" data-flash="${op}">${label}</button>`;
-      const isLast=run.offset+size>=deck.length;
+      const isLast=!marked && run.offset+size>=deck.length;
       const example=card?.example ? `<details class="flash-context"><summary>예문 보기</summary><p lang="${lang}">${esc(card.example)}</p>
         ${card.translation && card.translation!==card.example?`<p>${esc(card.translation)}</p>`:""}<button type="button" data-flash="example">${icon("sound")} 예문 듣기</button></details>`:"";
       const answer=card && revealed ? `<div class="flash-answer">${card.picture?`<span aria-hidden="true">${esc(card.picture)}</span>`:""}
-        <p>${esc(card.meaning)}</p>${card.gloss?`<small lang="en">${esc(card.gloss)}</small>`:""}${example}</div>`:"";
-      const next=marked ? go("오늘은 여기까지","lobby","button primary") :
-        button("next",isLast?"처음부터":"다음 단어",count?"secondary":"primary");
+        <p>${esc(card.meaning)}</p>${card.gloss?`<small lang="en">${esc(card.gloss)}</small>`:""}</div>`:"";
+      const nextCount=marked?Math.min(more.length,dailySize):Math.min(size,deck.length-run.offset-size);
+      const next=marked ? (more.length?button("next","다른 "+nextCount+"장 더 보기"):"") :
+        button("next",isLast?"처음부터 보기":"다음 "+nextCount+"장 보기");
+      const restart=marked && !more.length && markedIds.length>count?
+        button("restart","저장 카드 다시 보기","secondary"):"";
+      const onlyRepeat=marked && !next && !restart;
+      const repeat=count?button("repeat","표시한 "+count+"개 다시 보기",onlyRepeat?"secondary":"text-link"):"";
+      const leave=go("오늘은 여기까지","lobby",next?"button secondary":"button primary");
+      const summary=marked?(run.review?"다시 확인했어요":run.extra?"추가 복습 완료":"이번 복습 "+run.queue.length+"장 완료"):
+        run.queue.length+"장 확인했어요";
+      const details=markedIds.length?"이번에 표시한 단어 "+count+"개 · 총 "+markedIds.length+"개 보관 중":
+        marked?"저장한 단어를 모두 확인했어요.":"이번에는 표시한 단어가 없어요.";
       const left=run.queue.length-run.pos;
+      const hasReading=card?.reading && card.reading!==card.term;
+      const hideReading=hasReading && lang==="ja" && !revealed &&
+        (card.band!=="ja0" || marked || run.review);
+      const deckLink=!marked && markedIds.length?
+        go("저장한 단어 "+markedIds.length+"개","marked"):go("단계별 어휘 퀴즈","graded");
       root.innerHTML=`<div class="flash-head"><h1>${marked?"다시 볼 단어":"단어 카드"}</h1>${marked?go("카드로 돌아가기","flash"):`<select aria-label="단어 단계">${labels.map((s,i)=>`<option value="${i}" ${i===level?"selected":""}>${esc(s)}</option>`).join("")}</select>`}</div>
-        <div class="flash-progress"><span>${marked?"이번 복습 "+run.pos+" / "+run.queue.length:run.review?"다시 보는 단어":(run.offset+1)+"–"+Math.min(deck.length,run.offset+size)+" / "+deck.length+"단어"}</span>
+        <div class="flash-progress"><span>${marked?(run.review?"다시 보기 ":run.extra?"추가 복습 ":"이번 복습 ")+run.pos+" / "+run.queue.length:run.review?"다시 보는 단어":(run.offset+1)+"–"+Math.min(deck.length,run.offset+size)+" / "+deck.length+"단어"}</span>
         <span aria-label="${run.pos}개 확인">${run.queue.map((_,i)=>window.Harvest.fruit(i<run.pos)).join("")}</span></div>
         ${card?`<article class="flash-sheet">
           <small>${left===1?"마지막 카드":run.pos+1+" / "+run.queue.length}</small>
           <h2 tabindex="-1" lang="${lang}">${esc(card.term)}</h2>
-          ${card.reading && card.reading!==card.term?`<p lang="${lang}">${esc(card.reading)}</p>`:""}
+          ${hasReading && !hideReading?`<p lang="${lang}">${esc(card.reading)}</p>`:""}
           <button type="button" data-flash="say">${icon("sound")} 듣기</button>
           <div aria-live="polite">${answer}</div></article>
-          <div class="flash-buttons">${revealed ? button("again","다시 볼래요","secondary")+button("know","알아요") : button("flip","뜻 보기")}</div>`:
+          <div class="flash-buttons">${revealed ? button("again","다시 볼래요","secondary")+button("know","알아요") : button("flip",hideReading?"읽기와 뜻 보기":"뜻 보기")}</div>
+          ${revealed?example:""}`:
         `<article class="flash-sheet flash-finish">
-          ${studyWeek(vm)}
-          <h2 tabindex="-1">${marked?"오늘 카드 복습 완료":count?count+"개만 더 볼까요?":"한 묶음 끝!"}</h2>
-          <p>${marked && count?"헷갈린 단어는 다음에도 볼 수 있어요.":count?run.again.map(id=>esc(api.getEntry(id).term)).join(" · "):run.queue.length+"개를 모두 떠올렸어요."}</p>
+          <h2 tabindex="-1">${summary}</h2>
+          <p>${details}</p>
+          <div class="flash-buttons">${next || restart || repeat}${leave}</div>
+          ${onlyRepeat?"":repeat}
           ${run.queue.length>=2?`<div class="round-play">${window.RecallPlay.launchLabel(lang,run.queue.every(id=>api.getEntry(id).band==="ko0"),run.queue.length)}
-            <button type="button" data-harvest>${window.Harvest.fruit(true)}<span>열매 따기<small>방금 본 단어로 짝 맞추기</small></span></button></div>`:""}</article>
-          <div class="flash-buttons">${count?button("repeat",marked?"한 번 더 연습":"다시 볼 단어 "+count+"개",marked?"secondary":"primary"):""}${next}</div>
-          ${marked && more.length?button("next","다른 단어도 연습하기","text-link"):""}`}
-        ${card && !revealed && run.pos===0 && !run.offset && !run.review?`<p class="flash-tip">${marked?"‘알아요’를 누르면 복습 목록에서 빠져요.":"뜻을 떠올려 보세요. 헷갈리면 ‘다시 볼래요’를 눌러요."}</p>`:""}
-        <footer>${!marked && markedIds.length?go("다시 볼 단어 "+markedIds.length+"개","marked"):go("단계별 어휘 퀴즈","graded")}${go("메인으로","lobby")}</footer>
+            <button type="button" data-harvest>${window.Harvest.fruit(true)}<span>열매 따기<small>방금 본 단어로 짝 맞추기</small></span></button></div>`:""}
+          ${studyWeek(vm)}</article>`}
+        ${card && !revealed && run.pos===0 && !run.offset && !run.review?`<p class="flash-tip">${marked?"‘알아요’를 누르면 복습 목록에서 빠져요.":hideReading?"읽는 법과 뜻을 떠올려 보세요.":"뜻을 먼저 떠올려 보세요."}</p>`:""}
+        <footer>${deckLink}${card?go("메인으로","lobby"):""}</footer>
         ${temporary?"<p>이 탭에서만 이어 볼 수 있어요.</p>":""}`;
+      const context=root.querySelector(".flash-context");
+      if(context) context.ontoggle=()=>{
+        if(context.open) context.scrollIntoView({block:"nearest",behavior:"instant"});
+      };
       if(!card) {
         const round={source:"flash",phase:"done",queue:run.queue,size:run.queue.length};
         window.Harvest.bind(root,vm,{esc,icon,speak:actions.speak,round});
         window.RecallPlay.bind(root,vm,{esc,icon,speak:actions.speak,ids:run.queue,round,
-          child:run.queue.every(id=>api.getEntry(id).band==="ko0"),next:root.querySelector("[data-flash=next]")});
+          child:run.queue.every(id=>api.getEntry(id).band==="ko0"),next:marked?null:root.querySelector("[data-flash=next]")});
       }
       if(focus) {
         root.querySelector(".flash-sheet>h2").focus({preventScroll:true});
@@ -206,7 +249,9 @@
         if(op==="say" || op==="example") return actions.speak(op==="example"?card.example:card.reading || card.term,locale);
         if(op==="flip") {
           revealed=true;draw();
-          root.querySelector('[data-flash="again"]').focus({preventScroll:true});
+          const rate=root.querySelector('[data-flash="again"]');
+          rate.focus({preventScroll:true});
+          rate.scrollIntoView({block:"nearest",behavior:"instant"});
           return;
         }
         if(op==="again" || op==="know") {
@@ -225,21 +270,36 @@
           if(marked) {
             const daily=read(p,lang,"daily");
             const day=actions.today();
+            if(run.day!==day) {
+              // A tab may stay on the last card until after midnight.
+              const ids=saved(p,lang).filter(id=>api.getEntry(id)?.band.startsWith(lang));
+              const pending=run.queue.slice(run.pos).filter(id=>ids.includes(id));
+              const rest=ids.filter(id=>id!==card.id && !pending.includes(id));
+              run=practiceRun([card.id,...pending,...rest].slice(0,dailySize),day);
+              run.pos=1;
+              run.again=op==="again"?[card.id]:[];
+            }
             if(daily?.day!==day || !daily.done) {
               const ids=daily?.day===day?daily.ids.slice():[];
               if(!ids.includes(card.id)) ids.push(card.id);
-              save(p,lang,"daily",{day,ids,done:ids.length>=dailySize || run.pos===run.queue.length});
+              const finished=run.pos===run.queue.length && !markedIds.some(id=>!ids.includes(id));
+              save(p,lang,"daily",{day,ids,done:ids.length>=dailySize || finished});
             }
           }
-        } else if(op==="repeat") {
-          run={offset:run.offset,queue:run.again,pos:0,again:[],review:true};
-        } else if(op==="next") {
-          if(marked) deck=saved(p,lang).filter(id=>more.includes(id)).map(id=>api.getEntry(id));
-          run=newRun(marked || isLast?0:run.offset+size);
+        } else if(op==="repeat" || op==="next" || op==="restart") {
+          if(card) return;
+          if(marked) {
+            const kept=new Set(markedIds), day=actions.today();
+            const past=run.day===day?[...new Set([...(run.past||[]),...run.queue])].filter(id=>kept.has(id)):[];
+            const queue=op==="repeat"?run.again:(op==="restart"?markedIds:more).slice(0,dailySize);
+            if(!queue.length) return;
+            run=practiceRun(queue,day,true,op==="restart"?[]:past,op==="repeat");
+          } else if(op==="repeat") {
+            run={offset:run.offset,queue:run.again,pos:0,again:[],review:true};
+          } else run=newRun(isLast?0:run.offset+size);
         } else return;
         revealed=false;
         if(!marked) {save(p,lang,"level",level);remember(p,lang,"flash");}
-        completedPractice=marked && run.pos===run.queue.length ? key : undefined;
         save(p,lang,runKey(),run);
         window.hangulAudio.stop();
         window.speechSynthesis?.cancel();

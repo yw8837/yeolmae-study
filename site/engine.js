@@ -1484,6 +1484,9 @@
       const matches=term && tracked.size ? words.filter(w=>w.lang===lang && tracked.has(w.id) &&
         w.term.normalize("NFKC")===term.normalize("NFKC")) : [];
       // The tab can close before its queued Web Lock runs. Keep an intent, never flush stale data.
+      // A new batch has no rated term, but still writes the entire personal
+      // card list. An intervening tab can replace the owner during a Web Lock.
+      const base=raw;
       const journal="malssi-flash-pending";
       let intent;
       if(term && flashCards && window.Flash?.valid(flashCards)) {
@@ -1492,7 +1495,7 @@
         try { sessionStorage.setItem(journal,JSON.stringify(intent)); } catch {}
       }
       if(flashCards || matches.length || !owner.days.includes(date())) return Promise.resolve(change(p=>{
-        if(p.id!==owner.id || p.studyLang!==lang ||
+        if(p!==owner || raw!==base || p.studyLang!==lang ||
             (intent && (raw!==intent.base || (db.owner || "")!==intent.owner))) return;
         if(flashCards && window.Flash?.valid(flashCards)) p.flashCards=JSON.parse(JSON.stringify(flashCards));
         const day=intent?.day || date();

@@ -39,7 +39,11 @@ def verify(browser, url):
     page.reload()
     assert page.evaluate("studyCloudLocal.snapshot().profiles[0].flashCards.en?.saved || []")==[]
     # Invalid language keys and cross-language card IDs are rejected before replacement.
-    for bad in [{"xx":{}},{"en":{"saved":["ja/foreign"]}},{"en":{"history":{"en/a":-1}}}]:
+    invalid={"offset":0,"queue":["en/word"],"pos":0,"again":[]}
+    invalid_cases=[{"xx":{}},{"en":{"saved":["ja/foreign"]}},{"en":{"history":{"en/a":-1}}}]
+    invalid_cases.extend({"en":{"practice":{**invalid,**change}}} for change in
+        [{"day":"yesterday"},{"extra":2},{"past":["ja/foreign"]},{"past":["en/a","en/a"]}])
+    for bad in invalid_cases:
         payload=page.evaluate("studyCloudLocal.snapshot()")
         payload["profiles"][0]["flashCards"]=bad
         assert page.evaluate("async p=>(await studyCloudLocal.restore(p)).reason",payload)=="invalid"
