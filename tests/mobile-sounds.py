@@ -5,6 +5,7 @@ from browser import BROWSER_CHANNEL, expect, serving, sync_playwright, wait_unti
 def verify(url):
     with sync_playwright() as pw:
         b=pw.chromium.launch(channel=BROWSER_CHANNEL,args=["--mute-audio"])
+        recovered=[]
         for width,ua in [(360,"Chrome/136.0.0.0"),(390,"SamsungBrowser/28.0 Chrome/130.0.0.0")]:
             p=b.new_page(viewport=dict(width=width,height=800),has_touch=True,is_mobile=True,
                 user_agent=f"Mozilla/5.0 (Linux; Android 15; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) {ua} Mobile Safari/537.36")
@@ -14,7 +15,7 @@ def verify(url):
                 p.set_default_navigation_timeout(30000)
             errors=[]
             p.on("pageerror",lambda e:errors.append(str(e)))
-            p.add_init_script("""window.log=[]; window.buffers=[];window.bufferEnds=[];window.rejectPlay=false;window.stallPlay=false;
+            p.add_init_script("""window.log=[]; window.fallbacks=[];window.rejectPlay=false;window.stallPlay=false;
               const play=HTMLMediaElement.prototype.play;
               HTMLMediaElement.prototype.play=function(){
                 log.push(this);
@@ -24,25 +25,52 @@ def verify(url):
               const start=AudioBufferSourceNode.prototype.start;
               AudioBufferSourceNode.prototype.start=function(...args){
                 const startAt=this.context.currentTime;
-                buffers.push(this.buffer.duration);
-                this.addEventListener('ended',()=>bufferEnds.push(this.context.currentTime-startAt));
+                const entry={tap:log.length-1,buffer:this.buffer,context:this.context,elapsed:null};
+                fallbacks.push(entry);
+                this.addEventListener('ended',()=>entry.elapsed=this.context.currentTime-startAt);
                 return start.apply(this,args);
               };
               Object.defineProperty(window,'speechSynthesis',{value:undefined});""")
-            def tap(selector, lang, text):
+            def tap(selector, lang, text, force=None):
                 loc=p.locator(selector)
                 expect(loc).to_have_attribute("data-sound",text)
                 n=p.evaluate("log.length")
+                p.evaluate("mode=>{rejectPlay=mode==='reject';stallPlay=mode==='stall'}",force)
                 loc.tap()
                 try:
-                    wait_until(p,"n=>log.length===n+1 && log[n].currentTime>0",arg=n,timeout=6)
+                    # The main player can stall naturally. A buffer from a previous tap
+                    # never qualifies, nor does starting a buffer without finishing it.
+                    wait_until(p,"n=>log.length===n+1 && (log[n].currentTime>0 || fallbacks.some(f=>f.tap===n))",arg=n,timeout=6)
+                    backup=p.evaluate("n=>fallbacks.some(f=>f.tap===n)",n)
+                    if force:
+                        assert backup,"forced fallback did not run"
+                    if backup:
+                        wait_until(p,"n=>fallbacks.find(f=>f.tap===n)?.elapsed>0",arg=n,timeout=6)
+                        assert p.evaluate("""async n=>{
+                          const used=fallbacks.filter(f=>f.tap===n);
+                          if(used.length!==1 || !log[n].paused) return false;
+                          const {elapsed,buffer,context}=used[0];
+                          if(buffer.duration<0.4 || elapsed<buffer.duration-0.05) return false;
+                          const response=await fetch(log[n].src);
+                          if(!response.ok) return false;
+                          const reference=await context.decodeAudioData(await response.arrayBuffer());
+                          if(reference.length!==buffer.length || reference.numberOfChannels!==buffer.numberOfChannels) return false;
+                          for(let i=0;i<buffer.numberOfChannels;i++){
+                            const samples=reference.getChannelData(i);
+                            if(!buffer.getChannelData(i).every((value,j)=>Math.abs(value-samples[j])<0.000001)) return false;
+                          }
+                          return true;
+                        }""",n),"incomplete or mismatched recording"
+                        if not force:
+                            recovered.append((width,text))
                 except AssertionError as exc:
                     details=p.evaluate("""() => ({
                       plays:log.length, current:log.at(-1)?.currentTime, paused:log.at(-1)?.paused,
-                      ready:log.at(-1)?.readyState, error:log.at(-1)?.error?.code, buffers,
+                      ready:log.at(-1)?.readyState, error:log.at(-1)?.error?.code,
+                      fallback:fallbacks.map(f=>[f.tap,f.buffer.duration,f.elapsed]),
                       visible:document.visibilityState, status:document.querySelector('[data-letter-status]')?.textContent
                     })""")
-                    raise AssertionError((width,selector,text,n,details,errors)) from exc
+                    raise AssertionError((width,selector,text,n,force,details,errors)) from exc
                 assert p.evaluate("""([lang,text])=>log.at(-1).src===hangulAudio.clipFor(text,lang)
                   && !log.at(-1).error && log.slice(0,-1).every(a=>a.paused)""",[lang,text]),text
             p.goto(url+"?lang=ko#home")
@@ -51,19 +79,15 @@ def verify(url):
             p.locator('.lesson-cover [data-go="basics"]').tap()
             tap('.hangul-sounds [data-sound="기역"]',"ko","기역")
             tap('study-letters [data-sound="기역"]',"ko","기역")
-            p.evaluate("rejectPlay=true")
-            p.locator('study-letters [data-sound="기역"]').tap()
-            wait_until(p,"buffers.length===1 && buffers[0]>0.4")
-            wait_until(p,"bufferEnds.length===1 && bufferEnds[0]>=buffers[0]-0.05",timeout=6)
-            # A player can resolve neither success nor failure. Exercise the
-            # real 1.6s watchdog and require full output from the second decoder.
-            p.evaluate("rejectPlay=false;stallPlay=true")
-            p.locator('study-letters [data-sound="기역"]').tap()
-            wait_until(p,"bufferEnds.length===2 && bufferEnds[1]>=buffers[1]-0.05",timeout=6)
-            assert p.evaluate("buffers.length===2 && buffers[1]===buffers[0] && log.every(a=>a.paused)")
+            tap('study-letters [data-sound="기역"]',"ko","기역","reject")
+            tap('study-letters [data-sound="기역"]',"ko","기역","stall")
+            assert p.evaluate("log.every(a=>a.paused)")
             p.goto(url+"?lang=en#basics")
             for sound in ["A","apple","ant"]:
                 tap(f'.alphabet-demo [data-sound="{sound}"]',"en",sound)
+            # Check the reported slow A path independently of the normal tap.
+            tap('.alphabet-demo [data-sound="A"]',"en","A","stall")
+            tap('.alphabet-demo [data-sound="apple"]',"en","apple","reject")
             if width==360:
                 expected="apple bag cat dog egg fish goat hat ink jam kite lamp map net ox pen queen red sun ten up van web box yes zip".split()
                 for idx,word in enumerate(expected):
@@ -88,7 +112,7 @@ def verify(url):
             assert not errors,errors
             p.context.close()
         b.close()
-    print("TOUCH_AUDIO_OK 97 distinct recordings decoded, 26 pairs, Hangul taps, rejection and stall fallback through end, Android UA simulation")
+    print("TOUCH_AUDIO_OK 97 recordings, 26 pairs, 기역/A/apple fallback through end and decoded sample match, Android UA simulation, unforced fallback",recovered)
 
 if __name__=="__main__":
     if len(sys.argv)>1: verify(sys.argv[1])
