@@ -64,8 +64,14 @@ def outputs():
     # Cache the bank once, then serve its individual original clips from the worker.
     # This avoids 97 extra install requests and main-thread parsing of the bank.
     precache=[n for n in assets if not n.startswith(("jamo/","alphabet/")) and n not in ("study-share-v1.jpg","young-bank.js")]
+    def checksum(name):
+        digest=hashlib.sha256((site/name).read_bytes()).digest()
+        return "sha256-"+base64.b64encode(digest).decode("ascii")
+    audio=['young-bank.js']+sorted('audio/'+p.name for p in (site/'audio').glob('*.mp3'))
     worker = """const CACHE = 'malssi-@REV@';
 const PATHS = @ASSETS@;
+const INTEGRITY = @INTEGRITY@;
+const AUDIO = @AUDIO@;
 let letterClips;
 async function cachedLetter(cache, url) {
   if (!letterClips) {
@@ -85,11 +91,68 @@ async function cachedLetter(cache, url) {
   const bytes = Uint8Array.from(atob(clip.slice(clip.indexOf(',')+1)), c => c.charCodeAt(0));
   return new Response(bytes, {headers:{'Content-Type':'audio/mpeg'}});
 }
+function requestFor(path,index) {
+  return new Request(path,{cache:'reload',integrity:INTEGRITY[index]});
+}
+// The previous worker may still own an open lesson. Switch only after
+// all pages using that worker have closed.
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PATHS)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(PATHS.map(requestFor));
+    // A mobile browser can suspend the worker as the last tab closes.
+    // Copy known good recordings before the new version starts waiting.
+    await carryForward(cache,false);
+  })());
 });
+
+// An active worker can outlive its stored files. Check the exact keys
+// before calling the library ready. Only a deliberate retry fetches gaps.
+async function checkFiles(repair) {
+  const cache = await caches.open(CACHE);
+  const keys = new Set((await cache.keys()).map(req => req.url));
+  const missing = PATHS.map(requestFor).filter(req => !keys.has(req.url));
+  if (!missing.length) return true;
+  if (!repair) return false;
+  await cache.addAll(missing);
+  return true;
+}
+self.addEventListener('message', event => {
+  const port=event.ports[0];
+  if (!port || event.data?.type!=='check-study-files') return;
+  event.waitUntil(checkFiles(event.data.repair===true).then(
+    ok => port.postMessage(ok), () => port.postMessage(false)));
+});
+
+// Only reuse the optional audio a learner has already fetched, and only
+// when the bytes match this release. No network or learner data is needed.
+async function reuseAudio(from,to) {
+  for (const req of await from.keys()) {
+    const url = new URL(req.url);
+    const expected = AUDIO[url.pathname];
+    if (!expected || url.origin!==location.origin || url.search) continue;
+    if (await to.match(req)) continue;
+    const audio = await from.match(req);
+    if (!audio || audio.status!==200) continue;
+    const digest = await crypto.subtle.digest('SHA-256',await audio.clone().arrayBuffer());
+    const hash = 'sha256-'+btoa(String.fromCharCode(...new Uint8Array(digest)));
+    if (hash===expected) await to.put(req,audio);
+  }
+}
+async function carryForward(current,retire) {
+  for (const name of await caches.keys()) {
+    if (name===CACHE || !name.startsWith('malssi-')) continue;
+    try { await reuseAudio(await caches.open(name),current); }
+    catch { /* Low space must not block access to the lessons. */ }
+    if (retire) await caches.delete(name);
+  }
+}
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('malssi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  event.waitUntil((async () => {
+    // Include clips fetched while the previous lesson was finishing.
+    await carryForward(await caches.open(CACHE),true);
+    await self.clients.claim();
+  })());
 });
 self.addEventListener('fetch', event => {
   if (new URL(event.request.url).pathname.startsWith('/api/')) return;
@@ -100,7 +163,7 @@ self.addEventListener('fetch', event => {
     if (url.pathname === '/young-bank.js') {
       const saved = await cache.match(event.request);
       if (saved) return saved;
-      const response = await fetch(event.request);
+      const response = await fetch(new Request(event.request,{integrity:AUDIO[url.pathname]}));
       if (response.ok) {
         try { await cache.put(event.request, response.clone()); } catch { /* still play online */ }
       }
@@ -114,7 +177,7 @@ self.addEventListener('fetch', event => {
         if (url.pathname.startsWith('/jamo/') || url.pathname.startsWith('/alphabet/')) {
           try { saved = await cachedLetter(cache, url); } catch { /* use the original clip online */ }
         }
-        if (!saved) saved = await fetch(new Request(key, {credentials:'same-origin'}));
+        if (!saved) saved = await fetch(new Request(key, {credentials:'same-origin',integrity:AUDIO[url.pathname] || ''}));
         if (saved.status !== 200) return saved;
         try { await cache.put(key, saved.clone()); } catch { /* play even if storage is full */ }
       }
@@ -134,6 +197,8 @@ self.addEventListener('fetch', event => {
   }));
 });
 """.replace('@ASSETS@',json.dumps(['./' if n == 'index.html' else './'+n for n in precache]))
+    worker = worker.replace('@INTEGRITY@',json.dumps([checksum(n) for n in precache]))
+    worker = worker.replace('@AUDIO@',json.dumps({'/'+n:checksum(n) for n in audio}))
     version = hashlib.sha256(worker.encode() + (site/'_headers').read_bytes() + b''.join((site / n).read_bytes() for n in assets) + b''.join(p.read_bytes() for p in sorted((site/'audio').glob('*.mp3')))).hexdigest()[:18]
     worker = worker.replace('@REV@',version)
     html=(site/'index.html').read_text(encoding='utf-8-sig')
@@ -220,6 +285,7 @@ package_files.extend('docs/ui-qa/'+name+'.png' for name in ('lobby-320','lobby-3
 package_files.extend('docs/ui-qa/harvest-'+lang+'.png' for lang in ('ko','en','ja'))
 package_files.extend('docs/ui-qa/letters-'+name+'.png' for name in (
     'ko-intro','en-intro','en-prompt','en-help','ja-intro','ja-prompt','en-completed','en-return','en-group','ko-return','ja-return'))
+package_files.extend('docs/ui-qa/offline-'+name+'-320.png' for name in ('failed','previous','waiting','ready','playing'))
 package_files.extend('docs/ui-qa/cards-'+name+'-320.png' for name in ('n1','back','example','finish','three','two','new-day','c2'))
 package_files.append('docs/ui-qa/cards-wide-568.png')
 package_files.extend('docs/ui-qa/cues-'+name+'-320.png' for name in ('start','match','retry','picnic','receipt'))

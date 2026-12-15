@@ -676,19 +676,26 @@ SOFTWARE.
         .join("")}</section>`
     );
   }
-  let offlineActivated=false, offlineUnconfirmed=false;
-  const offlineEligible=location.protocol!=="file:" && window.isSecureContext && "serviceWorker" in navigator;
-  const workerURL=new URL("./sw.js",location.href).href;
   function offlineState() {
     if (location.protocol==="file:") return "file";
-    if (!offlineEligible) return "unsupported";
-    const controller=navigator.serviceWorker.controller;
-    if (offlineActivated && controller?.scriptURL===workerURL && controller.state==="activated") return "ready";
-    return offlineUnconfirmed?"unconfirmed":"pending";
+    if (!window.isSecureContext || !("serviceWorker" in navigator)) return "unsupported";
+    return window.StudyOffline?.state() || "pending";
   }
-  function offlineLabel() {
-    const prefix=navigator.onLine===false?"현재 오프라인 · ":"";
-    return prefix+({file:"파일로 열림 · 오프라인 설치 대상 아님",unsupported:"오프라인 저장 사용 불가",ready:"오프라인 학습 준비 완료",unconfirmed:"오프라인 준비 확인 안 됨",pending:"오프라인 학습 준비 중"}[offlineState()]);
+  function offlinePanel(state) {
+    const sound="일부 소리는 인터넷 연결이나 기기 음성이 필요해요.";
+    const [title,detail,retry]={
+      file:["파일로 열었어요","이 파일은 인터넷 없이도 열 수 있어요."],
+      unsupported:["이 브라우저에서는 오프라인 저장을 쓸 수 없어요."],
+      pending:["오프라인 자료를 준비하고 있어요","저장하는 동안에도 공부할 수 있어요."],
+      ready:["오프라인 학습 준비 완료","카드와 그림은 인터넷 없이 볼 수 있어요. "+sound],
+      slow:["아직 자료를 확인하고 있어요","기다리는 동안에도 공부할 수 있어요."],
+      updating:["새 자료를 확인하고 있어요","저장해 둔 카드와 그림은 계속 볼 수 있어요."],
+      failed:["오프라인 자료를 저장하지 못했어요","인터넷 연결과 기기의 남은 공간을 확인해 주세요.","오프라인 자료 다시 받기"],
+      previous:["새 자료를 받지 못했어요","저장해 둔 카드와 그림은 계속 볼 수 있어요.","새 자료 다시 받기"],
+      waiting:["새 자료를 받았어요","공부를 마친 뒤 열매스터디 창을 모두 닫고 다시 열어 주세요."]
+    }[state];
+    return `<div role="status" aria-live="polite"><strong>${esc(title)}</strong>${detail?`<p>${esc(detail)}</p>`:""}</div>
+      ${retry?button(retry,"retryOffline","button secondary"):""}`;
   }
   function installState() {
     if (location.protocol==="file:") return "file";
@@ -704,25 +711,22 @@ SOFTWARE.
   }
   function refreshDevicePanels() {
     const offline=document.querySelector("[data-offline-status]");
-    if (offline) {offline.textContent=offlineLabel();offline.dataset.offlineState=offlineState();offline.dataset.networkState=navigator.onLine===false?"offline":"online";}
+    if (offline) {
+      const state=offlineState();
+      if (offline.dataset.offlineState!==state) {
+        const focused=offline.contains(document.activeElement);
+        offline.dataset.offlineState=state;
+        offline.innerHTML=offlinePanel(state);
+        if (focused) offline.focus({preventScroll:true});
+      }
+    }
     const install=document.querySelector("[data-install-options]");
     if (install && install.dataset.installState!==installState()) {install.innerHTML=installOptions();install.dataset.installState=installState();}
   }
-  if (offlineEligible) {
-    const observeWorker=()=>navigator.serviceWorker.ready.then(registration=>{
-      const verify=()=>{offlineActivated=registration.active?.scriptURL===workerURL && registration.active.state==="activated";refreshDevicePanels();};
-      verify();
-      if (registration.active?.state!=="activated") registration.active?.addEventListener("statechange",verify);
-    }).catch(()=>{offlineUnconfirmed=true;refreshDevicePanels();});
-    observeWorker();
-    navigator.serviceWorker.addEventListener("controllerchange",observeWorker);
-    setTimeout(()=>{if(offlineState()!=="ready"){offlineUnconfirmed=true;refreshDevicePanels();}},15000);
-  }
-  window.addEventListener("online",refreshDevicePanels);
-  window.addEventListener("offline",refreshDevicePanels);
+  window.addEventListener("studyofflinechange",refreshDevicePanels);
   window.MalssiInstall?.listen(refreshDevicePanels);
   function settings(vm) {
-    return heading("내 설정") + (location.protocol!=="file:"?"<study-account></study-account>":"") + `<section class="settings-backup" aria-label="학습 기록 백업">${vm.writable===false?'<p class="storage-error" role="status">저장할 수 없는 브라우저예요. 탭을 닫기 전에 기록 파일을 저장하세요.</p>':""}<div class="backup-actions">${button(icon("download")+"기록 파일 저장","export","button primary")}<label class="button secondary file-button">${icon("upload")}기록 가져오기<input type="file" id="import-data" accept=".json,application/json" aria-label="학습 기록 JSON 파일 가져오기"></label></div></section><section class="settings-device" aria-label="앱 설치와 오프라인 상태"><div data-install-options data-install-state="${esc(installState())}">${installOptions()}</div><p class="offline-status" data-offline-status data-offline-state="${offlineState()}" data-network-state="${navigator.onLine===false?"offline":"online"}" role="status" aria-live="polite">${esc(offlineLabel())}</p></section>`;
+    return heading("내 설정") + (location.protocol!=="file:"?"<study-account></study-account>":"") + `<section class="settings-backup" aria-label="학습 기록 백업">${vm.writable===false?'<p class="storage-error" role="status">저장할 수 없는 브라우저예요. 탭을 닫기 전에 기록 파일을 저장하세요.</p>':""}<div class="backup-actions">${button(icon("download")+"학습 기록 내보내기","export","button primary")}<label class="button secondary file-button">${icon("upload")}기록 가져오기<input type="file" id="import-data" accept=".json,application/json" aria-label="학습 기록 JSON 파일 가져오기"></label></div></section><section class="settings-device" aria-label="앱 설치와 오프라인 상태"><div data-install-options data-install-state="${esc(installState())}">${installOptions()}</div><div class="offline-status" data-offline-status data-offline-state="${offlineState()}" tabindex="-1">${offlinePanel(offlineState())}</div></section>`;
   }
   function papers(vm) {
     const courses = [...new Set(vm.papers.map(paper => paper.courseId))];
@@ -1157,6 +1161,8 @@ SOFTWARE.
           if (sample.hidden) window.speechSynthesis?.cancel();
           el.setAttribute("aria-expanded",String(!sample.hidden));
           el.textContent=sample.hidden?"예시 다시 보기":"예시 가리고 말하기";
+        } else if (act === "retryOffline") {
+          window.StudyOffline?.retry();
         } else if (act === "installApp") {
           el.disabled=true;
           el.textContent="설치 확인 중…";

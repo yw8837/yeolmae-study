@@ -1,0 +1,248 @@
+"""Use a real service worker in disposable profiles. Only the local server stages broken releases."""
+import json
+from hashlib import sha256
+import sys
+import re
+from tempfile import TemporaryDirectory
+from contextlib import contextmanager
+from functools import partial
+from threading import Thread
+from browser import ROOT, BROWSER_CHANNEL, QuietHandler, StudyServer, sync_playwright, wait_until, expect
+
+SITE=ROOT/"site"
+
+class StagedFiles(QuietHandler):
+    """Simulate a rolling release at one temporary test origin."""
+    def do_GET(self):
+        try:
+            self.serve_file()
+        except (ConnectionAbortedError,ConnectionResetError,BrokenPipeError):
+            # Chromium cancels outstanding addAll downloads at the first mismatch.
+            if not self.server.stale:
+                raise
+
+    def serve_file(self):
+        path=self.path.partition("?")[0]
+        if path=="/sw.js":
+            source=(SITE/"sw.js").read_text("utf8")
+            if self.server.variant:
+                source=re.sub("const CACHE = '[^']+';",f"const CACHE = 'malssi-test-{self.server.variant}';",source)
+            return self.respond(source.encode("utf8"),"text/javascript")
+        if path=="/style.css" and self.server.stale:
+            return self.respond((SITE/"style.css").read_bytes()+b"\n/* Previous release */","text/css")
+        super().do_GET()
+
+    def respond(self,data,mime):
+        self.send_response(200)
+        self.send_header("Content-Type",mime)
+        self.send_header("Content-Length",str(len(data)))
+        self.send_header("Cache-Control","no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+@contextmanager
+def origin():
+    with StudyServer(("127.0.0.1",0),partial(StagedFiles,directory=SITE)) as server:
+        server.variant=0
+        server.stale=False
+        thread=Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            yield server,f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
+            thread.join(5)
+
+def mobile(browser):
+    return browser.new_context(viewport={"width":320,"height":568},is_mobile=True,has_touch=True,
+        reduced_motion="reduce",timezone_id="Asia/Seoul")
+
+WORKER=(SITE/"sw.js").read_text("utf8")
+CACHE=WORKER.split("'")[1]
+FILES=json.loads(re.search(r"const PATHS = (.+);",WORKER)[1])
+AUDIO=sorted(p.relative_to(SITE).as_posix() for p in (SITE/"audio").glob("*.mp3"))
+CLIP,OTHER=AUDIO[:2]
+GUEST={"access":{"plan":"free","billingEnabled":False},"providers":{"google":True,"kakao":True},"user":None}
+
+
+def snapshot(page,out,name):
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.screenshot(path=out/(name+".png"))
+
+
+def panel(page,out,state):
+    area=page.locator("[data-offline-status]")
+    expect(area).to_have_attribute("data-offline-state",state,timeout=45000)
+    area.scroll_into_view_if_needed()
+    assert area.evaluate("""e=>{
+      const r=e.getBoundingClientRect(),button=e.querySelector('button');
+      return (!button || button.offsetHeight>=44) && [r.top+2,r.bottom-2].every(y=>
+        e.contains(document.elementFromPoint(r.left+r.width/2,y)));
+    }"""),state
+    snapshot(page,out,state)
+
+
+def check_cache(page,name,paths):
+    expected={path:sha256((SITE/("index.html" if path=="./" else path)).read_bytes()).hexdigest() for path in paths}
+    bad=page.evaluate("""async ({name,expected})=>{
+      if(!await caches.has(name))return ['missing cache'];
+      const cache=await caches.open(name), wrong=[];
+      for(const [path,hash] of Object.entries(expected)){
+        const r=await cache.match(path);
+        if(!r?.ok){wrong.push(path);continue}
+        const bytes=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());
+        if(Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')!==hash)wrong.push(path);
+      }
+      return wrong;
+    }""",{"name":name,"expected":expected})
+    assert not bad,bad
+
+
+def mark(page):
+    return page.evaluate("""()=>{const p=studyCloudLocal.snapshot().profiles[0];
+      return [p.days,p.xp,p.correct,p.answered,p.picnicDays,p.gradedVocab]}""")
+
+
+def verify(ctx,engine,url,server=None):
+    out=ROOT/"output"/("update-"+(engine if server else "live"))
+    out.mkdir(parents=True,exist_ok=True)
+    errors=[]
+    ctx.on("page",lambda page:page.on("pageerror",lambda error:errors.append(str(error))))
+    try:
+        page=ctx.new_page()
+        if server:
+            # Keep the settings panel identical to the signed-out website.
+            ctx.route("**/api/account",lambda r:r.fulfill(json=GUEST))
+            server.stale=True
+        page.goto(url+"?lang=ko#settings",timeout=45000)
+        if server:
+            panel(page,out,"failed")
+            assert not page.evaluate("!!navigator.serviceWorker.controller")
+            assert not page.evaluate("async ()=>!!(await caches.match('./style.css'))")
+            server.stale=False
+            page.get_by_role("button",name="오프라인 자료 다시 받기").tap()
+        panel(page,out,"ready")
+        wait_until(page,"navigator.serviceWorker.controller?.state==='activated'")
+        check_cache(page,CACHE,FILES)
+        assert not page.evaluate("async()=>!!(await caches.match('young-bank.js'))")
+        # A complete response, not a partial range, must survive the update.
+        assert page.evaluate("""async path=>{
+          const r=await fetch(path,{headers:{Range:'bytes=50-99'}});
+          return r.status===206 && (await r.arrayBuffer()).byteLength===50;
+        }""",CLIP)
+        if server:
+            # Check a missing file even if the worker is already active.
+            assert page.evaluate("async name=>(await caches.open(name)).delete('./flash.js')",CACHE)
+            page.reload()
+            panel(page,out,"failed")
+            page.get_by_role("button",name="오프라인 자료 다시 받기").tap()
+            panel(page,out,"ready")
+            check_cache(page,CACHE,["./flash.js"])
+        play=ctx.new_page()
+        play.goto(url+"?lang=ko",timeout=45000)
+        before=mark(play)
+        play.locator(".desk-start [data-mini=picnic]").tap()
+        step=play.locator("[data-picnic-action=learn-next]")
+        step.tap()
+        expect(play.locator('.picnic-caption')).to_contain_text("2 / 3")
+        # Do not depend on an autoplay policy for the optional download.
+        assert play.evaluate("async()=> (await fetch('young-bank.js')).ok")
+        if server:
+            # Simulate a previously downloaded file that differs in the new release.
+            page.evaluate("""async ([name,path])=>{
+              const c=await caches.open(name);
+              await c.put(path,new Response("old clip",{headers:{"Content-Type":"audio/mpeg"}}));
+            }""",[CACHE,OTHER])
+            server.variant=1
+            server.stale=True
+            page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
+            panel(page,out,"previous")
+            check_cache(page,CACHE,["./style.css",CLIP])
+            assert not page.evaluate("""async()=>!!await (await caches.open('malssi-test-1')).match('./style.css')""")
+            if engine=="chromium":
+                # Check a manual retry while the browser itself reports no network.
+                ctx.set_offline(True)
+                page.evaluate("""()=>{window.retryStates=[];window.addEventListener('studyofflinechange',()=>{
+                  window.retryStates.push(StudyOffline.state());
+                });}""")
+                page.get_by_role("button",name="새 자료 다시 받기").tap()
+                wait_until(page,"window.retryStates.includes('previous')",timeout=40)
+                assert "ready" not in page.evaluate("window.retryStates")
+                ctx.set_offline(False)
+            server.stale=False
+            page.get_by_role("button",name="새 자료 다시 받기").tap()
+            panel(page,out,"waiting")
+            assert play.evaluate("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting")
+            expect(play.locator('.picnic-caption')).to_contain_text("2 / 3")
+            snapshot(play,out,"playing")
+            check_cache(page,"malssi-test-1",FILES+[CLIP,"young-bank.js"])
+            assert not page.evaluate("async path=>!!await (await caches.open('malssi-test-1')).match(path)",OTHER)
+            # A recording downloaded after installation also carries forward.
+            assert play.evaluate("async path=>(await fetch(path)).ok",AUDIO[2])
+            page.close()
+            step.tap()
+            expect(play.locator('.picnic-caption')).to_contain_text("3 / 3")
+            assert mark(play)==before
+            assert play.evaluate("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting")
+            active="malssi-test-1"
+        else:
+            page.close()
+            active=CACHE
+        if server and engine=="webkit":
+            # In WebKit, shut down the actual server rather than having
+            # Playwright reject navigations before they reach the worker.
+            play.close()
+            server.shutdown()
+            server.server_close()
+            again=ctx.pages[0] if ctx.pages else ctx.new_page()
+        else:
+            play.close()
+            ctx.set_offline(True)
+            again=ctx.new_page()
+        response=again.goto(url+"?lang=ja#flash",timeout=45000)
+        if engine=="chromium":
+            assert response.from_service_worker
+        wait_until(again,"navigator.serviceWorker.controller?.state==='activated'",timeout=45)
+        if server:
+            wait_until(again,"async n=>!await caches.has(n)",arg=CACHE,timeout=45)
+        check_cache(again,active,FILES+[CLIP,"young-bank.js"])
+        if server:
+            check_cache(again,active,[AUDIO[2]])
+        assert not again.evaluate("async path=>!!await caches.match(path)",OTHER)
+        again.locator(".flash-head select").select_option("4")
+        expect(again.locator(".flash-sheet h2")).to_have_text("趣旨")
+        again.locator("[data-flash=flip]").tap()
+        expect(again.locator(".flash-sheet")).to_contain_text("しゅし")
+        assert again.evaluate("""async file=>{
+          const r=await fetch(file,{headers:{Range:'bytes=0-49'}});
+          return r.status===206 && (await r.arrayBuffer()).byteLength===50;
+        }""",CLIP)
+        assert not errors,errors
+        print("OFFLINE_RELEASE_OK",engine,len(FILES),"verified files, N1 and cached audio offline",
+              "stale install/update rejected, retry, two tabs, picnic retained, matching audio migrated" if server else "live")
+    finally:
+        ctx.close()
+
+
+def run(ctx,engine):
+    if len(sys.argv)>1 and sys.argv[1].startswith("https://"):
+        verify(ctx,engine,sys.argv[1])
+    else:
+        with origin() as (server,url):
+            verify(ctx,engine,url,server)
+
+
+if __name__=="__main__":
+    with sync_playwright() as pw:
+        if "--webkit" in sys.argv:
+            # Cache storage may disappear as the last private tab closes.
+            with TemporaryDirectory(dir=ROOT/"output",prefix="offline-qa-",ignore_cleanup_errors=True) as folder:
+                ctx=pw.webkit.launch_persistent_context(folder,viewport={"width":320,"height":568},
+                    is_mobile=True,has_touch=True,reduced_motion="reduce",timezone_id="Asia/Seoul")
+                run(ctx,"webkit")
+        else:
+            browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
+            try:
+                run(mobile(browser),"chromium")
+            finally:
+                browser.close()
