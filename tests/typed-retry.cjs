@@ -32,13 +32,35 @@ function toRetry({p,r},lang) {
   assert.equal((html.match(/class="answer-compare"/g)||[]).length,1);
   toRetry(kana,"ja");
   html=render(kana.p,"ja");
-  assert.match(html,/다른 문장으로 한 번 더/);
+  assert.match(html,/새 문장 · 1 \/ 1/);
   assert.match(html,/밑줄 친 말은 어떻게 읽을까요/);
   assert.ok(api.retryScene("ja",kana.r,kana.e));
   assert.notEqual(ScenePlay.fill(api.retryScene("ja",kana.r,kana.e),"ja").text,kana.e.example);
   api.assess(kana.p,"ja","シュシ",true,now);
   assert.deepEqual(kana.p.gradedVocab.cards[kana.e.id],initial,"Retry preserves first score and due date");
   assert.equal(kana.r.missed.length,1);
+  html=render(kana.p,"ja");
+  assert.match(html,/이번엔 읽기를 맞혔어요/);
+  assert.match(html,/しゅ<mark>し<\/mark>/);
+  assert.ok(!html.includes("しゅじ") && !html.includes("シュシ"));
+  const meaning=api.retryScene("ja",kana.r,kana.e).after;
+  assert.equal(html.split(esc(meaning)).length,2,"Keep the new sentence's meaning once, after the reading");
+  const pick=firstMiss("ja",4,"シュジ");
+  toRetry(pick,"ja");
+  api.setWriting(pick.p,"ja",false);
+  api.assess(pick.p,"ja",pick.e.id,false,now);
+  const viaChoice=render(pick.p,"ja");
+  assert.match(viaChoice,/しゅ<mark>し<\/mark>/);
+  assert.ok(!viaChoice.includes("シュジ") && !viaChoice.includes("직접"));
+  const different=firstMiss("ja",4,"趣向");
+  toRetry(different,"ja");
+  api.assess(different.p,"ja","しゅし",true,now);
+  assert.doesNotMatch(render(different.p,"ja"),/recovered-reading|읽기를 맞혔어요/);
+  assert.ok(render(different.p,"ja").includes(esc(api.retryScene("ja",different.r,different.e).after)));
+  const missedTwice=firstMiss("ja",4,"しゅじ");
+  toRetry(missedTwice,"ja");
+  api.assess(missedTwice.p,"ja","しゅじ",true,now);
+  assert.doesNotMatch(render(missedTwice.p,"ja"),/recovered-reading|읽기를 맞혔어요/);
   api.advance(kana.p,"ja");
   assert.equal(kana.r.phase,"done","Only one retry is queued");
   assert.equal(api.valid(kana.p.gradedVocab),true);
@@ -50,6 +72,27 @@ function toRetry({p,r},lang) {
   assert.match(html,/정답을 확인해요/);
   assert.equal((html.match(/class="graded-term"/g)||[]).length,1);
 
+  toRetry(unrelated,"en");
+  api.assess(unrelated.p,"en","I",true,now);
+  assert.doesNotMatch(render(unrelated.p,"en"),/unrelated-answer/);
+  for(const [original,answer] of [["ii","i"],["vindacate","VINDICATE"]]){
+    const near=firstMiss("en",answer==="i"?0:12,original);
+    toRetry(near,"en");
+    api.assess(near.p,"en",answer,true,now);
+    const result=render(near.p,"en");
+    assert.doesNotMatch(result,/＿|vindacate|대문자/);
+    if(answer==="i") assert.match(result,/lang="en">I<\/h2>/);
+    else assert.match(result,/vind<mark>i<\/mark>cate/);
+  }
+
+  const chooseTerm=firstMiss("en",12,"vindacate");
+  toRetry(chooseTerm,"en");
+  api.setWriting(chooseTerm.p,"en",false);
+  api.assess(chooseTerm.p,"en",chooseTerm.e.id,false,now);
+  const selected=render(chooseTerm.p,"en");
+  assert.match(selected,/vind<mark>i<\/mark>cate/);
+  assert.match(selected,/새 문장에서 맞혔어요!/);
+  assert.doesNotMatch(selected,/밑줄 친 부분도 맞혔어요|직접 썼|vindacate/);
   const saved=RecallScenes.en;
   try {
     const retry=firstMiss("en",0,"ii"); toRetry(retry,"en");
@@ -59,7 +102,7 @@ function toRetry({p,r},lang) {
     assert.equal(api.modeFor(retry.p,"en",retry.r,retry.e),"term");
     assert.equal(api.writing(retry.r,retry.e),false,"No new sentence defaults to a choice variation");
     html=render(retry.p,"en");
-    assert.ok(!html.includes("다른 문장으로 한 번 더"));
+    assert.doesNotMatch(html,/새 문장 ·|retry-prompt/);
     assert.ok(!html.includes(esc(retry.e.example)));
     assert.match(html,/배운 단어와 뜻을 보기에서 한 번 더 골라요/);
     assert.ok(api.choices(retry.p,"en",retry.r,retry.e,"term").length>=2);

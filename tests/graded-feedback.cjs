@@ -5,6 +5,10 @@ const languages=["ko","en","ja"];
 for(const lang of languages) for(const prefix of ["graded-","graded-ref-","recall-"]) require("../site/"+prefix+lang);
 require("../site/graded-practice");
 require("../site/scene-play");
+require("../site/graded-view");
+const blank=()=>"";
+window.Harvest={fruit:blank};
+const view={esc:String,go:blank,icon:blank,number:String};
 
 (async()=>{
   const api=GradedVocab, day=86400000, now=1800000000000;
@@ -85,6 +89,17 @@ require("../site/scene-play");
           assert.ok(choices.some(x=>x.id!==scene.answer.id));
           const p={gradedVocab:{levels:{[lang]:level},runs:{[lang+level]:r},cards:{}}};
           assert.equal(api.speech(p,lang,true),ScenePlay.fill(scene,lang).text,`${lang}${level} retry speaks selected scene`);
+          r.phase="ask";
+          assert.equal(api.assess(p,lang,scene.answer.id,false,now).correct,true);
+          const html=renderGradedVocab({profile:p,studyLang:lang},view);
+          assert.equal(html.split(scene.after).length,2,`${lang}${level} ${scene.title} keeps the outcome once`);
+          assert.ok(html.includes(scene.why),`${lang}${level} ${scene.title} keeps the word explanation`);
+          if(scene.answer.definition){
+            const [short,meaning]=scene.answer.meaning.split(" · ");
+            assert.ok(meaning && html.includes(`class="graded-meaning">${short}</p>`));
+            assert.ok(html.includes('<details class="retry-dictionary"><summary>사전 풀이</summary>'));
+            assert.ok(html.includes(meaning) && html.includes(scene.answer.definition));
+          }
           sceneCases++;
         }
       }

@@ -225,7 +225,7 @@ package_files.extend('docs/ui-qa/mini-'+name+'.png' for name in ('home-320','pic
 package_files.extend('docs/ui-qa/recall-'+name+'.png' for name in ('ja-start','ja','ko'))
 package_files.extend('docs/ui-qa/scene-'+name+'.png' for name in ('ja4-ask','ja4-win','ko0-ask','ko0-win','en0-ask'))
 package_files.extend('docs/ui-qa/'+name+'-360.png' for name in ('review-home','review-done','finish-ko','feedback-kana'))
-package_files.extend('docs/ui-qa/feedback-'+name+'.png' for name in ('ask-320','result-320','kana-320','scene-320','explain-360','result-360','choice-360','optional-360'))
+package_files.extend('docs/ui-qa/feedback-'+name+'.png' for name in ('ask-320','result-320','kana-320','scene-320','explain-360','result-360','choice-360','optional-360','ja-win-320','en-win-320','c2-win-320','dictionary-320'))
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',
                       '.agents/skills/yeolmae-study-harness/SKILL.md'])

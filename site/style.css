@@ -1028,6 +1028,17 @@ picture-words .picture-next button { min-height:52px }
 .answer-compare div+div mark {background:#c6efd8;color:#11482f}
 .graded-clue.retry-line {padding:14px 16px;border-radius:12px;background:var(--soft);line-height:1.55;font-size:1.3rem;overflow-wrap:anywhere}
 .graded-panel [lang=ja] {word-break:normal;line-break:strict}
+.graded-panel h2.retry-prompt {font-size:1.05rem;font-weight:700;color:var(--ink);line-height:1.5}
+.graded-phase-feedback .recovered-reading {font-size:1.5rem;font-weight:700;line-height:1.5;color:var(--ink)}
+.graded-phase-feedback .graded-definition mark {background:transparent;color:var(--forest);text-decoration:underline;text-underline-offset:.12em;text-decoration-thickness:.11em}
+/* Keep short kanji compounds together beside the replay button. */
+.graded-phase-feedback .graded-example p[lang="ja"] mark {display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.graded-phase-feedback:has(.graded-definition mark) .graded-example mark {
+  background:rgba(219,164,79,.22);border-radius:3px;color:var(--ink);text-decoration:none
+}
+.graded-phase-feedback .graded-example .scene-outcome {font-size:1rem;color:var(--ink);margin-top:2px}
+.retry-dictionary summary {cursor:pointer;color:var(--forest);font-weight:650;min-height:46px;align-content:center;padding-block:10px}
+.retry-dictionary p {margin:0 0 8px;line-height:1.55;overflow-wrap:anywhere}
 .retry-word {display:inline-block;color:var(--forest);text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:2px}
 .retry-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
 #graded-answer {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:14px}

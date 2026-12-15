@@ -300,13 +300,15 @@
     return mode==="reading" ? hira(value)===hira(e.reading) : normalize(value)===normalize(e.term) ||
       (lang==="ja" && !!e.reading && hira(value)===hira(e.reading));
   }
+  function matchReadingScript(text,sample) {
+    if(/^[ァ-ヺー]+$/u.test(sample)) return text.replace(/[ぁ-ゖ]/gu,c=>String.fromCharCode(c.charCodeAt(0)+96));
+    if(/^[ぁ-ゖー]+$/u.test(sample)) return text.replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96));
+    return text;
+  }
   function spelling(e,lang,mode,value) {
     const mine=value.normalize("NFKC").trim().replace(/\s+/gu," ");
     const kana=lang==="ja" && e.reading && (mode==="reading" || /^[ぁ-ゖァ-ヺー]+$/u.test(mine));
-    let expected=kana?e.reading:e.term;
-    if(kana && /^[ァ-ヺー]+$/u.test(mine)) expected=expected.replace(/[ぁ-ゖ]/gu,c=>String.fromCharCode(c.charCodeAt(0)+96));
-    if(kana && /^[ぁ-ゖー]+$/u.test(mine)) expected=expected.replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96));
-    return [mine,expected];
+    return [mine,kana?matchReadingScript(e.reading,mine):e.term];
   }
   function contextCue(e) {
     return e.translation && e.translation!==e.example ? e.translation : e.meaning;
@@ -398,5 +400,5 @@
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
   window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,
-    valid,speech,spelling,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
+    valid,speech,spelling,matchReadingScript,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

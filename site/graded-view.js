@@ -49,7 +49,23 @@
         const group=i===0?"단계별 학습":i===api.coreLevels[lang]?(lang==="ko"?"외국인을 위한 한국어":"확장 어휘"):"";
         return (group?(i?"</optgroup>":"")+'<optgroup label="'+group+'">':"")+`<option value="${i}" ${level===i?"selected":""}>${esc(title)} · ${number(api.summary(p,lang,i).total)}단어</option>`;
       }).join("")}</optgroup></select>`;
-    function details(e,scene=null) {
+    function retryFeedback(e,scene) {
+      const mode=api.modeFor(p,lang,r,e), reading=mode==="reading";
+      const message=reading?"이번엔 읽기를 맞혔어요!":
+        scene && lang!=="ko"?"새 문장에서 맞혔어요!":esc(scene?.after || "다시 떠올렸어요!");
+      const first=r.errors?.[e.id]?.typed;
+      // Only the first error and the fact of recovery are known. Never replay
+      // free text or imply the learner typed a particular spelling on retry.
+      const spelling=lang==="en" && ["term","context"].includes(mode);
+      if(!first || !(reading || spelling)) return {message};
+      const canonical=reading?e.reading:e.term;
+      const [mine]=api.spelling(e,lang,mode,first);
+      const original=reading?api.matchReadingScript(mine,canonical):mine;
+      const [,correct]=window.spellingComparison(original,canonical,esc);
+      if(!correct.includes("<mark>") || correct.includes("<mark>＿</mark>")) return {message};
+      return reading?{message,reading:correct}:{message,term:correct};
+    }
+    function details(e,scene=null,recovery=null) {
       const young=lang==="ko" && level===0;
       const picture=young ?
         `<button type="button" class="graded-picture" data-graded="sound" aria-label="${esc(e.term)} 듣기">${esc(e.picture)}</button>` :
@@ -57,18 +73,27 @@
       const letters=Array.from(e.term);
       const title=young ? letters.map((letter,index)=>
         `<button type="button" data-graded="syllable" data-value="${index}" aria-label="${esc(letter)} 듣기">${esc(letter)}</button>`
-      ).join("") : esc(e.term);
+      ).join("") : (recovery?.term || esc(e.term));
       const sounds=young ? `<div class="young-sounds">
         ${button(icon("sound")+"전체 듣기","sound","word-listen")}
         ${letters.length>1?button(icon("sound")+"한 글자씩 듣기","split","syllable-listen"):""}
       </div>` : speak();
-      const phonetic=e.reading && e.reading!==e.term?`<p lang="ja" class="graded-reading">${esc(e.reading)}</p>`:"";
+      const phonetic=e.reading && e.reading!==e.term?`<p lang="ja" class="graded-reading${recovery?.reading?" recovered-reading":""}">${recovery?.reading || esc(e.reading)}</p>`:"";
       const exampleText=scene?window.ScenePlay.fill(scene,lang).text:e.example;
       const translation=scene?scene.why:e.translation;
-      const example=exampleText?`<div class="graded-example${scene?" scene-reason":""}"><div class="graded-example-head"><span>${scene?"다른 문장으로 익히기":"예문"}</span>${speak(true)}</div><p lang="${lang}">${highlighted(exampleText,e.term)}</p>${translation && translation!==exampleText?`<p>${esc(translation)}</p>`:""}</div>`:"";
+      const meaning=scene?.after && recovery && lang!=="ko"?
+        `<p class="scene-outcome">${esc(scene.after)}</p>`:"";
+      const example=exampleText?`<div class="graded-example${scene?" scene-reason":""}"><div class="graded-example-head"><span>${scene?"다른 문장으로 익히기":"예문"}</span>${speak(true)}</div><p lang="${lang}">${highlighted(exampleText,e.term)}</p>${meaning}${translation && translation!==exampleText?`<p>${esc(translation)}</p>`:""}</div>`:"";
+      // On a successful retry the new sentence is the lesson. Keep the full
+      // bilingual dictionary entry available without repeating it above the example.
+      const split=scene && recovery && e.definition ? e.meaning.indexOf(" · ") : -1;
+      const brief=split>0?e.meaning.slice(0,split):e.meaning;
+      const dictionary=split>0?`<details class="retry-dictionary"><summary>사전 풀이</summary>
+        <p>${esc(e.meaning.slice(split+3))}</p><p lang="${lang}">${esc(e.definition)}</p></details>`:"";
+      const definition=e.definition && !dictionary?`<p class="graded-example graded-definition-note" lang="${lang}">${esc(e.definition)}</p>`:"";
       return `<div class="graded-definition${young?" young-definition":""}">${picture}
-        <div class="graded-term"><h2 tabindex="-1" ${r.phase==="teach"?"data-graded-focus":""} lang="${lang}">${title}</h2>${sounds}</div>${phonetic}<p class="graded-meaning">${esc(e.meaning)}</p>
-        ${e.gloss?`<p lang="en" class="graded-reading">${esc(e.gloss)}</p>`:""}</div>${e.definition?`<p class="graded-example graded-definition-note" lang="${lang}">${esc(e.definition)}</p>`:""}${example}`;
+        <div class="graded-term"><h2 tabindex="-1" ${r.phase==="teach"?"data-graded-focus":""} lang="${lang}">${title}</h2>${sounds}</div>${phonetic}<p class="graded-meaning">${esc(brief)}</p>
+        ${e.gloss?`<p lang="en" class="graded-reading">${esc(e.gloss)}</p>`:""}</div>${definition}${example}${dictionary}`;
     }
     const heading=r?'<h1 class="round-title">단계별 어휘</h1>':`<div class="page-heading"><h1>단계별 어휘</h1>${go("단어장","words")}</div>`;
     const auto=lang==="ko" && level===0?`<button class="text-link" type="button" data-graded="auto" aria-pressed="${p.gradedVocab?.readAloud!==false}">자동 읽기 ${p.gradedVocab?.readAloud===false?"꺼짐":"켜짐"}</button>`:"";
@@ -165,7 +190,7 @@
       const e=api.entryFor(r), scene=api.retryScene(lang,r,e);
       const stepInfo=api.roundProgress(r);
       const step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
-        r.pos>=r.size?`한 번 더 떠올리기 · ${stepInfo.pos-r.size+1} / ${stepInfo.total-r.size}`:`떠올리기 ${r.pos+1} / ${r.size}`;
+        r.pos>=r.size?`${scene?"새 문장":"재도전"} · ${stepInfo.pos-r.size+1} / ${stepInfo.total-r.size}`:`떠올리기 ${r.pos+1} / ${r.size}`;
       const teaching=r.phase==="teach";
       const trailItems=teaching?r.fresh:r.queue.slice(0,r.size);
       const trail=`<span class="graded-trail" aria-hidden="true">${trailItems.map((id,i)=>{
@@ -190,10 +215,11 @@
         if(r.pos<r.size) for(let j=r.pos;j>=0 && !r.missed.includes(r.queue[j]);j--) streak++;
         const comparison=inputFeedback(p,r,e,lang,esc);
         const typedMiss=r.pos<r.size?r.errors?.[e.id]?.typed:r.retryInput;
-        const feedback=!r.correct?(comparison?"이 부분만 달라요.":typedMiss?"정답을 확인해요.":r.pos<r.size?"끝에 한 번 더 나와요.":"정답을 확인해요."): r.hint?"그림을 보고 찾았어요.":r.pos>=r.size?esc(scene?.after || "다시 떠올렸어요!"):
+        const recovery=r.correct && !r.hint && r.pos>=r.size?retryFeedback(e,scene):null;
+        const feedback=!r.correct?(comparison?"이 부분만 달라요.":typedMiss?"정답을 확인해요.":r.pos<r.size?"끝에 한 번 더 나와요.":"정답을 확인해요."): r.hint?"그림을 보고 찾았어요.":recovery?recovery.message:
           r.previousMisses?.includes(e.id)?"지난번엔 헷갈렸던 단어, 이번엔 맞혔어요!":
           streak>1?`${streak}개 연속으로 맞혔어요!`:"맞혔어요.";
-        contents=`<p role="status" class="graded-feedback" tabindex="-1" data-graded-focus>${r.correct?window.Harvest.fruit(true):""} ${feedback}</p>`+comparison+contrast+details(e,scene)+button((stepInfo.next===r.queue.length?"한 판 마치기":"다음으로")+(shortRound?icon(stepInfo.next===r.queue.length?"check":"arrow"):""),"next","primary");
+        contents=`<p role="status" class="graded-feedback" tabindex="-1" data-graded-focus>${r.correct?window.Harvest.fruit(true):""} ${feedback}</p>`+comparison+contrast+details(e,scene,recovery)+button((stepInfo.next===r.queue.length?"한 판 마치기":"다음으로")+(shortRound?icon(stepInfo.next===r.queue.length?"check":"arrow"):""),"next","primary");
       }
       else {
         const mode=api.modeFor(p,lang,r,e), options=api.choices(p,lang,r,e,mode);
@@ -212,7 +238,8 @@
             <button class="button secondary">답 확인</button></form>`:"";
         const line=scene && window.ScenePlay.fill(scene,lang);
         const reading=scene && mode==="reading";
-        const cue=reading?"밑줄 친 말은 어떻게 읽을까요?":scene?scene.cue:mode==="context"?api.contextCue(e):"";
+        const cue=scene?(reading?"":scene.cue):mode==="context"?api.contextCue(e):"";
+        const task=reading?"밑줄 친 말은 어떻게 읽을까요?":scene?"빈칸에 들어갈 말은?":prompt;
         const gap=reading?`<strong class="retry-word">${esc(e.term)}</strong>`:'<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>';
         const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(scene?`<div class="graded-clue retry-line" lang="${lang}">${esc(line.before)}${gap}${esc(line.after)}</div>`:`<div class="graded-clue${mode==="picture"?" young-question":""}">${clue}</div>`);
         const answers=writing?answerInput:`<div class="graded-options${mode==="picture" && options.length===3?" picture-trio":""}">${options.map((item,index)=>{
@@ -224,7 +251,7 @@
         const skip=button("잘 모르겠어요","answer","graded-skip");
         const retry=r.format===2 && r.pos>=r.size;
         const retryNote=retry && !writing && !scene && mode!=="picture"?`<p class="retry-cue">${mode==="reading"?"읽기를 보기에서 한 번 더 골라요.":"배운 단어와 뜻을 보기에서 한 번 더 골라요."}</p>`:"";
-        contents=`<h2 class="graded-prompt" data-graded-focus tabindex="-1">${scene?"다른 문장으로 한 번 더":prompt}</h2>${retryNote}${question}`+
+        contents=`<h2 class="graded-prompt${scene?" retry-prompt":""}" data-graded-focus tabindex="-1">${task}</h2>${retryNote}${question}`+
           answers+`<div class="retry-tools">${switchMode}${skip}</div>`;
       }
       panel=`<section class="graded-panel graded-phase-${r.phase}">${tag}${contents}</section>`;

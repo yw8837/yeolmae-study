@@ -79,8 +79,9 @@ def verify(browser, base):
         expect(find(".graded-feedback")).to_contain_text("맞혔어요")
         next_step()
 
-    expect(find(".graded-panel h2").first).to_contain_text("다른 문장으로 한 번 더")
-    expect(find(".retry-cue")).to_contain_text("어떻게 읽을까요")
+    expect(find(".graded-step")).to_contain_text("새 문장 · 1 / 1")
+    expect(find(".retry-prompt")).to_have_text("밑줄 친 말은 어떻게 읽을까요?")
+    expect(find(".retry-cue")).to_have_count(0)
     expect(find(".retry-word")).to_have_text("趣旨")
     expect(find("#graded-input")).to_be_visible()
     expect(find(".graded-options")).to_be_hidden()
@@ -120,10 +121,17 @@ def verify(browser, base):
     find("#graded-input").fill("しゅし")
     find("#graded-answer button").click()
     expect(find(".scene-reason")).to_be_visible()
-    expect(find(".graded-feedback")).to_have_text(page.evaluate("""() => {
+    expect(find(".graded-feedback")).to_have_text("이번엔 읽기를 맞혔어요!")
+    expect(find(".recovered-reading")).to_have_text("しゅし")
+    expect(find(".recovered-reading mark")).to_have_text("し")
+    assert "しゅじ" not in find(".graded-panel").inner_text()
+    page.reload()
+    expect(find(".recovered-reading mark")).to_have_text("し")
+    expect(find(".graded-feedback")).to_have_text("이번엔 읽기를 맞혔어요!")
+    expect(find(".scene-outcome")).to_have_text(page.evaluate("""() => {
       const cards=GradedVocab.deck("ja",4).slice(0,5);
-      const sentence=document.querySelector(".scene-reason p").textContent;
-      return ScenePlay.pairs("ja",cards).find(s=>ScenePlay.fill(s,"ja").text===sentence).after;
+      const text=document.querySelector(".scene-reason p").textContent;
+      return ScenePlay.pairs("ja",cards).find(s=>ScenePlay.fill(s,"ja").text===text).after;
     }"""))
     expect(find(".scene-reason p").last).to_contain_text("趣旨")
     complete = find(".scene-reason p").first.text_content()
@@ -131,6 +139,13 @@ def verify(browser, base):
     find('[data-graded="example"]').click()
     wait_until(page, "sentence=>utterances.some(([text,lang])=>text===sentence && lang==='ja-JP')", arg=complete)
     capture("explain-360")
+    page.set_viewport_size({"width":320,"height":568})
+    assert find(".recovered-reading mark").evaluate("e=>getComputedStyle(e).textDecorationLine==='underline'")
+    assert find(".scene-reason mark").evaluate("e=>getComputedStyle(e).textDecorationLine==='none'")
+    assert find(".scene-reason mark").evaluate("e=>e.getClientRects().length===1 && e.textContent==='趣旨'")
+    capture("ja-win-320")
+    expect(find('[data-graded="next"]')).to_be_in_viewport(ratio=1)
+    page.set_viewport_size({"width":360,"height":800})
     next_step()
     expect(find(".graded-exits")).to_be_in_viewport()
     expect(find(".graded-exits .button")).to_have_count(2)
@@ -237,7 +252,98 @@ def verify(browser, base):
     capture("choice-360")
     find('.graded-options [data-value="en/I"]').click()
     expect(find(".scene-reason")).to_be_visible()
+    expect(find(".graded-feedback")).to_have_text("새 문장에서 맞혔어요!")
+    expect(find(".scene-outcome")).to_be_visible()
+    expect(find(".scene-reason p").last).to_contain_text("you")
+    page.set_viewport_size({"width":320,"height":568})
+    capture("en-win-320")
+    expect(find('[data-graded="next"]')).to_be_in_viewport(ratio=1)
     assert state()["answered"] == 11 and state()["correct"] == 9
+    # The extension band must work with the same controls and a longer example.
+    find(".round-settings>summary").click()
+    find("#graded-level").select_option("12")
+    find('[data-graded="start"]').click()
+    for i in range(5):
+        expect(find(".graded-step")).to_contain_text(f"새 단어 {i+1} / 5")
+        find('[data-graded="next"]').click()
+    find(".graded-write").click()
+    find("#graded-input").fill("vindacate")
+    find("#graded-answer button").click()
+    expect(find(".answer-compare mark")).to_have_text(["a","i"])
+    find('[data-graded="next"]').click()
+    for term in ("agile","edifice","intermediary","allot"):
+        find(f'.graded-options [data-value="en/{term}"]').click()
+        expect(find(".graded-feedback")).to_be_visible()
+        find('[data-graded="next"]').click()
+    expect(find(".retry-line")).to_be_visible()
+    expect(find("#graded-input")).to_be_visible()
+    assert "vindicate" not in find(".graded-panel").inner_text()
+    first=state()
+    find("#graded-input").fill("VINDICATE")
+    find("#graded-answer button").click()
+    expect(find(".graded-term h2 mark")).to_have_text("i")
+    expect(find(".graded-term h2")).to_have_text("vindicate")
+    assert "vindacate" not in find(".graded-panel").inner_text()
+    expect(find(".scene-outcome")).to_be_visible()
+    expect(find(".graded-feedback")).to_have_text("새 문장에서 맞혔어요!")
+    capture("c2-win-320")
+    expect(find('[data-graded="next"]')).to_be_in_viewport(ratio=1)
+    find('[data-graded="next"]').click()
+    expect(find(".round-mistakes summary")).to_have_text("다시 맞힌 1개 보기")
+    expect(find(".round-celebration")).to_have_text("첫 시도 4 / 5개 정답")
+    assert first["answered"]==16 and first["correct"]==13
+    for key in ("answered","correct","days","daily","cards"):
+        assert first[key]==state()[key]
+    page.clock.set_fixed_time(now+timedelta(days=2,minutes=2))
+    page.reload()
+    find('.graded-exits [data-graded="start"]').click()
+    expect(find("#graded-input")).to_be_visible()
+    expect(find(".graded-clue")).to_contain_text("정당성을 입증하다")
+    assert "vindicate" not in find(".graded-panel").inner_text()
+    find("#graded-input").fill("vindicate")
+    find("#graded-answer button").click()
+    expect(find(".graded-feedback")).to_contain_text("지난번엔")
+    assert state()["correct"]==14 and state()["answered"]==17
+    # Dictionary-length glosses on a small screen still leave room for the
+    # sentence and exit. A learner can open the complete bilingual entry.
+    find(".round-settings>summary").click()
+    find('[data-lang="ja"]:visible').first.click()
+    # The earlier Japanese review resumes with its level menu closed.
+    expect(find("#graded-level")).to_have_value("4")
+    find(".round-settings>summary").click()
+    find("#graded-level").select_option("7")
+    find('[data-graded="start"]').click()
+    expect(find(".graded-definition-note")).to_contain_text("俳優")
+    expect(find(".graded-meaning")).to_contain_text("배우가")
+    for _ in range(5):
+        find('[data-graded="next"]').click()
+    find(".graded-write").click()
+    find("#graded-input").fill("えんげぎ")
+    find("#graded-answer button").click()
+    expect(find(".answer-compare mark")).to_have_text(["ぎ","き"])
+    find('[data-graded="next"]').click()
+    for term in ("返答","芸能人","更に","連れて来る"):
+        find(f'.graded-options [data-value="ja/{term}"]').click()
+        expect(find(".graded-feedback")).to_be_visible()
+        find('[data-graded="next"]').click()
+    find("#graded-input").fill("えんげき")
+    find("#graded-answer button").click()
+    expect(find(".recovered-reading mark")).to_have_text("き")
+    expect(find(".graded-meaning")).to_have_text("연극")
+    expect(find(".scene-outcome")).to_be_visible()
+    dictionary=find(".retry-dictionary")
+    expect(dictionary.locator("p").first).to_be_hidden()
+    expect(find('[data-graded="next"]')).to_be_in_viewport(ratio=1)
+    capture("dictionary-320")
+    recovered=state()
+    dictionary.locator("summary").click()
+    expect(dictionary.locator("p").first).to_contain_text("배우가")
+    expect(dictionary.locator('[lang="ja"]')).to_contain_text("俳優")
+    dictionary.locator("summary").press("Enter")
+    expect(dictionary.locator("p").first).to_be_hidden()
+    assert state()==recovered
+    find('[data-graded="next"]').click()
+    expect(find(".round-celebration")).to_have_text("첫 시도 4 / 5개 정답")
     assert not errors, errors
     ctx.close()
 
@@ -250,4 +356,4 @@ if __name__ == "__main__":
             verify(browser, args[0] if args else local)
         finally:
             browser.close()
-    print("FEEDBACK_BROWSER_OK N1 kana, English choices, 320/360, new context, speech request, first score, KST 01:05 to 08:05")
+    print("FEEDBACK_BROWSER_OK N1 kana, bilingual definitions, English choices and C2 spelling, 320/360, new context, speech request, first score, KST 01:05 to 08:05")

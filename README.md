@@ -18,6 +18,8 @@
 
 ## 오늘의 공부
 
+**헷갈린 글자만 확인해 보세요.** 일본어 [趣旨](docs/ui-qa/feedback-ja-win-320.png)를 ‘しゅじ’로 잘못 읽었다가 다시 맞히면 ‘しゅし’의 마지막 ‘し’에 밑줄이 생겨요. 영어 [vindicate](docs/ui-qa/feedback-c2-win-320.png)도 틀렸던 철자를 이렇게 짚어 줘요. 첫 성적은 그대로예요. 결과에서 **다시 맞힌 1개 보기**를 눌러 처음 답을 확인하거나 **다음 5개**로 넘어가세요.
+
 **한글 낱말이 안 들리면 그림으로 찾아요.** [한글 유아](https://study.studioyeolmae.com/?lang=ko)에서 **낱말 3개 배우기**를 누르세요. [듣기 옆 그림 힌트](docs/ui-qa/quiet-listen-320.png)를 누르면 [찾을 그림](docs/ui-qa/quiet-match-320.png)이 보여요. 녹음과 기기 음성이 모두 재생에 실패하면 그림이 저절로 열려요. 이때 바르게 찾은 그림은 다음 날 다시 만나요. [결과 화면](docs/ui-qa/quiet-finish-320.png)에서 그림을 누르면 이름을 다시 들을 수 있어요.
 
 **일본어 표지판을 읽고 길을 찾아요.** [일본어](https://study.studioyeolmae.com/?lang=ja)에서 단계를 고른 뒤 **표지판 여행**을 누르세요. N5라면 [기차역 안내문](docs/ui-qa/signs-n5-explain.png)에서 出口·左·右를 하나씩 눌러 들어 보세요. 다음 역에서는 출구 방향이 달라져요. [길을 고른 뒤](docs/ui-qa/signs-n5-quiz.png) 근거를 읽고 [여행 도장](docs/ui-qa/signs-n5-arrival.png)을 받습니다. 다음 날엔 [버스 터미널](docs/ui-qa/signs-n5-recall.png)에서 복습해요. N1에서는 [전시관에서 사진을 찍어도 되는 조건](docs/ui-qa/signs-n1-390.png)을 찾아보세요.
