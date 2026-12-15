@@ -340,6 +340,17 @@
         start(true);
       };
     }
+    async function loadMarked() {
+      if(lang==="ko") api.loadYoungAudio();
+      await api.loadCore(lang);
+      // A mastered card leaves saved but can still appear in the previous
+      // result and its games. A valid run's "again" is a subset of its queue.
+      const practice=read(p,lang,"practice");
+      const ids=saved(p,lang);
+      if(validRun(practice)) ids.push(...practice.queue);
+      if(!ids.every(id=>api.getEntry(id)?.band.startsWith(lang))) return api.load(lang);
+      if(lang==="ko" && ids.some(id=>api.getEntry(id).band==="ko0")) await api.loadLevel(lang,0);
+    }
     let request=0;
     function start(selected=false) {
       const ticket=++request;
@@ -357,7 +368,7 @@
       root.innerHTML=header()+'<p role="status">단어장을 여는 중이에요.</p>';
       bindLevel();
       if(selected) root.querySelector("select").focus({preventScroll:true});
-      const loading=core?api.loadCore(lang):api.load(lang);
+      const loading=marked?loadMarked():core?api.loadCore(lang):api.load(lang);
       loading.then(show,()=>{
         if(!root.isConnected || ticket!==request) return;
         root.innerHTML=header()+'<p role="status">단어장을 열지 못했어요.</p><button class="button secondary">다시 열기</button>';

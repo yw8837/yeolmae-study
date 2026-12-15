@@ -206,11 +206,74 @@ def first_cards(browser,srv,url,lang):
         expect(title).to_have_text(extra_word)
         expect(page.locator(".flash-progress")).to_contain_text("0 / 2")
         assert page.evaluate(state+".saved")==both
+        # Completing the extension first drops it from saved. The completed
+        # queue still needs the word for its two-card game after a reload.
+        for pos,action in enumerate(("know","again"),start=1):
+            page.locator("[data-flash=flip]").tap()
+            page.locator(f"[data-flash={action}]").tap()
+            wait_until(page,state+".practice.pos==="+str(pos)+" && !sessionStorage.getItem('malssi-flash-pending')")
+        result=page.locator(".flash-sheet>h2")
+        expect(result).to_contain_text("복습 2장 완료")
+        after=page.evaluate(state)
+        assert after["saved"]==[lang+"/"+word] and after["practice"]["queue"]==both
+        srv.denied.add(ref)
+        page.reload(wait_until="domcontentloaded")
+        expect(retry).to_have_text("다시 열기")
+        assert page.evaluate(state)==after
+        srv.denied.clear()
+        retry.tap()
+        expect(result).to_contain_text("복습 2장 완료")
+        expect(page.locator(".flash-sheet [data-harvest]")).to_be_visible()
+        assert page.evaluate(state)==after
         assert page.evaluate(PROFILE+".answered===0")
         assert not errors,errors
         print("FIRST_CARD_OK",browser.browser_type.name,lang,word,extra_word,flush=True)
     finally:
         gate.set()
+        srv.delay.clear()
+        srv.denied.clear()
+        ctx.close()
+
+
+def core_review(browser,srv,url,lang):
+    """Opening a saved core card after a reload must not need an extension."""
+    ctx=fresh(browser)
+    page=ctx.new_page()
+    errors=[]
+    page.on("pageerror",lambda error:errors.append(str(error)))
+    ref="/graded-ref-"+lang+".js"
+    srv.calls.clear()
+    srv.denied.add(ref)
+    srv.delay[ref]=Event()
+    srv.delay[ref].set()
+    title=page.locator(".flash-sheet>h2")
+    state=PROFILE+".flashCards."+lang
+    try:
+        page.goto(url+"?lang="+lang+"#flash",wait_until="domcontentloaded")
+        expect(title).to_be_visible()
+        word=title.inner_text()
+        page.locator("[data-flash=flip]").tap()
+        page.locator("[data-flash=again]").tap()
+        expect(page.locator(".flash-head select")).to_be_enabled()
+        wait_until(page,"!sessionStorage.getItem('malssi-flash-pending')")
+        page.locator(".wordmark").tap()
+        page.reload(wait_until="domcontentloaded")
+        page.locator("[data-go=marked]").tap()
+        expect(title).to_have_text(word)
+        assert srv.calls==[],srv.calls
+        assert page.evaluate(state+".saved")==[lang+"/"+word]
+        if lang=="ko":
+            wait_until(page,"!!window.youngClips")
+        page.locator("[data-flash=flip]").tap()
+        page.locator("[data-flash=know]").tap()
+        expect(title).to_contain_text("복습 1장 완료")
+        wait_until(page,state+".saved.length===0")
+        page.reload(wait_until="domcontentloaded")
+        expect(title).to_contain_text("복습 1장 완료")
+        assert srv.calls==[] and not errors,(srv.calls,errors)
+        assert page.evaluate(PROFILE+".answered===0")
+        print("CORE_REVIEW_OK",browser.browser_type.name,lang,word,flush=True)
+    finally:
         srv.delay.clear()
         srv.denied.clear()
         ctx.close()
@@ -350,6 +413,7 @@ def run():
                     delayed_sound(browser,srv,url,action)
                 revalidate(browser,srv,url)
             for lang in ("ja","en","ko"):
+                core_review(browser,srv,url,lang)
                 first_cards(browser,srv,url,lang)
                 first_round(browser,srv,url,lang)
             change_on_resume(browser,srv,url)

@@ -660,7 +660,7 @@
       stats: memory.stats(p, words, lang),
       total: words.filter(w => w.lang === lang && w.level === level).length};
   }
-  let lastRenderDay;
+  let lastRenderDay,lastRenderAt;
   const lobbyVocabLoads=new Set();
   function loadLobbyReview(p) {
     const api=window.GradedVocab, lang=p.studyLang;
@@ -676,6 +676,7 @@
   }
   function render() {
     lastRenderDay=date();
+    lastRenderAt=Date.now();
     const p = learner();
     loadLobbyReview(p);
     const visibleCourses = courses.filter(c => courseLang(c.id) === p.studyLang);
@@ -2271,11 +2272,35 @@
       sessionStorage.setItem(SESSION, id);
     } catch {}
   }
-  // A PWA can resume on a different day without reloading the document.
+  // Returning from sleep may change the review count, even on the same day.
+  // Never replace a correction in progress, open settings or an active game.
+  function refreshResult() {
+    if(view!=="graded" || document.hidden || !document.querySelector(".graded.finished")) return;
+    const p=learner(), lang=p.studyLang, api=window.GradedVocab, now=Date.now();
+    const deck=api.deck(lang,api.levelFor(p,lang));
+    const changed=lastRenderDay!==date() || deck?.some(({id})=>{
+      const due=p.gradedVocab.cards[id]?.[1];
+      return due>lastRenderAt && due<=now;
+    });
+    if(!changed) return;
+    const busy=document.querySelector("dialog[open],.page-graded details[open],.round-settings[open]");
+    if(busy) {
+      // Some game dialogs remove themselves on close. Listen directly.
+      busy.addEventListener(busy.tagName==="DIALOG"?"close":"toggle",refreshResult,{once:true});
+      return;
+    }
+    const restore=["[data-harvest]","[data-recall]","[data-mini]",".round-mistakes>summary",
+      ".all-answers>summary",".practice-goal>summary",".round-settings>summary"]
+      .find(selector=>document.activeElement?.matches(selector));
+    render();
+    if(restore) document.querySelector(restore)?.focus({preventScroll:true});
+  }
   window.document?.addEventListener("visibilitychange", () => {
-    if (document.hidden || !["lobby","home","trip"].includes(view)) return;
-    if (lastRenderDay !== date()) render();
+    if(document.hidden) return;
+    if(view==="graded") refreshResult();
+    else if(["lobby","home","trip"].includes(view) && lastRenderDay!==date()) render();
   });
+  window.addEventListener("pageshow",e=>{if(e.persisted) refreshResult();});
   window.addEventListener("popstate", () => {
     wordFeedback = null;
     extraWord = false;

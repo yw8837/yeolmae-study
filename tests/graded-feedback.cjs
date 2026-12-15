@@ -179,6 +179,8 @@ const view={esc:String,go:blank,icon:blank,number:String};
   window.location={protocol:"file:"};
   window.Harvest.practiceIds=()=>[];
   const resultView={...view,seedProgress:()=>({days:1,stages:[[1,"새싹"]],index:0,portrait:blank}),sheet:blank};
+  const originalNow=Date.now;
+  Date.now=()=>now;
   let resultCases=0;
   for(const lang of languages){
     for(const level of api.labels[lang].keys()){
@@ -206,7 +208,11 @@ const view={esc:String,go:blank,icon:blank,number:String};
         const html=renderGradedVocab({profile:p,studyLang:lang,week:[]},resultView);
         assert.ok(html.includes(missed?`첫 시도 ${size-missed} / ${size}개 정답`:`${size}개 모두 한 번에 맞혔어요!`));
         if(regained && regained<missed) assert.ok(html.includes(`다시 푼 ${missed}개 중 ${regained}개를 맞혔어요.`));
-        if(regained===missed && regained) assert.ok(html.includes(missed===size?
+        assert.ok(html.includes(`이번 판 ${size}개 모두`));
+        if(regained===missed && regained===1) {
+          const again=api.getEntry(r.recalled[0]).term;
+          assert.ok(html.includes(`다시 맞혔어요 · <strong lang="${lang}">${again}</strong>`));
+        } else if(regained===missed && regained) assert.ok(html.includes(missed===size?
           `다시 풀어 ${size}개 모두 맞혔어요.`:`놓친 ${regained}개도 다시 맞혔어요.`));
         if(!regained) assert.doesNotMatch(html,/다시 푼|다시 맞혔어요|재도전 0개/);
         assert.doesNotMatch(html,/class="round-mistakes"/);
@@ -231,7 +237,12 @@ const view={esc:String,go:blank,icon:blank,number:String};
   api.assess(solo,"ja",term.id,false,now);
   api.advance(solo,"ja");
   const renderSingle=()=>renderGradedVocab({profile:solo,studyLang:"ja",week:[]},resultView);
+  assert.match(renderSingle(),/첫 시도 0 \/ 1개 정답[\s\S]*다시 맞혔어요 · <strong lang="ja">趣旨<\/strong>/);
+  assert.match(renderSingle(),/이번 단어 · /);
+  Date.now=()=>now+day;
   assert.match(renderSingle(),/첫 시도 0 \/ 1개 정답[\s\S]*다시 풀어서 맞혔어요\./);
+  assert.doesNotMatch(renderSingle(),/다시 맞혔어요 ·/);
+  Date.now=()=>now;
   assert.deepEqual(solo.gradedVocab.cards,firstDue);
   delete single.recalled;
   delete single.errors;
@@ -240,5 +251,31 @@ const view={esc:String,go:blank,icon:blank,number:String};
   const legacy=renderSingle();
   assert.match(legacy,/첫 시도 0 \/ 1개 정답/);
   assert.doesNotMatch(legacy,/다시 풀어서 맞혔어요|재도전 0개|다시 맞힘|힌트로 맞힘/);
-  console.log("GRADED_FEEDBACK_OK",JSON.stringify({levelCount,sceneCases,retryTypes,resultCases,singleDue:true,legacy:true}));
+  // The review note is scoped to this round. The start button predicts the
+  // actual next queue, including fresh words when only one review is open.
+  const split={};
+  api.select(split,"ja",4);
+  api.start(split,"ja",now);
+  const batch=api.current(split,"ja");
+  while(batch.phase==="teach") api.advance(split,"ja");
+  for(let i=0;i<batch.size;i++){
+    api.assess(split,"ja",api.entryFor(batch).id,false,now);
+    api.advance(split,"ja");
+  }
+  for(const [index,id] of batch.queue.entries()) split.gradedVocab.cards[id][1]=now+(index?3:1)*day;
+  for(const [offset,notice,label,fresh] of [
+    [0,"이번 판 중 1개 · 내일","새 단어 5개",5],
+    [1,"이번 판 중 1개 · 지금 복습 가능","다음 5개",4],
+    [3,"이번 판 5개 모두 · 지금 복습 가능","복습 5개",0]
+  ]) {
+    Date.now=()=>now+offset*day;
+    const page=renderGradedVocab({profile:split,studyLang:"ja",week:[]},resultView);
+    assert.ok(page.includes(notice),notice);
+    assert.ok(page.includes(label),label);
+    const next=structuredClone(split);
+    api.start(next,"ja",Date.now());
+    assert.equal(api.current(next,"ja").fresh.length,fresh);
+  }
+  Date.now=originalNow;
+  console.log("GRADED_FEEDBACK_OK",JSON.stringify({levelCount,sceneCases,retryTypes,resultCases,splitSchedule:true,singleDue:true,legacy:true}));
 })().catch(error=>{console.error(error);process.exitCode=1;});

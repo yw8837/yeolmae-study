@@ -31,13 +31,13 @@ def verify(browser, base):
       return {db,cards:p.gradedVocab.cards};
     }""")
     page.goto(base+'?lang=ko#graded',wait_until='domcontentloaded')
-    expect(page.locator('.round-return')).to_have_text('그림 1개를 내일 22:30부터 다시 봐요.')
+    expect(page.locator('.round-return')).to_have_text('그림 3개를 내일 22:30부터 다시 봐요.')
     assert page.evaluate("GradedVocab.dueCount(studyCloudLocal.snapshot().profiles[0],'ko')")==0
     assert {row[1] for row in fixture['cards'].values()}=={int(due.timestamp()*1000)}
     for at in [start+timedelta(hours=10),due-timedelta(milliseconds=1)]:
         page.clock.set_fixed_time(at)
         page.reload(wait_until='domcontentloaded')
-        expect(page.locator('.round-return')).to_have_text('그림 1개를 오늘 22:30부터 다시 봐요.')
+        expect(page.locator('.round-return')).to_have_text('그림 3개를 오늘 22:30부터 다시 봐요.')
         assert page.evaluate("GradedVocab.dueCount(studyCloudLocal.snapshot().profiles[0],'ko')")==0
         page.locator('.wordmark').click()
         expect(page.locator('#trial-round')).to_contain_text('다음 어휘 복습은 오늘 22:30부터 시작해요.')
@@ -48,7 +48,7 @@ def verify(browser, base):
         page.goto(base+'?lang=ko#graded',wait_until='domcontentloaded')
     page.clock.set_fixed_time(due)
     page.reload(wait_until='domcontentloaded')
-    expect(page.locator('.round-return')).to_have_text('그림 1개를 지금 다시 봐요.')
+    expect(page.locator('.round-return')).to_have_text('그림 3개를 지금 다시 봐요.')
     assert page.evaluate("GradedVocab.dueCount(studyCloudLocal.snapshot().profiles[0],'ko')")==3
     assert page.evaluate("studyCloudLocal.snapshot().profiles[0].gradedVocab.cards")==fixture['cards']
     page.locator('.wordmark').click()

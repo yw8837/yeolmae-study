@@ -32,7 +32,7 @@ function toRetry({p,r},lang) {
   assert.equal((html.match(/class="answer-compare"/g)||[]).length,1);
   toRetry(kana,"ja");
   html=render(kana.p,"ja");
-  assert.match(html,/새 문장 · 1 \/ 1/);
+  assert.match(html,/새 문장으로 재도전 · 1 \/ 1/);
   assert.match(html,/밑줄 친 말은 어떻게 읽을까요/);
   assert.ok(api.retryScene("ja",kana.r,kana.e));
   assert.notEqual(ScenePlay.fill(api.retryScene("ja",kana.r,kana.e),"ja").text,kana.e.example);
@@ -102,7 +102,7 @@ function toRetry({p,r},lang) {
     assert.equal(api.modeFor(retry.p,"en",retry.r,retry.e),"term");
     assert.equal(api.writing(retry.r,retry.e),false,"No new sentence defaults to a choice variation");
     html=render(retry.p,"en");
-    assert.doesNotMatch(html,/새 문장 ·|retry-prompt/);
+    assert.doesNotMatch(html,/새 문장으로 재도전 ·|retry-prompt/);
     assert.ok(!html.includes(esc(retry.e.example)));
     assert.match(html,/배운 단어와 뜻을 보기에서 한 번 더 골라요/);
     assert.ok(api.choices(retry.p,"en",retry.r,retry.e,"term").length>=2);

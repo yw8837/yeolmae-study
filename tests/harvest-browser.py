@@ -48,7 +48,7 @@ def verify(browser, url):
         expect(play).to_be_visible()
         expect(page.locator(".round-celebration .ripe" if lang=="ko" else ".graded-panel .study-week .ripe")).to_have_count(1)
         expect(page.locator(".round-mistakes")).to_have_count(0)
-        expect(page.locator(".graded-exits .primary")).to_contain_text(f"다음 {n}개")
+        expect(page.locator(".graded-exits .primary")).to_contain_text(f"다음 {n}개" if lang=="ko" else f"새 단어 {n}개")
         if lang=="ko":
             for w,h in [(320,568),(390,844),(360,800)]:
                 page.set_viewport_size(dict(width=w,height=h))

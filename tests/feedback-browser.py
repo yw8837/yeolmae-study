@@ -41,17 +41,24 @@ def verify(browser, base):
           return r.phase!==before.phase || r.taught!==before.taught;
         }""", arg=previous)
 
-    def recovered_result():
+    def recovered_result(word=None):
         heading=find(".round-celebration h2")
         expect(heading).to_have_text("첫 시도 4 / 5개 정답")
         expect(heading).to_have_attribute("aria-describedby","round-retry")
-        expect(find("#round-retry")).to_have_text("놓친 1개도 다시 맞혔어요.")
+        retry = find("#round-retry")
+        if word:
+            expect(retry).to_have_text("다시 맞혔어요 · "+word)
+            expect(retry.locator("strong")).to_have_attribute("lang","ja" if word in ("趣旨","演劇") else "en")
+        else:
+            expect(retry).to_have_text("놓친 1개도 다시 맞혔어요.")
+            expect(retry.locator("strong")).to_have_count(0)
         expect(find(".round-mistakes summary")).to_have_text("내 답과 정답 비교")
         expect(find(".round-mistakes .corrections")).to_be_hidden()
         expect(find(".graded-exits .primary")).to_be_in_viewport(ratio=1)
 
     def capture(name):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
+        page.mouse.move(1,1)  # Desktop pointer emulation can highlight a game after a resize.
         page.screenshot(path=output/("feedback-"+name+".png"))
 
     expect(find("#graded-level")).to_be_visible()
@@ -88,7 +95,9 @@ def verify(browser, base):
         expect(find(".graded-feedback")).to_contain_text("맞혔어요")
         next_step()
 
-    expect(find(".graded-step")).to_contain_text("새 문장 · 1 / 1")
+    expect(find(".graded-step")).to_contain_text("새 문장으로 재도전 · 1 / 1")
+    expect(find(".graded-trail>*")).to_have_count(1)
+    expect(find(".graded-trail .pending-retry")).to_have_count(1)
     expect(find(".retry-prompt")).to_have_text("밑줄 친 말은 어떻게 읽을까요?")
     expect(find(".retry-cue")).to_have_count(0)
     expect(find(".retry-word")).to_have_text("趣旨")
@@ -152,15 +161,18 @@ def verify(browser, base):
     assert find(".recovered-reading mark").evaluate("e=>getComputedStyle(e).textDecorationLine==='underline'")
     assert find(".scene-reason mark").evaluate("e=>getComputedStyle(e).textDecorationLine==='none'")
     assert find(".scene-reason mark").evaluate("e=>e.getClientRects().length===1 && e.textContent==='趣旨'")
+    expect(find(".graded-trail>*")).to_have_count(1)
+    expect(find(".graded-trail .ripe")).to_have_count(1)
     capture("ja-win-320")
     expect(find('[data-graded="next"]')).to_be_in_viewport(ratio=1)
     page.set_viewport_size({"width":360,"height":800})
     next_step()
     expect(find(".graded-exits")).to_be_in_viewport()
     expect(find(".graded-exits .button")).to_have_count(2)
-    recovered_result()
-    expect(find(".round-return")).to_have_text("다음 복습 · 내일 01:05부터 1개")
-    expect(find(".graded-exits .primary")).to_contain_text("다음 5개")
+    recovered_result("趣旨")
+    expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 내일 01:05부터 복습")
+    assert {row[1] for row in state()["cards"].values()}=={int((now+timedelta(days=1)).timestamp()*1000)}
+    expect(find(".graded-exits .primary")).to_contain_text("새 단어 5개")
     expect(find(".mobile-nav,dialog[open]")).to_have_count(0)
     for w,h in [(320,568),(390,844),(768,900),(1280,800),(360,800)]:
         page.set_viewport_size(dict(width=w,height=h))
@@ -219,7 +231,9 @@ def verify(browser, base):
     expect(find(".corrections mark")).to_have_text(["じ", "し"])
     expect(find(".corrections input[type=checkbox]")).to_have_count(0)
     expect(find(".corrections [data-redo=start]")).to_have_text("지금 한 번 더 풀기")
-    find(".round-mistakes summary").evaluate("el=>el.scrollIntoView({block:'start',behavior:'instant'})")
+    redo=find(".corrections [data-redo=start]")
+    redo.evaluate("el=>el.scrollIntoView({block:'end',behavior:'instant'})")
+    expect(redo).to_be_in_viewport(ratio=1)
     capture("optional-360")
     find(".corrections [data-redo=start]").click()
     find(".corrections form input").fill("シュシ")
@@ -229,14 +243,40 @@ def verify(browser, base):
     page.reload()
     expect(find(".graded-panel .study-week")).to_have_attribute("aria-label","최근 7일 중 1일 공부, 목표 주 3일")
     assert state() == after
-    page.clock.set_fixed_time(now+timedelta(days=1, minutes=1))
+    # Leave a correction open across midnight and a game across the
+    # actual due time. Do not tear down either activity on foreground.
+    foreground="document.dispatchEvent(new Event('visibilitychange'))"
+    find(".round-mistakes summary").click()
+    find(".corrections [data-redo=start]").click()
+    find(".corrections form input").fill("しゅ")
+    page.clock.set_fixed_time(now+timedelta(hours=23))
+    page.evaluate(foreground)
+    expect(find(".corrections form input")).to_have_value("しゅ")
+    find(".round-mistakes summary").click()
+    expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 오늘 01:05부터 복습")
+    play=find(".vocab-result [data-harvest]")
+    play.click()
+    game=page.get_by_role("dialog")
+    expect(game).to_be_visible()
+    page.clock.set_fixed_time(now+timedelta(days=1,minutes=1))
+    page.evaluate(foreground)
+    expect(game).to_be_visible()
+    game.locator("[data-close]").click()
+    expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 지금 복습 가능")
+    expect(play).to_be_focused()
+    expect(find(".graded-exits .primary")).to_contain_text("복습 5개")
+    recovered_result()
+    assert "趣旨" not in find(".vocab-result").inner_text()
+    assert state()==after
+    capture("due-360")
     page.reload()
-    expect(find(".round-return")).to_have_text("지금 복습할 단어 1개")
+    expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 지금 복습 가능")
     recovered_result()
     assert "しゅし" not in find(".graded-panel").inner_text()
     find('.graded-exits [data-graded="start"]').click()
     expect(find(".graded-panel h2").first).to_have_text("어떻게 읽을까요?")
     expect(find(".graded-clue")).to_have_text("趣旨")
+    assert state()["run"]["queue"]==after["run"]["queue"][:5]
     expect(find("#graded-input")).to_be_visible()
     assert "しゅし" not in find(".graded-panel").inner_text()
     find("#graded-input").fill("しゅし")
@@ -304,13 +344,18 @@ def verify(browser, base):
     capture("c2-win-320")
     expect(find('[data-graded="next"]')).to_be_in_viewport(ratio=1)
     find('[data-graded="next"]').click()
-    recovered_result()
+    recovered_result("vindicate")
     capture("c2-result-320")
     assert first["answered"]==16 and first["correct"]==13
     for key in ("answered","correct","days","daily","cards"):
         assert first[key]==state()[key]
     page.clock.set_fixed_time(now+timedelta(days=2,minutes=2))
+    page.evaluate(foreground)
+    expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 지금 복습 가능")
+    assert "vindicate" not in find(".vocab-result").inner_text()
     page.reload()
+    expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 지금 복습 가능")
+    assert "vindicate" not in find(".vocab-result").inner_text()
     find('.graded-exits [data-graded="start"]').click()
     expect(find("#graded-input")).to_be_visible()
     expect(find(".graded-clue")).to_contain_text("정당성을 입증하다")
@@ -358,7 +403,7 @@ def verify(browser, base):
     expect(dictionary.locator("p").first).to_be_hidden()
     assert state()==recovered
     find('[data-graded="next"]').click()
-    recovered_result()
+    recovered_result("演劇")
     assert not errors, errors
     ctx.close()
 
@@ -395,12 +440,18 @@ def mixed(browser,base):
         expect(find(".graded-feedback")).to_be_visible()
         advance()
     skip()
-    for word in ("意図的","意地","趣旨"):
+    for word in ("意図的","意地"):
         choose(word)
+    expect(find(".graded-trail>*")).to_have_count(3)
+    expect(find(".graded-trail .ripe")).to_have_count(0)
+    choose("趣旨")
+    expect(find(".graded-trail .ripe")).to_have_count(1)
     skip()
+    expect(find(".graded-trail .ripe")).to_have_count(1)
     choose("意向")
     expect(find(".round-celebration h2")).to_have_text("첫 시도 2 / 5개 정답")
     expect(find("#round-retry")).to_have_text("다시 푼 3개 중 2개를 맞혔어요.")
+    expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 내일 18:00부터 복습")
     expect(find(".round-mistakes summary")).to_have_text("내 답과 정답 비교")
     expect(find(".graded-exits .primary")).to_be_in_viewport(ratio=1)
     expect(find(".round-play button").last).to_be_in_viewport(ratio=1)
@@ -420,7 +471,7 @@ def mixed(browser,base):
     expect(pending.locator("label")).to_contain_text("색다른 구성")
     expect(find(".corrections article").last.locator("label")).to_contain_text("다시 맞힘")
     expect(find(".round-scope")).to_contain_text("‘잘 모르겠어요’를 고른 1개")
-    find(".round-mistakes summary").evaluate("el=>el.scrollIntoView({block:'start',behavior:'instant'})")
+    # The preselected answer should be visible as soon as the comparison opens.
     expect(pending.locator("input")).to_be_in_viewport(ratio=1)
     page.screenshot(path=out/"feedback-mixed-open-320.png")
     saved=page.evaluate("studyCloudLocal.snapshot()")

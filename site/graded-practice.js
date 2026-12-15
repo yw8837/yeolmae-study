@@ -45,8 +45,8 @@
       });
     });
   }
-  // Ordinary cards can use the core list alone. Marked words and scheduled
-  // reviews still require a complete catalog, including every extension.
+  // Ordinary cards and fully resolved bookmarks can use the core list alone.
+  // Scheduled reviews still need the complete catalog.
   function loadCore(lang) {
     if(!coreLoads.has(lang)) {
       const name="StudyVocab"+lang.toUpperCase();

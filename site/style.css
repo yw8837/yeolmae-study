@@ -1901,6 +1901,15 @@ small + [data-letter-status]:not(:empty){
 .round-celebration p{margin:6px 0 0;font-size:1rem;line-height:1.45}
 .round-celebration #round-retry{font-weight:600;word-break:keep-all;text-wrap:balance}
 .round-celebration:has(#round-retry) .seed-portrait{flex:none}
+.round-celebration>div{min-width:0}
+#round-retry strong{color:var(--forest);font-weight:800;overflow-wrap:anywhere}
+.vocab-result:not(.young-result) .round-celebration:has(+.round-return){padding-bottom:0}
+.vocab-result:not(.young-result) .round-return{margin:6px 0 16px;font-weight:600;word-break:keep-all;flex-wrap:nowrap}
+.vocab-result .practice-goal+.round-notes{margin-top:0}
+.vocab-result .practice-goal+.round-notes>details:first-child{border-top:0}
+@media(max-height:640px){
+ .vocab-result:not(.young-result) .round-return{margin:4px 0 10px}
+}
 .vocab-result .practice-goal{border-block:1px solid var(--line)}
 .vocab-result .practice-goal>summary{gap:8px;padding-block:7px}
 .vocab-result .growing-seed,.vocab-result .study-week{margin:0;border:none;padding:0;font-size:.94rem}
@@ -1945,6 +1954,8 @@ small + [data-letter-status]:not(:empty){
 @media(max-width:374px){
  .vocab-result .round-play :is(button,.trip-invite){padding-inline:3px;font-size:.875rem}
  .vocab-result .growing-seed,.vocab-result .study-week{font-size:.87rem}
+ .vocab-result:not(.young-result) .round-return{gap:6px;font-size:.94rem;text-wrap:balance}
+ .round-mistakes .corrections{padding-top:12px;gap:12px}
  .round-celebration .seed-portrait{width:52px;transform:scale(1.1)}
  .round-celebration p{font-size:.94rem}
 }

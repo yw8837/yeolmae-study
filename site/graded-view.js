@@ -14,15 +14,32 @@
   };
   // Recall covers the entire retry queue. The comparison below is narrower:
   // only submitted wrong answers have an original response to compare.
-  function retrySummary(r,shortRound) {
+  function retrySummary(r,shortRound,word) {
     const corrected=r.recalled?.length || 0;
     const missed=r.missed.length;
     if(!corrected) return missed===r.size?"다시 볼 단어를 아래에 모았어요.":"";
     if(shortRound) return `다시 도전해 ${corrected}개를 더 맞혔어요.`;
+    if(word) return `다시 맞혔어요 · ${word}`;
     if(corrected<missed) return `다시 푼 ${missed}개 중 ${corrected}개를 맞혔어요.`;
     if(missed===r.size) return missed===1?"다시 풀어서 맞혔어요.":`다시 풀어 ${missed}개 모두 맞혔어요.`;
     return `놓친 ${corrected}개도 다시 맞혔어요.`;
   }
+  // Count scheduled first attempts, not the extra entries appended for retries.
+  // Cards due today can have different unlock times. Promise the group only
+  // when all its members are available, or count the ones already due now.
+  function reviewNotice(ids,cards,shortRound,now) {
+    const dates=ids.map(id=>cards[id]?.[1]).filter(Number.isFinite);
+    if(!dates.length) return "";
+    const due=dates.filter(t=>t<=now);
+    const day=new Date(Math.min(...dates)).toDateString();
+    const group=due.length?due:dates.filter(t=>new Date(t).toDateString()===day);
+    const when=window.gradedReviewTime(Math.max(...group),now);
+    if(shortRound) return `그림 ${group.length}개를 ${when} 다시 봐요.`;
+    const scope=group.length<ids.length?`이번 판 중 ${group.length}개`:
+      ids.length===1?"이번 단어":`이번 판 ${ids.length}개 모두`;
+    return `${scope} · ${due.length?"지금 복습 가능":when+" 복습"}`;
+  }
+
   function inputFeedback(p,r,e,lang,esc) {
     const typed=r.pos<r.size?r.errors?.[e.id]?.typed:r.retryInput;
     if(r.correct || !typed) return "";
@@ -131,24 +148,19 @@
       const win=regained?`<p class="memory-win">지난번에 헷갈린 ${regained}개를 한 번에 맞혔어요.</p>`:"";
       const first=r.size-r.missed.length;
       const score=first===r.size?`${r.size}개 모두 한 번에 맞혔어요!`:`첫 시도 ${first} / ${r.size}개 정답`;
-      const retry=retrySummary(r,shortRound);
+      const now=Date.now(), ids=r.queue.slice(0,r.size), cards=p.gradedVocab.cards;
+      // A scheduled test should start without showing its answer on the way in.
+      const id=r.recalled?.[0];
+      const word=!shortRound && r.missed.length===1 && id && cards[id]?.[1]>now
+        ? `<strong lang="${lang}">${esc(api.getEntry(id).term)}</strong>` : "";
+      const retry=retrySummary(r,shortRound,word);
       const {days,stages,index,next,portrait}=seedProgress(vm);
       const goal=p.gradedVocab.practiceDays || 3;
       const week=vm.week.filter(d=>d.studied).length;
       const growth=next?`${next[0]-days}일 더 공부하면 ${next[1]}`:`지금까지 ${number(days)}일 공부했어요`;
-      const ids=r.queue.slice(0,r.size);
-      // Review intervals are timestamps. A restored round may have been finished
-      // days ago, so derive the invitation from the next actual scheduled card.
-      const missed=r.missed.length>0;
-      const dates=(missed?r.missed:ids).map(id=>p.gradedVocab.cards[id]?.[1]).filter(Number.isFinite);
-      const now=Date.now(), firstDate=new Date(Math.min(...dates)).toDateString();
-      const due=dates.filter(t=>t<=now);
-      const nextDates=due.length?due:dates.filter(t=>new Date(t).toDateString()===firstDate);
-      const dayName=window.gradedReviewTime(due.length?now:Math.max(...nextDates),now);
-      const numDue=nextDates.length;
-      const reminder=shortRound?`그림 ${numDue}개를 ${dayName} 다시 봐요.`:
-        due.length?`지금 복습할 단어 ${numDue}개`:`다음 복습 · ${dayName} ${numDue}개`;
-      const follow=dates.length?`<p class="round-return">${icon("repeat")}${reminder}</p>`:"";
+      const reminder=reviewNotice(ids,cards,shortRound,now);
+      const follow=reminder?`<p class="round-return">${icon("repeat")}${reminder}</p>`:"";
+      const nextLabel=stats.due>=nextCount?"복습":(stats.due || shortRound)?"다음":"새 단어";
       const unknown=r.missed.filter(id=>r.errors?.[id]?.pick===null).length;
       const scope=unknown && !shortRound?`<p class="round-scope">‘잘 모르겠어요’를 고른 ${unknown}개는 ‘이번 판 단어’에 있어요.</p>`:"";
       const correction=errors.length?`<details class="round-mistakes"><summary>내 답과 정답 비교 ${icon("chevron")}</summary>${scope}${sheet(errors)}</details>`:"";
@@ -185,12 +197,12 @@
           <div><h2 data-graded-focus tabindex="-1"${showRetry?' aria-describedby="round-retry"':""}>${shortRound?youngScore:score}</h2>
           ${matched && first?`<p>그림을 보고 ${matched}개 더 찾았어요.</p>`:""}
           ${showRetry?`<p id="round-retry">${retry}</p>`:""}${win}</div></div>
-        ${shortRound?pictureReplay:target}${follow}
+        ${shortRound?pictureReplay:""}${follow}${shortRound?"":target}
         ${!shortRound || correction?`<div class="round-notes">${correction}${shortRound?"":recap}</div>`:""}
         <div class="round-play">${games}${window.StudyMini?.invite(vm,icon,esc,true)||go(icon("chat")+"<span>말하기 여행</span>","trip","trip-invite")}</div>
         ${!available && !resume?"<p>이 단계의 단어를 모두 연습했어요. 위에서 다른 단계를 고를 수 있어요.</p>":""}
         <footer class="round-bottom"><div class="graded-exits">
-          ${resume?button("풀던 한 판 이어가기","start","primary"):available?button("다음 "+nextCount+"개 "+icon("arrow"),"start","primary"):""}
+          ${resume?button("풀던 한 판 이어가기","start","primary"):available?button(nextLabel+" "+nextCount+"개 "+icon("arrow"),"start","primary"):""}
           ${go("오늘은 여기까지","lobby","button "+(available || resume?"secondary":"primary"))}
         </div>${shortRound?"":account}</footer></section>`;
     } else if(!active) {
@@ -204,9 +216,12 @@
       const e=api.entryFor(r), scene=api.retryScene(lang,r,e);
       const stepInfo=api.roundProgress(r);
       const step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
-        r.pos>=r.size?`${scene?"새 문장":"재도전"} · ${stepInfo.pos-r.size+1} / ${stepInfo.total-r.size}`:`떠올리기 ${r.pos+1} / ${r.size}`;
+        r.pos>=r.size?`${scene?"새 문장으로 재도전":"재도전"} · ${stepInfo.pos-r.size+1} / ${stepInfo.total-r.size}`:`떠올리기 ${r.pos+1} / ${r.size}`;
       const teaching=r.phase==="teach";
-      const trailItems=teaching?r.fresh:r.queue.slice(0,r.size);
+      // The retry counter and its fruit track the same subset. Keep the
+      // picture round's full trail so children can still see guided matches.
+      const retrying=!shortRound && r.pos>=r.size;
+      const trailItems=teaching?r.fresh:retrying?r.missed:r.queue.slice(0,r.size);
       const trail=`<span class="graded-trail" aria-hidden="true">${trailItems.map((id,i)=>{
         if(teaching) return window.Harvest.fruit(i<=r.taught);
         if(r.quietMatches?.includes(id)) return icon("picture","guided-match");
