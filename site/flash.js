@@ -135,10 +135,12 @@
       for(const control of root.querySelectorAll("select,[data-flash]:not([data-flash=say],[data-flash=example])"))
         control.disabled=value;
     }
+    // An unseen extension word can still be on tomorrow's review list.
+    const savedIds=()=>saved(p,lang).filter(id=>!api.ready(lang) || api.getEntry(id)?.band.startsWith(lang));
     function open(selected=false) {
       window.hangulAudio.stop();
       window.speechSynthesis?.cancel();
-      markedIds=saved(p,lang).filter(id=>api.getEntry(id)?.band.startsWith(lang));
+      markedIds=savedIds();
       const plan=marked && reviewPlan(p,lang,vm.today,markedIds);
       if(!marked) deck=api.deck(lang,level);
       run=read(p,lang,runKey());
@@ -218,7 +220,7 @@
         (card.band!=="ja0" || marked || run.review);
       const deckLink=!marked && markedIds.length?
         go("저장한 단어 "+markedIds.length+"개","marked"):go("단계별 어휘 퀴즈","graded");
-      root.innerHTML=`<div class="flash-head"><h1>${marked?"다시 볼 단어":"단어 카드"}</h1>${marked?go("카드로 돌아가기","flash"):`<select aria-label="단어 단계">${labels.map((s,i)=>`<option value="${i}" ${i===level?"selected":""}>${esc(s)}</option>`).join("")}</select>`}</div>
+      root.innerHTML=`${header()}
         <div class="flash-progress"><span>${marked?(run.review?"다시 보기 ":run.extra?"추가 복습 ":"이번 복습 ")+run.pos+" / "+run.queue.length:run.review?"다시 보는 단어":(run.offset+1)+"–"+Math.min(deck.length,run.offset+size)+" / "+deck.length+"단어"}</span>
         <span aria-label="${run.pos}개 확인">${run.queue.map((_,i)=>window.Harvest.fruit(i<run.pos)).join("")}</span></div>
         ${card?`<article class="flash-sheet">
@@ -254,12 +256,7 @@
         root.querySelector(".flash-sheet>h2").focus({preventScroll:true});
         window.scrollTo({top:0,behavior:"instant"});
       }
-      if(!marked) root.querySelector("select").onchange=e=>{
-        if(saving) return;
-        level=Number(e.target.value);
-        save(p,lang,"level",level);remember(p,lang,"flash");
-        revealed=false;open(true);
-      };
+      bindLevel();
       root.onclick=e=>{
         const op=e.target.closest("[data-flash]")?.dataset.flash;
         if(!op) return;
@@ -274,7 +271,7 @@
         }
         if(op==="again" || op==="know") {
           if(!revealed || !card) return;
-          markedIds=saved(p,lang).filter(id=>id!==card.id && api.getEntry(id)?.band.startsWith(lang));
+          markedIds=savedIds().filter(id=>id!==card.id);
           const history=read(p,lang,"history");
           const counts=history && typeof history==="object" && !Array.isArray(history)?history:{};
           if(op==="again") {
@@ -290,7 +287,7 @@
             const day=actions.today();
             if(run.day!==day) {
               // A tab may stay on the last card until after midnight.
-              const ids=saved(p,lang).filter(id=>api.getEntry(id)?.band.startsWith(lang));
+              const ids=savedIds();
               const pending=run.queue.slice(run.pos).filter(id=>ids.includes(id));
               const rest=ids.filter(id=>id!==card.id && !pending.includes(id));
               run=practiceRun([card.id,...pending,...rest].slice(0,dailySize),day);
@@ -330,13 +327,42 @@
         });
       };
     }
-    function start() {
-      root.innerHTML="<p>단어장을 여는 중이에요.</p>";
-      if(api.ready(lang)) return open();
-      api.load(lang).then(()=>{if(root.isConnected) open();},()=>{
-        if(!root.isConnected) return;
-        root.innerHTML='<button class="button secondary">연결을 확인하고 단어장 다시 열기</button>';
-        root.querySelector("button").onclick=start;
+    function header() {
+      return `<div class="flash-head"><h1>${marked?"다시 볼 단어":"단어 카드"}</h1>${marked?go("카드로 돌아가기","flash"):`<select aria-label="단어 단계">${labels.map((s,i)=>`<option value="${i}" ${i===level?"selected":""}>${esc(s)}</option>`).join("")}</select>`}</div>`;
+    }
+    function bindLevel() {
+      if(marked) return;
+      root.querySelector("select").onchange=e=>{
+        if(saving) return;
+        advanceFlash=false;
+        level=Number(e.target.value);
+        revealed=false;
+        start(true);
+      };
+    }
+    let request=0;
+    function start(selected=false) {
+      const ticket=++request;
+      const show=()=>{
+        if(!root.isConnected || ticket!==request) return;
+        if(selected) save(p,lang,"level",level);
+        open(selected);
+      };
+      const core=!marked && level<api.coreLevels[lang];
+      if(core && lang==="ko" && level===0) api.loadYoungAudio();
+      if(core?api.deck(lang,level):api.ready(lang)) return show();
+      window.hangulAudio.stop();
+      window.speechSynthesis?.cancel();
+      root.onclick=null;
+      root.innerHTML=header()+'<p role="status">단어장을 여는 중이에요.</p>';
+      bindLevel();
+      if(selected) root.querySelector("select").focus({preventScroll:true});
+      const loading=core?api.loadCore(lang):api.load(lang);
+      loading.then(show,()=>{
+        if(!root.isConnected || ticket!==request) return;
+        root.innerHTML=header()+'<p role="status">단어장을 열지 못했어요.</p><button class="button secondary">다시 열기</button>';
+        bindLevel();
+        root.querySelector(".button.secondary").onclick=()=>start(selected);
       });
     }
     start();

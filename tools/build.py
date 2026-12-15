@@ -92,7 +92,9 @@ async function cachedLetter(cache, url) {
   return new Response(bytes, {headers:{'Content-Type':'audio/mpeg'}});
 }
 function requestFor(path,index) {
-  return new Request(path,{cache:'reload',integrity:INTEGRITY[index]});
+  // Revalidate files the lesson just downloaded. Keep a single atomic
+  // addAll and verify every response, including HTTP cache hits.
+  return new Request(path,{cache:'no-cache',priority:'low',integrity:INTEGRITY[index]});
 }
 // The previous worker may still own an open lesson. Switch only after
 // all pages using that worker have closed.

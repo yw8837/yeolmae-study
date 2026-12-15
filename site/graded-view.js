@@ -34,13 +34,24 @@
     return `<dl class="answer-compare"><div><dt>내 답</dt><dd dir="auto" lang="${lang}">${a}</dd></div>
       <div><dt>정답</dt><dd lang="${lang}">${b}</dd></div></dl>`;
   }
+  let renderVersion=0;
   window.renderGradedVocab = (vm,{esc,go,icon,number,seedProgress,refresh,sheet}) => {
-    if (!api.ready(vm.studyLang)) {
-      if(api.failed(vm.studyLang)) return '<h1>단계별 어휘</h1><p>단어장을 열지 못했어요.</p><button class="button primary" data-graded="retry">다시 열기</button>';
-      api.load(vm.studyLang).then(refresh,refresh);
-      return '<h1>단계별 어휘</h1><p role="status">단어장을 열고 있어요…</p>';
-    }
     const p=vm.profile, lang=vm.studyLang, level=api.levelFor(p,lang), r=api.current(p,lang);
+    const version=++renderVersion;
+    const levelSelect=`<label for="graded-level">${names[lang]} 학습 단계</label>
+      <select id="graded-level">${api.labels[lang].map((title,i)=>{
+        const group=i===0?"단계별 학습":i===api.coreLevels[lang]?(lang==="ko"?"외국인을 위한 한국어":"확장 어휘"):"";
+        const count=api.deck(lang,i)?.length;
+        return (group?(i?"</optgroup>":"")+'<optgroup label="'+group+'">':"")+`<option value="${i}" ${level===i?"selected":""}>${esc(title)}${count?" · "+number(count)+"단어":""}</option>`;
+      }).join("")}</optgroup></select>`;
+    if (!api.deck(lang,level)) {
+      const header=`<h1>단계별 어휘</h1><div class="graded-level">${levelSelect}</div>`;
+      if(api.failed(lang,level)) return `${header}
+        <p role="status">이 단계의 단어장을 열지 못했어요.</p><button class="button primary" data-graded="retry">다시 열기</button>`;
+      const update=()=>{if(version===renderVersion) refresh();};
+      api.loadLevel(lang,level).then(update,update);
+      return header+'<p role="status">단어장을 열고 있어요…</p>';
+    }
     const stats=api.summary(p,lang,level), active=r && r.phase!=="done";
     const button=(label,action,style="secondary",value="") =>
       `<button type="button" class="button ${style}" data-graded="${action}" data-value="${esc(value)}">${label}</button>`;
@@ -55,11 +66,6 @@
       if(start<0) return esc(source);
       return esc(source.slice(0,start))+`<mark>${esc(source.slice(start,start+target.length))}</mark>`+esc(source.slice(start+target.length));
     }
-    const levelSelect=`<label for="graded-level">${names[lang]} 학습 단계</label>
-      <select id="graded-level">${api.labels[lang].map((title,i)=>{
-        const group=i===0?"단계별 학습":i===api.coreLevels[lang]?(lang==="ko"?"외국인을 위한 한국어":"확장 어휘"):"";
-        return (group?(i?"</optgroup>":"")+'<optgroup label="'+group+'">':"")+`<option value="${i}" ${level===i?"selected":""}>${esc(title)} · ${number(api.summary(p,lang,i).total)}단어</option>`;
-      }).join("")}</optgroup></select>`;
     function retryFeedback(e,scene) {
       const mode=api.modeFor(p,lang,r,e), reading=mode==="reading";
       const message=reading?"이번엔 읽기를 맞혔어요!":

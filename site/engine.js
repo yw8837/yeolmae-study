@@ -1453,14 +1453,15 @@
     }),
     startGuestRound: async lang => {
       if (view !== "lobby" || !languages.includes(lang)) return;
-      const id = learner().id, api = window.GradedVocab;
-      try { await api.load(lang); }
+      const id = learner().id, api = window.GradedVocab, level=api.levelFor(learner(),lang);
+      const selected=p=>view==="lobby" && p.id===id && p.studyLang===lang && api.levelFor(p,lang)===level;
+      try { await api.loadLevel(lang,level); }
       catch {
-        if (view === "lobby" && learner().id === id) { notice = "단어장을 열지 못했어요. 연결을 확인하고 다시 눌러 주세요."; render(); }
+        if (selected(learner())) { notice = "단어장을 열지 못했어요. 연결을 확인하고 다시 눌러 주세요."; render(); }
         return;
       }
       await change(p => {
-        if (p.id !== id || view !== "lobby" || p.studyLang!==lang) return;
+        if (!selected(p)) return;
         switchStudy(p,lang);
         api.start(p,lang,Date.now());
         gradedExposure(p);
@@ -1534,7 +1535,12 @@
           go("graded");
           return youngPrompt(owner,api.current(owner,lang));
         }).then(parts=>{if(Array.isArray(parts)) readYoung(parts);});
-      } catch { if(view===origin) go("graded"); }
+      } catch {
+        if(view===origin && learner().id===p.id && learner().studyLang===lang) {
+          notice="복습할 단어를 불러오지 못했어요. 다시 눌러 주세요.";
+          render();
+        }
+      }
     },
     gradedSound: (op,value) => {
       if(view!=="graded") return;
@@ -1564,7 +1570,10 @@
       if(action==="writing") api.setWriting(p,lang,value==="true");
       if(action==="hint") api.pictureHint(p,lang);
       if(action==="auto") {api.toggleSpeech(p);window.speechSynthesis?.cancel();}
-      if(action==="level") api.select(p,lang,Number(value));
+      if(action==="level") {
+        api.select(p,lang,Number(value));
+        if(lang==="ko" && api.levelFor(p,lang)===0) api.loadYoungAudio();
+      }
       if(action==="start") api.start(p,lang,Date.now());
       if(action==="next" && api.advance(p,lang)) {p.sessions++;p.xp+=5;}
       if(action==="answer" || action==="type") {

@@ -32,7 +32,7 @@ def checks(suite):
         return commands
     if suite in ("all", "round"):
         commands.extend([["node", "tests/sign-posts.cjs"], [PY,"tests/signs-browser.py"], [PY,"tests/review-timing-browser.py"]])
-        commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/offline-update.py"], [PY, "tests/offline-update.py", "--interrupted"], [PY, "tests/temporary-cards.py"], [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/letter-loading.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"],
+        commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/offline-update.py"], [PY, "tests/offline-update.py", "--interrupted"], [PY, "tests/temporary-cards.py"], [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/letter-loading.py"], [PY, "tests/first-load.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"],
                          [PY, "tests/young-silent.py"], [PY, "tests/young-silent.py", PORTABLE],
                          [PY, "tests/picnic-browser.py"], [PY, "tests/self-study-browser.py"],
                          [PY, "tests/picture-cues.py"], [PY, "tests/picture-cues.py", PORTABLE]])
@@ -80,7 +80,7 @@ def main():
         # Keep installation, audio decoding and repeated full-HTML reloads
         # separate from competing browser sessions on memory-limited machines.
         isolated=[[PY,str(Path("tests")/name)] for name in
-                  ("offline-update.py","pwa-browser.py","foundations-listening.py","mobile-sounds.py","hangul-audio.py","young-audio.py")]
+                  ("offline-update.py","pwa-browser.py","foundations-listening.py","mobile-sounds.py","hangul-audio.py","young-audio.py","first-load.py")]
         isolated.append([PY, "tests/offline-update.py", "--interrupted"])
         remaining=commands[split:]
         results=[]

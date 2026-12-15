@@ -1707,8 +1707,27 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
 .alphabet-pairs button:first-child b{font-size:2rem}
 .alphabet-pairs span,.alphabet-sounds span{font-size:.875rem}
 [data-letter-status]:empty{display:none}
+[data-action=letterSound][aria-busy=true]:not(.cover-listen),.cover-listen[aria-busy=true] .icon{
+  outline:2px dashed var(--forest);outline-offset:-3px
+}
+small + [data-letter-status]:not(:empty){
+  display:inline;margin-inline-start:8px;border-inline-start:1px solid var(--muted);
+  padding-inline-start:8px;color:var(--forest);font-size:.8125rem;font-weight:700;line-height:1.3
+}
+:is(.alphabet-sounds,.hangul-sounds,.letter-cards,.alphabet-pairs) button[aria-busy=true]{position:relative}
+:is(.alphabet-sounds,.hangul-sounds,.letter-cards,.alphabet-pairs) button[aria-busy=true]::after{
+  content:"";position:absolute;right:9px;top:8px;width:4px;height:4px;
+  border-radius:50%;background:currentColor;box-shadow:0 6px,0 12px;pointer-events:none
+}
+@media(prefers-reduced-motion:no-preference){
+  :is(.alphabet-sounds,.hangul-sounds,.letter-cards,.alphabet-pairs) button[aria-busy=true]::after{
+    animation:letter-wait 1.2s ease-in-out infinite
+  }
+}
+@keyframes letter-wait{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
 /* Recall cards */
 .flash-room{max-width:560px;margin:auto}
+.flash-room>p[role=status],.page-graded>p[role=status]{margin-block:16px;line-height:1.5}
 .flash-head h1{font-size:clamp(1.55rem,3vw,2rem);flex-shrink:0}
 .flash-head select{padding:6px 0 6px 8px;text-align:end;flex:1;max-width:62%;text-overflow:ellipsis}
 .flash-head select:focus-visible{outline-offset:0}

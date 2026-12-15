@@ -16,8 +16,8 @@
   const bands = new Map(), cards = new Map();
   for(const lang of Object.keys(labels)) labels[lang].push(...extraLabels[lang]);
   const validBands = new Set(Object.entries(labels).flatMap(([lang,names])=>names.map((_,i)=>lang+i)));
-  const loads = new Map(), failures = new Set();
-  const ready = lang => bands.has(lang+0);
+  const coreLoads = new Map(), loads = new Map(), failures = new Set();
+  const ready = lang => bands.has(lang+coreLevels[lang]);
   function loadScript(file, name) {
     if(window[name]) return Promise.resolve();
     return new Promise((resolve,reject)=>{
@@ -45,34 +45,59 @@
       });
     });
   }
+  // Ordinary cards can use the core list alone. Marked words and scheduled
+  // reviews still require a complete catalog, including every extension.
+  function loadCore(lang) {
+    if(!coreLoads.has(lang)) {
+      const name="StudyVocab"+lang.toUpperCase();
+      const request=loadScript("graded-"+lang+".js",name)
+        .then(()=>{index(lang,window[name],0);failures.delete(lang+"-core");})
+        .catch(error=>{failures.add(lang+"-core");coreLoads.delete(lang);throw error;});
+      coreLoads.set(lang,request);
+    }
+    return coreLoads.get(lang);
+  }
+  function loadLevel(lang,level) {
+    if(level>=coreLevels[lang]) return load(lang);
+    const core=loadCore(lang);
+    if(lang==="ko" && level===0 && typeof document!=="undefined" && !window.youngClips)
+      return Promise.all([core,waitForYoungAudio()]);
+    return core;
+  }
+  function failed(lang,level) { return failures.has(level<coreLevels[lang]?lang+"-core":lang); }
+  function retry(lang) { failures.delete(lang);failures.delete(lang+"-core"); }
   function load(lang) {
     if(!loads.has(lang)) {
       const code=lang.toUpperCase();
-      // Korean recordings are optional: VM checks and failed downloads keep TTS available.
       const audio=lang==="ko" && typeof document!=="undefined" && !window.youngClips
         ? [waitForYoungAudio()] : [];
-      const request=Promise.all([loadScript("graded-"+lang+".js","StudyVocab"+code),
-        loadScript("graded-ref-"+lang+".js","StudyRef"+code),...audio])
-        .then(()=>index(lang,window["StudyVocab"+code],window["StudyRef"+code]))
+      const request=Promise.all([loadCore(lang),loadScript("graded-ref-"+lang+".js","StudyRef"+code),...audio])
+        .then(()=>{
+          const terms=new Set(window["StudyVocab"+code].flat().map(row=>row[0].normalize("NFKC").toLowerCase()));
+          const extra=window["StudyRef"+code].map(rows=>rows.filter(row=>
+            lang==="ko" || !terms.has(row[0].normalize("NFKC").toLowerCase())));
+          index(lang,extra,coreLevels[lang]);
+          failures.delete(lang);
+        })
         .catch(error=>{failures.add(lang);loads.delete(lang);throw error;});
       loads.set(lang,request);
     }
     return loads.get(lang);
   }
-  function index(lang,levels,reference) {
-    const originalTerms = new Set(levels.flat().map(row=>row[0].normalize("NFKC").toLowerCase()));
-    const extra = reference.map(rows => rows.filter(row =>
-      lang==="ko" || !originalTerms.has(row[0].normalize("NFKC").toLowerCase())));
-    for (const [level, rows] of [...levels,...extra].entries()) {
-      const band = lang + level;
-      const items = rows.map(([term, meaning, reading, example, translation, picture, gloss, definition]) => {
+  function index(lang,levels,offset) {
+    const entries=new Map();
+    const decks=levels.map((rows,i)=>{
+      const level=i+offset, band=lang+level;
+      return rows.map(([term, meaning, reading, example, translation, picture, gloss, definition]) => {
         const entry = {id: cardId(lang==="ko" && level>=coreLevels.ko ? "learn-ko" : lang,term), term, meaning, reading, example, translation, picture, gloss, definition, band};
-        if (cards.has(entry.id)) throw Error("Repeated vocabulary headword: " + entry.id);
-        cards.set(entry.id, entry);
+        if (cards.has(entry.id) || entries.has(entry.id)) throw Error("Repeated vocabulary headword: " + entry.id);
+        entries.set(entry.id,entry);
         return entry;
       });
-      bands.set(band, items);
-    }
+    });
+    // A failed validation must not leave half a deck on the next attempt.
+    for(const [id,entry] of entries) cards.set(id,entry);
+    decks.forEach((rows,i)=>bands.set(lang+(i+offset),rows));
   }
   const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const between = (value, low, high) => Number.isSafeInteger(value) && value >= low && value <= high;
@@ -406,6 +431,6 @@
     if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,load,ready,failed:lang=>failures.has(lang),retry:lang=>failures.delete(lang),dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,
     valid,speech,spelling,matchReadingScript,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

@@ -10,11 +10,21 @@
   }
   // The same isolated clip is used on the example, the card and the retry.
   let current, context;
+  function clearWaiting({button,timer,notice,deadline,message}) {
+    clearTimeout(timer);
+    clearTimeout(notice);
+    clearTimeout(deadline);
+    if(message?.hasAttribute("data-preparing")) {
+      message.removeAttribute("data-preparing");
+      message.textContent="";
+    }
+    button?.removeAttribute("aria-busy");
+  }
   function stopLetter() {
     if(!current) return;
-    const {audio,source,button,timer}=current;
+    const {audio,source,button}=current;
+    clearWaiting(current);
     current=null;
-    clearTimeout(timer);
     audio?.pause();
     if(source) source.stop();
     button?.classList.remove("playing");
@@ -33,14 +43,31 @@
   function playLetter(button,lang="ko",sound=button.dataset.sound,options={}) {
     const uri=options.clip || clipFor(sound,lang);
     if(!uri) return false;
+    // A second tap during buffering must not send us back to the start.
+    if(button && current?.button===button && current.uri===uri && !current.started) return true;
     stopLetter();
     window.speechSynthesis?.cancel();
     document.querySelectorAll("audio").forEach(a=>{if(!a.paused)a.pause();});
     const message=button?.closest("study-letters, .hangul-demo, .alphabet-demo, foundation-reading, .lesson-cover, .corrections")?.querySelector("[data-letter-status]") ||
       document.querySelector(".notice");
     if(message) message.textContent="";
-    const job=current={button};
-    button?.classList.add("playing");
+    const job=current={button,uri,message};
+    if(button) {
+      button.setAttribute("aria-busy","true");
+      job.notice=setTimeout(()=>{
+        if(current!==job || job.started || !message?.hasAttribute("data-letter-status")) return;
+        message.setAttribute("data-preparing","");
+        message.textContent="소리 준비 중";
+      },300);
+    }
+    const started=()=>{
+      if(current!==job || job.started) return;
+      if(button && !button.isConnected) return stopLetter();
+      job.started=true;
+      clearWaiting(job);
+      button?.classList.add("playing");
+      options.started?.();
+    };
     const done=()=>{
       if(current!==job) return;
       stopLetter();
@@ -50,8 +77,10 @@
       if(current!==job) return;
       stopLetter();
       if(options.failed) return options.failed();
-      if(message) message.textContent="소리가 안 나요. 미디어 음량과 블루투스 연결을 확인한 뒤 다시 눌러 주세요.";
+      if(message) message.textContent="소리가 안 나요. 다시 눌러 주세요.";
     };
+    // Do not leave a silent button busy if the connection or decoder hangs.
+    job.deadline=setTimeout(fail,9600);
     // Prime the second decoder during the same user gesture on mobile.
     try {
       const AudioCtx=window.AudioContext || window.webkitAudioContext;
@@ -60,6 +89,7 @@
     } catch { context=null; }
     async function fallback() {
       if(current!==job || job.fallback) return;
+      if(job.started) return fail();
       job.fallback=true;
       clearTimeout(job.timer);
       job.audio?.pause();
@@ -90,7 +120,7 @@
         source.connect(context.destination);
         source.onended=done;
         source.start();
-        options.started?.();
+        started();
       } catch { fail(); }
     }
     try {
@@ -99,9 +129,18 @@
       audio.onerror=fallback;
       audio.onplaying=()=>{
         if(job.fallback || current!==job) audio.pause();
-        else options.started?.();
+        else started();
       };
-      job.timer=setTimeout(()=>{if(audio.currentTime===0) fallback();},1600);
+      // A slow transfer is different from a decoder that never starts.
+      // Let a live request finish. Once playable, a stalled player can
+      // still use Web Audio, just like an immediate play() rejection.
+      const check=()=>{
+        if(current!==job || job.started || job.fallback || audio.currentTime>0) return;
+        if(!audio.paused && audio.networkState===audio.NETWORK_LOADING && audio.readyState<audio.HAVE_CURRENT_DATA) {
+          job.timer=setTimeout(check,400);
+        } else fallback();
+      };
+      job.timer=setTimeout(check,1600);
       audio.play().catch(fallback);
     } catch { fallback(); }
     return true;
@@ -175,6 +214,7 @@
         <div class="letter-actions"><button type="button" class="button secondary" data-recall="forward">글자 보고 ${locale==="ko"?"이름":"읽기"} 맞히기</button><button type="button" class="button secondary" data-recall="reverse">${locale==="ko"?"이름":"읽기"} 보고 글자 찾기</button></div>`;
     }
     ask() {
+      stopLetter();
       const card=this.queue.shift();
       if (!card) {
         this.innerHTML=`<p class="letter-finish" role="status">${this.group.cards.length}자를 모두 맞혔어요.${this.misses.size?`<span>놓친 ${this.misses.size}자도 다시 맞혔어요.</span>`:""}</p><div class="letter-actions"><button type="button" class="button primary" data-finish-letters>완료하고 기록하기</button><button type="button" class="button secondary" data-learn>글자표로 돌아가기</button></div>`;
