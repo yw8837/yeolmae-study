@@ -12,6 +12,17 @@
     const clock=String(when.getHours()).padStart(2,"0")+":"+String(when.getMinutes()).padStart(2,"0");
     return `${day} ${clock}부터`;
   };
+  // Recall covers the entire retry queue. The comparison below is narrower:
+  // only submitted wrong answers have an original response to compare.
+  function retrySummary(r,shortRound) {
+    const corrected=r.recalled?.length || 0;
+    const missed=r.missed.length;
+    if(!corrected) return missed===r.size?"다시 볼 단어를 아래에 모았어요.":"";
+    if(shortRound) return `다시 도전해 ${corrected}개를 더 맞혔어요.`;
+    if(corrected<missed) return `다시 푼 ${missed}개 중 ${corrected}개를 맞혔어요.`;
+    if(missed===r.size) return missed===1?"다시 풀어서 맞혔어요.":`다시 풀어 ${missed}개 모두 맞혔어요.`;
+    return `놓친 ${corrected}개도 다시 맞혔어요.`;
+  }
   function inputFeedback(p,r,e,lang,esc) {
     const typed=r.pos<r.size?r.errors?.[e.id]?.typed:r.retryInput;
     if(r.correct || !typed) return "";
@@ -108,16 +119,13 @@
     const finish=r?.phase==="done";
     const resume=finish && p.gradedVocab?.paused?.[lang+level];
     if(finish) {
-      const errors=api.corrections(p,lang,r);
-      // "모르겠어요" and hinted answers can be recalled too, but aren't submitted errors.
-      const recovered=errors.filter(row=>row.recovered).length;
+      // Show the preselected questions first without reordering the saved attempts.
+      const errors=api.corrections(p,lang,r).sort((a,b)=>Number(a.recovered)-Number(b.recovered));
       const regained=r.previousMisses?.filter(id=>!r.missed.includes(id)).length;
       const win=regained?`<p class="memory-win">지난번에 헷갈린 ${regained}개를 한 번에 맞혔어요.</p>`:"";
-      const corrected=r.recalled?.length || 0;
       const first=r.size-r.missed.length;
       const score=first===r.size?`${r.size}개 모두 한 번에 맞혔어요!`:`첫 시도 ${first} / ${r.size}개 정답`;
-      const shownBelow=!shortRound && recovered>0 && recovered===r.missed.length;
-      const retry=shownBelow?"":corrected?`다시 도전해 ${corrected}개를 더 맞혔어요.`:first===0?"다시 볼 단어를 아래에 모았어요.":"";
+      const retry=retrySummary(r,shortRound);
       const {days,stages,index,next,portrait}=seedProgress(vm);
       const goal=p.gradedVocab.practiceDays || 3;
       const week=vm.week.filter(d=>d.studied).length;
@@ -135,15 +143,14 @@
       const reminder=shortRound?`그림 ${numDue}개를 ${dayName} 다시 봐요.`:
         due.length?`지금 복습할 단어 ${numDue}개`:`다음 복습 · ${dayName} ${numDue}개`;
       const follow=dates.length?`<p class="round-return">${icon("repeat")}${reminder}</p>`:"";
-      const status=recovered===1 && errors.length===1?"다시 맞힌 1개 보기":
-        recovered===errors.length?`다시 맞힌 ${recovered}개 · 골라서 복습`:
-        recovered?`첫 시도 오답 ${errors.length}개 · ${recovered}개 다시 맞힘`:`첫 시도 오답 ${errors.length}개 · 골라서 복습`;
-      const correction=errors.length?`<details class="round-mistakes"><summary>${status} ${icon("chevron")}</summary>${sheet(errors)}</details>`:"";
+      const unknown=r.missed.filter(id=>r.errors?.[id]?.pick===null).length;
+      const scope=unknown && !shortRound?`<p class="round-scope">‘잘 모르겠어요’를 고른 ${unknown}개는 ‘이번 판 단어’에 있어요.</p>`:"";
+      const correction=errors.length?`<details class="round-mistakes"><summary>내 답과 정답 비교 ${icon("chevron")}</summary>${scope}${sheet(errors)}</details>`:"";
       const recap=`<details class="all-answers"><summary>이번 판 단어 ${r.size}개 ${icon("chevron")}</summary><ul class="graded-recap">${ids.map(id=>{
         const e=api.getEntry(id);
         const attempt=r.errors?.[id];
         const reason=!r.errors?"":r.quietMatches?.includes(id)?"소리 대신 그림으로 찾음":!attempt?"힌트로 맞힘":attempt.pick===null?"모르겠어요":"첫 시도 오답";
-        const result=r.recalled?.includes(id)?"다시 맞힘":reason || "복습 예정";
+        const result=r.recalled?.includes(id)?(attempt?.pick===null?"모르겠어요 → 다시 맞힘":"다시 맞힘"):reason || "복습 예정";
         return `<li><strong lang="${lang}">${esc(e.term)}</strong><span>${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${result}</small>`:""}</li>`;}).join("")}</ul></details>`;
       const pictureReplay=shortRound?`<div class="picture-replay" role="group" aria-label="그림을 누르면 낱말을 다시 들어요">
         ${ids.map((id,i)=>{
@@ -165,12 +172,13 @@
         go(shortRound?"보호자용 · 계정에 기록 보관하기":"계정에 기록 보관하기","account","backup-link");
       if(shortRound) adultSettings=`<h3>보호자용</h3>${account}${target}${recap}`;
       const matched=shortRound && r.errors?r.missed.filter(id=>!r.errors[id] && !r.recalled?.includes(id)).length:0;
+      const showRetry=retry && (!matched || r.recalled?.length);
       const youngScore=matched && !first?`그림으로 ${matched}개 찾았어요!`:first===r.size?`${first}개 다 맞혔어요!`:`처음에 ${first}개 맞혔어요`;
       panel=`<section class="graded-panel vocab-result${shortRound?" young-result":""}">
         <div class="round-celebration">${shortRound?window.Harvest.fruit(true):portrait(index)}
-          <div><h2 data-graded-focus tabindex="-1">${shortRound?youngScore:score}</h2>
+          <div><h2 data-graded-focus tabindex="-1"${showRetry?' aria-describedby="round-retry"':""}>${shortRound?youngScore:score}</h2>
           ${matched && first?`<p>그림을 보고 ${matched}개 더 찾았어요.</p>`:""}
-          ${retry && (!matched || corrected)?`<p>${retry}</p>`:""}${win}</div></div>
+          ${showRetry?`<p id="round-retry">${retry}</p>`:""}${win}</div></div>
         ${shortRound?pictureReplay:target}${follow}
         ${!shortRound || correction?`<div class="round-notes">${correction}${shortRound?"":recap}</div>`:""}
         <div class="round-play">${games}${window.StudyMini?.invite(vm,icon,esc,true)||go(icon("chat")+"<span>말하기 여행</span>","trip","trip-invite")}</div>

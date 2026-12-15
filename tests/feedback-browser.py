@@ -41,6 +41,15 @@ def verify(browser, base):
           return r.phase!==before.phase || r.taught!==before.taught;
         }""", arg=previous)
 
+    def recovered_result():
+        heading=find(".round-celebration h2")
+        expect(heading).to_have_text("첫 시도 4 / 5개 정답")
+        expect(heading).to_have_attribute("aria-describedby","round-retry")
+        expect(find("#round-retry")).to_have_text("놓친 1개도 다시 맞혔어요.")
+        expect(find(".round-mistakes summary")).to_have_text("내 답과 정답 비교")
+        expect(find(".round-mistakes .corrections")).to_be_hidden()
+        expect(find(".graded-exits .primary")).to_be_in_viewport(ratio=1)
+
     def capture(name):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
         page.screenshot(path=output/("feedback-"+name+".png"))
@@ -149,9 +158,7 @@ def verify(browser, base):
     next_step()
     expect(find(".graded-exits")).to_be_in_viewport()
     expect(find(".graded-exits .button")).to_have_count(2)
-    expect(find(".round-mistakes .corrections")).to_be_hidden()
-    expect(find(".round-mistakes summary")).to_have_text("다시 맞힌 1개 보기")
-    expect(find(".round-celebration")).to_have_text("첫 시도 4 / 5개 정답")
+    recovered_result()
     expect(find(".round-return")).to_have_text("다음 복습 · 내일 01:05부터 1개")
     expect(find(".graded-exits .primary")).to_contain_text("다음 5개")
     expect(find(".mobile-nav,dialog[open]")).to_have_count(0)
@@ -193,12 +200,18 @@ def verify(browser, base):
         });
         const out=document.createElement("div");
         out.innerHTML=html;
-        return [out.querySelector(".round-mistakes summary").textContent.trim(),
-                Array.from(out.querySelectorAll(".corrections input:checked"),el=>el.value)];
+        return [out.querySelector(".round-celebration h2").textContent.trim(),
+                out.querySelector("#round-retry").textContent.trim(),
+                out.querySelector(".round-mistakes summary").textContent.trim(),
+                Array.from(out.querySelectorAll(".corrections input:checked"),el=>el.value),
+                out.querySelectorAll(".graded-recap li")[2].querySelector("small").textContent];
     })""")
-    assert statuses == [["첫 시도 오답 2개 · 골라서 복습", ["0","1"]],
-                        ["첫 시도 오답 2개 · 1개 다시 맞힘", ["1"]],
-                        ["다시 맞힌 2개 · 골라서 복습", []]], statuses
+    for n,(score,retry,errors_label,checked,skipped) in enumerate(statuses):
+        assert score=="첫 시도 2 / 5개 정답"
+        assert retry==["다시 푼 3개 중 1개를 맞혔어요.","다시 푼 3개 중 2개를 맞혔어요.","놓친 3개도 다시 맞혔어요."][n]
+        assert errors_label=="내 답과 정답 비교"
+        assert checked==[["0","1"],["0"],[]][n]
+        assert skipped=="모르겠어요 → 다시 맞힘"
     assert state() == after
     find(".round-mistakes summary").click()
     expect(find(".corrections")).to_contain_text("점수는 그대로예요")
@@ -219,6 +232,8 @@ def verify(browser, base):
     page.clock.set_fixed_time(now+timedelta(days=1, minutes=1))
     page.reload()
     expect(find(".round-return")).to_have_text("지금 복습할 단어 1개")
+    recovered_result()
+    assert "しゅし" not in find(".graded-panel").inner_text()
     find('.graded-exits [data-graded="start"]').click()
     expect(find(".graded-panel h2").first).to_have_text("어떻게 읽을까요?")
     expect(find(".graded-clue")).to_have_text("趣旨")
@@ -289,8 +304,8 @@ def verify(browser, base):
     capture("c2-win-320")
     expect(find('[data-graded="next"]')).to_be_in_viewport(ratio=1)
     find('[data-graded="next"]').click()
-    expect(find(".round-mistakes summary")).to_have_text("다시 맞힌 1개 보기")
-    expect(find(".round-celebration")).to_have_text("첫 시도 4 / 5개 정답")
+    recovered_result()
+    capture("c2-result-320")
     assert first["answered"]==16 and first["correct"]==13
     for key in ("answered","correct","days","daily","cards"):
         assert first[key]==state()[key]
@@ -343,8 +358,82 @@ def verify(browser, base):
     expect(dictionary.locator("p").first).to_be_hidden()
     assert state()==recovered
     find('[data-graded="next"]').click()
-    expect(find(".round-celebration")).to_have_text("첫 시도 4 / 5개 정답")
+    recovered_result()
     assert not errors, errors
+    ctx.close()
+
+
+def mixed(browser,base):
+    """A first miss, a second miss and an unknown take three separate paths."""
+    ctx=browser.new_context(viewport={"width":320,"height":568},is_mobile=True,has_touch=True,
+        reduced_motion="reduce",timezone_id="Asia/Seoul",service_workers="block")
+    page=ctx.new_page()
+    page.clock.set_fixed_time(datetime(2026,12,14,9,0,tzinfo=timezone.utc))
+    errors=[]
+    page.on("pageerror",lambda err:errors.append(str(err)))
+    page.goto(base+"?lang=ja#graded")
+    find=page.locator
+    find("#graded-level").select_option("4")
+    find('[data-graded="start"]').click()
+    def advance():
+        find('[data-graded="next"]').click()
+    def choose(word):
+        if find("#graded-input").is_visible():
+            find(".graded-write").click()
+        find(f'.graded-options [data-value="ja/{word}"]').click()
+        expect(find(".graded-feedback")).to_be_visible()
+        advance()
+    def skip():
+        find(".graded-skip").click()
+        expect(find(".graded-feedback")).to_be_visible()
+        advance()
+    for _ in range(5):
+        advance()
+    for word in ("趣旨","趣向"):
+        button=find(f'.graded-options button:not([data-value="ja/{word}"])').first
+        button.click()
+        expect(find(".graded-feedback")).to_be_visible()
+        advance()
+    skip()
+    for word in ("意図的","意地","趣旨"):
+        choose(word)
+    skip()
+    choose("意向")
+    expect(find(".round-celebration h2")).to_have_text("첫 시도 2 / 5개 정답")
+    expect(find("#round-retry")).to_have_text("다시 푼 3개 중 2개를 맞혔어요.")
+    expect(find(".round-mistakes summary")).to_have_text("내 답과 정답 비교")
+    expect(find(".graded-exits .primary")).to_be_in_viewport(ratio=1)
+    expect(find(".round-play button").last).to_be_in_viewport(ratio=1)
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && scrollY===0")
+    variant="webkit" if browser.browser_type.name=="webkit" else "portable" if base.startswith("file:") else "."
+    out=ROOT/"output"/variant
+    page.screenshot(path=out/"feedback-mixed-320.png")
+    find(".all-answers summary").click()
+    labels=find(".graded-recap li small")
+    expect(labels).to_have_text(["다시 맞힘","첫 시도 오답","모르겠어요 → 다시 맞힘"])
+    find(".all-answers summary").click()
+    find(".round-mistakes summary").click()
+    expect(find(".corrections input:checked")).to_have_count(1)
+    expect(find(".corrections article")).to_have_count(2)
+    pending=find(".corrections article").first
+    expect(pending.locator("input")).to_be_checked()
+    expect(pending.locator("label")).to_contain_text("색다른 구성")
+    expect(find(".corrections article").last.locator("label")).to_contain_text("다시 맞힘")
+    expect(find(".round-scope")).to_contain_text("‘잘 모르겠어요’를 고른 1개")
+    find(".round-mistakes summary").evaluate("el=>el.scrollIntoView({block:'start',behavior:'instant'})")
+    expect(pending.locator("input")).to_be_in_viewport(ratio=1)
+    page.screenshot(path=out/"feedback-mixed-open-320.png")
+    saved=page.evaluate("studyCloudLocal.snapshot()")
+    find(".corrections [data-redo=quick]").click()
+    expect(find(".redo-prompt")).to_contain_text("색다른 구성")
+    expect(find(".corrections h3")).to_have_text("다시 풀기 · 1 / 1")
+    page.get_by_role("button",name="趣向",exact=True).click()
+    expect(find(".corrections [role=status]")).to_contain_text("맞혔어요")
+    find(".corrections [data-redo=next]").click()
+    find(".corrections [data-redo=back]").click()
+    expect(pending.locator("input")).to_be_checked()
+    assert page.evaluate("studyCloudLocal.snapshot()")==saved
+    assert not errors,errors
     ctx.close()
 
 
@@ -353,7 +442,9 @@ if __name__ == "__main__":
         args = [arg for arg in sys.argv[1:] if arg != "--webkit"]
         browser = pw.webkit.launch() if "--webkit" in sys.argv else pw.chromium.launch(channel=BROWSER_CHANNEL)
         try:
-            verify(browser, args[0] if args else local)
+            target=args[0] if args else local
+            verify(browser,target)
+            mixed(browser,target)
         finally:
             browser.close()
-    print("FEEDBACK_BROWSER_OK N1 kana, bilingual definitions, English choices and C2 spelling, 320/360, new context, speech request, first score, KST 01:05 to 08:05")
+    print("FEEDBACK_BROWSER_OK N1 kana, mixed first misses and unknown, recovery counts, bilingual definitions, English choices and C2 spelling, 320/360, new context, speech request, first score, KST 01:05 to 08:05")

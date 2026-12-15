@@ -1716,6 +1716,8 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
 .round-celebration .seed-portrait{width:76px;height:76px;place-items:center;transform:scale(1.5);padding:12px 0 0}
 .round-celebration h2{color:var(--forest);font-size:clamp(1.35rem,5.9vw,1.85rem);margin:0;line-height:1.25}
 .round-celebration p{margin:6px 0 0;font-size:1rem;line-height:1.45}
+.round-celebration #round-retry{font-weight:600;word-break:keep-all;text-wrap:balance}
+.round-celebration:has(#round-retry) .seed-portrait{flex:none}
 .vocab-result .practice-goal{border-block:1px solid var(--line)}
 .vocab-result .practice-goal>summary{gap:8px;padding-block:7px}
 .vocab-result .growing-seed,.vocab-result .study-week{margin:0;border:none;padding:0;font-size:.94rem}
@@ -1729,6 +1731,7 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
 .round-notes{margin-top:6px;border-bottom:1px solid var(--line)}
 .round-notes>details{border-top:1px solid var(--line)}
 .round-notes>details>summary{padding:10px 0;font-size:1.04rem}
+.round-notes .round-scope{font-size:.95rem;line-height:1.5;margin:0 0 12px;color:var(--muted);word-break:keep-all}
 .round-notes .corrections{margin-bottom:14px}
 .round-notes .corrections :is(button,input){scroll-margin-bottom:140px}
 .round-notes .all-answers>summary{font-weight:580;color:var(--ink)}

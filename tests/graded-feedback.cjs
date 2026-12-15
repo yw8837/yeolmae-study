@@ -174,5 +174,71 @@ const view={esc:String,go:blank,icon:blank,number:String};
       assert.equal(api.assess(p,lang,"I",true,now).correct,true);
     }
   }
-  console.log("GRADED_FEEDBACK_OK",JSON.stringify({levelCount,sceneCases,retryTypes}));
+  // Render completed rounds with every possible count of skipped answers and
+  // successful retries. An unknown has no submitted answer to compare.
+  window.location={protocol:"file:"};
+  window.Harvest.practiceIds=()=>[];
+  const resultView={...view,seedProgress:()=>({days:1,stages:[[1,"새싹"]],index:0,portrait:blank}),sheet:blank};
+  let resultCases=0;
+  for(const lang of languages){
+    for(const level of api.labels[lang].keys()){
+      if(lang==="ko" && level===0) continue; // Separate child picture flow.
+      const sample={};
+      api.select(sample,lang,level);
+      const size=api.batchSize(sample,lang);
+      for(let missed=0;missed<=size;missed++) for(let regained=0;regained<=missed;regained++){
+        const p={};
+        api.select(p,lang,level);
+        api.start(p,lang,now);
+        const r=api.current(p,lang);
+        assert.equal(r.size,size);
+        while(r.phase==="teach") api.advance(p,lang);
+        for(let i=0;i<size;i++){
+          api.assess(p,lang,i<missed?"":api.entryFor(r).id,false,now);
+          api.advance(p,lang);
+        }
+        const firstCards=structuredClone(p.gradedVocab.cards);
+        for(let i=0;i<missed;i++){
+          api.assess(p,lang,i<regained?api.entryFor(r).id:"",false,now);
+          api.advance(p,lang);
+        }
+        assert.equal(r.phase,"done");
+        const html=renderGradedVocab({profile:p,studyLang:lang,week:[]},resultView);
+        assert.ok(html.includes(missed?`첫 시도 ${size-missed} / ${size}개 정답`:`${size}개 모두 한 번에 맞혔어요!`));
+        if(regained && regained<missed) assert.ok(html.includes(`다시 푼 ${missed}개 중 ${regained}개를 맞혔어요.`));
+        if(regained===missed && regained) assert.ok(html.includes(missed===size?
+          `다시 풀어 ${size}개 모두 맞혔어요.`:`놓친 ${regained}개도 다시 맞혔어요.`));
+        if(!regained) assert.doesNotMatch(html,/다시 푼|다시 맞혔어요|재도전 0개/);
+        assert.doesNotMatch(html,/class="round-mistakes"/);
+        assert.deepEqual(p.gradedVocab.cards,firstCards);
+        resultCases++;
+      }
+    }
+  }
+  // A scheduled review may contain just one due word. Older saves need not
+  // include the retry outcome. Missing evidence must not invent a win or loss.
+  const solo={};
+  api.select(solo,"ja",4);
+  const [term,other]=api.deck("ja",4);
+  solo.gradedVocab.cards[term.id]=[0,now];
+  solo.gradedVocab.cards[other.id]=[1,now+day];
+  api.start(solo,"ja",now,true);
+  const single=api.current(solo,"ja");
+  assert.equal(single.size,1);
+  api.assess(solo,"ja","",false,now);
+  api.advance(solo,"ja");
+  const firstDue=structuredClone(solo.gradedVocab.cards);
+  api.assess(solo,"ja",term.id,false,now);
+  api.advance(solo,"ja");
+  const renderSingle=()=>renderGradedVocab({profile:solo,studyLang:"ja",week:[]},resultView);
+  assert.match(renderSingle(),/첫 시도 0 \/ 1개 정답[\s\S]*다시 풀어서 맞혔어요\./);
+  assert.deepEqual(solo.gradedVocab.cards,firstDue);
+  delete single.recalled;
+  delete single.errors;
+  delete single.format;
+  assert.ok(api.valid(solo.gradedVocab));
+  const legacy=renderSingle();
+  assert.match(legacy,/첫 시도 0 \/ 1개 정답/);
+  assert.doesNotMatch(legacy,/다시 풀어서 맞혔어요|재도전 0개|다시 맞힘|힌트로 맞힘/);
+  console.log("GRADED_FEEDBACK_OK",JSON.stringify({levelCount,sceneCases,retryTypes,resultCases,singleDue:true,legacy:true}));
 })().catch(error=>{console.error(error);process.exitCode=1;});
