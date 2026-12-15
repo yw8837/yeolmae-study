@@ -4,10 +4,58 @@ import sys
 from browser import BROWSER_CHANNEL, KEY, ROOT, choose_language, expect, serving, sync_playwright, wait_until
 
 
+def check_all_retries(page):
+    """Use a detached set of synthetic trips, never a real account or browser profile."""
+    results=page.evaluate("""() => {
+      const dialog=document.createElement('dialog');
+      dialog.className='mini-dialog';
+      dialog.innerHTML='<div class="mini-bar">표지판 여행</div><div class="mini-content"></div>';
+      document.body.append(dialog);
+      dialog.showModal();
+      const root=dialog.querySelector('.mini-content'), day="2026-12-17";
+      const render=(level,id,owner)=>{
+        const previous={[level%5*3+id]:{day:"2026-12-16",help:true,review:true}};
+        return Signs.mount({root,level,day,previous,owner,today:()=>day,stop(){},close(){},say(){},
+          onFinish(){throw Error('No profile writes in layout check')}});
+      };
+      const errors=[];
+      const validate=(label)=>{
+        if(root.scrollWidth>root.clientWidth+1)errors.push(label+" overflows");
+        const answers=[...root.querySelectorAll('.signs-answer')];
+        if(answers.length!==3 || answers.some(b=>b.offsetHeight<44))errors.push(label+" answers");
+        if(root.querySelector('summary').offsetHeight<44)errors.push(label+" picker");
+      };
+      for (let level=0;level<5;level++) for (let id=0;id<3;id++) {
+        const lesson=SignPosts[level][id], owner={id:"qa-sign-a"};
+        const close=render(level,id,owner);
+        if(!root.querySelector('.signs-place').textContent.includes(lesson.retry.place))errors.push(lesson.title);
+        if(root.querySelector('#signs-resume'))errors.push(lesson.title+" wrong trip marker");
+        validate(lesson.title);
+        root.querySelector('summary').click();
+        validate(lesson.title+" open");
+        root.querySelector('[data-sign="hint"]').click();
+        validate(lesson.title+" hint");
+        close();
+        const other=render(level,id,{id:"qa-sign-b"});
+        if(root.querySelector('#signs-resume'))errors.push(lesson.title+" profile leak");
+        other();
+        const same=render(level+5,id,{id:owner.id});
+        if(!root.querySelector('#signs-resume') || root.querySelector('mark'))errors.push(lesson.title+" resume");
+        validate(lesson.title+" continued");
+        same();
+      }
+      dialog.close();
+      dialog.remove();
+      return errors;
+    }""")
+    assert not results,results
+
+
 def verify(browser, target):
     ctx=browser.new_context(viewport=dict(width=320,height=568), has_touch=True,
         is_mobile=True, reduced_motion="reduce", service_workers="block", timezone_id="Asia/Seoul")
     ctx.add_init_script("""window.spoken=[];
+        window.SpeechSynthesisUtterance ??= class {constructor(text){this.text=text;}};
         Object.defineProperty(window,'speechSynthesis',{value:{
             cancel(){},getVoices(){return []},speak(u){
               spoken.push([u.text,u.lang,u.rate]);
@@ -48,6 +96,20 @@ def verify(browser, target):
     def answer(text):
         page.get_by_role("button",name=text).click()
         expect(find(".signs-note")).to_be_visible()
+    def reopen(offset=0):
+        close()
+        page.clock.set_fixed_time(now+timedelta(days=offset))
+        page.reload(timeout=45000)
+        trigger.click()
+    def select_trip(i):
+        find(".signs-picker summary").click()
+        find(f'[data-sign="pick"][data-id="{i}"]').click()
+    def resumed(reason):
+        expect(find("#signs-resume")).to_contain_text(reason)
+        expect(find(".signs-title")).to_be_focused()
+        expect(find(".signs-notice mark,.signs-hint,.signs-why,.signs-answer:disabled")).to_have_count(0)
+        expect(act("pick-answer")).to_have_count(3)
+        expect(find(".signs-switch summary")).to_be_in_viewport(ratio=1)
 
     choose_language(page,"ja")
     for level in (9,8,7,6,5,4,3,2,1,0):
@@ -105,9 +167,13 @@ def verify(browser, target):
     expect(find(".signs-answer:disabled")).to_have_count(1)
     fit("n5-miss")
     assert before==profile()
+    reopen()
+    resumed("헷갈린")
+    assert before==profile()
+    fit("n5-miss-resume")
     answer("왼쪽으로 간다")
     expect(find(".signs-title")).to_contain_text("다시 읽고")
-    expect(act("more")).to_have_text("다음 여행지 · 빵집")
+    expect(act("more")).to_have_text("빵집에서 한 판 더")
     fit("n5-arrival")
     after=profile()
     assert stable(before)==stable(after)
@@ -118,7 +184,7 @@ def verify(browser, target):
     act("hint").click()
     expect(find(".signs-word")).to_be_visible()
     answer("오전 10시에 간다")
-    expect(find(".signs-title")).to_contain_text("도움을")
+    expect(find(".signs-title")).to_contain_text("힌트를 보고")
     close()
     both=profile()
     assert len(both["signTrips"])==2 and both["signTrips"]["1"]["help"]
@@ -140,6 +206,13 @@ def verify(browser, target):
     expect(find(".signs-hint")).to_have_count(0)
     page.evaluate("document.documentElement.dataset.theme='dark'")
     fit("n5-recall")
+    # Leaving a due review doesn't close the trip or count as a miss.
+    select_trip(2)
+    expect(find(".signs-place")).to_contain_text("작은 백화점")
+    assert profile()==both
+    reopen(1)
+    expect(find("#signs-resume")).to_have_count(0)
+    expect(find(".signs-place")).to_contain_text("버스 터미널")
     answer("오른쪽으로 간다")
     expect(find(".signs-title")).to_contain_text("한 번에")
     close()
@@ -149,7 +222,7 @@ def verify(browser, target):
     assert reviewed["signTrips"]["1"]==both["signTrips"]["1"]
     assert stable(before)==stable(reviewed)
     trigger.click()
-    expect(find(".signs-top")).to_contain_text("복습")
+    expect(find(".signs-switch summary")).to_contain_text("복습")
     page.evaluate("""key=>{
         const save=Storage.prototype.setItem;
         Storage.prototype.setItem=function(k,v){
@@ -166,17 +239,23 @@ def verify(browser, target):
     expect(act("save")).to_have_count(0)
     assert profile()["signTrips"]["1"]["review"]
     close()
-    # A helped attempt cannot become an unaided one by closing and returning.
+    # A blocked tab store should still preserve the current in-memory attempt.
+    page.evaluate("""() => {
+      const save=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,v) {
+        if(this===sessionStorage) throw new DOMException("Blocked","SecurityError");
+        return save.call(this,k,v);
+      };
+    }""")
     trigger.click()
     act("read").click()
     act("try").click()
     act("hint").click()
     close()
     trigger.click()
-    act("read").click()
-    act("try").click()
+    resumed("힌트")
     answer("3층으로 간다")
-    expect(find(".signs-title")).to_contain_text("도움을")
+    expect(find(".signs-title")).to_contain_text("힌트를 보고")
     assert profile()["signTrips"]["2"]["help"]
     find(".signs-picker summary").click()
     find('[data-sign="pick"][data-id="2"]').click()
@@ -191,14 +270,97 @@ def verify(browser, target):
     trigger.click()
     expect(find(".signs-place")).to_contain_text("시장 건물")
     answer("2층으로 간다")
+    # Start a fresh pass through the first trip and interrupt the next day's recall.
+    select_trip(0)
+    act("read").click()
+    act("try").click()
+    answer("왼쪽으로 간다")
+    base=profile()
+    reopen(3)
+    expect(find(".signs-place")).to_contain_text("버스 터미널")
+    # The first hint comes after midnight even though the question opened the night before.
+    page.clock.set_fixed_time(now+timedelta(days=3,hours=6,minutes=1))
+    act("hint").click()
+    expect(find(".signs-word")).to_contain_text("오른쪽")
+    reopen(4)
+    resumed("힌트")
+    assert profile()==base
+    fit("n5-resume")
+    # Keyboard navigation, another stop, and back to the same question.
+    summary=find(".signs-switch summary")
+    summary.focus()
+    page.keyboard.press("Enter")
+    expect(act("pick")).to_have_count(2)
+    expect(act("pick").first).to_contain_text("빵집")
+    act("pick").first.click()
+    expect(find(".signs-place")).to_contain_text("빵집")
+    expect(find("#signs-resume")).to_have_count(0)
+    select_trip(0)
+    resumed("힌트")
+    assert profile()==base
+    answer("오른쪽으로 간다")
+    expect(find(".signs-title")).to_contain_text("힌트를 보고")
+    expect(find(".signs-note")).to_contain_text("내일은 서점")
+    fit("n5-helped")
+    helped=profile()
+    assert helped["signTrips"]["0"]==dict(day="2026-12-19",help=True,review=True)
+    assert "2026-12-18" not in helped["days"]
+    assert stable(helped)==stable(base)
+    reopen(5)
+    expect(trigger).to_contain_text("서점")
+    expect(find(".signs-place")).to_contain_text("서점")
+    expect(find(".signs-title")).to_contain_text("계산대(レジ)")
+    expect(find(".signs-notice")).to_contain_text("レジは左")
+    expect(find("#signs-resume,.signs-hint")).to_have_count(0)
+    expect(act("pick-answer").last).to_be_in_viewport(ratio=1)
+    fit("n5-bookshop")
+    summary.click()
+    fit("n5-other")
+    act("pick").first.click()
+    find(".signs-picker summary").click()
+    expect(act("pick").first).to_contain_text("서점 · 좌우 안내 읽기")
+    act("pick").first.click()
+    page.get_by_role("button",name="오른쪽으로 간다").click()
+    # Reload in place without closing the dialog. Guessing again must still count as a retry.
+    page.reload(timeout=45000)
+    trigger.click()
+    resumed("헷갈린")
+    assert profile()==helped
+    answer("왼쪽으로 간다")
+    expect(find(".signs-title")).to_contain_text("다시 읽고")
+    expect(find(".signs-note")).to_contain_text("버스 터미널")
+    assert profile()["signTrips"]["0"]==dict(day="2026-12-20",help=True,review=True,retry=True)
+    reopen(6)
+    expect(find(".signs-place")).to_contain_text("버스 터미널")
+    expect(find("#signs-resume")).to_have_count(0)
+    answer("오른쪽으로 간다")
+    expect(find(".signs-note")).to_contain_text("도움 없이")
+    assert profile()["signTrips"]["0"]==dict(day="2026-12-21",help=False,review=True)
+    assert stable(profile())==stable(base)
+    reopen(7)
+    expect(act("read")).to_be_visible()
+    # An unfinished hint expires on a new day without earning a stamp.
+    last=profile()
+    act("read").click()
+    act("try").click()
+    act("hint").click()
+    reopen(8)
+    expect(act("read")).to_be_visible()
+    assert last==profile()
     close()
+    if target.startswith("http://127.0.0.1"):
+        check_all_retries(page)
+        assert last==profile()
     assert not errors, errors
     ctx.close()
-    print("SIGNS_OK",target,"10 levels, wrong choice, audio failure, hints, replay, 2-day retrieval, save rollback and retry")
+    print("SIGNS_OK",target,"10 levels, reload after hint and miss, free choice, transfer, blocked session, save rollback, midnight, 9 calendar days")
 
 
 if __name__=="__main__":
     with serving() as local, sync_playwright() as pw:
-        browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
-        verify(browser,sys.argv[1] if len(sys.argv)>1 else local)
-        browser.close()
+        args=[arg for arg in sys.argv[1:] if arg!="--webkit"]
+        browser=pw.webkit.launch() if "--webkit" in sys.argv else pw.chromium.launch(channel=BROWSER_CHANNEL)
+        try:
+            verify(browser,args[0] if args else local)
+        finally:
+            browser.close()

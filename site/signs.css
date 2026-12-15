@@ -25,7 +25,17 @@
 .signs-btn:enabled:active{transform:translateY(2px)}
 .signs-link,.signs-picker summary{color:var(--forest);font-weight:680;font-size:.96rem;margin-top:6px}
 .signs-picker summary{min-height:44px;line-height:44px;text-align:center;cursor:pointer}
-.signs-picker button{justify-content:flex-start;border-top:1px solid var(--line);border-radius:0}
+.signs-picker button{justify-content:space-between;text-align:left;border-top:1px solid var(--line);border-radius:0;padding-inline:6px}
+.signs-picker small{font-size:.88rem;font-weight:600;flex:none;color:var(--muted)}
+.signs-switch summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;line-height:1.4}
+.signs-switch summary::-webkit-details-marker{display:none}
+.signs-switch summary span:last-child{display:flex;align-items:center;gap:8px;padding:0 5px}
+.signs-switch summary span:last-child::after{content:"";width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg)}
+.signs-switch[open] summary span:last-child::after{transform:translateY(2px) rotate(225deg)}
+.signs-switch[open]{background:var(--soft);padding:0 10px 4px;border-radius:12px;margin-bottom:12px}
+.signs-switch[open] button{line-height:1.45;word-break:keep-all;padding-inline:0}
+.signs-switch[open] button:hover{background:var(--answer)}
+#signs-resume{margin-top:8px;font-size:.94rem;color:var(--muted);line-height:1.5;word-break:keep-all}
 .signs-why,.signs-error:not(:empty){color:var(--accent);margin-top:10px;font-weight:700}
 .signs-hint,.signs-note,.signs-ticket p{margin-top:10px;line-height:1.55}
 .signs-hint p,.signs-note{color:var(--muted);font-size:.97rem}

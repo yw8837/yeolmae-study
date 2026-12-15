@@ -11,9 +11,13 @@
   const isDay=day=>typeof day==="string" && /^\d{4}-\d\d-\d\d$/.test(day) &&
     Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day;
   const valid=records=>!!records && typeof records==="object" && !Array.isArray(records) &&
-    Object.entries(records).every(([key,r])=>/^(?:[0-9]|1[0-4])$/.test(key) && r && Object.keys(r).length===3 &&
-      isDay(r.day) && typeof r.help==="boolean" && typeof r.review==="boolean");
+    Object.entries(records).every(([key,r])=>/^(?:[0-9]|1[0-4])$/.test(key) && r && isDay(r.day) &&
+      typeof r.help==="boolean" && typeof r.review==="boolean" &&
+      (Object.hasOwn(r,"retry")?Object.keys(r).length===4 && r.retry===true && r.review && r.help:Object.keys(r).length===3));
   const key=(level,id)=>level%5*3+id;
+  // Alternate two transfer scenes only while the learner still needs help.
+  const useRetry=last=>!!(last?.review && last.help && !last.retry);
+  const nextScene=(lesson,last)=>useRetry(last)?lesson.retry:lesson.recall;
   function advance(records={},level,day,data) {
     if(!data || !Number.isInteger(data.id) || !routes[level%5]?.[data.id] || !isDay(day) ||
        typeof data.help!=="boolean" || typeof data.review!=="boolean") return null;
@@ -23,14 +27,16 @@
     // Finishing yesterday's replay after midnight counts as practice, never as today's recall.
     if(last && data.opened===last.day && !data.review) return records;
     if(data.review!==!!(last && (!last.review || last.help))) return null;
-    return {...records,[k]:{day,help:data.help,review:data.review}};
+    const result={day,help:data.help,review:data.review};
+    if(data.help && useRetry(last)) result.retry=true;
+    return {...records,[k]:result};
   }
   function plan(level,day,records={}) {
     return routes[level%5].map((lesson,id)=>{
       const last=records[key(level,id)];
       const due=last && last.day<day && (!last.review || last.help);
       const priority=due?(last.help?0:1):!last?2:last.day<day?3:4;
-      return {lesson,id,last,priority,review:!!due};
+      return {lesson,id,last,priority,review:!!due,destination:due?nextScene(lesson,last):lesson.study};
     }).sort((a,b)=>a.priority-b.priority || (a.last?.day||"").localeCompare(b.last?.day||"") || a.id-b.id);
   }
   const train=`<svg aria-hidden="true" viewBox="0 0 52 52" stroke="#193f41" stroke-width="2.5" stroke-linejoin="round">
@@ -54,8 +60,8 @@
     <path stroke="#203d3f" stroke-width="2" d="M72 52v28m75-28v28"/><circle cx="175" cy="72" r="3" fill="#fffacb"/></g>
     <path fill="#173d40" d="M0 81h360v18H0z"/><path stroke="#638d6d" stroke-width="4" stroke-dasharray="2 9" d="M0 90h360"/></g></svg>`;
   function invite(level,day,records,icon,compact) {
-    const {lesson,review,last}=plan(level,day,records)[0];
-    const hint=review?lesson.recall.place+"에서 복습":last?.day===day?"다시 여행하기":lesson.title;
+    const {lesson,review,last,destination}=plan(level,day,records)[0];
+    const hint=review?destination.place+"에서 복습":last?.day===day?"다시 여행하기":lesson.title;
     return `<button type="button" class="mini-invite" data-mini="signs" aria-haspopup="dialog">${train}<span>표지판 여행</span>${compact?"":"<small>"+esc(hint)+"</small>"+icon("chevron")}</button>`;
   }
   function shuffle() {
@@ -66,15 +72,43 @@
     }
     return ids;
   }
+  // Unfinished work belongs to this tab, not the saved profile. Never store an answer.
   const assisted=new WeakMap();
+  function attempts(owner,level,today) {
+    if(!assisted.has(owner)) assisted.set(owner,new Map());
+    const memory=assisted.get(owner);
+    const scope="malssi-signs:"+JSON.stringify([window.studyCloudLocal?.ownerKey(),owner.id])+":";
+    return entry=>{
+      const id=scope+key(level,entry.id);
+      const phase=entry.review?(useRetry(entry.last)?"retry":"recall"):"try";
+      // The quiz can straddle midnight. Use the day of the hint or miss, not the opening day.
+      const marker=type=>[today(),entry.last?.day || "",phase,type].join(":");
+      let value=memory.get(id);
+      if(!value) {
+        try { value=sessionStorage.getItem(id); } catch { /* storage may be blocked */ }
+      }
+      const reason=value===marker("miss")?"miss":value===marker("hint")?"hint":"";
+      return {
+        reason,
+        mark(type) {
+          const value=marker(type);
+          memory.set(id,value);
+          try { sessionStorage.setItem(id,value); } catch { /* keep the in-page marker */ }
+        },
+        clear() {
+          memory.delete(id);
+          try { sessionStorage.removeItem(id); } catch { /* nothing else to clear */ }
+        }
+      };
+    };
+  }
   function mount({root,level,day,previous={},owner,today,say,stop,close,onFinish}) {
     const band=level%5, route=routes[band];
-    if(!assisted.has(owner)) assisted.set(owner,new Map());
-    const prompts=assisted.get(owner);
-    let records=previous, current, scene, phase, choices, help, hint, missed, dead=false;
+    const attemptFor=attempts(owner,level,today);
+    let records=previous, current, scene, phase, choices, attempt, reason, hint, missed, dead=false;
     root.classList.add("signs-root");
     const button=(action,text,cls="",extra="")=>`<button type="button" class="signs-btn ${cls}" data-sign="${action}" ${extra}>${text}</button>`;
-    const result=()=>({id:current.id,review:current.review,help,opened:day});
+    const result=()=>({id:current.id,review:current.review,help:!!reason,opened:day});
     const word=s=>`<span class="signs-word"><b lang="ja">${esc(s.word)}</b> <span lang="ja">${esc(s.kana)}</span> · ${esc(s.meaning)}</span>`;
     function readings() {
       if(band!==0) return word(scene);
@@ -104,17 +138,36 @@
         <text x="40" y="51" fill="currentColor" stroke="none" text-anchor="middle" font-size="13" font-weight="850">N${5-band} · ${stopNumber}</text>
         <path d="M28 60h24m-19 4h14" stroke-width="2"/></svg></div>`;
     }
-    function picker() {
-      return `<details class="signs-picker"><summary>다른 여행지 고르기</summary>${route.map((l,i)=>
-        button("pick",(records[key(level,i)]?"✓ ":"") + esc(l.title),"",`data-id="${i}"`)).join("")}</details>`;
+    function describe(entry) {
+      const continuing=!!attemptFor(entry).reason;
+      const {place}=continuing && !entry.review?entry.lesson.try:entry.destination;
+      const title=entry.review || continuing?entry.lesson.skill:entry.lesson.title;
+      const status=continuing?"이어서":entry.review?"복습":entry.last?.day===day?"오늘 완료":entry.last?"다시 보기":"새 수업";
+      const action=continuing?"이어 풀기":entry.review?"복습하기":"한 판 더";
+      return {place,title,status,action};
+    }
+    function moreButton(entry) {
+      if(!entry) return "";
+      const {place,action}=describe(entry);
+      return button("more",esc(place+"에서 "+action),"main",`data-id="${entry.id}"`);
+    }
+    function picker(inQuiz=false) {
+      const title=inQuiz?`<span>N${5-band} · ${current.review?"복습":"직접 해 보기"}</span><span>다른 여행지</span>`:"다른 여행지 고르기";
+      const entries=plan(level,day,records).sort((a,b)=>a.id-b.id);
+      return `<details class="signs-picker${inQuiz?" signs-switch":""}"><summary>${title}</summary>`+
+        entries.filter(e=>phase==="done" || e.id!==current.id).map(e=>{
+          const {place,title,status}=describe(e);
+          return button("pick",`<span>${esc(place)} · ${esc(title)}</span><small>${status}</small>`,"",`data-id="${e.id}"`);
+        }).join("")+"</details>";
     }
     function start(entry) {
       current=entry;
       hint=false;
-      help=prompts.get(key(level,entry.id))===day;
+      attempt=attemptFor(entry);
+      reason=attempt.reason;
       missed=new Set();
       choices=shuffle();
-      if(entry.review) return quiz();
+      if(entry.review || reason) return quiz();
       phase="study";
       scene=entry.lesson.study;
       read(false);
@@ -142,12 +195,14 @@
     }
     function quiz() {
       phase="quiz";
-      scene=current.review?current.lesson.recall:current.lesson.try;
-      const question=`<h2 class="signs-title" tabindex="-1">${esc(scene.question)}</h2>`;
+      scene=current.review?current.destination:current.lesson.try;
+      const resumed=reason && !hint && !missed.size;
+      const question=`<h2 class="signs-title" tabindex="-1"${resumed?' aria-describedby="signs-resume"':""}>${esc(scene.question)}</h2>`;
+      const cue=resumed?`<p id="signs-resume">${reason==="miss"?"아까 헷갈린 문제예요.":"힌트를 본 문제예요."} 다시 골라 보세요.</p>`:"";
       const feedback=missed.size?`<p class="signs-why" tabindex="-1">${esc(scene.why)} 다시 골라 보세요.</p>`:"";
       const answers=choices.map((i,n)=>button("pick-answer",`<span>${n+1}</span>${esc(scene.options[i])}`,"signs-answer",
         `data-id="${i}" ${missed.has(i)?"disabled":""}`)).join("");
-      render(rail(current.review?"다른 장소에서 복습":"직접 해 보기")+question+board(hint || missed.size)+
+      render(picker(true)+question+board(hint || missed.size)+cue+
         (hint?`<div class="signs-hint" tabindex="-1">${word(scene)}</div>`:"")+feedback+answers+
         (!hint && !missed.size?button("hint","단어 힌트","signs-link"):""),
         missed.size?".signs-why":hint?".signs-hint":".signs-title");
@@ -163,21 +218,24 @@
         if(dead) return;
         saved=true;
         records=next;
+        attempt.clear();
         day=today();
       } catch { if(dead) return; }
       phase="done";
       const count=route.filter((_,i)=>records[key(level,i)]).length;
       const again=current.last?.day===data.opened;
-      const headline=missed.size?"다시 읽고 찾았어요":help?"도움을 받아 찾았어요":again?"한 번 더 찾았어요":"한 번에 찾았어요!";
-      const revisit=band===0?["버스 터미널에서 왼쪽과 오른쪽을 다시 찾아요.","과일 가게의 영업시간을 읽어 봐요.","시장에서 옷 가게가 몇 층인지 찾아요."][current.id]:
-        current.lesson.recall.place+"에서 다시 만나요.";
-      const note=!saved?"저장하지 못했어요.":again?"이미 다녀온 곳이에요.":current.review && !help?"다른 장소에서도 해냈어요.":"내일은 "+revisit;
+      const headline=reason==="miss"?"다시 읽고 찾았어요":reason?"힌트를 보고 찾았어요":again?"한 번 더 찾았어요":"한 번에 찾았어요!";
+      const upcoming=nextScene(current.lesson,records[key(level,current.id)]);
+      const direction=upcoming===current.lesson.retry?"계산대를 찾아요.":"버스 타는 곳을 찾아요.";
+      const activity=band===0?[direction,"영업시간을 읽어 봐요.","층별 안내를 읽어 봐요."][current.id]:"다시 연습해요.";
+      const note=!saved?"저장하지 못했어요.":again?"첫 기록은 그대로예요.":
+        current.review && !reason?"도움 없이 안내문을 읽었어요.":"내일은 "+upcoming.place+"에서 "+activity;
       const more=plan(level,day,records).find(item=>item.last?.day!==day);
       render(rail("여행 도장 "+count+" / 3")+`<h2 class="signs-title" tabindex="-1">${headline}</h2>`+
         `<div class="signs-ticket">${saved?ticket():""}<b>${esc(scene.place)} · ${esc(scene.options[0])}</b><p>${esc(scene.why)}</p></div>`+
         `<div class="signs-hint">${word(scene)}<p>${esc(scene.translation)}</p></div>`+
         `<p class="signs-note" role="status">${esc(note)}</p>`+
-        (!saved?button("save","다시 저장","main"):more?button("more",esc(more.review?more.lesson.recall.place+" 복습하기":"다음 여행지 · "+more.lesson.study.place),"main"):"")+
+        (saved?moreButton(more):button("save","다시 저장","main"))+
         button("close","여행 마치기",saved && !more?"main":"signs-link")+picker());
     }
     function act(event) {
@@ -186,11 +244,18 @@
       const id=Number(el.dataset.id);
       switch(el.dataset.sign) {
         case "close":return close();
-        case "pick":return start(plan(level,day,records).find(item=>item.id===id));
-        case "more":return start(plan(level,day,records)[0]);
+        case "pick":
+        case "more":{
+          day=today();
+          return start(plan(level,day,records).find(item=>item.id===id));
+        }
         case "read":return read(true);
         case "try":return quiz();
-        case "hint":prompts.set(key(level,current.id),day);hint=help=true;return quiz();
+        case "hint":
+          reason=reason || "hint";
+          attempt.mark(reason);
+          hint=true;
+          return quiz();
         case "save":return finish();
         case "kana":
         case "listen":{
@@ -210,8 +275,8 @@
         case "pick-answer":
           if(id===0) return finish();
           missed.add(id);
-          prompts.set(key(level,current.id),day);
-          help=true;
+          reason="miss";
+          attempt.mark(reason);
           return quiz();
       }
     }
