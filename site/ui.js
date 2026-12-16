@@ -228,11 +228,13 @@ SOFTWARE.
   }
   const isMorning = prompt => prompt === "아침에 만난 사람에게 하는 인사는?";
   const morning = '<figure class="morning"><img src="morning.webp" width="920" height="613" alt="해가 뜰 때 대문 앞에서 손을 흔드는 두 이웃"></figure>';
-  const kanaQuestion = prompt => /^(히라가나|가타카나) ([^\s]+?)(에 해당하는 소리는\?|와 같은 소리의 히라가나는\?)$/.exec(prompt || "");
+  const kanaQuestion = prompt => /^(히라가나|가타카나) ([^\s]+?)(에 해당하는 소리는\?|와 같은 소리의 히라가나는\?|를 로마자로 입력하려면 어떤 키를 칠까요\?|를 히라가나로 바꾸면\?)$/.exec(prompt || "");
   const questionTitle = prompt => {
     const kana=kanaQuestion(prompt);
-    if (kana) return `<span class="kana-question-label">${esc(kana[1])}</span><span class="kana-question-glyph" lang="ja">${esc(kana[2])}</span><span class="kana-question-instruction">${kana[1]==="히라가나"?"어떤 소리일까요?":"같은 소리의 히라가나는?"}</span>`;
-    return isMorning(prompt) ? "아침에 만난 이웃에게<br> 뭐라고 인사할까요?" : esc(prompt);
+    if (!kana) return isMorning(prompt) ? "아침에 만난 이웃에게<br> 뭐라고 인사할까요?" : esc(prompt);
+    const instruction=kana[3].startsWith("를 ") ? kana[3].slice(2) :
+      kana[1]==="히라가나" ? "어떤 소리일까요?" : "같은 소리의 히라가나는?";
+    return `<span class="kana-question-label">${esc(kana[1])}</span><span class="kana-question-glyph" lang="ja">${esc(kana[2])}</span><span class="kana-question-instruction">${esc(instruction)}</span>`;
   };
   function optionRows(options, attribute, grade=null, exam=false) {
     return `<div class="answer-options" role="group" aria-label="답 선택">${options.map((value,i)=>{
@@ -879,9 +881,9 @@ SOFTWARE.
     const questionType=typed?(q.readingWord?"한자 어휘 읽기":"철자 쓰기"):self?(q.kind==="write"?"쓰기":"말하기"):audio?"듣기":"답 고르기";
     const reading=q.scenario && q.role && q.scenarioTitle ? `<div class="conversation-setting"><span>${esc(q.role)} · ${esc(q.scenarioTitle)}</span>${q.before?`<p>${esc(q.before)}</p>`:""}<details><summary>대화 도움말</summary><p>${esc(q.intent)}</p>${q.help?`<p>${esc(q.help)}</p>`:""}</details></div>` : q.context?`<div class="question-context">${esc(q.context)}</div>`:"";
     const branchChoices=q.branches?.length && !grade && !run.revealed ? `<fieldset class="intent-picker"><legend>어떤 말로 이어갈까요?</legend>${q.branches.map((branch,index)=>`<button type="button" class="button secondary" data-branch="${index}" aria-pressed="${(q.branchIndex??0)===index}">${esc(branch.label)}${q.triedBranches?.includes(index)?" · 연습함":""}</button>`).join("")}</fieldset>` : "";
-    const transcript = run.paper ? "" : `<details><summary>원문 보기</summary><p lang="${esc(vm.course.lang)}">${esc(audio)}</p></details>`;
+    const transcript = run.paper || kanaQuestion(q.prompt) ? "" : `<details><summary>원문 보기</summary><p lang="${esc(vm.course.lang)}">${esc(audio)}</p></details>`;
     const recordingTitle=(window.studyRecordings?.find(clip=>clip.id===q.recording)?.title || '듣기 지문') + (q.audioAttributionRequired===false ? '' : ' · elevenlabs.io');
-    const listening=q.recording?`<div class="audio-block"><audio controls preload="metadata" src="${esc(window.portableAudio?.[q.recording] || "audio/"+q.recording+".mp3")}" aria-label="${esc(recordingTitle)}" title="${esc(recordingTitle)}"></audio>${transcript}</div>`:audio?`<div class="audio-block"><div class="audio-controls">${button(icon("sound")+(kanaQuestion(q.prompt)?"발음 듣기":"듣기"),"speak","button secondary")}${button("천천히","speakSlow","button quiet")}</div>${transcript}</div>${q.kind==="listen" && !exam && !grade?`<malssi-dictation data-locale="${esc(vm.course.lang)}" data-transcript="${esc(audio)}"></malssi-dictation>`:""}`:"";
+    const listening=q.recording?`<div class="audio-block"><audio controls preload="metadata" src="${esc(window.portableAudio?.[q.recording] || "audio/"+q.recording+".mp3")}" aria-label="${esc(recordingTitle)}" title="${esc(recordingTitle)}"></audio>${transcript}</div>`:audio?`<div class="audio-block"><div class="audio-controls">${button(icon("sound")+(kanaQuestion(q.prompt)?"발음 듣기":"듣기"),"speak","button secondary")}${button("천천히","speakSlow","button quiet")}</div>${transcript}</div>${q.kind==="listen" && !exam && !grade && !kanaQuestion(q.prompt)?`<malssi-dictation data-locale="${esc(vm.course.lang)}" data-transcript="${esc(audio)}"></malssi-dictation>`:""}`:"";
     let response;
     if(typed) {
       response=`<form id="type-answer" class="self-response"><label for="response-draft">${q.readingWord?"일본어 읽기":"영어 단어"}</label>${q.readingWord?'<p id="reading-input-help">히라가나·가타카나·로마자로 입력할 수 있어요.</p>':""}<input name="response-draft" id="response-draft" ${q.readingWord?'lang="ja" aria-describedby="reading-input-help"':""} autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(run.draft||"")}" ${grade?"readonly":""} required>${!grade && q.model && !q.readingWord ? `<details class="spell-hint"><summary>철자 힌트</summary><p>${esc(q.model.trim().at(0))}로 시작하는 ${number(q.model.trim().length)}글자 단어예요.</p></details>` : ""}${grade?"":`<div class="type-actions"><button class="button primary" type="submit">답 확인</button>${button("모르겠어요","unknownType","button quiet")}</div>`}</form>`;
@@ -1046,7 +1048,7 @@ SOFTWARE.
         const run=window.GradedVocab.current(vm.profile,vm.studyLang);
         const early=run.phase==="teach";
         const ids=window.Harvest.practiceIds(vm.profile,vm.studyLang,run);
-        window.RecallPlay.bind(app,vm,{esc,icon,speak:actions.speak,playPictureWord:actions.playPictureWord,stopYoungAudio:actions.stopYoungAudio,ids,early,
+        window.RecallPlay.bind(app,vm,{esc,icon,speak:actions.speak,playPictureWord:actions.playPictureWord,stopYoungAudio:actions.stopYoungAudio,ids,early,round:run,refresh:actions.refreshGraded,
           child:vm.studyLang==="ko" && window.GradedVocab.levelFor(vm.profile,"ko")===0,
           next:app.querySelector(early?"[data-graded=next]":".graded-exits [data-graded=start]")});
       }

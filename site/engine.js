@@ -2113,7 +2113,7 @@
         const failed=()=>actions.speak(text,locale,0.72,optional,()=>{});
         if(window.hangulAudio?.play(null,language,String(text),{clip,failed})) return;
       }
-      if(!ended && !young && window.hangulAudio?.play(null,language,String(text))) return;
+      if(!ended && !young && window.hangulAudio?.play(null,language,String(text),{slow:rate===0.72})) return;
       window.hangulAudio?.stop();
       const report=()=>{
         if(onFailure) return onFailure();
@@ -2314,11 +2314,15 @@
       busy.addEventListener(busy.tagName==="DIALOG"?"close":"toggle",refreshResult,{once:true});
       return;
     }
-    const restore=["[data-harvest]","[data-recall]","[data-mini]",".round-mistakes>summary",
+    const restore=["[data-harvest]","[data-recall]","[data-mini]","[data-followup]",".round-mistakes>summary",
       ".all-answers>summary",".practice-goal>summary",".round-settings>summary"]
       .find(selector=>document.activeElement?.matches(selector));
     render();
-    if(restore) document.querySelector(restore)?.focus({preventScroll:true});
+    if(restore) {
+      const el=document.querySelector(restore);
+      const target=restore==="[data-followup]" && (!el || el.hidden)?document.querySelector(".graded-exits .primary"):el;
+      target?.focus({preventScroll:true});
+    }
   }
   window.document?.addEventListener("visibilitychange", () => {
     if(document.hidden) return;

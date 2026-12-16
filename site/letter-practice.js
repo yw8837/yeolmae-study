@@ -29,7 +29,7 @@
     if(source) source.stop();
     button?.classList.remove("playing");
   }
-  function clipFor(sound,lang) {
+  function clipFor(sound,lang,slow=false) {
     if(lang==="en") {
       const clips=window.alphabetClips || window.letterSources?.en;
       const clip=clips && Object.hasOwn(clips,sound) ? clips[sound] : null;
@@ -39,7 +39,9 @@
       // Each basic kana pair shares one pronunciation. Leave phrases to the sentence reader.
       if(!/^[ぁ-ゖァ-ヶ]$/.test(sound)) return null;
       const key=sound>="ァ"?String.fromCodePoint(sound.codePointAt(0)-0x60):sound;
-      const clip=(window.kanaClips || window.letterSources?.ja)?.[key];
+      // Keep the pitch on both players, even if the device falls back to Web Audio.
+      const clips=slow ? window.slowKanaClips || window.letterSources?.slowKana : window.kanaClips || window.letterSources?.ja;
+      const clip=clips?.[key];
       return clip ? new URL(clip,location.href).href : null;
     }
     if(lang!=="ko") return null;
@@ -48,7 +50,7 @@
     return clip ? new URL(clip,location.href).href : null;
   }
   function playLetter(button,lang="ko",sound=button.dataset.sound,options={}) {
-    const uri=options.clip || clipFor(sound,lang);
+    const uri=options.clip || clipFor(sound,lang,options.slow);
     if(!uri) return false;
     // A second tap during buffering must not send us back to the start.
     if(button && current?.button===button && current.uri===uri && !current.started) return true;
@@ -224,7 +226,7 @@
           <button type="button" data-action="letterSound" data-sound="${card.word}" aria-label="${card.word} 듣기"><b lang="en">${card.word}</b><span>${card.meaning} · ${card.phoneme}</span></button>
         </div>`).join("")}</div>`:`<div class="letter-cards">${this.group.cards.map(card=>`<button type="button" data-action="letterSound" data-sound="${card.sound}" aria-label="${card.glyph} · ${card.reading} 듣기"><b lang="${locale}">${card.glyph}</b><span>${card.reading}</span>${locale==="ko"?"":`<small>${card.note}</small>`}</button>`).join("")}</div>`}
         <small>AI 합성 음성</small><p role="status" data-letter-status></p>
-        <div class="letter-actions"><button type="button" class="button secondary" data-recall="forward">글자 보고 ${locale==="ko"?"이름":"읽기"} 맞히기</button><button type="button" class="button secondary" data-recall="reverse">${locale==="ko"?"이름":"읽기"} 보고 글자 찾기</button></div>`;
+        <div class="letter-actions"><button type="button" class="button secondary" data-recall="forward">글자 보고 ${locale==="ko"?"이름":locale==="ja"?"로마자":"읽기"} 맞히기</button><button type="button" class="button secondary" data-recall="reverse">${locale==="ko"?"이름":locale==="ja"?"로마자":"읽기"} 보고 글자 찾기</button></div>`;
     }
     ask() {
       stopLetter();
@@ -244,7 +246,7 @@
       const remaining=shuffled(this.deck.groups.flatMap(g=>g.cards).filter(c=>c!==card && !sameSet.includes(c)));
       this.choices=shuffled([card,...[...sameSet,...remaining].slice(0,3)]);
       this.innerHTML=`<div class="letter-test"><button type="button" class="button quiet" data-learn>글자표</button>
-        <p class="recall-count">기억한 글자 ${this.remembered.size} / ${this.group.cards.length}</p><progress aria-label="기억한 글자" value="${this.remembered.size}" max="${this.group.cards.length}"></progress><h3 tabindex="-1">${this.reverse?"어떤 글자일까요?":this.dataset.code==="ko"?"이 글자의 이름은?":"어떻게 읽을까요?"}</h3>
+        <p class="recall-count">기억한 글자 ${this.remembered.size} / ${this.group.cards.length}</p><progress aria-label="기억한 글자" value="${this.remembered.size}" max="${this.group.cards.length}"></progress><h3 tabindex="-1">${this.reverse?"어떤 글자일까요?":this.dataset.code==="ko"?"이 글자의 이름은?":this.dataset.code==="ja"?"로마자로 어떻게 쓸까요?":"어떻게 읽을까요?"}</h3>
         <strong class="letter-prompt">${this.reverse?card.reading:card.glyph}</strong>
         <div class="letter-actions">${this.choices.map((c,i)=>`<button type="button" class="button secondary" data-pick-letter="${i}">${this.reverse?c.glyph:c.reading}</button>`).join("")}</div>
         <p role="status"></p><p data-letter-status aria-live="polite"></p></div>`;

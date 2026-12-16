@@ -35,6 +35,14 @@ def verify(browser, base):
     kana_sources=page.evaluate('letterSources.ja')
     assert kana_sources=={letter:f'./kana/{ord(letter):04x}.mp3' for letter in KANA},kana_sources
     assert len(set(kana_sources.values()))==46
+    slow_sources=page.evaluate("letterSources.slowKana")
+    assert slow_sources=={letter:f'./kana/slow-{ord(letter):04x}.mp3' for letter in KANA}
+    assert page.evaluate("""()=>Object.keys(letterSources.slowKana).every(hira=>{
+      const kata=String.fromCharCode(hira.charCodeAt(0)+0x60);
+      const slow=new URL(letterSources.slowKana[hira],location.href).href;
+      return hangulAudio.clipFor(hira,'ja',true)===slow && hangulAudio.clipFor(kata,'ja',true)===slow &&
+        hangulAudio.clipFor(hira,'ja')!==slow;
+    })""")
     assert page.evaluate("""()=>Object.keys(letterSources.ja).every(hira=>{
       const kata=String.fromCharCode(hira.charCodeAt(0)+0x60);
       return hangulAudio.clipFor(hira,'ja')===new URL(letterSources.ja[hira],location.href).href &&
@@ -63,7 +71,7 @@ def verify(browser, base):
     expect(page.locator('study-letters [data-recall="forward"]')).to_be_enabled()
     ctx.close()
 
-    # A fresh installation stores one bank, not 143 network precache requests.
+    # A fresh installation stores one bank, not 189 network precache requests.
     ctx=browser.new_context(viewport={"width":390,"height":844})
     ctx.add_init_script(PROBE)
     page=ctx.new_page()
@@ -99,7 +107,11 @@ def verify(browser, base):
       await context.close();
       return rows;
     }""")
-    assert len(hashes)==143,len(hashes)
+    assert len(hashes)==189,len(hashes)
+    for letter,source in kana_sources.items():
+        normal=hashes[source]['duration']
+        slow=hashes[slow_sources[letter]]['duration']
+        assert normal*1.2<slow<normal*1.6,(letter,normal,slow)
     for url,row in hashes.items():
         source=ROOT/"site"/url.removeprefix("./")
         assert hashlib.sha256(source.read_bytes()).hexdigest()==row['hash'],url
@@ -124,7 +136,7 @@ def verify(browser, base):
     }""")
     # Range requests have the same bytes, including previously uncached clips.
     ranged=page.evaluate("""async()=>{
-      for(const url of [letterSources.en.Z,letterSources.ja['ん']]){
+      for(const url of [letterSources.en.Z,letterSources.ja['ん'],letterSources.slowKana['を']]){
         const full=await (await fetch(url)).arrayBuffer();
         const r=await fetch(url,{headers:{Range:'bytes=10-29'}});
         const data=new Uint8Array(await r.arrayBuffer());
@@ -136,26 +148,27 @@ def verify(browser, base):
     assert not errors,errors
     ctx.close()
 
-    # The standalone edition embeds exactly the same 46 original recordings.
+    # Compare the original and slow recording for every letter in the portable edition.
     ctx=browser.new_context(service_workers='block',viewport={'width':390,'height':844})
     ctx.add_init_script(PROBE)
     page=ctx.new_page()
     page.goto((ROOT/'열매스터디.html').as_uri()+'?lang=ja#basics')
     portable=page.evaluate("""async()=>{
       const rows={};
-      for(const [hira,uri] of Object.entries(kanaClips)){
+      for(const slow of [false,true])for(const [hira,uri] of Object.entries(slow?slowKanaClips:kanaClips)){
         const kata=String.fromCharCode(hira.charCodeAt(0)+0x60);
-        if(!uri.startsWith('data:audio/mpeg;base64,') || hangulAudio.clipFor(hira,'ja')!==uri ||
-          hangulAudio.clipFor(kata,'ja')!==uri)throw Error('Portable kana mismatch: '+hira);
+        if(!uri.startsWith('data:audio/mpeg;base64,') || hangulAudio.clipFor(hira,'ja',slow)!==uri ||
+          hangulAudio.clipFor(kata,'ja',slow)!==uri)throw Error('Portable kana mismatch: '+hira);
         const bytes=Uint8Array.from(atob(uri.split(',')[1]),c=>c.charCodeAt(0));
-        rows[hira]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+        rows[(slow?'slow-':'')+hira]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
           n=>n.toString(16).padStart(2,'0')).join('');
       }
       return rows;
     }""")
-    assert set(portable)==set(KANA),portable.keys()
-    for letter,digest in portable.items():
-        assert digest==hashes[kana_sources[letter]]['hash'],letter
+    assert len(portable)==92,portable.keys()
+    for letter in KANA:
+        assert portable[letter]==hashes[kana_sources[letter]]['hash'],letter
+        assert portable["slow-"+letter]==hashes[slow_sources[letter]]['hash'],letter
     page.locator('study-letters .letter-cards [data-sound="あ"]').click()
     wait_until(page,"letterPlays.length===1&&letterPlays[0].currentTime>0")
     assert page.evaluate("letterPlays[0].src===kanaClips['あ']")
@@ -167,4 +180,4 @@ if __name__=="__main__":
         browser=pw.chromium.launch(channel=BROWSER_CHANNEL,args=["--mute-audio"])
         verify(browser,base)
         browser.close()
-    print("LETTER_LOADING_OK small manifest, immediate first tap, rejection fallback, visible denial status, 143 byte-identical offline decoded clips, ranges, offline Japanese first reading to end, 46 portable kana")
+    print("LETTER_LOADING_OK small manifest, immediate first tap, rejection fallback, visible denial status, 189 byte-identical offline decoded clips, ranges, offline Japanese first reading to end, 46 portable kana at both speeds")

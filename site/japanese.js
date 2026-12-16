@@ -28,7 +28,7 @@
       groups: lengths.map((length,index) => {
         const cards = sounds.slice(start,start+length).map(([hira,kata,roman,korean])=>({
           glyph:script ? kata : hira, reading:roman, sound:hira,
-          note:hira+" · "+kata+" · "+korean
+          note:hira==="を"?"を · ヲ · 발음은 ‘오’":hira+" · "+kata+" · "+korean
         }));
         start += length;
         const end=index===lengths.length-1?" · "+cards.at(-1).glyph:"";
@@ -38,6 +38,11 @@
   });
   const hira = sounds.map((s,i) => ({id:`ja-hira-${i+1}`,prompt:`히라가나 ${s[0]}에 해당하는 소리는?`,options:[`${s[2]} · ${s[3]}`,...[s[4],s[5],sounds[(i+11)%sounds.length][0]].map(c=>{const x=sounds.find(t=>t[0]===c);return x?`${x[2]} · ${x[3]}`:({が:'ga · 가',ぜ:'ze · 제',ど:'do · 도',べ:'be · 베'}[c]||c);})],explain:`${s[0]}는 ${s[2]}입니다. 한국어 '${s[3]}' 표기는 소리의 길잡이이며 실제 일본어 음성을 함께 따라 하세요.${s[0]==='を'?' 현대 표준어에서 조사 を는 보통 お와 같은 소리로 읽습니다.':''}${s[0]==='ん'?' ん은 독립된 한 박이며 뒤의 소리에 따라 입 모양이 달라집니다.':''}`,audio:s[0],kind:'listen'}));
 
+  // Keep answer strings and their indices stable for saved runs and past mistakes.
+  // Both kana sound like /o/. Ask for the spelling instead of grading a sound twice.
+  const wo = hira.find(item=>item.audio==="を");
+  wo.prompt="히라가나 を를 로마자로 입력하려면 어떤 키를 칠까요?";
+  wo.explain="일본어 입력기에서 o를 치면 お, wo를 치면 を가 나와요. 둘 다 ‘오’로 읽어요.";
   // Teach a nearby example first; reveal this glyph's own reading in help/feedback.
   hira.forEach((item,index)=>{
     const [glyph,kata,roman,korean]=sounds[index];
@@ -45,7 +50,7 @@
     const rowStart=[0,5,10,15,20,25,30,35,38,43][rowIndex];
     const rowLength=[5,5,5,5,5,5,5,3,5,3][rowIndex];
     const other=sounds[rowStart+(index-rowStart+1)%rowLength];
-    const special=glyph==='を'?'を는 로마자로 wo라고 적지만, 말을 이어 주는 글자로 쓸 때는 お와 같은 ‘오’ 소리로 읽어요.':
+    const special=glyph==='を'?'お와 を는 둘 다 ‘오’로 읽어요. 일본어 입력기에서는 서로 다른 키를 써요.':
       glyph==='ん'?'ん은 뒤의 소리와 이어지는 ‘ㄴ/ㅇ’ 같은 소리예요. 한국어 받침과 똑같지는 않고, 혼자서도 한 박을 차지해요.':'';
     item.lessonHelp={concept:special?'ja-hiragana-'+roman:'ja-hiragana-row-'+rowIndex,
       title:special?'조금 다른 소리도 있어요':'히라가나를 소리와 연결해요',
@@ -60,6 +65,18 @@
       }))};
   });
 
+  Object.assign(wo.lessonHelp,{
+    title:"소리는 같아도 쓰는 글자가 달라요",
+    example:"おちゃ(차)의 첫 글자는 お예요. おちゃを のむ(차를 마시다)에서 ‘를’은 を로 써요.",
+    hint:"わ를 입력할 때 쓰는 wa의 첫 글자에 o를 붙여 봐요.",
+    feedback:wo.explain,
+    choiceNotes:{
+      [wo.options[1]]:"o로 입력한 お는 おちゃ(차)의 첫 글자예요.",
+      [wo.options[2]]:"a를 치면 あ가 나와요.",
+      [wo.options[3]]:"ko를 치면 こ가 나와요."
+    }
+  });
+
   // Use visually distinct but plausible distractors; enforce unique answers below.
   for (const [i,item] of hira.entries()) {
     const pool=sounds.filter(s=>`${s[2]} · ${s[3]}`!==item.options[0]).map(s=>`${s[2]} · ${s[3]}`);
@@ -67,6 +84,9 @@
     for (const v of pool) {if(item.options.length===4)break;if(!item.options.includes(v))item.options.push(v);}
   }
   const kata = sounds.map((s,i) => ({id:`ja-kata-${i+1}`,prompt:`가타카나 ${s[1]}와 같은 소리의 히라가나는?`,options:[s[0],...sounds.filter(x=>x[0]!==s[0]&&(x[0]===s[4]||x[0]===s[5])).map(x=>x[0]),...sounds.slice((i+13)%40,(i+13)%40+4).map(x=>x[0])].filter((x,j,a)=>a.indexOf(x)===j).slice(0,4),explain:`${s[1]} = ${s[0]} (${s[2]}). 가타카나는 외래어·외국 이름·의성어 등에 자주 쓰입니다. 두 문자는 소리가 같고 쓰임이 다릅니다.`,audio:s[1],kind:'listen'}));
+  const woKatakana=kata.find(item=>item.audio==="ヲ");
+  woKatakana.prompt="가타카나 ヲ를 히라가나로 바꾸면?";
+  woKatakana.explain="ヲ의 짝은 を예요. オ의 짝은 お예요. 둘 다 ‘오’로 읽지만 글자 짝은 달라요.";
   const kanaExtra=rows('ja-sound',[
     ['が는 か와 어떻게 다른가요?','탁점이 붙어 ga가 된다','길게 ka로 읽는다','작은 ya가 붙는다','한 박 쉰다','゛는 탁점입니다. か→が, さ→ざ, た→だ, は→ば처럼 소리가 바뀝니다.'],
     ['ぱ의 표기는?','pa','ba','ha','fa','は에 반탁점 ゜을 붙이면 ぱ(pa)가 됩니다. ば는 탁점이 붙은 ba입니다.'],

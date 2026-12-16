@@ -51,7 +51,7 @@
   }
   // Without a player there is no listening evidence. Offer the visual task immediately.
   const noPlayback=(_term,failed)=>failed();
-  function bind(root,vm,{esc,icon,speak,playPictureWord=noPlayback,stopYoungAudio,ids,next,child,early=false,round}) {
+  function bind(root,vm,{esc,icon,speak,playPictureWord=noPlayback,stopYoungAudio,ids,next,child,early=false,round,refresh}) {
     const launch=root.querySelector("[data-recall]");
     if(!launch) return;
     const lang=vm.studyLang;
@@ -263,7 +263,7 @@
     game.addEventListener("click",event=>{
       const b=event.target.closest("button");
       if(!b || b.disabled) return;
-      if(b.hasAttribute("data-recall-close")) return close(false);
+      if(b.hasAttribute("data-recall-close") || (opener===invite && b.hasAttribute("data-scene-return"))) return close(false);
       if(scene?.handle(b)) return;
       if(b.hasAttribute("data-recall-picture-hint")) return pictureHint();
       if(b.hasAttribute("data-recall-audio")){
@@ -292,15 +292,52 @@
         }
       }
     });
+    const invite=root.querySelector("[data-followup]");
+    let opener=launch;
+    const available=()=>window.GradedVocab.followupScenes(lang,round,Date.now(),vm.profile.gradedVocab.cards);
+    const offers=invite && scene && available();
+    if(offers?.length) {
+      const remaining=shuffle(offers).map(item=>({...item,options:shuffle(item.options)}));
+      const present=()=>{
+        const item=remaining.at(-1);
+        if(!item) {invite.hidden=true;return;}
+        invite.innerHTML=`<span>한 장면 더</span><strong>${esc(item.title)}</strong>${icon("arrow")}`;
+      };
+      present();
+      invite.hidden=false;
+      invite.onclick=()=>{
+        if(game.open) return;
+        const item=remaining.at(-1);
+        if(!item) return;
+        if(!available().some(s=>s.title===item.title)) {
+          refresh();
+          root.querySelector(".graded-exits .primary")?.focus();
+          return;
+        }
+        opener=invite;
+        scene.reset();
+        game.replaceChildren();
+        root.append(game);
+        game.showModal();
+        scene.open(invite,item);
+      };
+      game.addEventListener("close",()=>{
+        if(game.open || opener!==invite || !scene.played) return;
+        remaining.pop();
+        present();
+        if(invite.hidden) opener=next || launch;
+      });
+    }
     game.onclose=()=>{
       // The same dialog can reopen before its previous close event arrives.
       if(game.open) return;
       game.remove();
-      if(launch.isConnected) launch.focus({preventScroll:true});
+      if(opener.isConnected) opener.focus({preventScroll:true});
     };
     game.oncancel=stop;
     launch.onclick=()=>{
       if(game.open) return;
+      opener=launch;
       scene?.reset();
       root.append(game);
       mode="tiles";lastScore=undefined;

@@ -41,6 +41,83 @@ def verify(browser, base):
           return r.phase!==before.phase || r.taught!==before.taught;
         }""", arg=previous)
 
+    def followup(lang,missed_id):
+        snapshot=page.evaluate("studyCloudLocal.snapshot()")
+        invite=find('[data-followup]')
+        expect(invite).to_be_visible()
+        expect(invite).to_be_in_viewport(ratio=1)
+        assert invite.bounding_box()["height"]>=44
+        title=invite.locator('strong').inner_text()
+        selection=page.evaluate("""([lang,title])=>{
+          const cards=GradedVocab.deck(lang,lang==="ja"?4:12).slice(0,5);
+          const scene=ScenePlay.pairs(lang,cards).find(s=>s.title===title);
+          const wrong=scene.options.find(o=>o!==scene.answer);
+          return {ids:scene.options.map(e=>e.id),text:ScenePlay.fill(scene,lang).text,
+            right:scene.answer.id,rightMeaning:scene.answer.meaning,wrong:wrong.id,term:wrong.term,meaning:wrong.meaning,why:scene.why};
+        }""",[lang,title])
+        assert missed_id in selection["ids"]
+        answer_id=selection["right"]
+        invite.focus()
+        page.keyboard.press("Enter")
+        game=find('.recall-game[open]')
+        expect(game.locator("[data-scene-title]")).to_have_text(title)
+        expect(game.locator("[data-scene-choice]")).to_have_count(2)
+        expect(game.locator("[data-piece]")).to_have_count(0)
+        expect(game.locator("header")).to_contain_text("첫 점수는 그대로예요")
+        expect(game.locator(".scene-gap")).to_have_count(0 if lang=="en" else 1)
+        if lang=="en":
+            expect(game.locator(".scene-line")).to_have_count(0)
+            expect(game.locator(".scene-ask")).to_be_visible()
+        def options():
+            return game.locator("[data-scene-choice]").evaluate_all(
+                "buttons=>buttons.map(b=>b.dataset.sceneChoice)")
+        first_options=options()
+        assert set(first_options)==set(selection["ids"])
+        expect(game.locator("[data-scene-return]")).to_have_text("결과로 돌아가기")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        capture(lang+"-scene-320")
+        page.keyboard.press("Escape")
+        expect(invite).to_be_focused()
+        expect(invite.locator("strong")).to_have_text(title)
+        invite.click()
+        assert options()==first_options
+        wrong_id=selection["wrong"]
+        game.locator(f'[data-scene-choice="{wrong_id}"]').tap()
+        for part in ("term","meaning","rightMeaning"):
+            expect(game.locator('[role=status]')).to_contain_text(selection[part])
+        expect(game.locator('[role=status]')).to_contain_text("고른 답")
+        expect(game.locator('[role=status]')).to_contain_text("이 상황")
+        expect(game.locator('[role=status]')).to_be_in_viewport(ratio=1)
+        expect(game.locator('[data-scene-return]')).to_be_in_viewport(ratio=1)
+        capture(lang+"-scene-miss-320")
+        if lang=="en":
+            page.evaluate("document.documentElement.dataset.theme='dark'")
+            page.set_viewport_size(dict(width=568,height=320))
+            expect(game.locator(".scene-choices")).to_be_in_viewport()
+            capture(lang+"-scene-dark-wide")
+            page.set_viewport_size(dict(width=320,height=568))
+            page.evaluate("delete document.documentElement.dataset.theme")
+        game.locator(f'[data-scene-choice="{answer_id}"]').click()
+        expect(game.locator('[data-scene-solved]')).to_be_visible()
+        expect(game.locator('[data-scene-more]')).to_have_count(0)
+        expect(game.locator(".scene-line")).to_have_text(selection["text"])
+        expect(game.locator(".scene-why")).to_have_text(selection["why"])
+        if lang=="ja":
+            assert game.locator(".scene-line strong").evaluate("s=>s.getClientRects().length===1")
+        capture(lang+"-scene-solved-320")
+        game.locator("[data-scene-return]").click()
+        expect(game).to_have_count(0)
+        expect(invite).to_be_focused()
+        assert invite.locator("strong").inner_text()!=title
+        assert page.evaluate("studyCloudLocal.snapshot()")==snapshot
+        # Entering the old game after returning still starts with the tile board.
+        find('.round-play [data-recall]').click()
+        expect(game.locator('[data-piece]').first).to_be_visible()
+        expect(game.locator('[data-scene-panel]')).to_have_count(0)
+        page.keyboard.press("Escape")
+        expect(find('.round-play [data-recall]')).to_be_focused()
+        print("FOLLOWUP_OK",lang,title,"single scene, wrong, correct, exit, same record")
+
     def recovered_result(word=None):
         heading=find(".round-celebration h2")
         expect(heading).to_have_text("첫 시도 4 / 5개 정답")
@@ -74,6 +151,7 @@ def verify(browser, base):
         assert answer not in result.aria_snapshot()
         expect(find(".round-mistakes > summary")).to_have_text("연습 닫고 결과 보기")
         expect(find(".corrections [data-redo=back]")).to_have_text("내 답과 정답 비교")
+        expect(find("[data-followup]")).not_to_be_visible()
 
     def capture(name):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
@@ -220,6 +298,7 @@ def verify(browser, base):
     for w,h in [(320,568),(390,844),(768,900),(1280,800),(360,800)]:
         page.set_viewport_size(dict(width=w,height=h))
         if w in [320,360,390]: capture(f"result-{w}")
+        if w==320: followup("ja","ja/趣旨")
         assert page.evaluate("""()=>document.querySelector(".round-play").getBoundingClientRect().bottom <=
           document.querySelector(".round-bottom").getBoundingClientRect().top"""),(w,h)
         assert find(".round-play>*:visible,.graded-exits .button,.backup-link").evaluate_all("""items=>{
@@ -328,6 +407,7 @@ def verify(browser, base):
     expect(find(".graded-exits .primary")).to_contain_text("복습 5개")
     recovered_result()
     assert "趣旨" not in find(".vocab-result").inner_text()
+    expect(find("[data-followup]")).not_to_be_visible()
     assert state()==after
     capture("due-360")
     page.reload()
@@ -407,6 +487,7 @@ def verify(browser, base):
     find('[data-graded="next"]').click()
     recovered_result("vindicate")
     capture("c2-result-320")
+    followup("en","en/vindicate")
     saved=page.evaluate("studyCloudLocal.snapshot()")
     find(".all-answers > summary").click()
     expect(find(".graded-recap li").first).to_contain_text("vindicate")
@@ -444,6 +525,11 @@ def verify(browser, base):
     for key in ("answered","correct","days","daily","cards"):
         assert first[key]==state()[key]
     page.clock.set_fixed_time(now+timedelta(days=2,minutes=2))
+    # A foreground tab with no visibility event must not open an expired offer.
+    find('[data-followup]').click()
+    expect(find(".recall-game[open]")).to_have_count(0)
+    expect(find("[data-followup]")).not_to_be_visible()
+    expect(find(".graded-exits .primary")).to_be_focused()
     page.evaluate(foreground)
     expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 지금 복습 가능")
     assert "vindicate" not in find(".vocab-result").inner_text()

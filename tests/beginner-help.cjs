@@ -43,6 +43,30 @@ state=base(japanese,i,{queue:[a.id,i.id],position:1,length:2});
 html=render(state);assert.ok(!html.includes('먼저 예시로 배워요')&&html.includes('question-help'),'A repeated concept stays available without repeating its introduction');
 state.run.mode='review';state.run.position=0;html=render(state);
 assert.ok(!html.includes('먼저 예시로 배워요')&&html.includes('question-help'),'Review retains help without a new teaching step');
+// A learner hearing /o/ cannot distinguish お from を by ear.
+const kana=japanese.levels.slice(0,2).flatMap(level=>level.items).filter(q=>/^ja-(hira|kata)-/.test(q.id));
+assert.equal(kana.length,92);
+for(const item of kana){
+  const screen=render(base(japanese,item));
+  assert.ok(screen.includes('kana-question-glyph') && screen.includes('speakSlow'),item.id);
+  const both=item.options.filter(value=>/^(お|を|wo ·|o ·)/.test(value)).length===2;
+  if(both){
+    const input=item.audio==='を';
+    assert.ok(input || item.audio==='ヲ');
+    assert.doesNotMatch(item.prompt,/소리/);
+    assert.ok(screen.includes(input?'어떤 키':'히라가나로 바꾸면'),item.id);
+    assert.ok(item.explain.includes('오') && item.explain.includes('を') && item.explain.includes('お'));
+    assert.ok(!screen.includes('같은 소리의 히라가나는?') && !screen.includes('어떤 소리일까요?'));
+  }
+  assert.ok(!screen.includes('<malssi-dictation'),item.id);
+}
+// Saved in-flight lessons are validated against the original option text.
+const wo=kana.find(q=>q.id==='ja-hira-45'), katakana=kana.find(q=>q.id==='ja-kata-45');
+assert.deepEqual(Array.from(wo.options),['wo · 오(목적격 조사)','o · 오','a · 아','ko · 코']);
+assert.deepEqual(Array.from(katakana.options),['を','あ','お','つ']);
+const woState=base(japanese,wo,{grade:{correct:false,index:1,correctIndex:0}});
+assert.ok(render(woState).includes('o로 입력한 お'));
+console.log('KANA_TASK_OK 92 single-character prompts, saved choice indices, separate sound and spelling tasks');
 const morning=english.levels[0].items[0];
 state=base(english,morning,{position:2,length:3,queue:['english-2','english-3',morning.id],practice:{shortRound:true},grade:{index:1,correctIndex:0,correct:true}});
 html=render(state);

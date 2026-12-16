@@ -59,7 +59,7 @@ window.RecallScenes.en = [
   ],
   ['argument', 'assumption',
     ['설득의 마지막 줄', '글의 결론을 뒷받침할 논증이 약해요. 근거를 더 넣자고 해요.', 'We need stronger evidence to support this ＿.', 0, '이 주장을 뒷받침할 더 강한 근거가 필요해요.', '근거로 뒷받침하며 설득하려는 주장·논증은 argument예요.'],
-    ['아직 모르는 수요', '내년 고객 수가 같을지는 확인하지 않았어요. 계산의 전제를 밝혀요.', 'The forecast rests on the ＿ that demand will not change.', 1, '이 예측은 수요가 변하지 않는다는 가정에 기초해요.', '검증 전에 사실로 놓고 출발하는 전제는 assumption이에요.']
+    ['아직 모르는 수요', '수요가 그대로라고 보고 내년 매출을 계산했어요.', 'The forecast rests on the ＿ that demand will not change.', 1, '이 예측은 수요가 변하지 않는다는 가정에 기초해요.', '검증 전에 사실로 놓고 출발하는 전제는 assumption이에요.']
   ],
   ['abstraction', 'ambiguity',
     ['도시의 선 몇 개', '복잡한 도시를 점과 선만 남긴 모형으로 단순화했어요.', 'This network diagram is an ＿ of the city.', 0, '이 연결망 그림은 도시를 추상화한 것이에요.', '구체적인 세부를 덜어 본질만 나타내는 추상화는 abstraction이에요.'],
@@ -122,9 +122,9 @@ window.RecallScenes.en = [
     ['공연의 한 단계', '작은 조명 변화만으로 무대의 완성도를 끌어올릴 수 있어요.', 'Better lighting can ＿ the whole performance.', 1, '조명을 개선하면 공연 전체의 수준을 높일 수 있어요.', '수준이나 품질을 높인다는 동사는 elevate예요.']
   ],
   ['vindicate', 'agile',
-    ['기록이 말한 진실', '다들 의심했던 팀의 전략이 옳았음을 수치로 입증해요.', 'The figures ＿ the team’s strategy.', 0, '수치를 보면 팀의 전략이 옳았다는 걸 알 수 있어요.', 'vindicate 뒤에는 옳았다고 입증할 대상이 와요.'],
-    ['침묵을 깬 장부', '부당하게 비난받던 회계 담당자의 결백을 원본 기록이 입증할 거예요.', 'The original records will ＿ the accountant.', 0, '원본 기록이 그 회계 담당자의 결백을 입증할 거예요.', '비난받는 사람의 결백이나 정당성을 밝힐 때 vindicate를 써요.'],
-    ['벽 위의 고양이', '고양이가 좁은 담장을 날렵하게 건너요. 민첩함을 묘사해요.', 'That cat is remarkably ＿.', 1, '저 고양이 정말 민첩하네. 벌써 반대편으로 갔어!', '몸을 빠르고 쉽게 움직이는 성질은 agile이에요.'],
+    ['기록이 말한 진실', '다들 무리라던 전략이었어요. 매출 보고서를 보니 그 판단이 옳았네요.', 'The figures ＿ the team’s strategy.', 0, '수치를 보면 팀의 전략이 옳았다는 걸 알 수 있어요.', '의심받던 판단이 옳았음을 보여 줄 때 vindicate를 써요.'],
+    ['침묵을 깬 장부', '장부를 조작했다며 회계 담당자를 탓했어요. 원본을 공개하면 누명이 풀릴 거예요.', 'The original records will ＿ the accountant.', 0, '원본 기록이 그 회계 담당자의 결백을 입증할 거예요.', '비난받는 사람의 결백이나 정당성을 밝힐 때 vindicate를 써요.'],
+    ['벽 위의 고양이', '좁은 담장 위에서 고양이가 휙 몸을 돌려 사뿐히 내려앉아요. 이 움직임을 묘사해요.', 'That cat is remarkably ＿.', 1, '저 고양이 정말 민첩하네. 벌써 반대편으로 갔어!', '몸을 빠르고 쉽게 움직이는 성질은 agile이에요.'],
     ['코트의 빈틈', '배드민턴 선수가 빠르게 방향을 바꿔 셔틀콕을 받아요.', 'You need to be ＿ to change direction that quickly.', 1, '그렇게 빨리 방향을 바꾸려면 민첩해야 해요.', '민첩한 움직임을 나타내는 형용사는 agile이에요.']
   ],
   ['edifice', 'intermediary',
@@ -136,7 +136,7 @@ window.RecallScenes.en = [
     ['살아난 휴대폰', '꺼졌던 휴대폰을 충전했어요. 이제 쓸 수 있다고 말해요.', '＿ is fully charged now.', 1, '이제 완전히 충전됐어. 지도를 켜자.', '앞서 말한 휴대폰 한 대를 가리키므로 it이에요.']
   ],
   ['her', 'our',
-    ['지수의 여행 가방', '지수가 자기 여행 가방을 찾고 있어요. 친구에게 지수의 가방을 가리켜요.', 'That is ＿ suitcase by the door.', 0, '문 옆에 있는 게 지수의 가방이야.', '여자인 지수의 소유를 나타내므로 her예요.'],
+    ['언니의 여행 가방', '언니가 여행 가방을 찾고 있어요. 친구에게 문 옆에 있는 언니의 가방을 가리켜요.', 'That is ＿ suitcase by the door.', 0, '문 옆에 있는 게 언니 가방이야.', '언니의 가방은 her suitcase, 우리 가방은 our suitcase예요.'],
     ['우리가 만든 노래', '나와 친구가 함께 만든 노래예요. 둘을 대표해 소개해요.', 'This is ＿ first song together.', 1, '이게 우리가 함께 만든 첫 노래야.', '말하는 나를 포함한 우리 소유는 our로 나타내요.']
   ],
   ['these', 'those',
@@ -197,7 +197,7 @@ window.RecallScenes.en = [
   ],
   ['hypothesis', 'implication',
     ['실험 전의 예상', '빛을 오래 쬐면 싹이 더 빨리 자랄 것이라고 잠정적으로 예상해요.', 'Our ＿ is that extra light speeds up growth.', 0, '우리 가설은 빛을 더 주면 성장이 빨라진다는 거예요.', '실험으로 검증하려고 세우는 잠정적 설명은 hypothesis예요.'],
-    ['그 결과가 뜻하는 것', '실험 결과를 보니 기존 안전 기준을 바꿔야 할 수도 있어요. 결과의 영향을 짚어요.', 'One ＿ of this finding is that the safety limit may need revision.', 1, '이 발견이 시사하는 점 하나는 안전 기준을 고쳐야 할 수도 있다는 거예요.', '발견에서 따라 나오는 함의나 영향은 implication이에요.']
+    ['그 결과가 뜻하는 것', '실험 결과를 보니 안전 기준을 바꿔야 할 수도 있어요.', 'One ＿ of this finding is that the safety limit may need revision.', 1, '이 발견이 시사하는 점 하나는 안전 기준을 고쳐야 할 수도 있다는 거예요.', '발견에서 따라 나오는 함의나 영향은 implication이에요.']
   ],
   ['principle', 'process',
     ['공정함의 기준', '누구의 자료든 같은 기준으로 평가한다는 원칙을 정해요.', 'We follow the ＿ of equal treatment.', 0, '우리는 동등하게 대우한다는 원칙을 따라요.', '판단이나 행동의 바탕이 되는 원칙은 principle이에요.'],
@@ -249,7 +249,7 @@ window.RecallScenes.en = [
   ],
   ['absence', 'determination',
     ['빠진 회의의 기록', '어제 회의에 못 간 이유를 동료에게 설명해요.', 'I need to explain my ＿ from yesterday\'s meeting.', 0, '어제 회의에 빠진 이유를 설명해야 해요.', '있어야 할 자리에 나오지 않은 부재는 absence예요.'],
-    ['끝까지 해 볼 마음', '여러 번 실패했지만 끝까지 해내겠다는 친구의 굳은 마음을 칭찬해요.', 'I admire your ＿ to keep going.', 1, '계속 해 보려는 네 굳은 의지가 대단해.', '목표를 이루려는 굳은 결심과 의지는 determination이에요.']
+    ['끝까지 해 볼 마음', '몇 번을 실패해도 포기하지 않는 친구의 의지를 칭찬해요.', 'I admire your ＿ to keep going.', 1, '계속 해 보려는 네 굳은 의지가 대단해.', '목표를 이루려는 굳은 결심과 의지는 determination이에요.']
   ],
   ['mist', 'sensible',
     ['아침 호숫가', '호수 위에 옅은 안개가 깔려 있어요. 풍경을 묘사해요.', 'A thin ＿ hangs over the lake.', 0, '호수 위에 옅은 안개가 떠 있어.', '옅게 낀 안개는 mist예요.'],

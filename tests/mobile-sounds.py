@@ -2,6 +2,41 @@
 import sys
 from browser import BROWSER_CHANNEL, expect, serving, sync_playwright, wait_until
 
+def quiz_speeds(p,url,width):
+    # Start an ordinary Japanese lesson on an empty profile.
+    p.goto(url+'?lang=ja#home')
+    p.locator('.learner-paths > summary').tap()
+    p.locator('[data-path-level="japanese"]').select_option("0")
+    p.locator('[data-start-path="japanese"]:not([data-path-mode])').tap()
+    glyph=p.locator('.kana-question-glyph').inner_text()
+    assert glyph=="あ",glyph
+    before=p.evaluate("studyCloudLocal.snapshot().profiles[0].run")
+    def play(action,reject=False):
+        n=p.evaluate('log.length')
+        p.evaluate("reject=>{rejectPlay=reject;stallPlay=false}",reject)
+        p.locator(f'[data-action="{action}"]').tap()
+        if reject:
+            wait_until(p,"n=>fallbacks.some(f=>f.tap===n && f.elapsed>0)",arg=n,timeout=8)
+            return p.evaluate("""n=>{
+               const matches=fallbacks.filter(f=>f.tap===n);
+               if(matches.length!==1 || !log[n].paused) throw Error("overlapping playback");
+               const {elapsed,buffer}=matches[0];
+               if(elapsed<buffer.duration-0.05)throw Error("incomplete fallback");
+               return [log[n].src,buffer.duration];
+            }""",n)
+        wait_until(p,"n=>log.length===n+1 && log[n].ended",arg=n,timeout=8)
+        return p.evaluate("n=>[log[n].src,log[n].duration]",n)
+    normal=play("speak")
+    slow=play("speakSlow")
+    print("KANA_PLAY_SECONDS",width,glyph,normal[1],slow[1],flush=True)
+    assert slow[1]>normal[1]*1.2 and slow[0]!=normal[0],(normal,slow)
+    other=play("speakSlow",True)
+    assert other[0]==slow[0] and abs(other[1]-slow[1])<.06,other
+    assert play("speak")==normal
+    assert before==p.evaluate("studyCloudLocal.snapshot().profiles[0].run")
+    p.evaluate("rejectPlay=false")
+
+
 def verify(url):
     with sync_playwright() as pw:
         b=pw.chromium.launch(channel=BROWSER_CHANNEL,args=["--mute-audio"])
@@ -125,10 +160,11 @@ def verify(url):
                     last='study-letters .letter-cards [data-sound="ん"]'
                     expect(p.locator(last+' b')).to_have_text('ン' if script=='1' else 'ん')
                     tap(last,'ja','ん')
+            quiz_speeds(p,url,width)
             assert not errors,errors
             p.context.close()
         b.close()
-    print("TOUCH_AUDIO_OK 143 recordings, 26 pairs, 기역/A/apple/あ/ア fallback through end and decoded sample match, hiragana/katakana/ん/ン touch, Android UA simulation, unforced fallback",recovered)
+    print("TOUCH_AUDIO_OK 143 recordings, 26 pairs, 기역/A/apple/あ/ア fallback through end and decoded sample match, hiragana/katakana/ん/ン touch, regular and slower kana quiz with fallback, Android UA simulation, unforced fallback",recovered)
 
 if __name__=="__main__":
     if len(sys.argv)>1: verify(sys.argv[1])

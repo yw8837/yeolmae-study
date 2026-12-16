@@ -100,10 +100,10 @@
     const button=(kind,txt,cls="secondary")=>`<button type="button" class="button ${cls}" data-scene-${kind}>${txt}</button>`;
     const listen=text=>`<button type="button" data-scene-listen>${icon("sound")}${text}</button>`;
     const focusHeading=()=>{game.scrollTop=0;panel.querySelector("[data-scene-title]").focus({preventScroll:true});};
-    function open(trigger) {
+    function open(trigger,single) {
       stop();
       opener=trigger;
-      list=plan();
+      list=single?[single]:plan();
       turn=0;
       for(const el of game.children) el.hidden=true;
       panel=document.createElement("section");
@@ -132,7 +132,9 @@
     }
     function render() {
       item=list[turn];
-      deck?.show(item);
+      const followup=opener.hasAttribute("data-followup");
+      panel.toggleAttribute("data-followup-panel",followup);
+      if(!followup) deck?.show(item);
       step=0;
       mistakes=false;
       done=false;
@@ -142,12 +144,13 @@
         ${listen("다시 듣기")}</div></div>
         <p class="bag-tip">그림자와 같은 그림을 눌러요.</p>`:
         item.reverse?`<p class="scene-cue">이 단어는 무슨 뜻일까요?</p><div class="scene-line" lang="${lang}">${esc(item.answer.term)}</div>`:
+        item.cueOnly?`<p class="scene-cue scene-situation">${esc(item.cue)}</p><p class="scene-ask">이 상황에 어울리는 단어는?</p>`:
         `<p class="scene-cue">${esc(item.cue)}</p><div class="scene-line" lang="${lang}">${esc(line.before)}<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>${esc(line.after)}</div>`;
-      panel.innerHTML=`<header><span>${label} · ${turn+1} / ${list.length}</span><button aria-label="놀이 닫고 단어 카드로" data-recall-close>${icon("close")}</button></header>
+      panel.innerHTML=`<header><span>${followup?"한 장면 더 · 첫 점수는 그대로예요":label+" · "+(turn+1)+" / "+list.length}</span><button aria-label="${followup?"닫고 결과로 돌아가기":"놀이 닫고 단어 카드로"}" data-recall-close>${icon("close")}</button></header>
         <div class="scene-body${picture?" bag-scene":""}"><div class="scene-heading">${picture?"":vignette(item.title)}<h3 id="scene-heading" data-scene-title tabindex="-1">${esc(item.title)}</h3></div>
         ${card}
-        <div class="scene-choices">${choices(item.options).map(c=>`<button type="button" data-scene-choice="${esc(c.id)}" lang="${item.reverse?"ko":lang}" ${picture?'aria-label="'+esc(c.term)+'"':""}>${picture?window.Picnic.picture(c):esc(item.reverse?c.meaning:line.show(c.term))}</button>`).join("")}</div>
-        <p role="status"></p></div>${button("return",opener.closest("[data-recall-summary]")?"결과로 돌아가기":"연습으로 돌아가기","scene-back")}`;
+        <div class="scene-choices${followup && item.options.every(c=>c.term.length<=5)?" short-pair":""}">${(followup?item.options:choices(item.options)).map(c=>`<button type="button" data-scene-choice="${esc(c.id)}" lang="${item.reverse?"ko":lang}" ${picture?'aria-label="'+esc(c.term)+'"':""}>${picture?window.Picnic.picture(c):esc(item.reverse?c.meaning:item.cueOnly?c.term:line.show(c.term))}</button>`).join("")}</div>
+        <p role="status"></p></div>${button("return",opener.hasAttribute("data-followup") || opener.closest("[data-recall-summary]")?"결과로 돌아가기":"연습으로 돌아가기","scene-back")}`;
       focusHeading();
       if(picture && aloud) request();
     }
@@ -160,7 +163,12 @@
         b.classList.add("scene-miss");
         const wrong=item.options.find(c=>c.id===b.dataset.sceneChoice);
         if(picture) status.innerHTML=window.Picnic.picture(target)+" "+esc(target.term)+"부터 찾아요.";
-        else status.textContent=item.reverse?
+        else if(opener.hasAttribute("data-followup")) {
+          const contrast=(label,c)=>`<span><b>${label}</b><strong lang="${lang}">${esc(c.term)}</strong> · ${esc(c.meaning)}</span>`;
+          status.innerHTML=contrast("고른 답",wrong)+contrast("이 상황",target);
+          if(status.getBoundingClientRect().bottom>game.getBoundingClientRect().bottom)
+            status.scrollIntoView({block:"nearest"});
+        } else status.textContent=item.reverse?
           "그건 ‘"+wrong.term+"’의 뜻이에요.":item.why;
         if(picture && aloud) request();
         return;
@@ -208,7 +216,7 @@
       }
       return true;
     }
-    return {handle,get played(){return played;},reset(){panel=null;opener=null;played=false;game.setAttribute("aria-labelledby","recall-title");},
+    return {handle,open,get played(){return played;},reset(){panel=null;opener=null;played=false;game.setAttribute("aria-labelledby","recall-title");},
       launch:(prominent=false)=>button("open",label,prominent?"primary":"scene-open")};
   }
   window.ScenePlay={create,pairs,reverse,fill,rotation};

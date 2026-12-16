@@ -68,7 +68,23 @@ function toRetry({p,r},lang) {
   toRetry(missedTwice,"ja");
   api.assess(missedTwice.p,"ja","しゅじ",true,now);
   assert.doesNotMatch(render(missedTwice.p,"ja"),/recovered-reading|읽기를 맞혔어요/);
+  // A finished round may offer a new use of a word, never its previous sentence.
+  const repaired=api.retryScene("ja",kana.r,kana.e);
   api.advance(kana.p,"ja");
+  const frozen=structuredClone(kana.p);
+  const offers=api.followupScenes("ja",kana.r,now,kana.p.gradedVocab.cards);
+  assert.ok(offers.length);
+  for(const item of offers){
+    assert.ok(item.options.some(o=>o.id===kana.e.id));
+    assert.equal(item.cueOnly,false);
+    assert.notEqual(item.sentence,repaired.sentence);
+    assert.notEqual(ScenePlay.fill(item,"ja").text,kana.e.example);
+    assert.ok(item.options.every(e=>kana.r.queue.slice(0,kana.r.size).includes(e.id)));
+  }
+  assert.ok(offers.some(item=>item.answer.id===kana.e.id));
+  assert.ok(offers.some(item=>item.answer.id!==kana.e.id));
+  assert.deepEqual(api.followupScenes("ja",kana.r,initial[1],kana.p.gradedVocab.cards),[]);
+  assert.deepEqual(kana.p,frozen);
   assert.equal(kana.r.phase,"done","Only one retry is queued");
   assert.equal(api.valid(kana.p.gradedVocab),true);
 
@@ -100,6 +116,16 @@ function toRetry({p,r},lang) {
   assert.match(selected,/vind<mark>i<\/mark>cate/);
   assert.match(selected,/새 문장에서 맞혔어요!/);
   assert.doesNotMatch(selected,/밑줄 친 부분도 맞혔어요|직접 썼|vindacate/);
+  api.advance(chooseTerm.p,"en");
+  const english=api.followupScenes("en",chooseTerm.r,now,chooseTerm.p.gradedVocab.cards);
+  assert.deepEqual(new Set(english.map(s=>s.answer.term)),new Set(["agile","vindicate"]));
+  assert.ok(english.every(s=>s.cueOnly && s.options.some(e=>e.term==="vindicate")));
+  const grammar=firstMiss("en",3,"advicee");
+  toRetry(grammar,"en");
+  api.assess(grammar.p,"en","advice",true,now);
+  api.advance(grammar.p,"en");
+  const advice=api.followupScenes("en",grammar.r,now,grammar.p.gradedVocab.cards);
+  assert.ok(advice.length && advice.every(s=>!s.cueOnly),"Countability requires the article in the prompt");
   const saved=RecallScenes.en;
   try {
     const retry=firstMiss("en",0,"ii"); toRetry(retry,"en");

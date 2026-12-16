@@ -269,15 +269,36 @@
   }
   // The first attempt determines the review interval. A retry can use a new
   // situation only if both options belong to the original batch.
+  const sentenceKey=text=>normalize(String(text || "")).replace(/[.!?。！？]+$/u,"").trim();
   function retryScene(lang,r,e) {
     if(r.format!==2 || r.pos<r.size || e.band==="ko0" || !window.ScenePlay) return null;
     const batch=r.queue.slice(0,r.size).map(id=>cards.get(id));
     const reading=readingMiss(e,r.errors?.[e.id]);
-    const sentenceKey=text=>normalize(String(text || "")).replace(/[.!?。！？]+$/u,"").trim();
     const scenes=window.ScenePlay.pairs(lang,batch).filter(item=>item.answer.id===e.id &&
       sentenceKey(window.ScenePlay.fill(item,lang).text)!==sentenceKey(e.example) &&
       (!reading || hira(item.options[0].reading)!==hira(item.options[1].reading)));
     return scenes.length?scenes[(r.seed+r.pos)%scenes.length]:null;
+  }
+  // Offer one short context after a finished round. Never preview an answer
+  // that's due, or repeat a sentence already used to teach or repair a word.
+  function followupScenes(lang,r,now,records) {
+    if(r?.phase!=="done" || r.format!==2 || !window.ScenePlay) return [];
+    const batch=r.queue.slice(0,r.size).map(id=>cards.get(id));
+    if(batch.some(e=>!e || e.band==="ko0" || !(records[e.id]?.[1]>now))) return [];
+    const used=new Set(batch.map(e=>sentenceKey(e.example)));
+    r.missed.forEach((id,i)=>{
+      const scene=retryScene(lang,{...r,pos:r.size+i},cards.get(id));
+      if(scene) used.add(sentenceKey(window.ScenePlay.fill(scene,lang).text));
+    });
+    const available=window.ScenePlay.pairs(lang,batch).filter(scene=>
+      !used.has(sentenceKey(window.ScenePlay.fill(scene,lang).text)));
+    // The word just corrected is a candidate, not a giveaway.
+    const focus=available.filter(scene=>scene.options.some(e=>r.missed.includes(e.id)));
+    return (focus.length?focus:available).map(scene=>({...scene,
+      // Extended English pairs can mix parts of speech. Withhold the line
+      // until the reveal. Core grammar items still need their sentence.
+      cueOnly:lang==="en" && Number(scene.answer.band.slice(2))>=coreLevels.en
+    }));
   }
   function usableDefinition(e,lang) {
     if(!e.definition || (e.reading && e.definition.includes(e.reading))) return false;
@@ -492,6 +513,6 @@
     if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,
     valid,speech,spelling,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();
