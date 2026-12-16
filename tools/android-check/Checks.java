@@ -1,0 +1,129 @@
+package kr.yeolmae.disposable.studyqa;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.webkit.WebView;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Exercise a fresh WebView with Android pointer input. Never read a learner profile. */
+public final class Checks extends Instrumentation {
+    private final String root = "https://study.studioyeolmae.com/";
+    private WebView web;
+    private String step = "start";
+
+    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+
+    private void report(String text) {
+        Bundle b = new Bundle();
+        b.putString("check", text);
+        sendStatus(1, b);
+    }
+
+    private String read(String expression) throws Exception {
+        ArrayBlockingQueue<String> result = new ArrayBlockingQueue<>(1);
+        runOnMainSync(() -> web.evaluateJavascript(expression, v -> result.offer(v == null ? "null" : v)));
+        String value = result.poll(12, TimeUnit.SECONDS);
+        if (value == null) throw new AssertionError("No WebView response");
+        return value;
+    }
+
+    private void until(String predicate) throws Exception {
+        long until = SystemClock.uptimeMillis() + 40000;
+        do {
+            if ("true".equals(read("Boolean(" + predicate + ")"))) return;
+            SystemClock.sleep(120);
+        } while (SystemClock.uptimeMillis() < until);
+        throw new AssertionError("Condition not met");
+    }
+
+    private void visit(String suffix, String ready) throws Exception {
+        step = "open " + suffix;
+        runOnMainSync(() -> web.loadUrl(root + suffix));
+        until("location.origin==='https://study.studioyeolmae.com' && document.readyState!=='loading' && document.querySelector("
+            + JSONObject.quote(ready) + ")");
+        until("document.documentElement.scrollWidth <= innerWidth");
+        // Observe the real player without replacing audio, the user gesture requirement or autoplay policy.
+        read("(()=>{if(window.qaAudio)return;window.qaAudio=[];const play=HTMLMediaElement.prototype.play;"
+            + "HTMLMediaElement.prototype.play=function(){qaAudio.push(this);return play.call(this)}})()");
+        report(step + " CSS width " + read("innerWidth"));
+    }
+
+    private void press(String selector) throws Exception {
+        step = "tap " + selector;
+        String select = "document.querySelector(" + JSONObject.quote(selector) + ")";
+        until(select + "?.offsetHeight>0");
+        read(select + ".scrollIntoView({block:'center',behavior:'instant'})");
+        until("(()=>{const e=" + select + ",r=e.getBoundingClientRect();"
+            + "return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()");
+        JSONArray xy = new JSONArray(read("(()=>{const r=" + select + ".getBoundingClientRect();"
+            + "return [(r.x+r.width/2)/innerWidth,(r.y+r.height/2)/innerHeight]})()"));
+        int[] pos = new int[2], size = new int[2];
+        runOnMainSync(() -> {
+            web.getLocationOnScreen(pos);
+            size[0] = web.getWidth();
+            size[1] = web.getHeight();
+        });
+        float x = pos[0] + size[0] * (float) xy.getDouble(0);
+        float y = pos[1] + size[1] * (float) xy.getDouble(1);
+        long down = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
+            sendPointerSync(e);
+            e.recycle();
+            if (action == MotionEvent.ACTION_DOWN) SystemClock.sleep(80);
+        }
+    }
+
+    private double play(String selector, String path) throws Exception {
+        int n = Integer.parseInt(read("qaAudio.length"));
+        press(selector);
+        step = "audio " + path;
+        String a = "qaAudio[" + n + "]";
+        until("qaAudio.length===" + (n+1) + " && " + a + ".ended && !" + a + ".error");
+        until("new URL(" + a + ".src).pathname===" + path);
+        double seconds = Double.parseDouble(read(a + ".duration"));
+        if (!(seconds > 0.3 && seconds < 5)) throw new AssertionError("Audio duration");
+        report(step + " ended " + seconds);
+        return seconds;
+    }
+
+    @Override public void onStart() {
+        Bundle result = new Bundle();
+        try {
+            Intent intent = new Intent(getTargetContext(), Probe.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Probe probe = (Probe) startActivitySync(intent);
+            web = probe.web;
+            report("Android " + android.os.Build.VERSION.SDK_INT + " WebView " + WebView.getCurrentWebViewPackage().versionName);
+            visit("", ".lobby-login");
+            until("location.href===" + JSONObject.quote(root));
+            visit("?lang=ko#basics", "study-letters .letter-cards");
+            play("study-letters [data-sound='기역']", "new URL(hangulAudio.clipFor('기역','ko')).pathname");
+            visit("?lang=en#basics", ".alphabet-demo");
+            for (String word : new String[]{"A", "apple"}) {
+                play(".alphabet-demo [data-sound='" + word + "']", "new URL(hangulAudio.clipFor('" + word + "','en')).pathname");
+            }
+            visit("?lang=ja#basics", "study-letters .letter-cards [data-sound='あ']");
+            play("study-letters [data-sound='あ']", "'/kana/3042.mp3'");
+            visit("?lang=ja#home", ".learner-paths > summary");
+            press(".learner-paths > summary");
+            press("[data-start-path='japanese']:not([data-path-mode])");
+            until("document.querySelector('.kana-question-glyph')?.textContent==='あ'");
+            double normal = play("[data-action='speak']", "'/kana/3042.mp3'");
+            double slow = play("[data-action='speakSlow']", "'/kana/slow-3042.mp3'");
+            if (slow <= normal * 1.2) throw new AssertionError("Slow audio too short");
+            result.putString("result", "ANDROID_STUDY_OK");
+            finish(Activity.RESULT_OK, result);
+        } catch (Throwable failure) {
+            result.putString("failedStep", step);
+            result.putString("kind", failure.toString());
+            finish(Activity.RESULT_CANCELED, result);
+        }
+    }
+}

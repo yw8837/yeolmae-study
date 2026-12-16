@@ -5,13 +5,14 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: "full tests the checkout. live checks the public deployment with anonymous profiles."
+        description: "full tests the checkout. live and android check production with anonymous profiles."
         type: choice
         required: true
         default: full
         options:
           - full
           - live
+          - android
 
 permissions:
   contents: read
@@ -21,7 +22,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  android:
+    if: inputs.suite == 'android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Exercise the public site in an isolated Android 15 WebView
+        run: bash tools/android-check/run.sh
   verify:
+    if: inputs.suite != 'android'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     env:
