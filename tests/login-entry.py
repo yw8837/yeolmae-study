@@ -1,8 +1,8 @@
-"""Check Kakao entry from the lobby using disposable, anonymous profiles.
+"""Check Google and Kakao entry from the lobby using disposable, anonymous profiles.
 
 No argument: local site and mocked authentication, with external HTTP(S) blocked.
 The exact production root is the only accepted argument. Live checks stop at the
-visible Kakao password field and never enter credentials or finish sign-in.
+Google account identifier or Kakao password field without entering credentials.
 """
 import re
 import sys
@@ -21,7 +21,10 @@ ANDROID_UA = (
 )
 
 
-def check(browser, base, *, mobile=False, live=False):
+def check(browser, base, provider, *, mobile=False, live=False):
+    auth_path = "/api/auth/" + provider
+    google = provider == "google"
+    host = "accounts.google.com" if google else "accounts.kakao.com"
     options = {
         "viewport": {"width": 360 if mobile else 1365, "height": 844},
         "service_workers": "allow" if live else "block",
@@ -63,12 +66,13 @@ def check(browser, base, *, mobile=False, live=False):
                         "providers": {"google": True, "kakao": True},
                         "access": {"plan": "free", "billingEnabled": False},
                     })
-                elif path == "/api/auth/kakao":
+                elif path == auth_path:
                     auth_calls.append(True)
+                    field = ('<label>Mock identifier<input type="text" autocomplete="username webauthn"></label>'
+                             if google else '<label>Mock password<input type="password"></label>')
                     route.fulfill(
                         content_type="text/html; charset=utf-8",
-                        body='<!doctype html><html lang="ko"><title>Mock Kakao login</title>'
-                             '<label>Mock password<input type="password"></label></html>',
+                        body='<!doctype html><html lang="ko"><title>Mock login</title>' + field + '</html>',
                     )
                 elif path == "/api/campaign-visit":
                     route.fulfill(status=204)
@@ -94,25 +98,31 @@ def check(browser, base, *, mobile=False, live=False):
         else:
             lobby_login.click()
 
-        step = "kakao-entry"
-        kakao = page.locator("a.login-kakao")
-        expect(kakao).to_be_visible()
-        expect(kakao).to_have_attribute("href", "/api/auth/kakao")
+        step = provider + "-entry"
+        link = page.locator("a.login-" + provider)
+        expect(link).to_be_visible()
+        expect(link).to_have_attribute("href", auth_path)
         if mobile:
-            kakao.tap()
+            link.tap()
         else:
-            kakao.click()
+            link.click()
 
-        step = "password-field"
-        expect(page.locator('input[type="password"]')).to_be_visible(timeout=20000)
         step = "provider-navigation"
         if live:
-            destination = urlsplit(page.url)
-            assert destination.hostname == "accounts.kakao.com", "Unexpected authentication host"
-            assert destination.path.startswith("/login/"), "Unexpected authentication screen"
+            page.wait_for_url("https://" + host + "/**", wait_until="domcontentloaded")
+        step = "identifier-field" if google else "password-field"
+        # Google accepts either a phone number or an email in a text field.
+        field = ('input[autocomplete~="username"]:visible, input[type="email"]:visible'
+                 if google else 'input[type="password"]:visible')
+        expect(page.locator(field)).to_be_visible(timeout=20000)
+        destination = urlsplit(page.url)
+        if live:
+            assert destination.scheme == "https" and destination.netloc == host, "Unexpected authentication host"
+            if not google:
+                assert destination.path.startswith("/login/"), "Unexpected authentication screen"
         else:
-            assert urlsplit(page.url).path == "/api/auth/kakao", "Authentication entry was not reached"
-            assert len(auth_calls) == 1, "Expected one Kakao authentication navigation"
+            assert destination.path == auth_path, "Authentication entry was not reached"
+            assert len(auth_calls) == 1, "Expected one authentication navigation"
             assert not external_calls, "Local check attempted an external request"
         assert not errors, "Browser page error occurred"
         assert not console_errors["app"], "Application console error occurred"
@@ -136,19 +146,24 @@ def main():
         return 2
     live = bool(args)
     stage = "startup"
+
+    def verify(browser, base):
+        nonlocal stage
+        for provider in ("kakao", "google"):
+            for mobile in (False, True):
+                stage = provider + ("-mobile" if mobile else "-desktop")
+                check(browser, base, provider, mobile=mobile, live=live)
+                print("LOGIN_FIELD_OK " + stage, flush=True)
+
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
             try:
                 if live:
-                    for mobile in (False, True):
-                        stage = "live-mobile" if mobile else "live-desktop"
-                        check(browser, LIVE_ROOT, mobile=mobile, live=True)
+                    verify(browser, LIVE_ROOT)
                 else:
                     with serving() as base:
-                        for mobile in (False, True):
-                            stage = "local-mobile" if mobile else "local-desktop"
-                            check(browser, base, mobile=mobile)
+                        verify(browser, base)
             finally:
                 browser.close()
     except Exception as error:
@@ -156,7 +171,7 @@ def main():
         print("LOGIN_ENTRY_FAILED stage=" + stage + " error=" + type(error).__name__)
         return 1
     print("LOGIN_ENTRY_OK " + ("live" if live else "local mock") +
-          " desktop click and 360px Android 14 SM-S911N touch; anonymous profiles; no credentials")
+          " Google and Kakao desktop click and simulated 360px Android touch, anonymous profiles, no credentials")
     return 0
 
 

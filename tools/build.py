@@ -386,7 +386,7 @@ package_files.extend('docs/ui-qa/feedback-'+name+'.png' for name in (
     'before-miss','before-all','before-return','before-key'))
 package_files.extend('docs/ui-qa/recall-'+name+'.png' for name in (
     'before-en-390','result-ja-320','list-ja-360','practice-ja-360','practice-en-390',
-    'review-320','practice-done-320','practice-short'))
+    'review-320','practice-done-320','practice-short','return-ja-320','next-ja-320','next-en-320'))
 package_files.extend('docs/ui-qa/cafe-'+name+'.png' for name in ('done','offer','prompt','check','one','both'))
 package_files.extend('docs/ui-qa/mini-'+name+'.png' for name in ('home-320','picnic-320','reward-320','order-320','offer-390'))
 package_files.extend('docs/ui-qa/recall-'+name+'.png' for name in ('ja-start','ja','ko'))
