@@ -379,7 +379,9 @@
       const answer=optionValue(e,mode);
       if(!answer || !prompt) return [];
       const pool=choices(p,lang,{...r,pos:r.queue.indexOf(id)},e,mode);
+      // Keep stored picture values stable. The original pick may no longer be in the practice pool.
       const picture=mode==="picture";
+      const pictures=picture?[...pool,other].filter(Boolean):null;
       const hints=!picture && !x.typed ? new Map(pool.map(item=>[optionValue(item,mode),choiceHint(item,mode)])) : null;
       return [{firstHint:hints && other ? choiceHint(other,mode) : "", hints,
         recovered:!!r.recalled?.includes(id),prompt,answer,typed:!!x.typed,
@@ -387,7 +389,8 @@
         mine:x.typed || optionValue(other,mode),
         spelling:x.typed?value=>spelling(e,lang,mode,value):null,
         options:x.typed?null:pool.map(o=>optionValue(o,mode)),
-        labels:picture?Object.fromEntries(pool.map(o=>[o.picture,o.term])):null,
+        labels:picture?Object.fromEntries(pictures.map(o=>[o.picture,o.term])):null,
+        optionPictures:picture && window.Picnic?new Map(pictures.map(o=>[o.picture,window.Picnic.picture(o)])):null,
         voice:picture || mode==="meaning" ? e.reading || e.term : "",
         accept:value=>accepts(e,lang,mode,value),
         explain:[picture || hints?"":mode==="reading"?e.meaning:e.reading,e.example,e.translation].filter(Boolean).join("\n")}];

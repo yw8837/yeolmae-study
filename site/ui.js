@@ -979,7 +979,8 @@ SOFTWARE.
   function render(view, vm, actions) {
 
     const app = document.getElementById("app");
-    const {sheet,bind}=window.createCorrectionSheet({esc,icon,speak:actions.speak,lang:vm.studyLang});
+    const {sheet,bind}=window.createCorrectionSheet({esc,icon,speak:actions.speak,lang:vm.studyLang,
+      playPictureWord:actions.playPictureWord,stopYoungAudio:actions.stopYoungAudio});
     const screens = { marked:()=>'<section class="flash-room"></section>',flash:()=>'<section class="flash-room"></section>', trip:m=>window.StudyTrip.render(m,{go,icon,esc,growingSeed,sheet}), plans, graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,seedProgress,sheet,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
       (location.protocol === "file:" ? '<a class="button secondary" href="https://study.studioyeolmae.com/#account">온라인에서 로그인</a>' : "<study-account></study-account>"),
       pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go,sheet}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
@@ -1045,7 +1046,7 @@ SOFTWARE.
         const run=window.GradedVocab.current(vm.profile,vm.studyLang);
         const early=run.phase==="teach";
         const ids=window.Harvest.practiceIds(vm.profile,vm.studyLang,run);
-        window.RecallPlay.bind(app,vm,{esc,icon,speak:actions.speak,stopYoungAudio:actions.stopYoungAudio,ids,early,
+        window.RecallPlay.bind(app,vm,{esc,icon,speak:actions.speak,playPictureWord:actions.playPictureWord,stopYoungAudio:actions.stopYoungAudio,ids,early,
           child:vm.studyLang==="ko" && window.GradedVocab.levelFor(vm.profile,"ko")===0,
           next:app.querySelector(early?"[data-graded=next]":".graded-exits [data-graded=start]")});
       }

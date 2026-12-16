@@ -2317,7 +2317,15 @@
   window.document?.addEventListener("visibilitychange", () => {
     if(document.hidden) return;
     if(view==="graded") refreshResult();
-    else if(["lobby","home","trip"].includes(view) && lastRenderDay!==date()) render();
+    else if(["lobby","home","trip"].includes(view) && lastRenderDay!==date()) {
+      const dialog=document.querySelector("dialog[open]");
+      if(!dialog) {render();return;}
+      // Defer only the calendar redraw. Owner verification below still runs.
+      const owner=ownerKey(), profile=learner(), previousView=view;
+      dialog.addEventListener("close",()=>{
+        if(!document.hidden && view===previousView && ownerKey()===owner && learner()===profile && lastRenderDay!==date()) render();
+      },{once:true});
+    }
   });
   window.addEventListener("pageshow",e=>{if(e.persisted) refreshResult();});
   window.addEventListener("popstate", () => {

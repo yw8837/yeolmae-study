@@ -276,7 +276,7 @@
       if(!card) {
         const round={source:"flash",phase:"done",queue:run.queue,size:run.queue.length};
         window.Harvest.bind(root,vm,{esc,icon,speak:actions.speak,round});
-        window.RecallPlay.bind(root,vm,{esc,icon,speak:actions.speak,stopYoungAudio:actions.stopYoungAudio,ids:run.queue,round,
+        window.RecallPlay.bind(root,vm,{esc,icon,speak:actions.speak,playPictureWord:actions.playPictureWord,stopYoungAudio:actions.stopYoungAudio,ids:run.queue,round,
           child:run.queue.every(id=>api.getEntry(id).band==="ko0"),next:marked?null:root.querySelector("[data-flash=next]")});
       }
       if(focus) {

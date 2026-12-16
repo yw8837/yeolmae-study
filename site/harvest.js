@@ -76,10 +76,12 @@
       if(explicit || lang!=="ko" || vm.profile.gradedVocab?.readAloud!==false)
         speak(cards[i].sound,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang],undefined,!explicit);
     };
+    const clueFor=card=>card.image?window.Picnic.picture({term:card.term,picture:card.image}):esc(card.clue);
+    const pairLabel=card=>esc(card.term)+" · "+clueFor(card);
     function tile(i,side) {
-      const {term,image,clue}=cards[i];
+      const {term,image}=cards[i];
       const attr=side==="term"?`lang="${lang}"`:image?`class="fruit-image" aria-label="${esc(term)} 그림"`:"";
-      return `<button type="button" data-pair="${i}" data-side="${side}" aria-pressed="false" ${attr}>${esc(side==="term"?term:clue)}</button>`;
+      return `<button type="button" data-pair="${i}" data-side="${side}" aria-pressed="false" ${attr}>${side==="term"?esc(term):clueFor(cards[i])}</button>`;
     }
     function start(){
       count=0;
@@ -98,7 +100,7 @@
       const review=[...missed].map(i=>{
         const card=cards[i];
         return `<button type="button" class="pair-review" data-read="${i}">
-          ${icon("sound")}<span lang="${lang}">${esc(card.term)}</span> · ${esc(card.clue)}</button>`;
+          ${icon("sound")}<span lang="${lang}">${esc(card.term)}</span> · ${clueFor(card)}</button>`;
       }).join("");
       const next=app.querySelector(".graded-exits [data-graded=start]");
       game.querySelector(".fruit-tiles").innerHTML=`<div class="fruit-done">
@@ -127,12 +129,12 @@
         missed.add(i);
         missed.add(Number(other.dataset.pair));
         const term=cards[Number((b.dataset.side==="term"?b:other).dataset.pair)];
-        status.textContent="다시 봐요. "+term.term+" · "+term.clue;
+        status.innerHTML="다시 봐요. "+pairLabel(term);
         return;
       }
       b.disabled=other.disabled=true;
       game.querySelectorAll(".orchard-fruit")[count++].outerHTML=fruit(true);
-      status.textContent=cards[i].term+" · "+cards[i].clue+"  ("+count+"/"+cards.length+")";
+      status.innerHTML=pairLabel(cards[i])+"  ("+count+"/"+cards.length+")";
       if(count===cards.length) finish();
       else game.querySelector("[data-pair]:enabled").focus({preventScroll:true});
     }

@@ -1074,6 +1074,30 @@ picture-words .picture-next button { min-height:52px }
 .graded-sound svg {width:21px;height:21px}
 .graded-example .button.graded-sound {background:var(--paper)}
 .graded-definition-note {font-size:1rem;line-height:1.7}
+.young-definition .picnic-picture {width:78px;height:78px}
+.young-match .picnic-picture {width:68px;height:68px}
+.graded-emoji .picnic-picture {width:min(19vw,72px);height:min(19vw,72px)}
+.picture-replay .picnic-picture {width:min(16vw,78px);height:min(16vw,78px)}
+.harvest [role=status] .picnic-picture,.graded-mixup .picnic-picture,.correction-picture .picnic-picture,.bag-scene [role=status] .picnic-picture {display:inline-block;vertical-align:middle;width:1.8em;height:1.8em}
+.correction-picture .picnic-picture {width:36px;height:36px}
+.young-result .redo-help {display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.young-result .redo-help .button {padding-inline:10px}
+.young-result .redo-sample {background:var(--soft);border-radius:12px;padding:6px 15px;text-align:center}
+.young-result .corrections .redo-choices:has(>:last-child:nth-child(3)) {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.young-result .redo-choices .button {min-width:0;padding:6px 0}
+.young-result .redo-help [aria-busy] {outline:2px dashed var(--forest)}
+.young-result .redo-picture {display:flex;justify-content:center;align-items:center;gap:12px}
+.young-result .redo-picture .picnic-picture {margin:0;width:64px;height:64px}
+.young-result .redo-sample .picnic-picture,.corrections .redo-choices .picnic-picture {width:54px;height:54px}
+.fruit-image .picnic-picture,.pair-review .picnic-picture {width:48px;height:48px;margin-block:0}
+.pair-review .picnic-picture {margin:0}
+.bag-list .picnic-picture,.bag-full .picnic-picture {width:1.25em;height:1.25em}
+.bag-scene .scene-choices .picnic-picture {width:64px;height:64px}
+@media(max-width:360px),(max-height:650px) {
+  .young-definition .picnic-picture,.young-match .picnic-picture {width:58px;height:58px}
+  .picture-replay .picnic-picture {width:46px;height:46px}
+  .graded-mixup .picnic-picture {width:24px;height:24px}
+}
 .graded-picture {display:block;font-size:4rem;line-height:1.3;margin-bottom:8px}
 .young-definition .graded-picture {margin-inline:auto;min-width:64px;padding:0 8px;border-radius:12px}
 .young-definition .graded-term {flex-direction:column;gap:8px}
@@ -1396,7 +1420,6 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 .recall-game{width:min(94vw,490px);max-width:none;max-height:94dvh;margin:auto;padding:clamp(14px,4vw,26px);border:0;border-radius:22px;color:var(--ink);background:var(--paper);text-align:center;overscroll-behavior:contain}
 .recall-game::backdrop{background:rgb(9 31 24 / .78)}
 .recall-game:has(.recall-pictures)::backdrop{background:rgb(9 31 24 / .94)}
-.recall-game:has(.recall-pictures) [data-recall-audio]{margin-bottom:14px;background:var(--soft);border-radius:12px;padding:10px 18px;min-height:52px}
 .recall-game button{min-height:44px;min-width:44px;font-weight:700}
 .recall-game header,.recall-track,.recall-stage footer,.recall-form{display:flex;align-items:center;gap:6px}
 .recall-game header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px}
@@ -2027,7 +2050,7 @@ small + [data-letter-status]:not(:empty){
 .round-notes .round-scope{font-size:.95rem;line-height:1.5;margin:0 0 12px;color:var(--muted);word-break:keep-all}
 .round-notes .corrections{margin-bottom:14px}
 .round-mistakes:has([data-practicing]) .round-scope{display:none}
-.vocab-result:not(.young-result) .corrections [data-redo]:disabled{display:none}
+.vocab-result .corrections [data-redo]:disabled{display:none}
 .round-mistakes .corrections label small{display:block;color:var(--forest);font-weight:600}
 .vocab-result .round-mistakes,.round-mistakes .corrections[data-practicing]{scroll-margin-top:-72px}
 .round-mistakes .corrections .redo-word{color:var(--forest);overflow-wrap:anywhere}
@@ -2120,3 +2143,18 @@ small + [data-letter-status]:not(:empty){
 .study-input-short :is(#graded-answer,.page-graded .corrections form,.recall-form) button{min-height:44px;padding:8px 10px;white-space:nowrap}
 .study-input-short .recall-game{top:var(--study-input-top);bottom:auto;margin-block:0;max-height:calc(var(--study-input-height) - 16px);overflow-y:auto}
 .study-input-short .recall-form{flex-wrap:nowrap}
+
+/* Picture recall shares the exact illustrations with the learning cards. */
+.recall-game .recall-picture-tools{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0}
+.recall-game .recall-picture-tools button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:8px 12px;border-radius:12px;background:var(--soft);color:var(--forest);font-size:.94rem}
+.recall-game .recall-picture-tools [data-recall-audio]{margin:0}
+.recall-game .recall-picture-tools [aria-busy]{outline:2px dashed var(--forest);outline-offset:2px}
+.recall-game .recall-picture-tools:has(.recall-picture-cue:not([hidden])){background:var(--soft);border-radius:16px;padding:10px;gap:16px}
+.recall-game .recall-picture-cue:not([hidden]){display:grid;justify-items:center;font-size:1.2rem;font-weight:700;color:var(--forest)}
+.recall-game .recall-picture-cue:not([hidden])+button{background:var(--answer)}
+.recall-game .recall-picture-cue .picnic-picture{display:block;margin:0;width:58px;height:58px}
+.recall-game .recall-pictures .picnic-picture{display:block;width:clamp(62px,20vw,90px);height:clamp(62px,20vw,90px);margin:auto}
+.recall-game .recall-icon .picnic-picture{display:block;width:86px;height:86px;margin:auto}
+.recall-game .recall-pictures .picnic-emoji,.recall-game .recall-picture-cue .picnic-emoji,.recall-game .recall-icon .picnic-emoji{display:grid;place-items:center;font-size:3rem;line-height:1}
+.recall-game .recall-picture-result{line-height:1.6;color:var(--forest)}
+@media(max-width:360px){.recall-game .recall-picture-tools{gap:8px}.recall-game .recall-picture-tools button{padding:8px;font-size:.88rem}.recall-game .recall-picture-cue .picnic-picture{width:50px;height:50px}}

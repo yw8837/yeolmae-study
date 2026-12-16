@@ -74,6 +74,7 @@ def verify(browser, url):
         expect(game).to_be_visible()
         expect(game.locator("[data-pair]")).to_have_count(n*2)
         expect(game.locator(".fruit-image")).to_have_count(n if lang=="ko" else 0)
+        expect(game.locator(".fruit-image svg.picnic-picture")).to_have_count(n if lang=="ko" else 0)
         for w,h in sizes:
             page.set_viewport_size(dict(width=w,height=h))
             check_fit("game")
@@ -85,6 +86,7 @@ def verify(browser, url):
         pick("term",0)
         pick("clue",1)
         expect(game.get_by_role("status")).to_contain_text("다시 봐요")
+        expect(game.get_by_role("status").locator("svg.picnic-picture")).to_have_count(1 if lang=="ko" else 0)
         expect(game.locator(".ripe")).to_have_count(0)
         for i in range(n):
             pick("clue",i)

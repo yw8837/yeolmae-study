@@ -47,7 +47,7 @@
     return [mark(a),mark(b)];
   };
 
-  window.createCorrectionSheet = ({esc,icon,speak,lang}) => {
+  window.createCorrectionSheet = ({esc,icon,speak,lang,playPictureWord,stopYoungAudio}) => {
     let rows=[];
     function audio(row,i) {
       if(row.letterSound) return `<button type="button" class="button secondary" data-action="letterSound" data-sound="${esc(row.letterSound)}">${icon("sound")} 글자 이름 듣기</button><p data-letter-status aria-live="polite"></p>`;
@@ -62,7 +62,7 @@
         row.typed && row.mine ? contrast(row.mine,row.answer,esc) : [esc(row.mine),esc(row.answer)];
       const similar=mine.includes("<mark>") || answer.includes("<mark>");
       const withName=(value,html)=>row.labels && row.labels[value] && !String(value).includes(row.labels[value]) ?
-        `<span class="correction-picture" aria-hidden="true">${html}</span> ${esc(row.labels[value])}` : html;
+        `<span class="correction-picture" aria-hidden="true">${row.optionPictures?.get(value) || html}</span> ${esc(row.labels[value])}` : html;
       const mineHint=practice?row.hints?.get(row.mine):row.firstHint;
       const label=row.hints || row.spelling?(practice?"이번 답":"첫 답"):"내 답";
       const why=row.explain?`<p class="why">${esc(row.explain)}</p>`:"";
@@ -99,6 +99,10 @@
       if(!root || !rows.length) return;
       const initial=root.innerHTML;
       const vocab=!!root.closest(".vocab-result:not(.young-result)");
+      const young=!!root.closest(".young-result") && rows.every(row=>row.labels && row.optionPictures);
+      const trackPractice=vocab || young;
+      let guided=false;
+      const answerFor=row=>young?`<span class="redo-picture">${row.optionPictures.get(row.answer)}${esc(row.labels[row.answer])}</span>`:esc(row.answer);
       // Optional practice is local to this open result. Never amend first attempts.
       const solved=new Set(), checked=new Set();
       let selected=[], queue=[], pos=0, remaining=[], options=[], locked=false;
@@ -123,18 +127,46 @@
       }
       root.onchange=event=>{if(event.target.type==="checkbox") update();};
       function finish(lastCorrect) {
-        const count=vocab?selected.length:queue.length;
+        const count=trackPractice?selected.length:queue.length;
         let title=remaining.length?"조금 더 연습해 볼까요?":"다시 다 맞혔어요!";
         const score=`${count}개 중 ${count-remaining.length}개를 맞혔어요`;
         let description=score+".";
+        if(young) {
+          if(!remaining.length && guided) title=count===1?"그림을 보고 찾았어요!":"그림 힌트도 써서 다 찾았어요!";
+          description="첫 점수와 복습 시간은 그대로예요.";
+        }
         if(vocab) {
           title=remaining.length?"고른 "+score:
             count===1?"고른 문제를 맞혔어요!":`고른 ${count}개를 모두 맞혔어요!`;
           description="첫 점수와 복습 시간은 그대로예요.";
         }
-        const answer=lastCorrect?`<div class="redo-word"><strong>${esc(lastCorrect.answer)}</strong>${hint(lastCorrect.hints?.get(lastCorrect.answer))}</div>`:"";
+        const answer=lastCorrect?`<div class="redo-word"><strong>${answerFor(lastCorrect)}</strong>${hint(lastCorrect.hints?.get(lastCorrect.answer))}</div>`:"";
         show(`<h3>${title}</h3>${answer}<p>${description}</p>
           ${remaining.length?button("again","남은 "+remaining.length+"개만 다시 풀기"):""}${back}`);
+      }
+      function picturePractice(row,i) {
+        const box=root.querySelector(".redo-help"), prompt=root.querySelector(".redo-prompt");
+        const audio=box.querySelector("[data-hear]"), hint=box.querySelector("[data-show-picture]");
+        const unlock=()=>root.querySelectorAll("[data-pick-redo]").forEach(b=>b.disabled=false);
+        const live=()=>box.isConnected && !locked && queue[pos]===i;
+        const reveal=()=>{
+          if(!live() || !hint.isConnected) return;
+          stopYoungAudio();
+          prompt.textContent="같은 그림을 골라요.";
+          const cue=box.querySelector(".redo-sample");
+          cue.innerHTML=row.optionPictures.get(row.answer)+esc(row.labels[row.answer]);
+          cue.hidden=false;
+          if(document.activeElement===hint) cue.focus({preventScroll:true});
+          hint.remove();
+          unlock();
+        };
+        hint.onclick=reveal;
+        audio.onclick=event=>{
+          event.stopPropagation();
+          audio.setAttribute("aria-busy","true");
+          const clear=()=>audio.removeAttribute("aria-busy");
+          playPictureWord(row.voice,()=>{clear();reveal();},()=>{clear();if(live()) unlock();},clear);
+        };
       }
       function ask() {
         if(pos===queue.length) return finish();
@@ -142,10 +174,13 @@
         const i=queue[pos], row=rows[i];
         options=shuffle(row.options || []);
         const input=options.length ? `<div class="redo-choices">${options.map((value,j)=>
-          `<button class="button secondary" type="button" data-pick-redo="${j}" ${row.labels?`aria-label="${esc(row.labels[value])}"`:""}>${row.optionPictures?.get(value) || esc(value)}</button>`).join("")}</div>` :
+          `<button class="button secondary" type="button" data-pick-redo="${j}" ${young?"disabled":""} ${row.labels?`aria-label="${esc(row.labels[value])}"`:""}>${row.optionPictures?.get(value) || esc(value)}</button>`).join("")}</div>` :
           `<form><label>${esc(row.entryLabel || "내 답")}<input required maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button class="button primary">답 확인</button></form>`;
+        const help=young?`<div class="redo-help"><span class="redo-sample" hidden tabindex="-1"></span>${audio(row,i)}
+          <button type="button" class="button secondary" data-show-picture>${icon("picture")} 그림 힌트</button></div>`:audio(row,i);
         show(`<h3>다시 풀기 · ${pos+1} / ${queue.length}</h3><p class="redo-prompt">${esc(row.prompt)}</p>
-          ${row.picture||""}${audio(row,i)}${row.voice && !row.labels?`<details><summary>글로 보기</summary><p>${esc(row.voice)}</p></details>`:""}${input}<div role="status"></div>${back}`);
+          ${row.picture||""}${help}${row.voice && !row.labels?`<details><summary>글로 보기</summary><p>${esc(row.voice)}</p></details>`:""}${input}<div role="status"></div>${back}`);
+        if(young) picturePractice(row,i);
         const form=root.querySelector("form");
         if(form) form.onsubmit=e=>{
           e.preventDefault();
@@ -159,8 +194,9 @@
         const row=rows[queue[pos]];
         const correct=options.length ? value===row.answer : row.accept ? row.accept(value) : normalize(value)===normalize(row.answer);
         if(!correct) remaining.push(queue[pos]);
-        if(vocab) {
+        if(trackPractice) {
           if(correct) {
+            if(young && root.querySelector(".redo-sample:not([hidden])")) guided=true;
             solved.add(queue[pos]);
             checked.delete(queue[pos]);
             // Don't ask for an extra tap between the last success and the result.
@@ -169,9 +205,11 @@
           root.querySelector(".redo-choices,form")?.remove();
         }
         root.querySelectorAll("[data-pick-redo],form input,form button").forEach(b=>b.disabled=true);
+        if(young) root.querySelector(".redo-help")?.remove();
+        const answer=answerFor(row);
         const status=root.querySelector('[role="status"]');
         status.innerHTML=`<strong>${correct?"맞혔어요!":"여기를 다시 봐요"}</strong>
-          ${correct?esc(row.answer)+hint(row.hints?.get(row.answer)):comparison({...row,mine:value},true)}
+          ${correct?answer+hint(row.hints?.get(row.answer)):comparison({...row,mine:value},true)}
           ${button("next",pos+1===queue.length?"결과 보기":"다음 문제")}`;
         status.tabIndex=-1;
         status.focus({preventScroll:true});
@@ -182,16 +220,24 @@
         if(!b || b.disabled) return;
         const {redo,hear,pickRedo}=b.dataset;
         if(hear!==undefined) speak(rows[hear].voice,locale[lang]);
-        if(redo || pickRedo!==undefined) {window.speechSynthesis?.cancel(); window.hangulAudio?.stop();}
+        if(redo || pickRedo!==undefined) {
+          if(young) stopYoungAudio();
+          window.speechSynthesis?.cancel();
+          window.hangulAudio?.stop();
+        }
         if(pickRedo!==undefined) check(options[pickRedo]);
         if(redo==="start" || redo==="quick" || redo==="again") {
-          if(redo!=="again") {checked.clear(); selected.forEach(i=>checked.add(i));}
+          if(redo!=="again") {
+            guided=false;
+            checked.clear();
+            selected.forEach(i=>checked.add(i));
+          }
           queue=redo==="again"?remaining:selected;
           remaining=[]; pos=0; ask();
         } else if(redo==="next") {pos++;ask();}
         else if(redo==="back") {
           show(initial,false);
-          if(vocab && solved.size && !checked.size && root.querySelector(".correction-list") && rows.every((row,i)=>solved.has(i) || row.recovered)) {
+          if(trackPractice && solved.size && !checked.size && root.querySelector(".correction-list") && rows.every((row,i)=>solved.has(i) || row.recovered)) {
             root.querySelector("h3").textContent="첫 오답 "+rows.length+"개, 다시 맞혔어요";
           }
           root.querySelectorAll("input").forEach(e=>{

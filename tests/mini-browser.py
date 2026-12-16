@@ -420,6 +420,103 @@ def verify(browser, target):
     print('MINI_BROWSER_OK', target, 'home entry, restart/close, daily stickers, two cafe reviews, rollback, legacy replay, progress isolation, draft privacy, 320px/dark', flush=True)
 
 
+def verify_midnight(browser, target):
+    """A completed or unfinished picnic survives sleep without borrowing yesterday's menu."""
+    ctx = browser.new_context(viewport={'width': 320, 'height': 568}, has_touch=True,
+                              is_mobile=True, reduced_motion='reduce', service_workers='block',
+                              timezone_id='Asia/Seoul')
+    try:
+        page = ctx.new_page()
+        page.set_default_timeout(10000)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        start = datetime(2026, 12, 19, 14, 58, tzinfo=timezone.utc)
+        page.clock.set_fixed_time(start)
+        page.goto(urldefrag(target)[0], wait_until='domcontentloaded', timeout=45000)
+        choose_language(page, 'ko')
+        page.select_option('#desk-level', '0')
+        opener = page.locator('.desk-start [data-mini=picnic]')
+        opener.click()
+
+        def profile():
+            return page.evaluate('studyCloudLocal.snapshot().profiles[0]')
+
+        def learn():
+            words = []
+            for _ in range(3):
+                words.append(page.locator('.picnic-learn-card strong').inner_text())
+                page.locator('[data-picnic-action=learn-next]').click()
+            return words
+
+        def finish():
+            for i in range(4):
+                page.locator('.picnic-controls').evaluate("e=>e.querySelector('[data-picnic-action=hint]')?.click()")
+                word = page.locator('.picnic-sample').get_attribute('aria-label')
+                page.get_by_role('button', name=word, exact=True).click()
+                if i < 3:
+                    page.locator('[data-picnic-action=more]').click()
+            expect(page.locator('[data-picnic-reward]')).to_have_attribute('data-picnic-reward', 'saved')
+            expect(page.locator('[data-picnic-action=again]')).to_be_enabled()
+
+        def remember_dialog():
+            page.evaluate("window.keptMini=document.querySelector('dialog.mini-dialog[open]');window.keptGame=keptMini.querySelector('.picnic-game')")
+
+        def return_next_day(at):
+            page.clock.set_fixed_time(at)
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            assert page.evaluate("keptMini===document.querySelector('dialog.mini-dialog[open]') && keptGame===keptMini.querySelector('.picnic-game')"), 'Returning at midnight replaced the active game'
+
+        before = profile()
+        first_words = learn()
+        finish()
+        expect(page.locator('.picnic-caption')).to_contain_text('2026-12-19')
+        assert page.locator('.picnic-finish-actions').evaluate("""e=>{
+            const [a,b]=Array.from(e.children,x=>x.getBoundingClientRect());
+            const content=e.closest('.mini-content').getBoundingClientRect();
+            return Math.abs(a.top-b.top)<1 && a.right<=b.left && [a,b].every((r,i)=>
+                r.top>=content.top && r.bottom<=Math.min(innerHeight,content.bottom) && r.left>=0 && r.right<=innerWidth &&
+                e.children[i].contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)));
+        }"""), 'Both result actions must fit one visible row on a small phone'
+        assert page.locator('.picnic-finish-actions').evaluate("e=>!!(e.compareDocumentPosition(e.nextElementSibling)&Node.DOCUMENT_POSITION_FOLLOWING) && e.nextElementSibling.matches('.picnic-receipt')")
+        remember_dialog()
+        return_next_day(start + timedelta(minutes=3))
+        expect(page.locator('.picnic-caption')).to_contain_text('2026-12-19')
+        page.locator('[data-picnic-action=again]').click()
+        expect(page.locator('.picnic-caption')).to_contain_text('그림 1 / 3')
+        second_words = learn()
+        assert second_words != first_words, (first_words, second_words)
+        finish()
+        expect(page.locator('.picnic-caption')).to_contain_text('2026-12-20')
+        assert profile()['picnicDays'] == ['2026-12-19', '2026-12-20']
+        after = profile()
+        page.locator('[data-picnic-action=again]').click()
+        expect(page.locator('.picnic-learn-card')).to_have_count(0)
+        finish()
+        assert profile() == after, 'Same-day replay changed the reward or learning record'
+
+        # Keep an unanswered round overnight. Its completion belongs to the new date.
+        page.locator('[data-picnic-action=again]').click()
+        remember_dialog()
+        return_next_day(start + timedelta(days=1, minutes=3))
+        expect(page.locator('.picnic-controls')).to_be_visible()
+        finish()
+        expect(page.locator('.picnic-caption')).to_contain_text('2026-12-21')
+        assert profile()['picnicDays'] == ['2026-12-19', '2026-12-20', '2026-12-21']
+        for field in set(before) | set(profile()):
+            if field not in {'days', 'picnicDays'}:
+                assert before.get(field) == profile().get(field), field
+        page.locator('[data-picnic-action=again]').click()
+        expect(page.locator('.picnic-caption')).to_contain_text('그림 1 / 3')
+        assert page.locator('.picnic-learn-card strong').inner_text() not in second_words
+        page.locator('[data-mini-close]').click()
+        expect(opener).to_be_focused()
+        expect(opener).to_contain_text('오늘도 도시락 완성!')
+        assert not errors, errors
+    finally:
+        ctx.close()
+    print('MINI_MIDNIGHT_OK', target, 'preserved result/question, new menu learning, completion dates, daily reward, visible actions')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('targets', nargs='*', help='HTTP(S)/file URL or existing local HTML path')
@@ -435,6 +532,7 @@ def main():
             if '://' not in target and Path(target).is_file():
                 target = Path(target).resolve().as_uri()
             verify(browser, target)
+            verify_midnight(browser, target)
         browser.close()
 
 

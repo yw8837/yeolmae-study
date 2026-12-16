@@ -34,7 +34,8 @@
   function dispose() { active?.end(false); }
   function open(trigger,vm,actions) {
     if(active || !trigger.isConnected) return;
-    const kind=trigger.dataset.mini, p=vm.profile, picnic=kind==="picnic", day=actions.today();
+    const kind=trigger.dataset.mini, p=vm.profile, picnic=kind==="picnic";
+    let day=actions.today();
     const dialog=document.createElement("dialog");
     dialog.className="mini-dialog";
     dialog.setAttribute("aria-labelledby","mini-title");
@@ -58,7 +59,7 @@
       dialog.close();
       dialog.remove();
       if(!restore) return;
-      if(updated) actions.refreshMini();
+      if(updated || day!==actions.today()) actions.refreshMini();
       document.querySelector('[data-mini="'+kind+'"]')?.focus({preventScroll:true});
     }
     const session=active={end};
@@ -79,26 +80,33 @@
         const record=p.cafeHistory[data.lesson];
         return {day:data.review===undefined?p.cafePractice.day:record.reviewed,history:p.cafeHistory};
       }
-      return kind==="signs"?p.signTrips:result.earned;
+      if(picnic) {
+        const current=actions.today(), days=p.picnicDays || [];
+        return {earned:result.earned,day:days.includes(current)?current:days.at(-1) || current};
+      }
+      return p.signTrips;
     }
     function close(){end();}
     const common={root,day,say,stop,close,onFinish};
-    async function loadPicnic(){
+    async function loadPicnic(fromResult=!!trigger.closest(".round-play")){
+      cleanup?.();cleanup=undefined;
+      day=actions.today();
       root.innerHTML='<p role="status">그림을 꺼내고 있어요.</p>';
       const api=window.GradedVocab;
       try {
         // A new picnic day can feature words beyond the three starter fruits
         // even if no vocabulary round has been played on this profile.
-        const firstMenu=!p.picnicDays?.length && !trigger.closest(".round-play");
+        const firstMenu=!p.picnicDays?.length && !fromResult;
         await api.loadLevel("ko",0,firstMenu?p:undefined);
         if(active!==session) return;
-        const cards=picnicCards(p,!!trigger.closest(".round-play"),day);
+        const cards=picnicCards(p,fromResult,day);
         if(cards.length<2) throw Error("Missing pictures");
-        cleanup=window.Picnic.mount({...common,cards,earned:p.picnicDays?.length||0,aloud:p.gradedVocab?.readAloud!==false});
+        cleanup=window.Picnic.mount({...common,day,cards,today:actions.today,onNewDay:()=>loadPicnic(false),
+          earned:p.picnicDays?.length||0,aloud:p.gradedVocab?.readAloud!==false});
       } catch {
         if(active!==session) return;
         root.innerHTML='<p role="alert">그림을 열지 못했어요. 인터넷 연결을 확인해 주세요.</p><button type="button" class="button primary">다시 열기</button>';
-        root.querySelector("button").onclick=()=>{api.retry("ko");loadPicnic();};
+        root.querySelector("button").onclick=()=>{api.retry("ko");loadPicnic(fromResult);};
       }
     }
     document.body.append(dialog);

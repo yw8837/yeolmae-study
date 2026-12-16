@@ -372,6 +372,9 @@ package_files.extend('docs/ui-qa/cards-'+name+'-320.png' for name in ('n1','back
 package_files.append('docs/ui-qa/cards-wide-568.png')
 package_files.extend('docs/ui-qa/starter-'+name+'.png' for name in (
     'ko-first-320','ko-answer-320','ko-side-568','ko-done-320','en-first-320','ja-first-320','ja-reading-320','ja-answer-320'))
+package_files.extend('docs/ui-qa/young-'+name+'.png' for name in (
+    'banana','match','miss','redo-help','redo-ok','recall','recall-done','harvest','bag','picnic','receipt',
+    'finished','second','third','done','listen','catalogue','before-recall','draft-recall','before-banana','before-second','dark'))
 package_files.extend('docs/ui-qa/cues-'+name+'-320.png' for name in ('start','match','retry','picnic','receipt'))
 package_files.extend('docs/ui-qa/quiet-'+name+'-320.png' for name in ('listen','match','feedback','finish'))
 package_files.extend('docs/ui-qa/signs-'+name+'.png' for name in ('n5-explain','n5-quiz','n5-arrival','n5-recall','n1-390','n5-resume','n5-miss-resume','n5-helped','n5-bookshop','n5-other'))

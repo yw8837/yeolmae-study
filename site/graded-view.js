@@ -99,10 +99,11 @@
       if(!correct.includes("<mark>") || correct.includes("<mark>＿</mark>")) return {message};
       return reading?{message,reading:correct,hint:api.readingMarkHint(e,original)}:{message,term:correct};
     }
+    const artwork=card=>window.Picnic?.picture(card) || esc(card.picture);
     function details(e,scene=null,recovery=null) {
       const young=lang==="ko" && level===0;
       const picture=young ?
-        `<button type="button" class="graded-picture" data-graded="sound" aria-label="${esc(e.term)} 듣기">${esc(e.picture)}</button>` :
+        `<button type="button" class="graded-picture" data-graded="sound" aria-label="${esc(e.term)} 듣기">${artwork(e)}</button>` :
         e.picture?`<span class="graded-picture" aria-hidden="true">${esc(e.picture)}</span>`:"";
       const letters=Array.from(e.term);
       const title=young ? letters.map((letter,index)=>
@@ -174,7 +175,7 @@
         ${ids.map((id,i)=>{
           const e=api.getEntry(id);
           return `<button type="button" data-graded="recap-sound" data-value="${i}" aria-label="${esc(e.term)} 다시 듣기">
-            <span aria-hidden="true">${esc(e.picture)}</span><b>${icon("sound")}${esc(e.term)}</b></button>`;
+            <span aria-hidden="true">${artwork(e)}</span><b>${icon("sound")}${esc(e.term)}</b></button>`;
         }).join("")}</div><span role="status" data-young-status></span>`:"";
       const gameIds=window.Harvest.practiceIds(p,lang,r);
       const games=gameIds.length>1?`${window.RecallPlay.launchLabel(lang,shortRound,gameIds.length)}
@@ -191,7 +192,7 @@
       if(shortRound) adultSettings=`<h3>보호자용</h3>${account}${target}${recap}`;
       const matched=shortRound && r.errors?r.missed.filter(id=>!r.errors[id] && !r.recalled?.includes(id)).length:0;
       const showRetry=retry && (!matched || r.recalled?.length);
-      const youngScore=matched && !first?`그림으로 ${matched}개 찾았어요!`:first===r.size?`${first}개 다 맞혔어요!`:`처음에 ${first}개 맞혔어요`;
+      const youngScore=matched && !first?`${matched<r.size?"처음엔 ":""}그림으로 ${matched}개 찾았어요!`:first===r.size?`${first}개 다 맞혔어요!`:`처음에 ${first}개 맞혔어요`;
       panel=`<section class="graded-panel vocab-result${shortRound?" young-result":""}">
         <div class="round-celebration">${shortRound?window.Harvest.fruit(true):portrait(index)}
           <div><h2 data-graded-focus tabindex="-1"${showRetry?' aria-describedby="round-retry"':""}>${shortRound?youngScore:score}</h2>
@@ -238,7 +239,7 @@
       else if(r.phase==="feedback") {
         const chosen=api.getEntry(r.chosen);
         const contrast=chosen && shortRound?
-          `<p class="graded-mixup">고른 그림　${esc(chosen.picture)} <strong>${esc(chosen.term)}</strong>　·　정답 <strong>${esc(e.term)}</strong></p>`:
+          `<p class="graded-mixup">고른 그림　${artwork(chosen)} <strong>${esc(chosen.term)}</strong>　·　정답 <strong>${esc(e.term)}</strong></p>`:
           chosen?`<p class="graded-mixup">내가 고른 단어 · ${chosen.picture?esc(chosen.picture)+" ":""}<strong lang="${lang}">${esc(chosen.term)}${chosen.reading && chosen.reading!==chosen.term?" ("+esc(chosen.reading)+")":""}</strong> · ${esc(chosen.meaning)}</p>`:"";
         let streak=0;
         if(r.pos<r.size) for(let j=r.pos;j>=0 && !r.missed.includes(r.queue[j]);j--) streak++;
@@ -255,7 +256,7 @@
         const picturePrompt=r.hint?"같은 그림을 찾아요.":p.gradedVocab.readAloud===false?"듣기를 눌러요.":"듣고 그림을 찾아요.";
         const prompt=mode==="picture"?picturePrompt:mode==="meaning"?"어떤 뜻일까요?":mode==="reading"?"어떻게 읽을까요?":mode==="definition"?"이 풀이에 맞는 단어는?":mode==="context"?"빈칸에 들어갈 단어는?":"이 뜻을 가진 단어는?";
         const pictureClue=mode!=="picture"?"":`<div class="young-listen${r.hint?" matching":""}">
-          ${r.hint?`<span class="young-match"><span class="graded-picture" aria-hidden="true">${esc(e.picture)}</span>${esc(e.term)}</span>`:""}
+          ${r.hint?`<span class="young-match"><span class="graded-picture" aria-hidden="true">${artwork(e)}</span>${esc(e.term)}</span>`:""}
           ${button(icon("sound")+(r.hint?"다시 듣기":"듣기"),"sound","young-replay")}
           ${r.hint?"":button(icon("picture")+"그림 힌트","hint","young-hint")}</div>`;
         const clue=mode==="picture"?pictureClue:mode==="meaning"?esc(e.term)+" "+speak():mode==="reading"?esc(e.term):mode==="definition"?esc(e.definition):mode==="context"?esc(api.cloze(e,lang)):esc(e.meaning)+(lang==="ko" && level>=api.coreLevels.ko && e.gloss?`<p lang="en">${esc(e.gloss)}</p>`:"");
@@ -272,8 +273,8 @@
         const gap=reading?`<strong class="retry-word">${esc(e.term)}</strong>`:'<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>';
         const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(scene?`<div class="graded-clue retry-line" lang="${lang}">${esc(line.before)}${gap}${esc(line.after)}</div>`:`<div class="graded-clue${mode==="picture"?" young-question":""}">${clue}</div>`);
         const answers=writing?answerInput:`<div class="graded-options${mode==="picture" && options.length===3?" picture-trio":""}">${options.map((item,index)=>{
-          const value=esc(line && !reading?line.show(item.term):api.optionValue(item,mode));
           const picture=mode==="picture";
+          const value=picture?artwork(item):esc(line && !reading?line.show(item.term):api.optionValue(item,mode));
           const badge=picture?"":`<span class="graded-option-number" data-number="${index+1}" aria-hidden="true"></span>`;
           return `<button type="button" data-graded="answer" data-value="${esc(item.id)}" ${picture?`class="graded-emoji" aria-label="${esc(item.term)}"${r.hint?"":" disabled"}`:""}>${badge}<span>${value}</span></button>`;
         }).join("")}</div>`;

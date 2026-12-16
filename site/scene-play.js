@@ -138,7 +138,7 @@
       done=false;
       const line=item.sentence && fill(item,lang);
       const card=picture?`<div class="bag-order">${bear(false)}<div>
-        <div class="bag-list">${item.options.map((c,i)=>`<span data-bag-target="${esc(c.id)}" role="img" class="${i?"waiting":"silhouette"}" aria-label="${i?"다음 물건":esc(c.term)}">${i?"?":esc(c.picture)}</span>`).join("")}</div>
+        <div class="bag-list">${item.options.map((c,i)=>`<span data-bag-target="${esc(c.id)}" role="img" class="${i?"waiting":"silhouette"}" aria-label="${i?"다음 물건":esc(c.term)}">${i?"?":window.Picnic.picture(c)}</span>`).join("")}</div>
         ${listen("다시 듣기")}</div></div>
         <p class="bag-tip">그림자와 같은 그림을 눌러요.</p>`:
         item.reverse?`<p class="scene-cue">이 단어는 무슨 뜻일까요?</p><div class="scene-line" lang="${lang}">${esc(item.answer.term)}</div>`:
@@ -146,7 +146,7 @@
       panel.innerHTML=`<header><span>${label} · ${turn+1} / ${list.length}</span><button aria-label="놀이 닫고 단어 카드로" data-recall-close>${icon("close")}</button></header>
         <div class="scene-body${picture?" bag-scene":""}"><div class="scene-heading">${picture?"":vignette(item.title)}<h3 id="scene-heading" data-scene-title tabindex="-1">${esc(item.title)}</h3></div>
         ${card}
-        <div class="scene-choices">${choices(item.options).map(c=>`<button type="button" data-scene-choice="${esc(c.id)}" lang="${item.reverse?"ko":lang}" ${picture?'aria-label="'+esc(c.term)+'"':""}>${esc(picture?c.picture:item.reverse?c.meaning:line.show(c.term))}</button>`).join("")}</div>
+        <div class="scene-choices">${choices(item.options).map(c=>`<button type="button" data-scene-choice="${esc(c.id)}" lang="${item.reverse?"ko":lang}" ${picture?'aria-label="'+esc(c.term)+'"':""}>${picture?window.Picnic.picture(c):esc(item.reverse?c.meaning:line.show(c.term))}</button>`).join("")}</div>
         <p role="status"></p></div>${button("return",opener.closest("[data-recall-summary]")?"결과로 돌아가기":"연습으로 돌아가기","scene-back")}`;
       focusHeading();
       if(picture && aloud) request();
@@ -159,7 +159,8 @@
         mistakes=true;
         b.classList.add("scene-miss");
         const wrong=item.options.find(c=>c.id===b.dataset.sceneChoice);
-        status.textContent=picture?target.picture+" "+target.term+"부터 찾아요.":item.reverse?
+        if(picture) status.innerHTML=window.Picnic.picture(target)+" "+esc(target.term)+"부터 찾아요.";
+        else status.textContent=item.reverse?
           "그건 ‘"+wrong.term+"’의 뜻이에요.":item.why;
         if(picture && aloud) request();
         return;
@@ -171,7 +172,7 @@
         status.textContent=target.term+" ✓";
         if(++step<item.options.length) {
           targets[step].className="silhouette";
-          targets[step].textContent=item.options[step].picture;
+          targets[step].innerHTML=window.Picnic.picture(item.options[step]);
           targets[step].setAttribute("aria-label",item.options[step].term);
           const next=panel.querySelector("[data-scene-choice]:enabled");
           next.classList.remove("scene-miss");
@@ -185,7 +186,7 @@
       played=true;
       const another=list[turn+1];
       const line=item.sentence && fill(item,lang);
-      const result=picture?`<div class="bag-order">${bear(true)}<div class="bag-full">${item.options.map(c=>`<span>${esc(c.picture)}<small>${esc(c.term)}</small></span>`).join("")}</div></div>`:
+      const result=picture?`<div class="bag-order">${bear(true)}<div class="bag-full">${item.options.map(c=>`<span>${window.Picnic.picture(c)}<small>${esc(c.term)}</small></span>`).join("")}</div></div>`:
         `<p class="scene-line" lang="${lang}">${line?esc(line.before):""}<strong>${esc(line?line.show(target.term):target.term)}</strong>${line?esc(line.after):""}</p>
          <p class="scene-after">${esc(item.after || target.meaning)}</p>
          ${item.why?`<p class="scene-why">${esc(item.why)}</p>`:""}

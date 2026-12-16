@@ -27,6 +27,8 @@ def verify(browser, url):
               const ids=Harvest.practiceIds(profile,lang,round), vm={studyLang:lang,profile};
               const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
               const opts={esc,icon:()=>'',speak:()=>{}};
+              // Exercise both an unavailable player and a rejected playback request.
+              if(size===1) opts.playPictureWord=(_term,failed)=>failed();
               Harvest.bind(root,vm,opts);
               RecallPlay.bind(root,vm,{...opts,ids,child:lang==='ko'});
               return {ids,terms:ids.map(id=>GradedVocab.getEntry(id).term),recent};
@@ -55,7 +57,13 @@ def verify(browser, url):
                 if picture.count():
                     all_choices = recall.locator("[data-picture-id]").evaluate_all("bs=>bs.map(b=>b.dataset.pictureId)")
                     assert set(all_choices).issubset(result["ids"])
+                    assert not errors, errors
+                    sample=recall.locator(".recall-picture-cue svg.picnic-picture")
+                    expect(sample).to_be_visible()
+                    assert sample.inner_html()==picture.locator("svg.picnic-picture").inner_html()
+                    expect(recall.locator("[data-recall-picture-hint]")).to_have_count(0)
                     picture.click()
+                    expect(recall.get_by_role("status")).to_have_text("같은 그림을 찾았어요!")
                 else:
                     if not recall.locator("input").count():
                         recall.locator("[data-switch]").click()
@@ -64,6 +72,9 @@ def verify(browser, url):
                     recall.locator("input").press("Enter")
                 recall.locator("[data-recall-next]").click()
             assert set(seen) == set(result["ids"])
+            if lang=="ko":
+                expect(recall.locator(".recall-picture-result")).to_contain_text(f"그림을 보고 {len(seen)}개를 짝지었어요.")
+                expect(recall.locator("[data-recall-retry]")).to_have_count(0)
             recall.locator("[data-recall-close]").click()
             assert page.evaluate("JSON.stringify(studyCloudLocal.snapshot())") == before
     assert not errors, errors

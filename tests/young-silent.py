@@ -153,6 +153,25 @@ def verify(browser, base):
         result=state()
         assert result["correct"]==1 and result["answered"]==3 and not result["recalled"]
         assert result["cards"]["ko/사과"]==s["cards"]["ko/사과"]
+        # Optional practice must also work without audio. A match is not a listening score.
+        voice("off")
+        loc(".round-mistakes>summary").click()
+        loc(".corrections [data-redo=start]").click()
+        expect(loc("[data-pick-redo]").first).to_be_disabled()
+        loc(".redo-help [data-hear]").tap()
+        expect(loc(".redo-sample")).to_contain_text("포도")
+        expect(loc(".redo-help [data-show-picture]")).to_have_count(0)
+        expect(loc(".redo-sample svg.picnic-picture")).to_be_visible()
+        shot("optional-match-320",".redo-choices button,.redo-help button")
+        loc('[data-pick-redo][aria-label="포도"]').tap()
+        expect(loc("[data-redo=next]")).to_have_count(0)
+        expect(loc(".corrections h3")).to_have_text("그림을 보고 찾았어요!")
+        expect(loc(".redo-picture")).to_contain_text("포도")
+        loc("[data-redo=back]").tap()
+        expect(loc(".corrections input:checked")).to_have_count(0)
+        expect(loc(".corrections [data-redo=start]")).to_be_hidden()
+        loc(".round-mistakes>summary").click()
+        assert state()==result
         home()
         page.clock.set_fixed_time(now+timedelta(days=1,seconds=2))
         page.reload()

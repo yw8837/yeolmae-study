@@ -64,8 +64,19 @@ def verify(browser, base):
     click("hint")
     expect(page.locator(".graded-clue .graded-picture")).to_be_visible()
     target=state()["answer"]
+    expect(page.locator(".graded-emoji svg.picnic-picture")).to_have_count(3)
+    def drawing(selector):
+        svg=page.locator(selector+" svg.picnic-picture")
+        expect(svg).to_be_visible()
+        return svg.evaluate("e=>e.innerHTML")
+    model=drawing(".young-match")
+    assert drawing(f'.graded-emoji[data-value="{target}"]')==model
     wrong=page.locator(".graded-emoji").evaluate_all("(els,id)=>els.find(el=>el.dataset.value!==id).dataset.value",target)
+    wrong_image=drawing(f'.graded-emoji[data-value="{wrong}"]')
+    assert wrong_image!=model
     page.locator(f'.graded-emoji[data-value="{wrong}"]').click()
+    assert drawing(".graded-mixup")==wrong_image
+    assert drawing(".young-definition")==model
     expect(page.locator(".graded-mixup")).to_contain_text(wrong.split("/",1)[1])
     page.set_viewport_size({"width":320,"height":568})
     expect(page.locator('.graded-phase-feedback [data-graded="next"]')).to_be_in_viewport(ratio=1)
@@ -92,13 +103,25 @@ def verify(browser, base):
     page.locator(".round-mistakes > summary").click()
     expect(errors_only.locator("article")).to_have_count(1)
     expect(errors_only.locator("dd").first).not_to_have_text("")
+    expect(errors_only.locator(".correction-picture svg.picnic-picture")).to_have_count(2)
+    assert drawing(f'.picture-replay [aria-label="{target.split("/",1)[1]} 다시 듣기"]')==model
     errors_only.locator("[data-redo=start]").click()
+    expect(errors_only.locator(".redo-choices svg.picnic-picture")).to_have_count(3)
+    expect(errors_only.locator("[data-pick-redo]").first).to_be_disabled()
+    errors_only.locator("[data-show-picture]").click()
+    assert drawing(".redo-sample")==model
+    expect(errors_only.locator("[data-show-picture]")).to_have_count(0)
     errors_only.get_by_role("button",name=wrong.split("/",1)[1],exact=True).click()
     errors_only.locator("[data-redo=next]").click()
     errors_only.locator("[data-redo=again]").click()
+    expect(errors_only.locator(".redo-sample")).to_be_hidden()
+    errors_only.locator("[data-hear]").click()
+    expect(errors_only.locator("[data-pick-redo]").first).to_be_enabled()
+    expect(errors_only.locator(".redo-sample")).to_be_hidden()
     errors_only.get_by_role("button",name=target.split("/",1)[1],exact=True).click()
-    errors_only.locator("[data-redo=next]").click()
+    expect(errors_only.locator("[data-redo=next]")).to_have_count(0)
     expect(errors_only).to_contain_text("다시 다 맞혔어요")
+    assert drawing(".redo-picture")==model
     errors_only.locator("[data-redo=back]").click()
     assert state()["score"]==3
     expect(page.locator(".round-settings .growing-seed")).to_contain_text("새싹")

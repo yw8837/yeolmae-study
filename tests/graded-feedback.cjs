@@ -3,6 +3,7 @@ const assert=require("node:assert/strict");
 global.window=global;
 const languages=["ko","en","ja"];
 for(const lang of languages) for(const prefix of ["graded-","graded-ref-","recall-"]) require("../site/"+prefix+lang);
+require("../site/picnic");
 require("../site/graded-practice");
 require("../site/scene-play");
 require("../site/graded-view");
@@ -18,6 +19,19 @@ const view={esc:String,go:blank,icon:blank,number:String};
   // distractors must be drawn from the displayed batch, never hidden content.
   for(const lang of languages){
     await api.load(lang);
+    if(lang==="ko") {
+      const young=api.deck("ko",0);
+      assert.equal(young.length,110);
+      assert.deepEqual(Object.keys(youngPictures),young.map(e=>e.term));
+      assert.equal(new Set(young.map(e=>e.picture)).size,young.length);
+      assert.equal(new Set(young.map(Picnic.picture)).size,young.length);
+      for(const e of young) {
+        const svg=Picnic.picture(e);
+        assert.match(svg,/^<svg class="picnic-picture" [^>]+aria-hidden="true"/);
+        assert.doesNotMatch(svg,/<(?!\/?(?:svg|path|circle|ellipse|rect|line|polyline|polygon|g)\b)|href|url\(|\bon\w+\s*=/i);
+      }
+      assert.doesNotMatch(Picnic.picture({term:"constructor",picture:"<i>"}),/<svg|<i>|function/);
+    }
     for(const level of api.labels[lang].keys()){
       const p={}; api.select(p,lang,level); api.start(p,lang,now);
       const r=api.current(p,lang), initial=r.queue.slice(0,r.size);
@@ -44,6 +58,8 @@ const view={esc:String,go:blank,icon:blank,number:String};
         assert.equal(row.mine,api.optionValue(wrong,mode));
         if(mode==="picture") {
           assert.equal(row.labels[row.mine],wrong.term);
+          assert.equal(row.optionPictures.get(row.mine),Picnic.picture(wrong));
+          assert.equal(row.optionPictures.get(row.answer),Picnic.picture(target));
           continue;
         }
         assert.equal(row.firstHint,row.hints.get(row.mine));

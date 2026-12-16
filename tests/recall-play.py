@@ -96,6 +96,12 @@ def verify(browser, url):
                 if pictures.count():
                     expect(game.locator("[data-recall-audio]")).to_be_visible()
                     game.locator("[data-recall-audio]").click()
+                    # Layout checks use a silent voice stub. Choose the explicit
+                    # visual route rather than claiming independent listening.
+                    if game.locator("[data-recall-picture-hint]").count():
+                        game.locator("[data-recall-picture-hint]").click()
+                    expect(game.locator(".recall-picture-cue")).to_be_visible()
+                    expect(game.locator("[data-recall-picture-hint]")).to_have_count(0)
                     if wrong and len(seen) == 1:
                         bad = next(i for i, value in enumerate(pictures.evaluate_all(
                             "bs=>bs.map(b=>b.dataset.pictureId)")) if value != ident)
@@ -287,6 +293,15 @@ def verify(browser, url):
 
         # Self-rated cards also offer optional recall when the batch ends.
         page.goto(url + "#flash")
+        if lang == "ko":
+            # Reuse the production audio callbacks, including timeout and cancellation.
+            page.evaluate("""()=>{
+              const bind=RecallPlay.bind;
+              RecallPlay.bind=(root,vm,helpers)=>{
+                window.flashHelpers=helpers;
+                return bind(root,vm,helpers);
+              };
+            }""")
         for _ in range(5):
             page.locator('[data-flash="flip"]').click()
             page.locator('[data-flash="know"]').click()
@@ -306,10 +321,103 @@ def verify(browser, url):
         expect(game).to_have_count(0)
         expect(opener).to_be_focused()
         assert snapshot() == before
+        if lang == "ko":
+            picture_sound(page)
         print("RECALL_LANGUAGE_OK", lang, level, flush=True)
         ctx.close()
     assert not failures, failures
     print("RECALL_PLAY_OK 3 languages, Japanese N1, hints/errors/subset retry, typing/tile replay, focus, score integrity, flash, 64 layouts")
+
+
+def picture_sound(page):
+    """Real muted noun, visual fallback, stale callback and automatic-sound preference."""
+    before = page.evaluate("studyCloudLocal.snapshot()")
+    page.set_viewport_size({"width":320,"height":568})
+    page.evaluate("""()=>{
+      window.recallSound={mode:'real',jobs:[],players:[]};
+      const qa=recallSound, original=hangulAudio.play, play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){this.muted=true;qa.players.push(this);return play.call(this);};
+      hangulAudio.play=(button,lang,text,options)=>{
+        if(qa.mode==='real')return original(button,lang,text,options);
+        qa.jobs.push(options);return true;
+      };
+      if(window.speechSynthesis) speechSynthesis.speak=u=>u.onerror?.();
+      qa.restore=()=>{hangulAudio.play=original;HTMLMediaElement.prototype.play=play;};
+      const profile=structuredClone(studyCloudLocal.snapshot().profiles[0]);
+      profile.gradedVocab.readAloud=true;
+      const ids=GradedVocab.deck('ko',0).slice(0,3).map(e=>e.id);
+      const root=document.createElement('section');root.id='recall-sound-fixture';
+      root.innerHTML=RecallPlay.launchLabel('ko',true,ids.length);
+      document.querySelector('#app').append(root);
+      qa.mount=(aloud)=>{
+        profile.gradedVocab.readAloud=aloud;
+        RecallPlay.bind(root,{profile,studyLang:'ko'},{esc:s=>String(s).replace(/[&<>\"]/g,''),
+          icon:()=>'',speak:flashHelpers.speak,playPictureWord:flashHelpers.playPictureWord,stopYoungAudio:flashHelpers.stopYoungAudio,
+          ids,child:true,round:{source:'flash',phase:'done',queue:ids,size:ids.length}});
+      };
+      qa.mount(true);root.querySelector('[data-recall]').click();
+    }""")
+    game = page.locator('#recall-sound-fixture dialog[open]')
+
+    def right():
+        ident = game.locator('[data-recall-id]').get_attribute('data-recall-id')
+        return game.locator(f'[data-picture-id="{ident}"]')
+
+    try:
+        wait_until(page, "recallSound.players.length===1 && recallSound.players[0].ended && recallSound.players[0].currentTime>0")
+        assert page.evaluate("""()=>{const term=document.querySelector('#recall-sound-fixture [data-recall-id]').dataset.recallId.slice(3);
+          return recallSound.players[0].src===(window.youngClips?.[term] || window.youngStarterClips?.[term]);}""")
+        expect(game.locator('.recall-picture-cue')).to_be_hidden()
+        right().click()
+        page.evaluate("recallSound.mode='late'")
+        game.locator('[data-recall-next]').click()
+        expect(game.locator('[data-recall-audio]')).to_have_attribute('aria-busy','true')
+        page.evaluate('window.oldRecallJob=recallSound.jobs.at(-1)')
+        game.locator('[data-recall-picture-hint]').click()
+        expect(game.locator('.recall-picture-cue .picnic-picture')).to_be_visible()
+        right().click()
+        expect(game.locator('[role=status]')).to_have_text('같은 그림을 찾았어요!')
+        game.locator('[data-recall-next]').click()
+        page.evaluate('oldRecallJob.failed();oldRecallJob.ended()')
+        expect(game.locator('.recall-picture-cue')).to_be_hidden()
+        # The current recording and device voice both fail.
+        page.evaluate('recallSound.jobs.at(-1).failed()')
+        expect(game.locator('.recall-picture-cue .picnic-picture')).to_be_visible()
+        expect(game.locator('[role=status]')).to_contain_text('소리가 안 나요')
+        expect(game.locator('[data-recall-picture-hint]')).to_have_count(0)
+        expect(game.locator('.recall-picture-cue')).to_be_in_viewport(ratio=1)
+        expect(game.locator('[data-picture-id]').last).to_be_in_viewport(ratio=1)
+        assert game.locator('.recall-picture-cue svg').inner_html() == right().locator('svg').inner_html()
+        right().click()
+        game.locator('[data-recall-next]').click()
+        expect(game.locator('[data-recall-retry]')).to_have_count(0)
+        expect(game.locator('.recall-picture-result')).to_contain_text('한 번에 찾은 그림 1개')
+        expect(game.locator('.recall-picture-result')).to_contain_text('짝지은 그림 2개')
+        expect(game.locator('[data-recall-summary]')).not_to_contain_text('연속 정답')
+        game.locator('[data-recall-close]').click()
+        page.evaluate("recallSound.jobs=[];recallSound.mount(false);document.querySelector('#recall-sound-fixture [data-recall]').click()")
+        assert page.evaluate('recallSound.jobs.length') == 0
+        game.locator('[data-recall-picture-hint]').click()
+        expect(game.locator('.recall-picture-cue')).to_be_visible()
+        assert page.evaluate('recallSound.jobs.length') == 0
+        game.locator('[data-recall-close]').click()
+        page.evaluate("recallSound.mount(true);document.querySelector('#recall-sound-fixture [data-recall]').click()")
+        expect(game.locator('[data-recall-audio]')).to_have_attribute('aria-busy','true')
+        page.evaluate("window.interrupted=recallSound.jobs.at(-1)")
+        question=game.locator('[data-recall-id]').get_attribute("data-recall-id")
+        game.locator('[data-scene-open]').click()
+        game.locator('[data-scene-return]').click()
+        page.evaluate("interrupted.failed();interrupted.ended()")
+        expect(game.locator('[data-recall-id]')).to_have_attribute("data-recall-id",question)
+        expect(game.locator('[data-recall-audio][aria-busy]')).to_have_count(0)
+        expect(game.locator('.recall-picture-cue')).to_be_hidden()
+        assert page.evaluate('studyCloudLocal.snapshot()') == before
+    finally:
+        page.evaluate("""()=>{
+          const root=document.querySelector('#recall-sound-fixture');
+          root.querySelector('dialog[open] [data-recall-close]')?.click();
+          recallSound.restore();root.remove();
+        }""")
 
 
 if __name__ == "__main__":

@@ -93,6 +93,10 @@ def verify(browser, url):
                                 and target[len(part):len(part)+1] not in "ゃゅょぁぃぅぇぉャュョァィゥェォ"), None)
                 if fitting is not None:
                     tile.nth(fitting).click()
+            # The player clears aria-busy on completion and cancellation.
+            # Preserve the settled question exactly, including all its choices.
+            if lang == "ko" and level == 0:
+                expect(game.locator("[data-recall-audio][aria-busy]")).to_have_count(0)
             fragment = game.locator("[data-recall-id]").evaluate("e=>e.outerHTML")
 
             def unchanged():
@@ -165,6 +169,8 @@ def verify(browser, url):
                     expect(bag).to_have_count(2)
                     expect(panel.locator(".bag-list .silhouette")).to_have_count(1)
                     expect(panel.locator(".bag-list .waiting")).to_have_text("?")
+                    expect(panel.locator(".bag-list .silhouette svg.picnic-picture")).to_be_visible()
+                    expect(panel.locator("[data-scene-choice] svg.picnic-picture")).to_have_count(2)
                     targets = bag.evaluate_all("es=>es.map(e=>e.dataset.bagTarget)")
                     assert sorted(targets) == sorted(choices), (targets, choices)
                     identity = tuple(targets)
@@ -203,7 +209,9 @@ def verify(browser, url):
                     expect(panel.locator(".bag-list .waiting")).to_have_count(0)
                     expect(panel.locator(".bag-list .packed")).to_have_count(1)
                     listen(page.evaluate("id=>GradedVocab.getEntry(id).term", targets[1]))
+                    expect(panel.locator(".bag-list .silhouette svg.picnic-picture")).to_be_visible()
                     choose(targets[1])
+                    expect(panel.locator(".bag-full svg.picnic-picture")).to_have_count(2)
                 expect(panel.locator("[data-scene-solved]")).to_be_visible()
                 if lang == "ja":
                     listen(data["scene"][2].replace("＿", data["answer"]))
