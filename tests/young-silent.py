@@ -62,9 +62,11 @@ def verify(browser, base):
         page.goto(base+"?lang=ko")
         loc("#trial-round .primary").click()
         expect(loc(".graded-phase-teach")).to_be_visible(timeout=18000)
-        expect(loc("[data-young-status]")).to_contain_text("소리")
-        shot("teach-320",'[data-graded="next"]')
-        for _ in range(3):
+        page.evaluate("document.fonts.ready")
+        for index in range(3):
+            expect(loc("[data-young-status]")).to_contain_text("소리")
+            expect(loc(".young-voice-note")).to_be_in_viewport(ratio=1)
+            shot("teach-320" if index==0 else f"teach-{index+1}-320", ".graded-phase-teach button")
             op("next").tap()
         expect(loc(".young-match")).to_contain_text("사과")
         expect(loc("[data-young-status]")).to_contain_text("그림")
