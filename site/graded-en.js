@@ -64,35 +64,35 @@ window.StudyVocabEN = [
       "너의, 당신의",
       "",
       "What is your name?",
-      "이름이 무엇인가요?"
+      "네 이름은 뭐니?"
     ],
     [
       "his",
       "그의",
       "",
-      "He put his black bag on the chair.",
-      "그는 검은 가방을 의자 위에 놓았다."
+      "His bike is red.",
+      "그의 자전거는 빨간색이다."
     ],
     [
       "her",
       "그녀의",
       "",
-      "She is happy to see her friend.",
-      "그녀는 친구를 만나서 기쁘다."
+      "Her friend plays the piano.",
+      "그녀의 친구는 피아노를 친다."
     ],
     [
       "our",
       "우리의",
       "",
-      "We go to our school by bus.",
-      "우리는 버스를 타고 학교에 간다."
+      "Our school has a big garden.",
+      "우리 학교에는 큰 정원이 있다."
     ],
     [
       "their",
       "그들의",
       "",
-      "They live in a big house with their dog.",
-      "그들은 개와 함께 큰 집에 산다."
+      "Their house is big.",
+      "그들의 집은 크다."
     ],
     [
       "this",
@@ -134,7 +134,7 @@ window.StudyVocabEN = [
       "무엇",
       "",
       "What is your name?",
-      "이름이 무엇인가요?"
+      "네 이름은 뭐니?"
     ],
     [
       "where",
@@ -280,8 +280,8 @@ window.StudyVocabEN = [
       "a",
       "하나의; 어떤",
       "",
-      "A pen and a pencil are on the desk.",
-      "책상 위에 펜 한 자루와 연필 한 자루가 있다."
+      "I need a pen.",
+      "펜 한 자루가 필요해."
     ],
     [
       "the",
@@ -386,7 +386,7 @@ window.StudyVocabEN = [
       "이름",
       "",
       "What is your name?",
-      "이름이 무엇인가요?"
+      "네 이름은 뭐니?"
     ],
     [
       "person",
@@ -532,8 +532,8 @@ window.StudyVocabEN = [
       "pen",
       "펜",
       "",
-      "A pen and a pencil are on the desk.",
-      "책상 위에 펜 한 자루와 연필 한 자루가 있다."
+      "I need a pen.",
+      "펜 한 자루가 필요해."
     ],
     [
       "pencil",
@@ -952,8 +952,8 @@ window.StudyVocabEN = [
       "day",
       "하루; 낮",
       "",
-      "The first day of school is busy, and the last day is fun.",
-      "학교 첫날은 바쁘고 마지막 날은 즐겁다."
+      "A day has 24 hours.",
+      "하루는 24시간이다."
     ],
     [
       "night",
@@ -1155,8 +1155,8 @@ window.StudyVocabEN = [
       "do",
       "하다",
       "",
-      "What do you do after school?",
-      "방과 후에 무엇을 하니?"
+      "I do my homework after school.",
+      "나는 방과 후에 숙제를 한다."
     ],
     [
       "go",
@@ -1176,8 +1176,8 @@ window.StudyVocabEN = [
       "get",
       "얻다; 받다",
       "",
-      "I get a book from the library every week.",
-      "나는 매주 도서관에서 책을 빌린다."
+      "I get a letter from my aunt every week.",
+      "나는 매주 이모에게서 편지를 받는다."
     ],
     [
       "make",
@@ -1647,8 +1647,8 @@ window.StudyVocabEN = [
       "week",
       "일주일, 주",
       "",
-      "I work five days a week and rest at the weekend.",
-      "나는 일주일에 닷새 일하고 주말에는 쉰다."
+      "There are seven days in a week.",
+      "일주일은 7일이다."
     ],
     [
       "weekend",
@@ -2249,15 +2249,15 @@ window.StudyVocabEN = [
       "supermarket",
       "슈퍼마켓",
       "",
-      "This supermarket is bigger than the market near my home.",
-      "이 슈퍼마켓은 집 근처 시장보다 크다."
+      "The supermarket is open until ten.",
+      "슈퍼마켓은 열 시까지 문을 연다."
     ],
     [
       "market",
       "시장",
       "",
-      "This supermarket is bigger than the market near my home.",
-      "이 슈퍼마켓은 집 근처 시장보다 크다."
+      "I buy fruit at the local market.",
+      "나는 동네 시장에서 과일을 산다."
     ],
     [
       "office",
@@ -2354,36 +2354,36 @@ window.StudyVocabEN = [
       "game",
       "게임; 경기",
       "",
-      "Football is a sport, and we need a ball to play the game.",
-      "축구는 운동 경기이고 경기를 하려면 공이 필요하다."
+      "Our team won the game by two points.",
+      "우리 팀은 두 점 차로 경기에서 이겼다."
     ],
     [
       "sport",
       "스포츠, 운동 경기",
       "",
-      "Football is a sport, and we need a ball to play the game.",
-      "축구는 운동 경기이고 경기를 하려면 공이 필요하다."
+      "Swimming is my favorite sport.",
+      "수영은 내가 가장 좋아하는 스포츠다."
     ],
     [
       "ball",
       "공",
       "",
-      "Football is a sport, and we need a ball to play the game.",
-      "축구는 운동 경기이고 경기를 하려면 공이 필요하다."
+      "Please kick the ball to me.",
+      "나한테 공을 차 줘."
     ],
     [
       "shirt",
       "셔츠",
       "",
-      "I wear a shirt to work and a T-shirt at home.",
-      "일할 때는 셔츠를, 집에서는 티셔츠를 입는다."
+      "He wore a white shirt and a tie.",
+      "그는 흰 셔츠를 입고 넥타이를 맸다."
     ],
     [
       "T-shirt",
       "티셔츠",
       "",
-      "I wear a shirt to work and a T-shirt at home.",
-      "일할 때는 셔츠를, 집에서는 티셔츠를 입는다."
+      "I wear a T-shirt and shorts at home.",
+      "나는 집에서 티셔츠와 반바지를 입는다."
     ],
     [
       "pants",
@@ -3154,8 +3154,8 @@ window.StudyVocabEN = [
       "writer",
       "작가",
       "",
-      "An artist drew the pictures for the writer's new book.",
-      "화가가 그 작가의 새 책에 들어갈 그림을 그렸다."
+      "The writer published her first novel at twenty.",
+      "그 작가는 스무 살에 첫 소설을 출간했다."
     ],
     [
       "actor",
@@ -3350,22 +3350,22 @@ window.StudyVocabEN = [
       "every",
       "모든; 매",
       "",
-      "Every student helped another student check the other answers.",
-      "모든 학생이 다른 학생을 도와 나머지 답을 확인했다."
+      "The bus comes every ten minutes.",
+      "버스는 10분마다 온다."
     ],
     [
       "another",
       "또 하나의; 다른",
       "",
-      "Every student helped another student check the other answers.",
-      "모든 학생이 다른 학생을 도와 나머지 답을 확인했다."
+      "I'd like another slice of cake, please.",
+      "케이크를 한 조각 더 주세요."
     ],
     [
       "other",
       "다른",
       "",
-      "Every student helped another student check the other answers.",
-      "모든 학생이 다른 학생을 도와 나머지 답을 확인했다."
+      "She waved with her other hand.",
+      "그녀는 다른 쪽 손을 흔들었다."
     ],
     [
       "enough",
@@ -3392,22 +3392,22 @@ window.StudyVocabEN = [
       "most",
       "가장 많은; 대부분의",
       "",
-      "Most people had a few questions, but we had little time.",
-      "대부분 몇 가지 질문이 있었지만 시간이 별로 없었다."
+      "Most seats were empty because few people came.",
+      "찾아온 사람이 적어서 대부분의 자리가 비어 있었다."
     ],
     [
       "few",
       "적은 수의",
       "",
-      "Most people had a few questions, but we had little time.",
-      "대부분 몇 가지 질문이 있었지만 시간이 별로 없었다."
+      "Most seats were empty because few people came.",
+      "찾아온 사람이 적어서 대부분의 자리가 비어 있었다."
     ],
     [
       "little",
       "적은 양의; 작은",
       "",
-      "Most people had a few questions, but we had little time.",
-      "대부분 몇 가지 질문이 있었지만 시간이 별로 없었다."
+      "We have little time before the train leaves.",
+      "기차가 떠나기까지 시간이 얼마 남지 않았다."
     ],
     [
       "several",
@@ -3616,8 +3616,8 @@ window.StudyVocabEN = [
       "traffic",
       "교통; 차량 통행",
       "",
-      "Wait at the traffic light until the traffic stops.",
-      "차량 통행이 멈출 때까지 신호등 앞에서 기다리세요."
+      "Traffic is heavy during rush hour.",
+      "출퇴근 시간에는 차량 통행이 많다."
     ],
     [
       "crosswalk",
@@ -3630,8 +3630,8 @@ window.StudyVocabEN = [
       "traffic light",
       "교통 신호등",
       "",
-      "Wait at the traffic light until the traffic stops.",
-      "차량 통행이 멈출 때까지 신호등 앞에서 기다리세요."
+      "Turn left at the next traffic light.",
+      "다음 신호등에서 왼쪽으로 도세요."
     ],
     [
       "sidewalk",
@@ -4169,15 +4169,15 @@ window.StudyVocabEN = [
       "agree",
       "동의하다",
       "",
-      "We agree about the price but disagree about the color.",
-      "우리는 가격에는 동의하지만 색상에는 의견이 다르다."
+      "I agree with you about the price.",
+      "가격에 대해서는 네 의견에 동의해."
     ],
     [
       "disagree",
       "동의하지 않다",
       "",
-      "We agree about the price but disagree about the color.",
-      "우리는 가격에는 동의하지만 색상에는 의견이 다르다."
+      "I disagree with the decision to close the library.",
+      "나는 도서관을 폐쇄하기로 한 결정에 동의하지 않는다."
     ],
     [
       "promise",
@@ -4549,8 +4549,8 @@ window.StudyVocabEN = [
       "society",
       "사회",
       "",
-      "Food is part of a society's culture, and recipes can preserve tradition.",
-      "음식은 사회 문화의 일부이며 조리법은 전통을 이어 줄 수 있다."
+      "The internet has changed how people in our society communicate.",
+      "인터넷은 우리 사회에서 사람들이 소통하는 방식을 바꾸었다."
     ],
     [
       "culture",
@@ -5403,22 +5403,22 @@ window.StudyVocabEN = [
       "necessary",
       "필요한",
       "",
-      "It is necessary to plan carefully; the trip is possible, not impossible.",
-      "신중한 계획이 필요하다. 그 여행은 불가능한 것이 아니라 할 수 있는 일이다."
+      "Is a passport necessary for this trip?",
+      "이번 여행에 여권이 필요한가요?"
     ],
     [
       "possible",
       "가능한",
       "",
-      "It is necessary to plan carefully; the trip is possible, not impossible.",
-      "신중한 계획이 필요하다. 그 여행은 불가능한 것이 아니라 할 수 있는 일이다."
+      "Is it possible to change my flight?",
+      "제 항공편을 변경할 수 있나요?"
     ],
     [
       "impossible",
       "불가능한",
       "",
-      "It is necessary to plan carefully; the trip is possible, not impossible.",
-      "신중한 계획이 필요하다. 그 여행은 불가능한 것이 아니라 할 수 있는 일이다."
+      "The snow made it impossible to drive.",
+      "눈 때문에 운전이 불가능해졌다."
     ],
     [
       "likely",
@@ -6035,15 +6035,15 @@ window.StudyVocabEN = [
       "fee",
       "수수료; 요금",
       "",
-      "There is a monthly fee, but no additional charge for delivery.",
-      "월 이용료는 있지만 배송에 추가 요금은 없다."
+      "The consultant earned a fee for reviewing the proposal.",
+      "컨설턴트는 제안서를 검토하고 수수료를 받았다."
     ],
     [
       "charge",
       "요금; 청구하다",
       "",
-      "There is a monthly fee, but no additional charge for delivery.",
-      "월 이용료는 있지만 배송에 추가 요금은 없다."
+      "How much do you charge for delivery?",
+      "배송료를 얼마 청구하시나요?"
     ],
     [
       "interest rate",
@@ -6140,22 +6140,22 @@ window.StudyVocabEN = [
       "leave of absence",
       "휴직",
       "",
-      "Ask whether a leave of absence should be recorded as sick leave or annual leave.",
-      "휴가를 병가로 기록해야 할지 연차로 기록해야 할지 문의하세요."
+      "She took a six-month leave of absence to care for her father.",
+      "그녀는 아버지를 돌보기 위해 6개월간 휴직했다."
     ],
     [
       "sick leave",
       "병가",
       "",
-      "Ask whether a leave of absence should be recorded as sick leave or annual leave.",
-      "휴가를 병가로 기록해야 할지 연차로 기록해야 할지 문의하세요."
+      "I took two days of sick leave to recover from the flu.",
+      "독감에서 회복하려고 이틀간 병가를 냈다."
     ],
     [
       "annual leave",
       "연차 휴가",
       "",
-      "Ask whether a leave of absence should be recorded as sick leave or annual leave.",
-      "휴가를 병가로 기록해야 할지 연차로 기록해야 할지 문의하세요."
+      "I have five days of annual leave left this year.",
+      "올해 쓸 수 있는 연차 휴가가 닷새 남았다."
     ],
     [
       "overtime",
@@ -6217,15 +6217,15 @@ window.StudyVocabEN = [
       "confirm",
       "확인하다; 확정하다",
       "",
-      "Please confirm your attendance so we can send the final confirmation.",
-      "최종 확정 안내를 보내 드릴 수 있도록 참석 여부를 확인해 주세요."
+      "Please confirm your attendance by Friday.",
+      "금요일까지 참석 여부를 확인해 주세요."
     ],
     [
       "confirmation",
       "확인; 확정 통지",
       "",
-      "Please confirm your attendance so we can send the final confirmation.",
-      "최종 확정 안내를 보내 드릴 수 있도록 참석 여부를 확인해 주세요."
+      "You will receive confirmation of your booking by email.",
+      "예약 확정 안내를 이메일로 받으실 거예요."
     ],
     [
       "reservation",
@@ -6567,15 +6567,15 @@ window.StudyVocabEN = [
       "contract",
       "계약; 계약서",
       "",
-      "The procurement team reviewed the contract before ordering the equipment.",
-      "조달팀은 장비를 주문하기 전에 계약서를 검토했다."
+      "The supplier is under contract to deliver 500 units a month.",
+      "공급업체는 계약에 따라 매달 제품 500개를 납품해야 한다."
     ],
     [
       "agreement",
       "합의; 계약",
       "",
-      "Read the terms and conditions before signing the agreement.",
-      "계약서에 서명하기 전에 거래 조건을 읽어 보세요."
+      "After hours of negotiation, both sides reached an agreement on price.",
+      "양측은 몇 시간의 협상 끝에 가격에 합의했다."
     ],
     [
       "clause",
@@ -6588,8 +6588,8 @@ window.StudyVocabEN = [
       "terms and conditions",
       "계약·거래 조건",
       "",
-      "Read the terms and conditions before signing the agreement.",
-      "계약서에 서명하기 전에 거래 조건을 읽어 보세요."
+      "Read the terms and conditions before placing your order.",
+      "주문하기 전에 거래 조건을 읽어 보세요."
     ],
     [
       "renewal",
@@ -7563,15 +7563,15 @@ window.StudyVocabEN = [
       "data",
       "자료, 데이터",
       "",
-      "The dataset contains data from schools in five different regions.",
-      "그 자료 집합에는 다섯 지역의 학교에서 수집한 자료가 담겨 있다."
+      "The researchers collected data on rainfall at ten sites.",
+      "연구진은 열 곳에서 강수량 자료를 수집했다."
     ],
     [
       "dataset",
       "자료 집합",
       "",
-      "The dataset contains data from schools in five different regions.",
-      "그 자료 집합에는 다섯 지역의 학교에서 수집한 자료가 담겨 있다."
+      "The dataset contains test scores from 30 schools.",
+      "이 자료 집합에는 30개 학교의 시험 점수가 들어 있다."
     ],
     [
       "observation",
@@ -9756,36 +9756,36 @@ window.StudyVocabEN = [
       "equivocal",
       "모호한; 단정하기 어려운",
       "",
-      "The evidence remains equivocal, despite the report's unequivocal recommendation.",
-      "보고서의 단호한 권고에도 불구하고 근거는 여전히 단정하기 어렵다."
+      "The committee gave an equivocal answer that left both options open.",
+      "위원회는 두 가능성을 모두 열어 둔 채 모호한 답변을 내놓았다."
     ],
     [
       "unequivocal",
       "명백한",
       "",
-      "The evidence remains equivocal, despite the report's unequivocal recommendation.",
-      "보고서의 단호한 권고에도 불구하고 근거는 여전히 단정하기 어렵다."
+      "Her refusal was unequivocal, so we stopped asking.",
+      "그녀의 거절 의사가 명백해서 우리는 더 이상 부탁하지 않았다."
     ],
     [
       "plausible",
       "그럴듯한",
       "",
-      "The explanation seems plausible, but it becomes untenable unless its assumptions are tenable.",
-      "그 설명은 그럴듯하지만 가정들을 방어할 수 없다면 유지하기 어려워진다."
+      "His excuse sounded plausible, so nobody checked it.",
+      "그의 핑계가 그럴듯하게 들려서 아무도 확인하지 않았다."
     ],
     [
       "tenable",
       "논리적으로 방어 가능한",
       "",
-      "The explanation seems plausible, but it becomes untenable unless its assumptions are tenable.",
-      "그 설명은 그럴듯하지만 가정들을 방어할 수 없다면 유지하기 어려워진다."
+      "Her position remains tenable even under close scrutiny.",
+      "그녀의 입장은 면밀히 검토해도 여전히 논리적으로 방어할 수 있다."
     ],
     [
       "untenable",
       "유지·방어하기 어려운",
       "",
-      "The explanation seems plausible, but it becomes untenable unless its assumptions are tenable.",
-      "그 설명은 그럴듯하지만 가정들을 방어할 수 없다면 유지하기 어려워진다."
+      "The new evidence made the original claim untenable.",
+      "새로운 증거 때문에 원래 주장을 더 이상 방어하기 어려워졌다."
     ],
     [
       "contentious",

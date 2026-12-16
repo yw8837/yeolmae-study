@@ -98,23 +98,50 @@
       const root=app.querySelector(".corrections");
       if(!root || !rows.length) return;
       const initial=root.innerHTML;
-      const vocab=!!root.closest(".vocab-result:not(.young-result)");
+      const vocab=root.closest(".vocab-result:not(.young-result)");
+      const mistakes=root.closest(".round-mistakes");
+      const summary=mistakes?.querySelector("summary");
+      const summaryHTML=summary?.innerHTML;
+      const initialLabel=root.getAttribute("aria-label");
+      // A recap is a study aid on the result, but an answer key inside a question.
+      function setQuestion(active) {
+        if(!vocab) return;
+        vocab.toggleAttribute("data-answering",active);
+        const recap=vocab.querySelector(".all-answers");
+        if(active) {
+          recap.open=false;
+          vocab.querySelector(".practice-goal").open=false;
+        }
+        recap.hidden=active;
+        const retry=vocab.querySelector("#round-retry");
+        if(retry) {
+          retry.hidden=active;
+          const heading=vocab.querySelector(".round-celebration h2");
+          if(active) heading.removeAttribute("aria-describedby");
+          else heading.setAttribute("aria-describedby",retry.id);
+        }
+      }
       const young=!!root.closest(".young-result") && rows.every(row=>row.labels && row.optionPictures);
-      const trackPractice=vocab || young;
+      const trackPractice=!!vocab || young;
       let guided=false;
       const answerFor=row=>young?`<span class="redo-picture">${row.optionPictures.get(row.answer)}${esc(row.labels[row.answer])}</span>`:esc(row.answer);
       // Optional practice is local to this open result. Never amend first attempts.
       const solved=new Set(), checked=new Set();
       let selected=[], queue=[], pos=0, remaining=[], options=[], locked=false;
       const button=(op,label,cls="primary")=>`<button type="button" class="button ${cls}" data-redo="${op}">${label}</button>`;
-      const back=button("back","오답 목록으로","quiet");
+      const back=button("back",vocab?"내 답과 정답 비교":"오답 목록으로","quiet");
       function show(html,practicing=true) {
-        if(vocab) root.toggleAttribute("data-practicing",practicing);
+        if(vocab) {
+          root.toggleAttribute("data-practicing",practicing);
+          root.setAttribute("aria-label",practicing?"오답 연습":initialLabel);
+          summary.innerHTML=practicing?`연습 닫고 결과 보기 ${icon("close")}`:summaryHTML;
+        }
         root.innerHTML=html;
+        if(vocab && !mistakes.open) return;
         const title=root.querySelector("h3");
         title.tabIndex=-1;
         title.focus({preventScroll:true});
-        const target=vocab && !practicing?root.closest(".round-mistakes"):root;
+        const target=vocab && !practicing?mistakes:root;
         target.scrollIntoView({block:"start"});
       }
       function update() {
@@ -127,6 +154,7 @@
       }
       root.onchange=event=>{if(event.target.type==="checkbox") update();};
       function finish(lastCorrect) {
+        setQuestion(false);
         const count=trackPractice?selected.length:queue.length;
         let title=remaining.length?"조금 더 연습해 볼까요?":"다시 다 맞혔어요!";
         const score=`${count}개 중 ${count-remaining.length}개를 맞혔어요`;
@@ -171,6 +199,7 @@
       function ask() {
         if(pos===queue.length) return finish();
         locked=false;
+        setQuestion(true);
         const i=queue[pos], row=rows[i];
         options=shuffle(row.options || []);
         const input=options.length ? `<div class="redo-choices">${options.map((value,j)=>
@@ -215,6 +244,28 @@
         status.focus({preventScroll:true});
         status.scrollIntoView({block:vocab?"center":"nearest"});
       }
+      function returnToList() {
+        setQuestion(false);
+        show(initial,false);
+        if(trackPractice && solved.size && !checked.size && root.querySelector(".correction-list") && rows.every((row,i)=>solved.has(i) || row.recovered)) {
+          root.querySelector("h3").textContent="첫 오답 "+rows.length+"개, 다시 맞혔어요";
+        }
+        root.querySelectorAll("input").forEach(e=>{
+          const i=Number(e.value);
+          e.checked=checked.has(i);
+          if(solved.has(i)) {
+            const label=e.parentElement.querySelector("span");
+            label.textContent=rows[i].prompt;
+            const note=document.createElement("small");
+            note.textContent="연습에서 맞힘";
+            label.append(note);
+          }
+        });
+        update();
+      }
+      if(vocab) mistakes.addEventListener("toggle",()=>{
+        if(!mistakes.open && root.hasAttribute("data-practicing")) returnToList();
+      });
       root.onclick=event=>{
         const b=event.target.closest("button");
         if(!b || b.disabled) return;
@@ -235,24 +286,7 @@
           queue=redo==="again"?remaining:selected;
           remaining=[]; pos=0; ask();
         } else if(redo==="next") {pos++;ask();}
-        else if(redo==="back") {
-          show(initial,false);
-          if(trackPractice && solved.size && !checked.size && root.querySelector(".correction-list") && rows.every((row,i)=>solved.has(i) || row.recovered)) {
-            root.querySelector("h3").textContent="첫 오답 "+rows.length+"개, 다시 맞혔어요";
-          }
-          root.querySelectorAll("input").forEach(e=>{
-            const i=Number(e.value);
-            e.checked=checked.has(i);
-            if(solved.has(i)) {
-              const label=e.parentElement.querySelector("span");
-              label.textContent=rows[i].prompt;
-              const note=document.createElement("small");
-              note.textContent="연습에서 맞힘";
-              label.append(note);
-            }
-          });
-          update();
-        }
+        else if(redo==="back") returnToList();
       };
       update();
     }

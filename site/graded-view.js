@@ -14,12 +14,13 @@
   };
   // Recall covers the entire retry queue. The comparison below is narrower:
   // only submitted wrong answers have an original response to compare.
-  function retrySummary(r,shortRound,word) {
+  function retrySummary(r,shortRound,lang,word,reading) {
     const corrected=r.recalled?.length || 0;
     const missed=r.missed.length;
     if(!corrected) return missed===r.size?"다시 볼 단어를 아래에 모았어요.":"";
     if(shortRound) return `다시 도전해 ${corrected}개를 더 맞혔어요.`;
-    if(word) return `다시 맞혔어요 · ${word}`;
+    if(reading) return `이번엔 읽기를 맞혔어요 <strong class="retry-reading" lang="ja">${word} <span>${reading}</span></strong>`;
+    if(word) return `다시 맞혔어요 · <strong lang="${lang}">${word}</strong>`;
     if(corrected<missed) return `다시 푼 ${missed}개 중 ${corrected}개를 맞혔어요.`;
     if(missed===r.size) return missed===1?"다시 풀어서 맞혔어요.":`다시 풀어 ${missed}개 모두 맞혔어요.`;
     return `놓친 ${corrected}개도 다시 맞혔어요.`;
@@ -152,9 +153,9 @@
       const now=Date.now(), ids=r.queue.slice(0,r.size), cards=p.gradedVocab.cards;
       // A scheduled test should start without showing its answer on the way in.
       const id=r.recalled?.[0];
-      const word=!shortRound && r.missed.length===1 && id && cards[id]?.[1]>now
-        ? `<strong lang="${lang}">${esc(api.getEntry(id).term)}</strong>` : "";
-      const retry=retrySummary(r,shortRound,word);
+      const recovered=!shortRound && r.missed.length===1 && id && cards[id]?.[1]>now ? api.getEntry(id) : null;
+      const reading=recovered && lang==="ja" && r.format===2 && api.modeFor(p,lang,r,recovered)==="reading";
+      const retry=retrySummary(r,shortRound,lang,recovered && esc(recovered.term),reading && esc(recovered.reading));
       const {days,stages,index,next,portrait}=seedProgress(vm);
       const goal=p.gradedVocab.practiceDays || 3;
       const week=vm.week.filter(d=>d.studied).length;
@@ -170,7 +171,8 @@
         const attempt=r.errors?.[id];
         const reason=!r.errors?"":r.quietMatches?.includes(id)?"소리 대신 그림으로 찾음":!attempt?"힌트로 맞힘":attempt.pick===null?"모르겠어요":"첫 시도 오답";
         const result=r.recalled?.includes(id)?(attempt?.pick===null?"모르겠어요 → 다시 맞힘":"다시 맞힘"):reason || "복습 예정";
-        return `<li><strong lang="${lang}">${esc(e.term)}</strong><span>${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${result}</small>`:""}</li>`;}).join("")}</ul></details>`;
+        const kana=lang==="ja" && e.reading && e.reading!==e.term ? ` <span lang="ja" class="recap-kana">${esc(e.reading)}</span>` : "";
+        return `<li><strong lang="${lang}">${esc(e.term)}</strong>${kana}<span class="recap-meaning">${esc(e.meaning)}</span>${r.missed.includes(id)?`<small>${result}</small>`:""}</li>`;}).join("")}</ul></details>`;
       const pictureReplay=shortRound?`<div class="picture-replay" role="group" aria-label="그림을 누르면 낱말을 다시 들어요">
         ${ids.map((id,i)=>{
           const e=api.getEntry(id);
@@ -261,8 +263,8 @@
           ${r.hint?"":button(icon("picture")+"그림 힌트","hint","young-hint")}</div>`;
         const clue=mode==="picture"?pictureClue:mode==="meaning"?esc(e.term)+" "+speak():mode==="reading"?esc(e.term):mode==="definition"?esc(e.definition):mode==="context"?esc(api.cloze(e,lang)):esc(e.meaning)+(lang==="ko" && level>=api.coreLevels.ko && e.gloss?`<p lang="en">${esc(e.gloss)}</p>`:"");
         const canWrite=!["picture","meaning"].includes(mode);
-        const writing=canWrite && api.writing(r,e);
-        const switchMode=canWrite?button(writing?icon("book")+" 보기에서 고르기":icon("pencil")+" 직접 입력하기","writing","graded-write",String(!writing)):"";
+        const writing=canWrite && (!options.length || api.writing(r,e));
+        const switchMode=canWrite && options.length?button(writing?icon("book")+" 보기에서 고르기":icon("pencil")+" 직접 입력하기","writing","graded-write",String(!writing)):"";
         const answerInput=writing?`<form id="graded-answer"><label for="graded-input">${mode==="reading"?"히라가나 또는 가타카나로 입력":"단어 입력"}</label>
             <input id="graded-input" name="answer" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" required>
             <button class="button secondary">답 확인</button></form>`:"";

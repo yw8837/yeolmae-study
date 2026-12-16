@@ -86,6 +86,7 @@ const view={esc:String,go:blank,icon:blank,number:String};
       assert.equal(api.valid(resumed.gradedVocab),true,`${lang}${level} saved format valid`);
       // Legacy pending rounds without format marker stay readable and valid.
       delete resumed.gradedVocab.runs[lang+level].format;
+      delete resumed.gradedVocab.runs[lang+level].choiceVersion;
       assert.equal(api.valid(resumed.gradedVocab),true,`${lang}${level} legacy format remains valid`);
       levelCount++;
 
@@ -107,6 +108,26 @@ const view={esc:String,go:blank,icon:blank,number:String};
     }
   }
   assert.equal(levelCount,33,"all 33 language bands covered");
+
+  // These source definitions contain the answer with its final e dropped.
+  // A scheduled review must ask from the Korean meaning instead of exposing it.
+  for(const [term,inflection] of [["hibernate","hibernating"],["emulate","emulating"],
+      ["guide","guiding"],["choke","choking"],["glare","glaring"]]) {
+    const e=api.getEntry("en/"+term);
+    assert.ok(e,term+" exists in the advanced English catalog");
+    assert.match(e.definition,new RegExp(inflection,"i"),term+" source contains its inflected form");
+    assert.doesNotMatch(e.definition,new RegExp(term,"i"),term+" tests the dropped-e case");
+    assert.equal(api.cloze(e,"en"),"",term+" reaches the definition check");
+    const p={gradedVocab:{cards:{[e.id]:[2,now+day]}}};
+    const r={format:2,queue:[e.id],size:1,pos:0,fresh:[],seed:7};
+    assert.equal(api.modeFor(p,"en",r,e),"term",term+" does not show the leaking definition");
+    const old={...r,errors:{[e.id]:{mode:"definition",typed:term+"x"}}};
+    assert.equal(api.corrections(p,"en",old)[0].prompt,e.meaning,term+" old practice hides the answer too");
+    assert.equal(api.modeFor(p,"en",r,{...e,definition:e.definition.toUpperCase()}),"term",
+      term+" detects the inflected answer regardless of case");
+    assert.equal(api.modeFor(p,"en",r,{...e,definition:"An action or entity described without its English name."}),
+      "definition",term+" can still use a definition that does not reveal the answer");
+  }
 
   // Probe every authored scene against every five-card batch in every band.
   // A retry scene is valid only when ScenePlay actually supplies two distinct
@@ -273,6 +294,23 @@ const view={esc:String,go:blank,icon:blank,number:String};
   }
   // A scheduled review may contain just one due word. Older saves need not
   // include the retry outcome. Missing evidence must not invent a win or loss.
+  const read={};
+  api.select(read,"ja",4);
+  const initial=api.deck("ja",4)[0];
+  read.gradedVocab.cards[initial.id]=[1,now];
+  api.start(read,"ja",now,true);
+  const readRun=api.current(read,"ja");
+  assert.equal(api.modeFor(read,"ja",readRun,initial),"reading");
+  api.assess(read,"ja","しゅじ",true,now);
+  api.advance(read,"ja");
+  api.assess(read,"ja","しゅし",true,now);
+  api.advance(read,"ja");
+  const readingResult=()=>renderGradedVocab({profile:read,studyLang:"ja",week:[]},resultView);
+  assert.match(readingResult(),/이번엔 읽기를 맞혔어요 [^\n]*趣旨 <span>しゅし<\/span>/);
+  assert.match(readingResult(),/class="recap-kana">しゅし<\/span>/);
+  Date.now=()=>now+day;
+  assert.doesNotMatch(readingResult().split('class="round-notes"')[0],/趣旨|しゅし/);
+  Date.now=()=>now;
   const solo={};
   api.select(solo,"ja",4);
   const [term,other]=api.deck("ja",4);

@@ -1162,6 +1162,9 @@ picture-words .picture-next button { min-height:52px }
 .graded-recap {list-style:none;padding:0;margin:0 0 18px}
 .graded-recap li {display:flex;align-items:baseline;gap:.65rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:12px 0}
 .graded-recap small {color:var(--muted)}
+.graded-recap li:has(.recap-kana){column-gap:.55rem;row-gap:.25rem;overflow-wrap:anywhere}
+.graded-recap .recap-kana{color:var(--forest)}
+.graded-recap .recap-kana+.recap-meaning{flex-basis:100%;order:1}
 .graded-step,.graded-exits {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 .graded-exits {margin:20px 0 24px}
 .graded-exits .button {border-radius:12px}
@@ -2027,7 +2030,14 @@ small + [data-letter-status]:not(:empty){
 .round-celebration:has(#round-retry) .seed-portrait{flex:none}
 .round-celebration>div{min-width:0}
 #round-retry strong{color:var(--forest);font-weight:800;overflow-wrap:anywhere}
+#round-retry .retry-reading{display:block;margin-top:2px;font-size:1.18em}
+.retry-reading span{font-weight:600}
 .vocab-result:not(.young-result) .round-celebration:has(+.round-return){padding-bottom:0}
+.vocab-result[data-answering]>:is(.round-return,.practice-goal,.round-play,.round-bottom,p){display:none}
+.vocab-result[data-answering] .round-celebration{padding-block:16px}
+.round-notes .round-mistakes:has([data-practicing])>summary .icon{transform:none}
+.vocab-result[data-answering] .round-notes{border-block:1px solid var(--line)}
+.vocab-result[data-answering] .redo-prompt{font-size:1.25rem;line-height:1.5;font-weight:650;overflow-wrap:anywhere}
 .vocab-result:not(.young-result) .round-return{margin:6px 0 16px;font-weight:600;word-break:keep-all;flex-wrap:nowrap}
 .vocab-result .practice-goal+.round-notes{margin-top:0}
 .vocab-result .practice-goal+.round-notes>details:first-child{border-top:0}

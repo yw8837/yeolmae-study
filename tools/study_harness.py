@@ -36,7 +36,7 @@ def checks(suite):
                          [PY, "tests/young-silent.py"], [PY, "tests/young-silent.py", PORTABLE],
                          [PY, "tests/picnic-browser.py"], [PY, "tests/self-study-browser.py"],
                          [PY, "tests/picture-cues.py"], [PY, "tests/picture-cues.py", PORTABLE]])
-        commands.extend([["node", "tests/typed-retry.cjs"], ["node", "tests/round-game-vocabulary.cjs"], [PY, "tests/round-game-vocabulary-browser.py"], ["node", "tests/typed-contrast.cjs"], ["node", "tests/graded-feedback.cjs"],
+        commands.extend([["node", "tests/typed-retry.cjs"], ["node", "tests/round-game-vocabulary.cjs"], [PY, "tests/round-game-vocabulary-browser.py"], ["node", "tests/typed-contrast.cjs"], ["node", "tests/graded-feedback.cjs"], ["node", "tests/graded-choice-meanings.cjs"],
                          [PY, "tests/feedback-browser.py"], [PY, "tests/feedback-browser.py", PORTABLE]])
         commands.extend([["node", "tests/scene-catalog.cjs"], [PY, "tests/recall-play.py"], [PY, "tests/recall-scenes.py"]])
         commands.extend([["node", "tests/account-worker.mjs"], [PY, "tests/account-browser.py"], [PY, "tests/personalization.py"], [PY, "tests/flash-backup.py"], [PY, "tests/harvest-browser.py"]])

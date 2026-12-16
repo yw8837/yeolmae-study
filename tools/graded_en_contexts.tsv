@@ -1,11 +1,15 @@
 # Original contexts. Several taught words can share one natural sentence.
 # headword~other headword|English context|Korean context
-your~name~what|What is your name?|이름이 무엇인가요?
+your~name~what|What is your name?|네 이름은 뭐니?
 you|You are my friend.|너는 내 친구다.
-he~his~bag~black|He put his black bag on the chair.|그는 검은 가방을 의자 위에 놓았다.
-she~her~friend~happy|She is happy to see her friend.|그녀는 친구를 만나서 기쁘다.
-we~our~school~go|We go to our school by bus.|우리는 버스를 타고 학교에 간다.
-they~their~house~big|They live in a big house with their dog.|그들은 개와 함께 큰 집에 산다.
+he~bag~black|He put his black bag on the chair.|그는 검은 가방을 의자 위에 놓았다.
+his|His bike is red.|그의 자전거는 빨간색이다.
+she~friend~happy|She is happy to see her friend.|그녀는 친구를 만나서 기쁘다.
+her|Her friend plays the piano.|그녀의 친구는 피아노를 친다.
+we~school~go|We go to our school by bus.|우리는 버스를 타고 학교에 간다.
+our|Our school has a big garden.|우리 학교에는 큰 정원이 있다.
+they~house~big|They live in a big house with their dog.|그들은 개와 함께 큰 집에 산다.
+their|Their house is big.|그들의 집은 크다.
 it~small~box|It is a small box for my keys.|그것은 내 열쇠를 넣는 작은 상자다.
 my~book~new~this|This is my new book.|이것은 내 새 책이다.
 that~old~car|That old car belongs to my father.|저 오래된 자동차는 아버지 것이다.
@@ -16,7 +20,8 @@ why~sad|Why are you sad today?|오늘 왜 슬프니?
 how~make|How do you make this soup?|이 수프는 어떻게 만드나요?
 yes~can|Yes, I can help you.|네, 도와드릴 수 있어요.
 no~not|No, that is not my phone.|아니요, 그것은 제 전화기가 아니에요.
-and~a~pen~pencil~desk|A pen and a pencil are on the desk.|책상 위에 펜 한 자루와 연필 한 자루가 있다.
+a~pen|I need a pen.|펜 한 자루가 필요해.
+and~pencil~desk|A pen and a pencil are on the desk.|책상 위에 펜 한 자루와 연필 한 자루가 있다.
 or~tea~coffee|Would you like tea or coffee?|차와 커피 중 무엇을 드시겠어요?
 but~hot~cold|The soup is hot, but the bread is cold.|수프는 뜨겁지만 빵은 차갑다.
 in~room~sit|Please sit in this room.|이 방에 앉아 계세요.
@@ -38,7 +43,8 @@ six~seven|Six boys and seven girls are in the class.|수업에 남자아이 여�
 eight~morning|I go to school at eight in the morning.|나는 아침 8시에 학교에 간다.
 nine~ten~people|Nine people are here, but we need ten.|아홉 명이 와 있지만 열 명이 필요하다.
 zero|The temperature is zero today.|오늘 기온은 0도다.
-first~last~day|The first day of school is busy, and the last day is fun.|학교 첫날은 바쁘고 마지막 날은 즐겁다.
+first~last|The first day of school is busy, and the last day is fun.|학교 첫날은 바쁘고 마지막 날은 즐겁다.
+day|A day has 24 hours.|하루는 24시간이다.
 person~woman|The person at the door is a woman from our school.|문 앞에 있는 사람은 우리 학교에서 온 여자분이다.
 boy~girl~play|The boy and the girl play in the park.|남자아이와 여자아이가 공원에서 논다.
 child~baby|The child is looking at the sleeping baby.|아이는 잠든 아기를 바라보고 있다.
@@ -77,8 +83,8 @@ long~short|My coat is long, but yours is short.|내 외투는 길지만 네 것�
 good~bad|This is a good day for a walk, but a bad day to stay inside.|오늘은 산책하기에 좋고 실내에만 있기에는 아까운 날이다.
 green~yellow|The green leaves turn yellow in autumn.|초록 잎이 가을에는 노랗게 변한다.
 be~teacher|I want to be a teacher.|나는 선생님이 되고 싶다.
-do|What do you do after school?|방과 후에 무엇을 하니?
-get|I get a book from the library every week.|나는 매주 도서관에서 책을 빌린다.
+do|I do my homework after school.|나는 방과 후에 숙제를 한다.
+get|I get a letter from my aunt every week.|나는 매주 이모에게서 편지를 받는다.
 say~hello|Say hello to our new student.|새로 온 학생에게 안녕하세요 하고 인사하세요.
 speak|Can you speak slowly, please?|천천히 말씀해 주시겠어요?
 want~love|I love music and want to learn a new song.|나는 음악을 사랑하며 새로운 노래를 배우고 싶다.
@@ -101,7 +107,8 @@ fifty~hundred~thousand|Fifty students each paid a hundred won, making five thous
 second~third~next|The second bus is full, so we will take the next one, the third.|두 번째 버스는 만원이어서 다음에 오는 세 번째 버스를 탈 것이다.
 Tuesday~Wednesday~Thursday|I work on Tuesday, Wednesday, and Thursday.|나는 화요일, 수요일과 목요일에 일한다.
 Friday~Saturday~Sunday|The shop opens on Friday and Saturday but closes on Sunday.|가게는 금요일과 토요일에 열지만 일요일에는 쉰다.
-week~weekend|I work five days a week and rest at the weekend.|나는 일주일에 닷새 일하고 주말에는 쉰다.
+week|There are seven days in a week.|일주일은 7일이다.
+weekend|I work five days a week and rest at the weekend.|나는 일주일에 닷새 일하고 주말에는 쉰다.
 month~year|We visit our aunt once a month throughout the year.|우리는 일 년 내내 한 달에 한 번 이모를 찾아간다.
 February~March|February is shorter than March.|2월은 3월보다 짧다.
 April~May|Our garden has flowers in April and May.|우리 정원에는 4월과 5월에 꽃이 핀다.
@@ -133,14 +140,18 @@ hospital~visit|We will visit our friend in the hospital.|우리는 병원에 있
 bank~money|I put my money in the bank.|나는 은행에 돈을 넣었다.
 library~study|We study at the library after school.|우리는 방과 후 도서관에서 공부한다.
 restaurant~hotel|The restaurant is inside the hotel.|식당은 호텔 안에 있다.
-supermarket~market|This supermarket is bigger than the market near my home.|이 슈퍼마켓은 집 근처 시장보다 크다.
+supermarket|The supermarket is open until ten.|슈퍼마켓은 열 시까지 문을 연다.
+market|I buy fruit at the local market.|나는 동네 시장에서 과일을 산다.
 office~job~work|My new job is in an office, and I start work at nine.|새 직장은 사무실이며 9시에 일을 시작한다.
 map~number|Find bus number ten on the map.|지도에서 10번 버스 노선을 찾으세요.
 picture~photo|This picture is a photo of our old house.|이 이미지는 우리 옛집의 사진이다.
 music~song~sing|We listen to music and sing our favorite song.|우리는 음악을 듣고 좋아하는 노래를 부른다.
 movie~enjoy|Did you enjoy the movie last night?|어젯밤 영화 재미있었니?
-game~sport~ball|Football is a sport, and we need a ball to play the game.|축구는 운동 경기이고 경기를 하려면 공이 필요하다.
-shirt~T-shirt|I wear a shirt to work and a T-shirt at home.|일할 때는 셔츠를, 집에서는 티셔츠를 입는다.
+game|Our team won the game by two points.|우리 팀은 두 점 차로 경기에서 이겼다.
+sport|Swimming is my favorite sport.|수영은 내가 가장 좋아하는 스포츠다.
+ball|Please kick the ball to me.|나한테 공을 차 줘.
+shirt|He wore a white shirt and a tie.|그는 흰 셔츠를 입고 넥타이를 맸다.
+T-shirt|I wear a T-shirt and shorts at home.|나는 집에서 티셔츠와 반바지를 입는다.
 pants~skirt~dress|She bought pants for work, a skirt, and a summer dress.|그녀는 출근용 바지와 치마, 여름 원피스를 샀다.
 shoes~hat~umbrella|Take your shoes, hat, and umbrella before you leave.|나가기 전에 신발, 모자와 우산을 챙기세요.
 watch|My watch says it is five o'clock.|내 손목시계는 5시를 가리킨다.
@@ -177,7 +188,8 @@ police officer~driver|A police officer asked the driver to stop.|경찰관이 �
 doctor~nurse|The nurse checked my temperature before I saw the doctor.|의사를 만나기 전에 간호사가 내 체온을 쟀다.
 dentist|The dentist repaired my broken tooth.|치과 의사가 부러진 이를 치료했다.
 farmer~engineer|Her father is a farmer, and her mother is an engineer.|그녀의 아버지는 농부이고 어머니는 엔지니어다.
-artist~writer|An artist drew the pictures for the writer's new book.|화가가 그 작가의 새 책에 들어갈 그림을 그렸다.
+artist|An artist drew the pictures for the writer's new book.|화가가 그 작가의 새 책에 들어갈 그림을 그렸다.
+writer|The writer published her first novel at twenty.|그 작가는 스무 살에 첫 소설을 출간했다.
 actor~pilot|The actor played a pilot in the movie.|그 배우는 영화에서 조종사 역을 맡았다.
 waiter~waitress~server|We need one more server, either a waiter or a waitress, for tonight.|오늘 밤에는 남녀에 관계없이 식당 종업원 한 명이 더 필요하다.
 shop assistant~manager|The shop assistant called the manager to approve the refund.|매장 직원이 환불 승인을 받으려고 점장을 불렀다.
@@ -188,9 +200,12 @@ weight~height~length|The chart shows each child's weight and height, plus the le
 pair~piece|I packed a pair of shoes and a piece of soap.|나는 신발 한 켤레와 비누 한 조각을 챙겼다.
 part~half~quarter|I ate half the cake, my brother ate a quarter, and we saved the remaining part.|나는 케이크의 절반을 먹고 남동생은 4분의 1을 먹었으며 남은 부분은 보관했다.
 both~each|Both children received a book each.|아이 둘 다 책을 한 권씩 받았다.
-every~another~other|Every student helped another student check the other answers.|모든 학생이 다른 학생을 도와 나머지 답을 확인했다.
+every|The bus comes every ten minutes.|버스는 10분마다 온다.
+another|I'd like another slice of cake, please.|케이크를 한 조각 더 주세요.
+other|She waved with her other hand.|그녀는 다른 쪽 손을 흔들었다.
 less~more|This bus takes less time but costs more money.|이 버스는 시간이 덜 걸리지만 돈은 더 든다.
-most~few~little|Most people had a few questions, but we had little time.|대부분 몇 가지 질문이 있었지만 시간이 별로 없었다.
+most~few|Most seats were empty because few people came.|찾아온 사람이 적어서 대부분의 자리가 비어 있었다.
+little|We have little time before the train leaves.|기차가 떠나기까지 시간이 얼마 남지 않았다.
 several~almost|I waited several minutes and almost missed the bus.|몇 분을 기다리다가 하마터면 버스를 놓칠 뻔했다.
 still~just|The shop has just opened, so the floor is still wet.|가게가 막 문을 열어서 바닥이 아직 젖어 있다.
 perhaps~probably|Perhaps we should leave now; the train will probably be busy.|이제 출발하는 게 좋을 것 같다. 기차가 아마 붐빌 것이다.
@@ -202,7 +217,8 @@ during~without|Do not leave the building without your key during the night.|밤�
 against~wind|We walked slowly against the strong wind.|우리는 강한 바람을 맞으며 천천히 걸었다.
 above~below|The shelf above the desk is full, but the space below it is empty.|책상 위 선반은 가득 찼지만 그 아래 공간은 비어 있다.
 opposite~corner|The cafe is opposite the bank, on the corner.|카페는 은행 맞은편 모퉁이에 있다.
-traffic~traffic light|Wait at the traffic light until the traffic stops.|차량 통행이 멈출 때까지 신호등 앞에서 기다리세요.
+traffic|Traffic is heavy during rush hour.|출퇴근 시간에는 차량 통행이 많다.
+traffic light|Turn left at the next traffic light.|다음 신호등에서 왼쪽으로 도세요.
 sidewalk~careful|Be careful when riding your bike near the sidewalk.|인도 가까이에서 자전거를 탈 때는 조심하세요.
 entrance~exit|The entrance is at the front, and the exit is at the back.|입구는 앞에 있고 출구는 뒤에 있다.
 elevator~subway|Take the elevator down to the subway station.|엘리베이터를 타고 지하철역으로 내려가세요.
@@ -232,7 +248,8 @@ favorite~choose|Choose your favorite fruit for the salad.|샐러드에 넣을 �
 decide~plan|We need to decide on a date before we plan the trip.|여행 계획을 세우기 전에 날짜를 정해야 한다.
 prepare~practice~improve|We prepare for the concert and practice daily to improve.|우리는 공연을 준비하고 실력이 늘도록 매일 연습한다.
 explain~describe|Describe the problem, and I will explain how to fix it.|문제가 무엇인지 말해 주면 고치는 방법을 설명하겠다.
-agree~disagree|We agree about the price but disagree about the color.|우리는 가격에는 동의하지만 색상에는 의견이 다르다.
+agree|I agree with you about the price.|가격에 대해서는 네 의견에 동의해.
+disagree|I disagree with the decision to close the library.|나는 도서관을 폐쇄하기로 한 결정에 동의하지 않는다.
 promise~repair~fix|I promise to repair the chair and fix the broken door.|의자를 수리하고 고장 난 문을 고치겠다고 약속한다.
 break|Do not drop the glass; it might break.|유리잔을 떨어뜨리지 마세요. 깨질 수 있어요.
 turn on~turn off|Turn on the light when you enter and turn off the fan when you leave.|들어올 때는 불을 켜고 나갈 때는 선풍기를 끄세요.
@@ -251,7 +268,8 @@ mistake~failure~success|One mistake does not mean failure, and one good day does
 patience~respect|Listening with patience shows respect for the speaker.|인내심을 가지고 듣는 것은 말하는 사람에 대한 존중을 보여 준다.
 trust~honesty|Honesty is important if you want to build trust.|신뢰를 쌓으려면 정직함이 중요하다.
 responsibility~relationship~friendship|Keeping a friendship strong is a shared responsibility in any close relationship.|가까운 관계에서 우정을 튼튼하게 유지하는 일은 서로의 책임이다.
-society~culture~tradition|Food is part of a society's culture, and recipes can preserve tradition.|음식은 사회 문화의 일부이며 조리법은 전통을 이어 줄 수 있다.
+society|The internet has changed how people in our society communicate.|인터넷은 우리 사회에서 사람들이 소통하는 방식을 바꾸었다.
+culture~tradition|Food is part of a society's culture, and recipes can preserve tradition.|음식은 사회 문화의 일부이며 조리법은 전통을 이어 줄 수 있다.
 custom~celebration~ceremony|It is a local custom to end the celebration with a short ceremony.|짧은 의식으로 축하 행사를 마치는 것이 그 지역의 관습이다.
 generation~childhood~memory|Each generation has a different memory of childhood games.|세대마다 어린 시절 놀이에 대한 기억이 다르다.
 emotion~mood|Music can express an emotion or change your mood.|음악은 감정을 표현하거나 기분을 바꿀 수 있다.
@@ -295,7 +313,9 @@ local~foreign~international|The international festival brings local residents an
 convenient~comfortable|The hotel is convenient for the station, and the beds are comfortable.|그 호텔은 역을 이용하기 편리한 위치에 있고 침대도 편안하다.
 expensive~cheap|The coat was expensive, but the shoes were cheap.|외투는 비쌌지만 신발은 저렴했다.
 valuable~useful|Your notes are useful because they contain valuable information.|네 필기에는 값진 정보가 있어서 유용하다.
-necessary~possible~impossible|It is necessary to plan carefully; the trip is possible, not impossible.|신중한 계획이 필요하다. 그 여행은 불가능한 것이 아니라 할 수 있는 일이다.
+necessary|Is a passport necessary for this trip?|이번 여행에 여권이 필요한가요?
+possible|Is it possible to change my flight?|제 항공편을 변경할 수 있나요?
+impossible|The snow made it impossible to drive.|눈 때문에 운전이 불가능해졌다.
 unlikely|The package is unlikely to arrive before Monday.|그 소포는 월요일 전에는 도착하기 어려울 것 같다.
 similar~different|The two houses look similar outside but have different kitchens.|두 집은 겉모습은 비슷하지만 부엌은 다르다.
 common~normal|It is common to feel nervous on your first day, and that is normal.|첫날에 긴장하는 것은 흔하고 정상적인 일이다.
@@ -331,16 +351,20 @@ proposal~estimate|The proposal includes an estimate of the construction costs.|�
 purchase order~payment|Please include the purchase order number when making payment.|대금을 지급할 때 구매 주문 번호를 기재해 주세요.
 balance~refund|The refund will be added to your account balance.|환불 금액은 계좌 잔액에 더해집니다.
 expense~profit~loss|A higher delivery expense reduced our profit but did not cause a loss.|배송비 증가로 이익은 줄었지만 손실이 나지는 않았다.
-fee~charge|There is a monthly fee, but no additional charge for delivery.|월 이용료는 있지만 배송에 추가 요금은 없다.
+fee|The consultant earned a fee for reviewing the proposal.|컨설턴트는 제안서를 검토하고 수수료를 받았다.
+charge|How much do you charge for delivery?|배송료를 얼마 청구하시나요?
 interest rate~exchange rate~currency|Check the interest rate on the loan and the exchange rate before borrowing foreign currency.|외화를 빌리기 전에 대출 이자율과 환율을 확인하세요.
 tax~deduction~salary|Your salary statement shows the tax deduction for this month.|급여 명세서에는 이번 달 세금 공제액이 나와 있다.
 wage~bonus|The hourly wage will stay the same, but staff will receive a bonus.|시급은 그대로지만 직원들은 상여금을 받을 것이다.
 benefit~insurance|Health insurance is an important employee benefit.|건강 보험은 중요한 직원 복리 후생이다.
 retirement~pension|She began receiving a pension after her retirement.|그녀는 퇴직한 뒤 연금을 받기 시작했다.
-leave of absence~sick leave~annual leave|Ask whether a leave of absence should be recorded as sick leave or annual leave.|휴가를 병가로 기록해야 할지 연차로 기록해야 할지 문의하세요.
+leave of absence|She took a six-month leave of absence to care for her father.|그녀는 아버지를 돌보기 위해 6개월간 휴직했다.
+sick leave|I took two days of sick leave to recover from the flu.|독감에서 회복하려고 이틀간 병가를 냈다.
+annual leave|I have five days of annual leave left this year.|올해 쓸 수 있는 연차 휴가가 닷새 남았다.
 shift~schedule|The shift schedule is posted beside the staff entrance.|교대 근무표가 직원 출입구 옆에 게시되어 있다.
 delay~postpone~reschedule|The delay means we must postpone the inspection and reschedule the training.|지연으로 인해 점검을 미루고 교육 일정을 다시 잡아야 한다.
-confirm~confirmation|Please confirm your attendance so we can send the final confirmation.|최종 확정 안내를 보내 드릴 수 있도록 참석 여부를 확인해 주세요.
+confirm|Please confirm your attendance by Friday.|금요일까지 참석 여부를 확인해 주세요.
+confirmation|You will receive confirmation of your booking by email.|예약 확정 안내를 이메일로 받으실 거예요.
 boarding pass~departure|Keep your boarding pass until after departure.|출발 후까지 탑승권을 보관하세요.
 arrival~terminal~baggage claim|After arrival, follow the signs to baggage claim in the main terminal.|도착 후 표지판을 따라 주 터미널의 수하물 찾는 곳으로 가세요.
 shuttle~parking permit|You need a parking permit to leave your car beside the shuttle stop.|셔틀 정류장 옆에 차를 세우려면 주차 허가증이 필요하다.
@@ -356,8 +380,10 @@ merchandise~product line|The store moved older merchandise to make room for the 
 sample~packaging|The sample arrived without damage because the packaging was strong.|포장이 튼튼해서 견본은 손상 없이 도착했다.
 quantity~bulk order|A bulk order offers a lower price when the quantity exceeds five hundred units.|수량이 500개를 넘는 대량 주문에는 더 낮은 가격이 적용된다.
 in stock~back order|The item is not in stock, but we can place it on back order.|그 상품은 재고가 없지만 입고 대기 주문으로 접수할 수 있다.
-procurement~contract|The procurement team reviewed the contract before ordering the equipment.|조달팀은 장비를 주문하기 전에 계약서를 검토했다.
-agreement~terms and conditions|Read the terms and conditions before signing the agreement.|계약서에 서명하기 전에 거래 조건을 읽어 보세요.
+procurement|The procurement team reviewed the contract before ordering the equipment.|조달팀은 장비를 주문하기 전에 계약서를 검토했다.
+contract|The supplier is under contract to deliver 500 units a month.|공급업체는 계약에 따라 매달 제품 500개를 납품해야 한다.
+agreement|After hours of negotiation, both sides reached an agreement on price.|양측은 몇 시간의 협상 끝에 가격에 합의했다.
+terms and conditions|Read the terms and conditions before placing your order.|주문하기 전에 거래 조건을 읽어 보세요.
 renewal~termination|The lease states the conditions for renewal and early termination.|임대차 계약서에는 갱신과 조기 해지 조건이 명시되어 있다.
 signature~authorization~approval|Your supervisor's signature provides authorization after budget approval.|예산이 승인된 후 상사의 서명으로 집행 권한이 부여된다.
 compliance~regulation|The annual review checks compliance with each safety regulation.|연례 검토에서는 각 안전 규정의 준수 여부를 확인한다.
@@ -405,7 +431,8 @@ context~interpretation|The historical context is essential to the interpretation
 factor~implication|Cost is one factor, but the policy also has an important social implication.|비용도 하나의 요인이지만 그 정책에는 중요한 사회적 함의도 있다.
 method~principle~process|The method follows a simple principle: keep the collection process the same for every group.|그 방법은 모든 집단에서 수집 과정을 같게 유지한다는 간단한 원칙을 따른다.
 research~theory|Further research is needed before the theory can explain these unusual cases.|그 이론으로 이례적인 사례들을 설명하려면 추가 연구가 필요하다.
-data~dataset|The dataset contains data from schools in five different regions.|그 자료 집합에는 다섯 지역의 학교에서 수집한 자료가 담겨 있다.
+data|The researchers collected data on rainfall at ten sites.|연구진은 열 곳에서 강수량 자료를 수집했다.
+dataset|The dataset contains test scores from 30 schools.|이 자료 집합에는 30개 학교의 시험 점수가 들어 있다.
 observation~experiment|An unexpected observation led the team to design a second experiment.|예상치 못한 관찰 결과 때문에 연구팀은 두 번째 실험을 설계했다.
 survey~questionnaire~participant|Each participant in the survey completed a questionnaire about travel habits.|설문 조사 참여자는 각자 이동 습관에 관한 설문지를 작성했다.
 sample size~population sample|The report states the sample size and explains how the population sample was selected.|보고서는 표본 크기를 밝히고 모집단에서 표본을 뽑은 방법을 설명한다.
@@ -524,8 +551,11 @@ transient~persistent|The researchers distinguish transient stress responses from
 pervasive~unprecedented|The crisis caused unprecedented disruption, revealing pervasive weaknesses in the supply network.|그 위기는 전례 없는 혼란을 일으켜 공급망 곳곳의 취약점을 드러냈다.
 disproportionate~negligible|A seemingly negligible policy change can place a disproportionate burden on small firms.|사소해 보이는 정책 변화가 소기업에 과도한 부담을 줄 수 있다.
 provisional~definitive|The figures are provisional, so they should not be treated as a definitive account.|그 수치는 잠정적이므로 최종적인 기록으로 취급해서는 안 된다.
-equivocal~unequivocal|The evidence remains equivocal, despite the report's unequivocal recommendation.|보고서의 단호한 권고에도 불구하고 근거는 여전히 단정하기 어렵다.
-plausible~tenable~untenable|The explanation seems plausible, but it becomes untenable unless its assumptions are tenable.|그 설명은 그럴듯하지만 가정들을 방어할 수 없다면 유지하기 어려워진다.
+equivocal|The committee gave an equivocal answer that left both options open.|위원회는 두 가능성을 모두 열어 둔 채 모호한 답변을 내놓았다.
+unequivocal|Her refusal was unequivocal, so we stopped asking.|그녀의 거절 의사가 명백해서 우리는 더 이상 부탁하지 않았다.
+plausible|His excuse sounded plausible, so nobody checked it.|그의 핑계가 그럴듯하게 들려서 아무도 확인하지 않았다.
+tenable|Her position remains tenable even under close scrutiny.|그녀의 입장은 면밀히 검토해도 여전히 논리적으로 방어할 수 있다.
+untenable|The new evidence made the original claim untenable.|새로운 증거 때문에 원래 주장을 더 이상 방어하기 어려워졌다.
 contentious~descriptive~prescriptive|The contentious passage moves from a descriptive account to a prescriptive recommendation.|논쟁을 부르는 그 대목은 현상에 대한 기술에서 행동을 규정하는 권고로 넘어간다.
 reductionist~holistic|A holistic account considers social context rather than relying on a reductionist explanation.|전체적인 설명은 지나치게 단순화된 설명에 의존하기보다 사회적 맥락을 고려한다.
 interdisciplinary~empirically|The interdisciplinary team tested the explanation empirically using field observations.|여러 학문 분야의 연구팀은 현장 관찰로 그 설명을 경험적으로 검증했다.

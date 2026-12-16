@@ -1710,6 +1710,19 @@ EXAMPLES = {
 }
 
 
+def validate_cloze(term: str, example: str) -> None:
+    """Keep each example usable by the English review in graded-practice.js."""
+    # Possessives, contractions and compounds are not standalone answers.
+    pattern = rf"(?<![\w'’-]){re.escape(term)}(?![\w'’-])"
+    masked, count = re.subn(pattern, "＿＿", example, flags=re.I)
+    if count != 1:
+        raise ValueError(f"Expected one standalone {term!r}, found {count} in {example!r}")
+    # Avoid giving away 'shirt' in 'T-shirt' or 'agree' in 'disagree'.
+    # A shorter answer like 'he' naturally occurs inside 'the'.
+    if len(term) >= 3 and term.casefold() in masked.casefold():
+        raise ValueError(f"Answer {term!r} still visible in {masked!r}")
+
+
 def build() -> list[list[list[str]]]:
     tiers: list[list[list[str]]] = []
     seen: dict[str, int] = {}
@@ -1761,7 +1774,7 @@ def build() -> list[list[list[str]]]:
             assert "___" not in row[3], row[0]
             assert row[3].strip() and row[4].strip(), row[0]
             assert re.search(r"[가-힣]", row[4]), row[0]
-            assert re.search(r"(?<![A-Za-z])" + re.escape(row[0]) + r"(?![A-Za-z])", row[3], re.I), row[0]
+            validate_cloze(row[0], row[3])
     return tiers
 
 

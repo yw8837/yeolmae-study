@@ -18,7 +18,8 @@ def verify(browser, base):
     page.clock.set_fixed_time(start)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(base + "?lang=ko#words")
+    # Wait for the exercise itself. The picture below must still decode successfully.
+    page.goto(base + "?lang=ko#words", wait_until="domcontentloaded")
 
     def action(name):
         return page.locator(f'[data-action="{name}"]:visible').first

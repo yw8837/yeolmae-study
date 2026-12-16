@@ -50,7 +50,7 @@
   ],
   "unique_headwords_casefolded": 1457,
   "entries_with_context": 1457,
-  "distinct_context_pairs": 807,
+  "distinct_context_pairs": 837,
   "local_original_sources": [
     "tools/build_graded_en.py",
     "tools/graded_en_contexts.tsv",

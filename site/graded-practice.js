@@ -136,6 +136,7 @@
           x.pick!==null && (!isId(x.pick) || x.pick===id))))) return false;
       if(r.chosen!==undefined && !isId(r.chosen)) return false;
       if(r.format!==undefined && r.format!==2) return false;
+      if(r.choiceVersion!==undefined && (r.choiceVersion!==1 || r.format!==2 || !band.startsWith("en"))) return false;
       if(r.retryInput!==undefined && (r.phase!=="feedback" || r.pos<r.size || r.correct ||
         typeof r.retryInput!=="string" || !r.retryInput || r.retryInput.length>120)) return false;
       if(r.recalled!==undefined && (!Array.isArray(r.recalled) || r.recalled.length>r.size ||
@@ -205,7 +206,7 @@
     if(running) (data.paused ??= {})[band]=old;
     // Capture the last independent attempts before this round updates the interval boxes.
     const previousMisses=due.filter(e=>data.cards[e.id][0]===0 && !data.pictureMatches?.[e.id]).map(e=>e.id);
-    data.runs[band]={format:2,queue,size:queue.length,fresh:fresh.map(e=>e.id),previousMisses,missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
+    data.runs[band]={format:2,...(lang==="en"?{choiceVersion:1}:{}),queue,size:queue.length,fresh:fresh.map(e=>e.id),previousMisses,missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
       phase:fresh.length?"teach":"ask", taught:0, pos:0};
   }
   function current(p,lang) {
@@ -278,7 +279,22 @@
       (!reading || hira(item.options[0].reading)!==hira(item.options[1].reading)));
     return scenes.length?scenes[(r.seed+r.pos)%scenes.length]:null;
   }
-  function modeFor(p, lang, r, e) {
+  function usableDefinition(e,lang) {
+    if(!e.definition || (e.reading && e.definition.includes(e.reading))) return false;
+    const definition=normalize(e.definition), term=normalize(e.term);
+    // Silent-e verbs can reveal the answer as "guiding" rather than "guide".
+    return !definition.includes(term) &&
+      !(lang==="en" && term.endsWith("e") && definition.includes(term.slice(0,-1)+"ing"));
+  }
+  function modeFor(p,lang,r,e) {
+    const mode=promptMode(p,lang,r,e);
+    // A small restored vocabulary may contain only synonyms. Ask for a
+    // written answer, preferably in context, without adding unseen words.
+    if(r.choiceVersion===1 && (mode==="meaning" || mode==="term") && !choices(p,lang,r,e,mode).length)
+      return cloze(e,lang)?"context":usableDefinition(e,lang)?"definition":"term";
+    return mode;
+  }
+  function promptMode(p, lang, r, e) {
     if(lang==="ko" && e.picture && e.band==="ko0") return "picture";
     if(r.format===2 && r.pos>=r.size) {
       if(readingMiss(e,r.errors?.[e.id])) return "reading";
@@ -294,14 +310,25 @@
       return "reading";
     if(lang==="ja" && e.reading && e.term!==e.reading && box%3===1) return "reading";
     if((box%3===2 || (r.pos>=r.size && box===0)) && cloze(e,lang)) return "context";
-    if(box%3===2 && e.definition && !normalize(e.definition).includes(normalize(e.term)) &&
-        (!e.reading || !e.definition.includes(e.reading))) return "definition";
+    if(box%3===2 && usableDefinition(e,lang)) return "definition";
     if(box>=1 && (lang!=="ja" || box>=3) && box%3!==2) return "meaning";
     return "term";
   }
   function optionValue(e,mode) {return mode==="picture"?e.picture:mode==="reading"?e.reading:mode==="meaning"?e.meaning:e.term;}
+  const meaningPartsCache=new WeakMap();
+  function meaningParts(entry) {
+    let parts=meaningPartsCache.get(entry);
+    if(!parts) {
+      // Compare complete listed senses, never substrings (e.g. 말 and 말하다).
+      parts=[...new Set(entry.meaning.normalize("NFKC").split(/[,;·/\n]+/u)
+        .map(part=>part.trim().replace(/\s+/gu," ")).filter(Boolean))];
+      meaningPartsCache.set(entry,parts);
+    }
+    return parts;
+  }
   function choices(p,lang,r,e,mode) {
-    const rows=bands.get(e.band), options=[e], labelsSeen=new Set([optionValue(e,mode)]), meanings=new Set([e.meaning]);
+    const separate=lang==="en" && r.choiceVersion===1;
+    const rows=bands.get(e.band), options=[e], labelsSeen=new Set([optionValue(e,mode)]), meanings=new Set(separate?meaningParts(e):[e.meaning]);
     // Seeded traversal keeps choices stable after a page reload.
     let random=(r.seed ^ Math.imul(r.pos+1,2654435761))>>>0;
     const pick=n=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return Math.floor(random/4294967296*n);};
@@ -320,8 +347,9 @@
         if(options.length>=count) break;
         if(knownOnly && !p.gradedVocab.cards[item.id]) continue;
         const display=optionValue(item,mode);
-        if (!display || labelsSeen.has(display) || (!scene && meanings.has(item.meaning)) || item.term===e.term) continue;
-        labelsSeen.add(display); meanings.add(item.meaning); options.push(item);
+        const senses=separate?meaningParts(item):[item.meaning];
+        if (!display || labelsSeen.has(display) || (!scene && senses.some(sense=>meanings.has(sense))) || item.term===e.term) continue;
+        labelsSeen.add(display); senses.forEach(sense=>meanings.add(sense)); options.push(item);
       }
     }
     // Preserve pending rounds and the selection a user already saw on an older build.
@@ -330,6 +358,7 @@
       addFrom(r.queue.slice(0,r.size).map(id=>cards.get(id)));
       if(options.length<count) addFrom(rows,true);
     } else addFrom(rows);
+    if(separate && options.length===1) return [];
     for(let i=options.length-1;i>0;i--){const j=pick(i+1);[options[i],options[j]]=[options[j],options[i]];}
     return options;
   }
@@ -373,7 +402,8 @@
     return Object.entries(r.errors || {}).flatMap(([id,x])=>{
       const e=cards.get(id), other=cards.get(x.pick);
       if(!e || x.pick===null || (x.pick && other?.band!==e.band)) return [];
-      const mode=readingMiss(e,x)?"reading":x.mode;
+      // An older result can still refer to a definition we no longer ask from.
+      const mode=readingMiss(e,x)?"reading":x.mode==="definition" && !usableDefinition(e,lang)?"term":x.mode;
       const prompt={picture:"듣고 그림을 골라요",meaning:e.term,reading:e.term,context:cloze(e,lang) && contextCue(e)+"\n"+cloze(e,lang),
         definition:e.definition,term:e.meaning}[mode];
       const answer=optionValue(e,mode);

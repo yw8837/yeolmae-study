@@ -46,15 +46,34 @@ def verify(browser, base):
         expect(heading).to_have_text("첫 시도 4 / 5개 정답")
         expect(heading).to_have_attribute("aria-describedby","round-retry")
         retry = find("#round-retry")
-        if word:
+        reading={"趣旨":"しゅし","演劇":"えんげき"}.get(word)
+        if reading:
+            expect(retry).to_have_text(f"이번엔 읽기를 맞혔어요 {word} {reading}")
+            expect(retry.locator("strong")).to_have_attribute("lang","ja")
+            expect(find(".graded-recap li").first.locator(".recap-kana")).to_have_text(reading)
+        elif word:
             expect(retry).to_have_text("다시 맞혔어요 · "+word)
-            expect(retry.locator("strong")).to_have_attribute("lang","ja" if word in ("趣旨","演劇") else "en")
+            expect(retry.locator("strong")).to_have_attribute("lang","en")
+            expect(find(".recap-kana")).to_have_count(0)
         else:
             expect(retry).to_have_text("놓친 1개도 다시 맞혔어요.")
             expect(retry.locator("strong")).to_have_count(0)
         expect(find(".round-mistakes > summary")).to_have_text("내 답과 정답 비교")
         expect(find(".round-mistakes .corrections")).to_be_hidden()
         expect(find(".graded-exits .primary")).to_be_in_viewport(ratio=1)
+
+    def hidden_answer(answer):
+        result=find(".vocab-result")
+        expect(find(".corrections form input")).to_be_visible()
+        expect(find(".round-celebration h2")).to_have_text("첫 시도 4 / 5개 정답")
+        expect(find("#round-retry")).to_be_hidden()
+        assert find(".round-celebration h2").get_attribute("aria-describedby") is None
+        expect(find(".all-answers")).to_be_hidden()
+        expect(find(".all-answers[open]")).to_have_count(0)
+        assert answer not in result.inner_text()
+        assert answer not in result.aria_snapshot()
+        expect(find(".round-mistakes > summary")).to_have_text("연습 닫고 결과 보기")
+        expect(find(".corrections [data-redo=back]")).to_have_text("내 답과 정답 비교")
 
     def capture(name):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
@@ -249,6 +268,10 @@ def verify(browser, base):
         assert checked==[["0","1"],["0"],[]][n]
         assert skipped=="모르겠어요 → 다시 맞힘"
     assert state() == after
+    find(".all-answers > summary").click()
+    expect(find(".graded-recap .recap-kana")).to_have_text(["しゅし","しゅこう","いこう","いとてき","いじ"])
+    expect(find(".graded-recap .recap-meaning").first).to_contain_text("취지")
+    capture("readings-360")
     find(".round-mistakes > summary").click()
     expect(find(".corrections")).to_contain_text("점수는 그대로예요")
     expect(find(".graded-recap li").first.locator("small")).to_have_text("다시 맞힘")
@@ -261,6 +284,8 @@ def verify(browser, base):
     capture("optional-360")
     find(".corrections [data-redo=start]").click()
     expect(find(".corrections form input")).to_have_value("")
+    hidden_answer("しゅし")
+    capture("private-recall-360")
     find(".corrections form input").fill("シュシ")
     expect(find(".corrections form label")).to_contain_text("히라가나")
     compact_input(".corrections form","optional-short")
@@ -268,6 +293,11 @@ def verify(browser, base):
     page.set_viewport_size(dict(width=360,height=800))
     expect(find(".corrections h3")).to_have_text("고른 문제를 맞혔어요!")
     expect(find(".redo-word")).to_have_text("しゅし")
+    expect(find(".round-celebration h2")).to_have_attribute("aria-describedby","round-retry")
+    expect(find(".all-answers > summary")).to_be_visible()
+    expect(find(".all-answers[open]")).to_have_count(0)
+    expect(find("#round-retry")).to_contain_text("しゅし")
+    assert state()==after
     expect(find(".corrections [data-redo=next]")).to_have_count(0)
     page.clock.set_fixed_time(now+timedelta(hours=7))
     page.reload()
@@ -282,6 +312,7 @@ def verify(browser, base):
     page.clock.set_fixed_time(now+timedelta(hours=23))
     page.evaluate(foreground)
     expect(find(".corrections form input")).to_have_value("しゅ")
+    hidden_answer("しゅし")
     find(".round-mistakes > summary").click()
     expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 오늘 01:05부터 복습")
     play=find(".vocab-result [data-harvest]")
@@ -376,6 +407,39 @@ def verify(browser, base):
     find('[data-graded="next"]').click()
     recovered_result("vindicate")
     capture("c2-result-320")
+    saved=page.evaluate("studyCloudLocal.snapshot()")
+    find(".all-answers > summary").click()
+    expect(find(".graded-recap li").first).to_contain_text("vindicate")
+    find(".round-mistakes > summary").click()
+    find(".corrections [data-redo=start]").click()
+    for w,h in [(320,568),(390,844),(844,390),(1280,800),(320,680)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        hidden_answer("vindicate")
+        if w==390: capture("c2-recall-390")
+    find(".corrections form input").fill("vin")
+    find(".round-mistakes > summary").click()
+    expect(find("#round-retry")).to_be_visible()
+    expect(find(".all-answers > summary")).to_be_visible()
+    find(".round-mistakes > summary").click()
+    find(".corrections [data-redo=start]").click()
+    expect(find(".corrections form input")).to_have_value("")
+    hidden_answer("vindicate")
+    find(".corrections [data-redo=back]").click()
+    expect(find("#round-retry")).to_be_visible()
+    expect(find(".all-answers > summary")).to_be_visible()
+    find(".corrections [data-redo=start]").click()
+    find(".corrections form input").fill("vindacate")
+    find(".corrections form button").click()
+    expect(find(".corrections [role=status] dd").last).to_have_text("vindicate")
+    find(".corrections [data-redo=next]").click()
+    find(".corrections [data-redo=again]").click()
+    hidden_answer("vindicate")
+    find(".corrections form input").fill("vindicate")
+    find(".corrections form button").click()
+    expect(find(".redo-word")).to_have_text("vindicate")
+    find(".round-mistakes > summary").click()
+    recovered_result("vindicate")
+    assert saved==page.evaluate("studyCloudLocal.snapshot()")
     assert first["answered"]==16 and first["correct"]==13
     for key in ("answered","correct","days","daily","cards"):
         assert first[key]==state()[key]
@@ -528,6 +592,8 @@ def mixed(browser,base):
     expect(find(".corrections input:checked")).to_have_count(2)
     action("start")
     expect(find(".round-scope")).to_be_hidden()
+    expect(find(".all-answers")).to_be_hidden()
+    expect(find("#round-retry")).to_be_hidden()
     expect(find(".redo-prompt")).to_contain_text("색다른 구성")
     expect(find(".corrections h3")).to_have_text("다시 풀기 · 1 / 2")
     pick("趣旨")
