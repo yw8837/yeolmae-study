@@ -2026,6 +2026,18 @@ small + [data-letter-status]:not(:empty){
 .round-notes>details>summary{padding:10px 0;font-size:1.04rem}
 .round-notes .round-scope{font-size:.95rem;line-height:1.5;margin:0 0 12px;color:var(--muted);word-break:keep-all}
 .round-notes .corrections{margin-bottom:14px}
+.round-mistakes:has([data-practicing]) .round-scope{display:none}
+.vocab-result:not(.young-result) .corrections [data-redo]:disabled{display:none}
+.round-mistakes .corrections label small{display:block;color:var(--forest);font-weight:600}
+.vocab-result .round-mistakes,.round-mistakes .corrections[data-practicing]{scroll-margin-top:-72px}
+.round-mistakes .corrections .redo-word{color:var(--forest);overflow-wrap:anywhere}
+.round-mistakes .corrections .redo-word strong{font-size:1.22rem}
+.round-mistakes .corrections .choice-hint{display:block;font-size:.94rem;font-weight:500;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.round-mistakes .corrections .redo-example summary{cursor:pointer;color:var(--forest);font-weight:650;min-height:44px;padding-block:10px}
+.round-mistakes .corrections:has(.choice-hint) dl{margin-block:4px}
+.round-mistakes .corrections[data-practicing] [role=status]{gap:8px}
+.round-mistakes .corrections[data-practicing] [role=status] dl{margin-block:0}
+.round-mistakes .corrections[data-practicing] .redo-prompt{margin:0}
 .round-notes .corrections :is(button,input){scroll-margin-bottom:140px}
 .round-notes .all-answers>summary{font-weight:580;color:var(--ink)}
 .vocab-result .round-play{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:auto 0 14px;padding-top:16px}
@@ -2095,3 +2107,16 @@ small + [data-letter-status]:not(:empty){
 @media(prefers-reduced-motion:no-preference){
  .young-result .round-celebration>.ripe{animation:seed-cheer .6s ease-out}
 }
+/* Keep the active vocabulary answer and its submit control together above a keyboard. */
+.study-input-short .page-graded{padding-bottom:calc(24px + max(0px,100vh - var(--study-input-height)))}
+.study-input-short #graded-answer{grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}
+.study-input-short .graded-clue.retry-line{padding:8px 10px;line-height:1.45;font-size:1.15rem}
+.study-input-short #graded-answer>label{font-size:.92rem;line-height:1.4}
+.study-input-short :is(#graded-answer,.page-graded .corrections form){align-items:center}
+.study-input-short .page-graded .corrections form{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.study-input-short .page-graded .corrections form label{gap:4px;margin:0;min-height:0;font-size:.9rem;line-height:1.4;font-weight:500}
+.study-input-short .page-graded .corrections form button{align-self:end}
+.study-input-short :is(#graded-answer,.page-graded .corrections form,.recall-form) input{min-height:44px;padding:8px;font-size:1rem;line-height:1.3}
+.study-input-short :is(#graded-answer,.page-graded .corrections form,.recall-form) button{min-height:44px;padding:8px 10px;white-space:nowrap}
+.study-input-short .recall-game{top:var(--study-input-top);bottom:auto;margin-block:0;max-height:calc(var(--study-input-height) - 16px);overflow-y:auto}
+.study-input-short .recall-form{flex-wrap:nowrap}

@@ -52,7 +52,7 @@ def verify(browser, base):
         else:
             expect(retry).to_have_text("놓친 1개도 다시 맞혔어요.")
             expect(retry.locator("strong")).to_have_count(0)
-        expect(find(".round-mistakes summary")).to_have_text("내 답과 정답 비교")
+        expect(find(".round-mistakes > summary")).to_have_text("내 답과 정답 비교")
         expect(find(".round-mistakes .corrections")).to_be_hidden()
         expect(find(".graded-exits .primary")).to_be_in_viewport(ratio=1)
 
@@ -60,6 +60,21 @@ def verify(browser, base):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
         page.mouse.move(1,1)  # Desktop pointer emulation can highlight a game after a resize.
         page.screenshot(path=output/("feedback-"+name+".png"))
+
+    def compact_input(form, name):
+        # Resize the viewport, never scroll an obscured submit control into view
+        # from the test. This simulates available height, not a real IME.
+        page.set_viewport_size(dict(width=320,height=282))
+        wait_until(page, """form=>{
+          const fields=document.querySelector(form).querySelectorAll("input,button");
+          return document.documentElement.classList.contains("study-input-short") &&
+            fields.length===2 && Array.from(fields).every(e=>{
+              const r=e.getBoundingClientRect();
+              return r.height>=44 && r.top>=document.querySelector(".round-mast").getBoundingClientRect().bottom &&
+                r.bottom<=innerHeight && e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+            });
+        }""",arg=form)
+        capture(name)
 
     expect(find("#graded-level")).to_be_visible()
     find("#graded-level").select_option("4")
@@ -112,6 +127,13 @@ def verify(browser, base):
     }""")
     expect(find(".graded-write")).to_be_in_viewport(ratio=1)
     capture("scene-320")
+    find("#graded-input").fill("しゅ")
+    compact_input("#graded-answer","input-short")
+    page.set_viewport_size(dict(width=320,height=680))
+    find(".retry-tools .graded-write").click()
+    expect(find(".graded-options button")).to_have_count(2)
+    find(".retry-tools .graded-write").click()
+    expect(find("#graded-input")).to_have_value("しゅ")
     find(".retry-tools .graded-write").click()
     expect(find(".graded-options button")).to_have_count(2)
     expect(find(".graded-options button").first).to_be_focused()
@@ -136,6 +158,7 @@ def verify(browser, base):
     find(".retry-tools .graded-write").click()
     expect(find("#graded-input")).to_be_visible()
     expect(find("#graded-input")).to_be_focused()
+    expect(find("#graded-input")).to_have_value("")  # No draft persisted through reload.
     find("#graded-input").fill("しゅし")
     find("#graded-answer button").click()
     expect(find(".scene-reason")).to_be_visible()
@@ -215,7 +238,7 @@ def verify(browser, base):
         out.innerHTML=html;
         return [out.querySelector(".round-celebration h2").textContent.trim(),
                 out.querySelector("#round-retry").textContent.trim(),
-                out.querySelector(".round-mistakes summary").textContent.trim(),
+                out.querySelector(".round-mistakes > summary").textContent.trim(),
                 Array.from(out.querySelectorAll(".corrections input:checked"),el=>el.value),
                 out.querySelectorAll(".graded-recap li")[2].querySelector("small").textContent];
     })""")
@@ -226,7 +249,7 @@ def verify(browser, base):
         assert checked==[["0","1"],["0"],[]][n]
         assert skipped=="모르겠어요 → 다시 맞힘"
     assert state() == after
-    find(".round-mistakes summary").click()
+    find(".round-mistakes > summary").click()
     expect(find(".corrections")).to_contain_text("점수는 그대로예요")
     expect(find(".graded-recap li").first.locator("small")).to_have_text("다시 맞힘")
     expect(find(".corrections mark")).to_have_text(["じ", "し"])
@@ -237,9 +260,15 @@ def verify(browser, base):
     expect(redo).to_be_in_viewport(ratio=1)
     capture("optional-360")
     find(".corrections [data-redo=start]").click()
+    expect(find(".corrections form input")).to_have_value("")
     find(".corrections form input").fill("シュシ")
-    find(".corrections form input").press("Enter")
-    expect(find(".corrections [role=status]")).to_contain_text("맞혔어요")
+    expect(find(".corrections form label")).to_contain_text("히라가나")
+    compact_input(".corrections form","optional-short")
+    find(".corrections form button").tap()
+    page.set_viewport_size(dict(width=360,height=800))
+    expect(find(".corrections h3")).to_have_text("고른 문제를 맞혔어요!")
+    expect(find(".redo-word")).to_have_text("しゅし")
+    expect(find(".corrections [data-redo=next]")).to_have_count(0)
     page.clock.set_fixed_time(now+timedelta(hours=7))
     page.reload()
     expect(find(".graded-panel .study-week")).to_have_attribute("aria-label","최근 7일 중 1일 공부, 목표 주 3일")
@@ -247,13 +276,13 @@ def verify(browser, base):
     # Leave a correction open across midnight and a game across the
     # actual due time. Do not tear down either activity on foreground.
     foreground="document.dispatchEvent(new Event('visibilitychange'))"
-    find(".round-mistakes summary").click()
+    find(".round-mistakes > summary").click()
     find(".corrections [data-redo=start]").click()
     find(".corrections form input").fill("しゅ")
     page.clock.set_fixed_time(now+timedelta(hours=23))
     page.evaluate(foreground)
     expect(find(".corrections form input")).to_have_value("しゅ")
-    find(".round-mistakes summary").click()
+    find(".round-mistakes > summary").click()
     expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 오늘 01:05부터 복습")
     play=find(".vocab-result [data-harvest]")
     play.click()
@@ -435,9 +464,8 @@ def mixed(browser,base):
         advance()
     for _ in range(5):
         advance()
-    for word in ("趣旨","趣向"):
-        button=find(f'.graded-options button:not([data-value="ja/{word}"])').first
-        button.click()
+    for _ in range(2):
+        find('.graded-options button[data-value="ja/意地"]').click()
         expect(find(".graded-feedback")).to_be_visible()
         advance()
     skip()
@@ -453,7 +481,7 @@ def mixed(browser,base):
     expect(find(".round-celebration h2")).to_have_text("첫 시도 2 / 5개 정답")
     expect(find("#round-retry")).to_have_text("다시 푼 3개 중 2개를 맞혔어요.")
     expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 내일 18:00부터 복습")
-    expect(find(".round-mistakes summary")).to_have_text("내 답과 정답 비교")
+    expect(find(".round-mistakes > summary")).to_have_text("내 답과 정답 비교")
     expect(find(".graded-exits .primary")).to_be_in_viewport(ratio=1)
     expect(find(".round-play button").last).to_be_in_viewport(ratio=1)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && scrollY===0")
@@ -464,7 +492,7 @@ def mixed(browser,base):
     labels=find(".graded-recap li small")
     expect(labels).to_have_text(["다시 맞힘","첫 시도 오답","모르겠어요 → 다시 맞힘"])
     find(".all-answers summary").click()
-    find(".round-mistakes summary").click()
+    find(".round-mistakes > summary").click()
     expect(find(".corrections input:checked")).to_have_count(1)
     expect(find(".corrections article")).to_have_count(2)
     pending=find(".corrections article").first
@@ -476,14 +504,85 @@ def mixed(browser,base):
     expect(pending.locator("input")).to_be_in_viewport(ratio=1)
     page.screenshot(path=out/"feedback-mixed-open-320.png")
     saved=page.evaluate("studyCloudLocal.snapshot()")
-    find(".corrections [data-redo=quick]").click()
+    def action(name):
+        find(f".corrections [data-redo={name}]").click()
+    def pick(word):
+        page.get_by_role("button",name=word,exact=True).click()
+    def shot(name):
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.mouse.move(1,1)
+        page.screenshot(path=out/("feedback-"+name+"-320.png"))
+    def no_selection():
+        expect(find(".corrections input:checked")).to_have_count(0)
+        for button in ("quick","start"):
+            start=find(f".corrections [data-redo={button}]")
+            expect(start).to_be_disabled()
+            expect(start).to_be_hidden()
+
+    # First selection and practice selection are intentionally different.
+    expect(pending.locator("dt")).to_have_text(["첫 답","정답"])
+    expect(pending.locator("dd").first).to_contain_text("意地")
+    expect(pending.locator(".choice-hint").first).to_contain_text("고집")
+    other=find(".corrections article").last
+    other.locator("label").click()
+    expect(find(".corrections input:checked")).to_have_count(2)
+    action("start")
+    expect(find(".round-scope")).to_be_hidden()
     expect(find(".redo-prompt")).to_contain_text("색다른 구성")
+    expect(find(".corrections h3")).to_have_text("다시 풀기 · 1 / 2")
+    pick("趣旨")
+    status=find(".corrections [role=status]")
+    expect(status.locator("dt")).to_have_text(["이번 답","정답"])
+    expect(status.locator("dd").first).to_contain_text("趣旨")
+    expect(status.locator(".choice-hint").first).to_have_text("しゅし · 취지, 요지")
+    expect(status.locator(".choice-hint").last).to_contain_text("しゅこう")
+    expect(status).not_to_contain_text("意地")
+    expect(status.locator("[data-redo=next]")).to_be_in_viewport(ratio=1)
+    shot("redo-miss")
+    status.locator("summary").click()
+    expect(status.locator(".why")).to_be_visible()
+    expect(status.locator(".why")).to_contain_text("送別会")
+    action("next")
+    pick("趣旨")
+    expect(status).to_contain_text("맞혔어요")
+    action("next")
+    expect(find(".corrections h3")).to_have_text("고른 2개 중 1개를 맞혔어요")
+    expect(find(".corrections [data-redo=again]")).to_contain_text("남은 1개")
+    shot("redo-left")
+    action("again")
     expect(find(".corrections h3")).to_have_text("다시 풀기 · 1 / 1")
-    page.get_by_role("button",name="趣向",exact=True).click()
-    expect(find(".corrections [role=status]")).to_contain_text("맞혔어요")
-    find(".corrections [data-redo=next]").click()
-    find(".corrections [data-redo=back]").click()
+    expect(find(".redo-prompt")).to_contain_text("색다른 구성")
+    pick("趣向")
+    expect(find(".redo-word strong")).to_have_text("趣向")
+    expect(find(".corrections h3")).to_have_text("고른 2개를 모두 맞혔어요!")
+    expect(find(".corrections")).to_contain_text("첫 점수와 복습 시간은 그대로예요")
+    shot("redo-done")
+    action("back")
+    no_selection()
+    expect(find(".round-scope")).to_be_visible()
+    expect(pending.locator("dd").first).to_contain_text("意地")
+    expect(pending.locator("label")).to_contain_text("연습에서 맞힘")
+    shot("redo-list")
+    # Starting over is optional. Keep the unanswered selection on cancellation.
+    pending.locator("label").click()
+    action("quick")
+    action("back")
     expect(pending.locator("input")).to_be_checked()
+    expect(other.locator("input")).not_to_be_checked()
+    action("quick")
+    expect(find(".corrections h3")).to_have_text("다시 풀기 · 1 / 1")
+    pick("趣向")
+    expect(find(".corrections h3")).to_have_text("고른 문제를 맞혔어요!")
+    action("back")
+    no_selection()
+    expect(find(".round-celebration h2")).to_have_text("첫 시도 2 / 5개 정답")
+    expect(find("#round-retry")).to_have_text("다시 푼 3개 중 2개를 맞혔어요.")
+    expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 내일 18:00부터 복습")
+    assert page.evaluate("studyCloudLocal.snapshot()")==saved
+    page.reload()
+    find(".round-mistakes > summary").click()
+    expect(pending.locator("input")).to_be_checked()
+    expect(other.locator("input")).not_to_be_checked()
     assert page.evaluate("studyCloudLocal.snapshot()")==saved
     assert not errors,errors
     ctx.close()
@@ -499,4 +598,4 @@ if __name__ == "__main__":
             mixed(browser,target)
         finally:
             browser.close()
-    print("FEEDBACK_BROWSER_OK N1 kana, mixed first misses and unknown, recovery counts, bilingual definitions, English choices and C2 spelling, 320/360, new context, speech request, first score, KST 01:05 to 08:05")
+    print("FEEDBACK_BROWSER_OK N1 kana, 320x282 inputs, draft, first vs current choices, subset and cancel, mixed first misses and unknown, recovery counts, bilingual definitions, English choices and C2 spelling, 320/360, new context, speech request, first score, KST 01:05 to 08:05")

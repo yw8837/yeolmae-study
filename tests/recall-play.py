@@ -198,6 +198,19 @@ def verify(browser, url):
             game.locator("[data-switch]").click()
             expect(game.locator(".recall-form input")).to_be_visible()
             expect(game.locator("[data-piece]")).to_have_count(0)
+            previous_size=page.viewport_size
+            game.locator(".recall-form input").focus()
+            page.set_viewport_size({"width":320,"height":282})
+            wait_until(page, """()=>{
+              const fields=document.querySelectorAll(".recall-form input,.recall-form button");
+              return document.documentElement.classList.contains("study-input-short") &&
+                fields.length===2 && Array.from(fields).every(field=>{
+                  const r=field.getBoundingClientRect();
+                  return r.top>=0 && r.bottom<=innerHeight && r.height>=44 &&
+                    field.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                });
+            }""")
+            page.set_viewport_size(previous_size)
             game.locator("[data-switch]").click()
             expect(game.locator(".recall-form")).to_have_count(0)
             expect(game.locator("[data-piece]").first).to_be_visible()

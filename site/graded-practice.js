@@ -362,6 +362,13 @@
   function contextCue(e) {
     return e.translation && e.translation!==e.example ? e.translation : e.meaning;
   }
+  // Resolve the original selection from its saved ID, and any new selection
+  // from this practice's choices. A deck update can change the distractors.
+  function choiceHint(item,mode) {
+    const label=optionValue(item,mode);
+    const parts=[item.term,item.reading,item.meaning].filter(part=>part && part!==label);
+    return [...new Set(parts)].join(" · ");
+  }
   function corrections(p,lang,r) {
     return Object.entries(r.errors || {}).flatMap(([id,x])=>{
       const e=cards.get(id), other=cards.get(x.pick);
@@ -373,13 +380,17 @@
       if(!answer || !prompt) return [];
       const pool=choices(p,lang,{...r,pos:r.queue.indexOf(id)},e,mode);
       const picture=mode==="picture";
-      return [{recovered:!!r.recalled?.includes(id),prompt,answer,typed:!!x.typed,mine:x.typed || optionValue(other,mode),
+      const hints=!picture && !x.typed ? new Map(pool.map(item=>[optionValue(item,mode),choiceHint(item,mode)])) : null;
+      return [{firstHint:hints && other ? choiceHint(other,mode) : "", hints,
+        recovered:!!r.recalled?.includes(id),prompt,answer,typed:!!x.typed,
+        entryLabel:mode==="reading"?"히라가나 또는 가타카나로 입력":"단어 입력",
+        mine:x.typed || optionValue(other,mode),
         spelling:x.typed?value=>spelling(e,lang,mode,value):null,
         options:x.typed?null:pool.map(o=>optionValue(o,mode)),
         labels:picture?Object.fromEntries(pool.map(o=>[o.picture,o.term])):null,
         voice:picture || mode==="meaning" ? e.reading || e.term : "",
         accept:value=>accepts(e,lang,mode,value),
-        explain:[picture?"":mode==="reading"?e.meaning:e.reading,other && !picture?"내가 고른 낱말은 "+other.term+" · "+other.meaning:"",e.example,e.translation].filter(Boolean).join("\n")}];
+        explain:[picture || hints?"":mode==="reading"?e.meaning:e.reading,e.example,e.translation].filter(Boolean).join("\n")}];
     });
   }
   function assess(p,lang,value,typed,now) {

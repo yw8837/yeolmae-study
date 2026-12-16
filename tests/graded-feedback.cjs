@@ -29,6 +29,40 @@ const view={esc:String,go:blank,icon:blank,number:String};
         assert.ok(choices.length>=2,`${lang}${level} first round has at least two choices`);
         assert.ok(choices.every(x=>initial.includes(x.id)),`${lang}${level} first-round distractor is a taught word`);
       }
+      // An optional retry may pick a different distractor. The original answer
+      // and every practice option must point to their own dictionary entries.
+      r.pos=0;
+      const target=api.entryFor(r);
+      const modes=target.band==="ko0"?["picture"]:["term","meaning"];
+      if(lang==="ja" && target.reading && target.reading!==target.term) modes.push("reading");
+      for(const mode of modes) {
+        const choices=api.choices(p,lang,r,target,mode);
+        const wrong=choices.find(o=>o!==target);
+        if(!wrong) continue;
+        const errors={[target.id]:{mode,pick:wrong.id}};
+        const [row]=api.corrections(p,lang,{...r,errors});
+        assert.equal(row.mine,api.optionValue(wrong,mode));
+        if(mode==="picture") {
+          assert.equal(row.labels[row.mine],wrong.term);
+          continue;
+        }
+        assert.equal(row.firstHint,row.hints.get(row.mine));
+        const previous=mode==="term" && api.deck(lang,level).find(item=>!row.hints.has(item.term));
+        if(previous) {
+          const oldErrors={[target.id]:{mode,pick:previous.id}};
+          const [past]=api.corrections(p,lang,{...r,errors:oldErrors});
+          assert.equal(past.mine,previous.term);
+          assert.ok(past.firstHint.includes(previous.meaning));
+          assert.deepEqual(past.hints,row.hints);
+        }
+        assert.ok(!row.explain.includes("내가 고른 낱말"));
+        for(const item of choices) {
+          const value=api.optionValue(item,mode);
+          const hint=row.hints.get(value);
+          assert.ok(hint.includes(mode==="meaning"?item.term:item.meaning),item.id+" "+mode+" "+value);
+          if(item.reading && item.reading!==value) assert.ok(hint.includes(item.reading));
+        }
+      }
       // Persist/reload preserves both seed-driven options and the selected item.
       r.pos=0; const a=api.choices(p,lang,r,api.entryFor(r),api.modeFor(p,lang,r,api.entryFor(r))).map(x=>x.id);
       const resumed=structuredClone(p), rr=api.current(resumed,lang), ee=api.entryFor(rr);

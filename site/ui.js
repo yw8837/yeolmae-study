@@ -86,6 +86,63 @@ SOFTWARE.
   let lastView="", lastPosition="", focusLanguage="", examPathLanguage="";
   let readingStage=0, advanceFlash=false;
   let lastPicturePosition="", lastGradedPosition="";
+  // One unfinished answer, owned by this learner and this exact question only.
+  let gradedDraft=null, inputFrame=0, trackingInput=false;
+  const studyInputSelector="#graded-input,.page-graded .corrections form input,.recall-form input";
+  function keepStudyInputVisible() {
+    inputFrame=0;
+    const input=document.activeElement;
+    const active=input?.matches(studyInputSelector) && !input.disabled && !input.readOnly;
+    trackingInput=!!active;
+    const viewport=window.visualViewport, height=viewport?.height || window.innerHeight;
+    const page=document.documentElement;
+    page.classList.toggle("study-input-short",!!active && height<=440);
+    if(!active) {
+      page.style.removeProperty("--study-input-height");page.style.removeProperty("--study-input-top");return;
+    }
+    page.style.setProperty("--study-input-height",height+"px");
+    page.style.setProperty("--study-input-top",((viewport?.offsetTop || 0)+8)+"px");
+    const form=input.closest("form"), submit=form?.querySelector("button:not([type=button]),input[type=submit]");
+    if(!form || !submit) return;
+    const dialog=input.closest("dialog[open]");
+    const adjust=container=>{
+      const a=input.getBoundingClientRect(), b=submit.getBoundingClientRect();
+      let top=(viewport?.offsetTop || 0)+8, bottom=(viewport?.offsetTop || 0)+height-8;
+      const header=document.querySelector(".masthead")?.getBoundingClientRect();
+      if(!dialog && header && header.top<=top && header.bottom>top) top=header.bottom+8;
+      if(container) {
+        const bounds=container.getBoundingClientRect();
+        top=Math.max(top,bounds.top+8);bottom=Math.min(bottom,bounds.bottom-8);
+      }
+      const last=Math.max(a.bottom,b.bottom);
+      let first=Math.min(a.top,b.top);
+      // Keep the question in sight as well when it fits above the keyboard.
+      const clue=form.previousElementSibling;
+      if(height<=440 && clue?.matches(".graded-clue,.redo-prompt")) {
+        const start=clue.getBoundingClientRect().top;
+        if(last-start<=bottom-top) first=Math.min(first,start);
+      }
+      // Prefer the input if a very small viewport cannot contain both controls.
+      const delta=last-first>bottom-top ? (a.bottom>bottom?a.bottom-bottom:a.top<top?a.top-top:0) :
+        last>bottom?last-bottom:first<top?first-top:0;
+      if(Math.abs(delta)>1) (container || window).scrollBy({top:delta,behavior:"instant"});
+    };
+    adjust(dialog);
+  }
+  function scheduleStudyInput() {
+    if(inputFrame || (!trackingInput && !document.activeElement?.matches?.(studyInputSelector))) return;
+    inputFrame=window.requestAnimationFrame(keepStudyInputVisible);
+  }
+  window.addEventListener("focusin",scheduleStudyInput);
+  window.addEventListener("focusout",scheduleStudyInput);
+  window.addEventListener("resize",scheduleStudyInput);
+  window.visualViewport?.addEventListener("resize",scheduleStudyInput);
+  window.visualViewport?.addEventListener("scroll",scheduleStudyInput);
+  window.addEventListener("pagehide",()=>{
+    gradedDraft=null;
+    const input=document.querySelector("#graded-input");
+    if(input) input.value="";
+  });
   const courseLanguage = course => /^ko(?:-|$)/i.test(course?.lang || "") || /^(korean|topik)$/.test(course?.id || "") ? "ko" : /^ja(?:-|$)/i.test(course?.lang || "") || /^(japanese|jlpt)$/.test(course?.id || "") ? "ja" : "en";
   const studyLanguage = vm => vm.studyLang === "ko" ? "ko" : vm.studyLang === "ja" ? "ja" : vm.studyLang === "en" ? "en" : courseLanguage(vm.course);
   const languageName = vm => studyLanguage(vm) === "ko" ? "한국어" : studyLanguage(vm) === "ja" ? "일본어" : "영어";
@@ -931,6 +988,13 @@ SOFTWARE.
         return (due?`<p><button class="button primary" data-graded="due">단계별 어휘 복습 · ${number(due)}단어</button></p>`:"")+notebook.dueLinks(m)+review(m);
       }, records, words: notebook.page, settings, result:m=>result(m,sheet,actions.matchesAnswer) };
     const gradedRound=view==="graded" && window.GradedVocab.current(vm.profile,vm.studyLang);
+    const draftKey=gradedRound?.phase==="ask" ? JSON.stringify([vm.profile.id,vm.studyLang,
+      window.GradedVocab.levelFor(vm.profile,vm.studyLang),gradedRound.seed,gradedRound.pos,
+      gradedRound.queue[gradedRound.pos]]) : "";
+    const previousInput=app.querySelector("#graded-input");
+    const keepInputFocus=!!draftKey && gradedDraft?.key===draftKey && previousInput===document.activeElement;
+    if(!draftKey || gradedDraft?.key!==draftKey) gradedDraft=draftKey?{key:draftKey,text:""}:null;
+    else if(previousInput) gradedDraft.text=previousInput.value;
     const gradedPosition=gradedRound ?
       [vm.studyLang,gradedRound.seed,gradedRound.phase,gradedRound.pos,gradedRound.taught].join("/") : "";
     // The preceding card may have been scrolled all the way to its bottom button.
@@ -951,6 +1015,8 @@ SOFTWARE.
     actions.stopYoungAudio?.();
     window.StudyMini?.dispose();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
+    const answerInput=app.querySelector("#graded-input");
+    if(answerInput && gradedDraft) answerInput.value=gradedDraft.text;
     if(vm.writable===false) showTemporaryProgress();
     if(view==="pictures" || view==="basics") {
       app.querySelector("picture-words")?.bindAudio(actions.playPictureWord,actions.stopYoungAudio);
@@ -1240,6 +1306,7 @@ SOFTWARE.
       app.querySelector(`[data-reading-stage="${readingStage}"]`)?.focus({preventScroll:true});
     };
     app.oninput = function (event) {
+      if(event.target.id==="graded-input" && gradedDraft) gradedDraft.text=event.target.value;
       if (event.target.id === "word-input") {
         const convert = app.querySelector('[data-action="convertRomaji"]');
         if (convert) convert.hidden = !/[a-z]/i.test(event.target.value);
@@ -1312,7 +1379,7 @@ SOFTWARE.
       if (event.target.id === "graded-answer") {
         event.preventDefault();
         const answer=event.target.elements.answer.value.trim();
-        if(answer) actions.gradedAction("type",answer);
+        if(answer) {gradedDraft=null;actions.gradedAction("type",answer);}
         return;
       }
       if (event.target.id === "word-answer") {
@@ -1375,7 +1442,7 @@ SOFTWARE.
     }
     lastPicturePosition=picturePosition;
     if(view==="graded" && !changed && !restoreLanguageFocus) {
-      const target=app.querySelector("[data-graded-focus]");
+      const target=app.querySelector(keepInputFocus?"#graded-input":"[data-graded-focus]");
       target?.focus({preventScroll:true});
       if(target && (target.getBoundingClientRect().top<(app.querySelector(".masthead")?.getBoundingClientRect().bottom || 0) || target.getBoundingClientRect().top>window.innerHeight-90))
         target.scrollIntoView({block:"center",behavior:"instant"});
@@ -1386,6 +1453,7 @@ SOFTWARE.
     }
     lastView = view;
     lastPosition = position;
+    scheduleStudyInput();
   }
   window.MalssiUI = { render, showTemporaryProgress };
 })();
