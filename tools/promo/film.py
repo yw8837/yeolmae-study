@@ -213,7 +213,7 @@ def intro(t):
     spark(im,905,772,t+.4,32,'#E8822F')
     return im
 
-def finish(t,topic='단어만'):
+def finish(t,topic='단어 카드'):
     im=sheet(GREEN).copy()
     coast(im,t,1090)
     sprite(im,540,287,t,177,'grin')
@@ -277,7 +277,7 @@ def scene(key,t,duration):
     if key=='review':
         return app_scene(key,t,duration,['한 번 더!','무슨 뜻이었죠?'],'뜻을 떠올리고 카드를 열어 보세요',MINT,253,641)
     if key=='reveal':
-        return app_scene(key,t,duration,['약속, 맞아요.','이제 ‘알아요’'],'복습 목록에서 이 카드가 빠져요',GREEN,244,642)
+        return app_scene(key,t,duration,['약속, 맞아요.','혼자 답했다면?'],'‘먼저 떠올렸어요’를 눌러요',GREEN,244,642)
     if key=='done':
         return app_scene(key,t,duration,['오늘 표시한','한 장, 복습 끝!'],'공부한 날엔 열매가 열려요',CREAM,244,554,False)
     if key=='picture':
@@ -351,9 +351,9 @@ def encode(cut):
         'answer':'뜻은 약속. 헷갈렸다면 ‘다시 볼래요’를 눌러 두세요.',
         'marked':'첫 화면에 모인 단어를 ‘복습하기’로 열어요.',
         'review':'한 번 더! 約束, 무슨 뜻이었죠?',
-        'reveal':'약속, 맞아요. ‘알아요’를 누르면 복습 목록에서 빠져요.',
+        'reveal':'약속, 맞아요. 혼자 답했다면 ‘먼저 떠올렸어요’를 눌러요.',
         'done':'오늘 표시한 한 장, 복습 끝! 공부한 날엔 열매가 열려요.',
-        'finish':'열매스터디. 로그인 없이 ‘단어만’부터. study.studioyeolmae.com',
+        'finish':'열매스터디. 로그인 없이 ‘단어 카드’부터. study.studioyeolmae.com',
         'general':'열매스터디. 로그인 없이 시작해요. study.studioyeolmae.com',
         'picture':'한글. 소리를 듣고 그림을 골라요.',
         'alphabet':'영어. A와 apple을 따로 들어요.',

@@ -70,9 +70,9 @@
 
 [첫 화면](docs/ui-qa/lobby-390.png) · [내 공부 설정](docs/ui-qa/preferences-360.png) · [내 계정](docs/ui-qa/account-360.png) · [일본어 이어하기](docs/ui-qa/review-home-360.png) · [오늘의 복습 완료](docs/ui-qa/review-done-360.png) · [한글 한 판 결과](docs/ui-qa/finish-ko-360.png) · [틀린 글자 비교](docs/ui-qa/feedback-kana-360.png) · [PC 화면](docs/ui-qa/lobby-1280.png)
 
-- **단어 카드**를 누르면 [한글](https://study.studioyeolmae.com/?lang=ko#flash)·[영어](https://study.studioyeolmae.com/?lang=en#flash)·[일본어](https://study.studioyeolmae.com/?lang=ja#flash)에서 원하는 단계를 고를 수 있어요. 다섯 단어씩 뜻을 떠올린 뒤 확인하세요. 일본어 N4부터는 [한자를 먼저 보고](docs/ui-qa/cards-n1-320.png) ‘읽기와 뜻 보기’를 눌러요. [예문을 펼치면](docs/ui-qa/cards-example-320.png) 문장 전체를 들을 수 있어요.
-- **다시 볼래요**를 누르면 단계를 바꿔도 그 단어가 남아요. ‘알아요’를 누르면 목록에서 빠져요. 첫 화면에서 언어별로 세 장까지 복습하고, **복습 노트**에서 더 볼 수 있어요. 예를 들어 다섯 장을 저장했다면 [세 장을 본 뒤](docs/ui-qa/cards-three-320.png) ‘다른 2장 더 보기’로 남은 두 장을 봐요. [다 본 뒤에는](docs/ui-qa/cards-two-320.png) 직접 다시 보기를 골라야 같은 단어가 나와요. 새 단어 진도와 시험 점수는 그대로예요.
-- **단어 카드**는 뜻을 떠올린 뒤 스스로 ‘알아요’나 ‘다시 볼래요’를 고르는 학습이에요. 답을 골라 채점받고 싶으면 **단계별 어휘 퀴즈**를 여세요. [카드와 퀴즈를 둘 다 하다 멈췄다면](docs/ui-qa/review-home-360.png) 한쪽은 맨 위 버튼에서, 다른 한쪽은 아래 목록에서 이어가세요. 새 단어를 배우는 중에는 **퀴즈 준비 이어가기**, 문제를 풀던 중에는 **퀴즈 이어 풀기**가 보여요.
+- **단어 카드**를 누르면 [한글](https://study.studioyeolmae.com/?lang=ko#flash)·[영어](https://study.studioyeolmae.com/?lang=en#flash)·[일본어](https://study.studioyeolmae.com/?lang=ja#flash)에서 원하는 단계를 고를 수 있어요. 다섯 장씩 뜻을 떠올린 뒤 확인하세요. [한글 유아 카드](docs/ui-qa/starter-ko-first-320.png)는 소리를 끄고도 그림을 열 수 있어요. 일본어 N5 한자는 [읽기 힌트](docs/ui-qa/starter-ja-reading-320.png)를 눌러 발음만 먼저 볼 수 있어요. N4부터는 [한자를 먼저 보고](docs/ui-qa/cards-n1-320.png) ‘읽기와 뜻 보기’를 눌러요. [예문을 펼치면](docs/ui-qa/cards-example-320.png) 문장 전체를 들을 수 있어요.
+- **다시 볼래요**를 누르면 단계를 바꿔도 그 단어가 남아요. ‘먼저 떠올렸어요’나 유아 카드의 ‘알아요’를 누르면 목록에서 빠져요. 첫 화면에서 언어별로 세 장까지 복습하고, **복습 노트**에서 더 볼 수 있어요. 예를 들어 다섯 장을 저장했다면 [세 장을 본 뒤](docs/ui-qa/cards-three-320.png) ‘다른 2장 더 보기’로 남은 두 장을 봐요. [다 본 뒤에는](docs/ui-qa/cards-two-320.png) 직접 다시 보기를 골라야 같은 단어가 나와요. 새 단어 진도와 시험 점수는 그대로예요.
+- **단어 카드**는 스스로 기억을 확인하는 연습이에요. 힌트가 필요했다면 ‘다시 볼래요’를 눌러 두세요. 답을 골라 채점받고 싶으면 **단계별 어휘 퀴즈**를 여세요. [카드와 퀴즈를 둘 다 하다 멈췄다면](docs/ui-qa/review-home-360.png) 한쪽은 맨 위 버튼에서, 다른 한쪽은 아래 목록에서 이어가세요. 새 단어를 배우는 중에는 **퀴즈 준비 이어가기**, 문제를 풀던 중에는 **퀴즈 이어 풀기**가 보여요.
 - **글자·발음**에서 ㄱ을 누르면 기역만, A를 누르면 에이만 나와요. apple은 낱말 버튼에서 따로 들으세요. **회화**를 누르면 말하기 여행으로, **시험 준비**를 누르면 선택한 언어의 시험 과정으로 이동해요.
 - [공유 링크 만들기](https://study.studioyeolmae.com/share/)에서 채널과 첫 화면을 고르고 주소를 복사하세요. [공유 이미지](site/study-share-v1.jpg)와 서비스 이름은 공개 HTML에 들어 있어요.
 

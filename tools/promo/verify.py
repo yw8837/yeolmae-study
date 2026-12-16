@@ -79,7 +79,7 @@ def campaign(browser,base):
         expect(p.locator(selector).first).to_be_visible()
         assert len(visits)==n+1 and visits[n]==dict(source=source,medium=medium,content=content,campaign=destination)
         assert 'utm_' not in p.url
-        if destination=='launch':assert p.url==base+'#lobby' and p.evaluate('scrollY===0')
+        if destination=='launch':assert p.url==base and p.evaluate('scrollY===0')
         p.reload()
         expect(p.locator(selector).first).to_be_visible()
         assert len(visits)==n+1,label
@@ -93,7 +93,7 @@ def landing(b,base):
     p.on('request',lambda r: docs.append(r.url) if r.resource_type=='document' else None)
     p.goto(base)
     expect(p.locator('.page-lobby #trial-round .primary')).to_be_in_viewport()
-    assert len(docs)==1 and p.url==base+'#lobby'
+    assert len(docs)==1 and p.url==base
     wait_until(p,'!!navigator.serviceWorker.controller',timeout=65)
     for route in ['#lobby','?lang=ja#home','','?lang=ja','']:
         p.goto(base+route)
@@ -104,7 +104,7 @@ def landing(b,base):
         p.reload()
         expect(p.locator('.page-lobby #trial-round .primary')).to_be_in_viewport()
         p.wait_for_timeout(1050)
-        assert p.url==base+'#lobby' and p.evaluate("scrollY===0 && typeof StudyTime==='undefined'")
+        assert p.url==base and p.evaluate("scrollY===0 && typeof StudyTime==='undefined'")
         assert p.locator('[data-clock],.time-panel').count()==0
         if route=='?lang=ja':expect(p.locator('.desk-tabs [data-lang=ja]')).to_have_attribute('aria-pressed','true')
     print('ROOT_OK one document, reload Y=0, explicit room and PWA re-entry, no daily timer',flush=True)

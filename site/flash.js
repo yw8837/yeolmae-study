@@ -117,7 +117,7 @@
     const locale=({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang];
     const labels=api.labels[lang];
     let {level}=info(p,lang,vm.today);
-    let deck,run,revealed=false,markedIds,saving=false;
+    let deck,run,revealed=false,markedIds,saving=false,audioBusy=false;
     const runKey=()=>marked?"practice":String(level);
     const newRun=offset=>({offset,queue:deck.slice(offset,offset+size).map(e=>e.id),pos:0,again:[],review:false});
     const practiceRun=(queue,day,extra=false,past=[],review=false)=>({
@@ -138,6 +138,7 @@
     // An unseen extension word can still be on tomorrow's review list.
     const savedIds=()=>saved(p,lang).filter(id=>!api.ready(lang) || api.getEntry(id)?.band.startsWith(lang));
     function open(selected=false) {
+      actions.stopYoungAudio();
       window.hangulAudio.stop();
       window.speechSynthesis?.cancel();
       markedIds=savedIds();
@@ -192,15 +193,28 @@
         else setTimeout(rememberLevel,0);
       }
     }
+    const isNumeral=card=>card?.band==="ja0" && /^[一二三四五六七八九十零]$/u.test(card.term);
+    function starterCue(card) {
+      if(!card || marked || run.review) return "";
+      if(card.band==="en0" && ["I","you","he","she","we","they"].includes(card.term))
+        return "사람을 가리키는 말";
+      if(isNumeral(card))
+        return "숫자를 나타내는 한자";
+      return "";
+    }
     function draw(focus=false) {
       const card=api.getEntry(run.queue[run.pos]);
       const count=run.again.length;
       const more=marked && !card?otherCards():[];
       const button=(op,label,style="primary")=>`<button class="button ${style}" type="button" data-flash="${op}">${label}</button>`;
       const isLast=!marked && run.offset+size>=deck.length;
+      const young=card?.band==="ko0", picture=young && card.picture;
+      const cue=starterCue(card);
+      const audioNote=young?'<p class="flash-audio-note" role="status"></p>':"";
       const example=card?.example ? `<details class="flash-context"><summary>예문 보기</summary><p lang="${lang}">${esc(card.example)}</p>
         ${card.translation && card.translation!==card.example?`<p>${esc(card.translation)}</p>`:""}<button type="button" data-flash="example">${icon("sound")} 예문 듣기</button></details>`:"";
-      const answer=card && revealed ? `<div class="flash-answer">${card.picture?`<span aria-hidden="true">${esc(card.picture)}</span>`:""}
+      const art=picture && revealed ? window.Picnic?.picture?.(card) : "";
+      const answer=card && revealed ? `<div class="flash-answer${art?" flash-illustrated":""}">${art || (card.picture?`<span aria-hidden="true">${esc(card.picture)}</span>`:"")}
         <p>${esc(card.meaning)}</p>${card.gloss?`<small lang="en">${esc(card.gloss)}</small>`:""}</div>`:"";
       const nextCount=marked?Math.min(more.length,dailySize):Math.min(size,deck.length-run.offset-size);
       const next=marked ? (more.length?button("next","다른 "+nextCount+"장 더 보기"):"") :
@@ -216,20 +230,33 @@
         marked?"저장한 단어를 모두 확인했어요.":"이번에는 표시한 단어가 없어요.";
       const left=run.queue.length-run.pos;
       const hasReading=card?.reading && card.reading!==card.term;
-      const hideReading=hasReading && lang==="ja" && !revealed &&
-        (card.band!=="ja0" || marked || run.review);
+      const hideReading=hasReading && lang==="ja" && !revealed;
+      const giveHint=hideReading && card.band==="ja0" && !marked && !run.review;
+      const knowLabel=young?"알아요":"먼저 떠올렸어요";
+      const flipLabel=picture?icon("picture")+" 그림 보기":hideReading?"읽기와 뜻 보기":"뜻 보기";
+      const hintTip="힌트가 필요했다면 ‘다시 볼래요’로 남겨요.";
+      const tip=marked?"‘"+knowLabel+"’를 누르면 복습에서 빠져요.":
+        picture?"낱말을 듣고 그림을 떠올려 봐요.":
+        hideReading?"읽는 법과 뜻을 먼저 떠올려 보세요.":"뜻을 먼저 떠올린 뒤 확인해 보세요.";
       const deckLink=!marked && markedIds.length?
         go("저장한 단어 "+markedIds.length+"개","marked"):go("단계별 어휘 퀴즈","graded");
       root.innerHTML=`${header()}
         <div class="flash-progress"><span>${marked?(run.review?"다시 보기 ":run.extra?"추가 복습 ":"이번 복습 ")+run.pos+" / "+run.queue.length:run.review?"다시 보는 단어":(run.offset+1)+"–"+Math.min(deck.length,run.offset+size)+" / "+deck.length+"단어"}</span>
         <span aria-label="${run.pos}개 확인">${run.queue.map((_,i)=>window.Harvest.fruit(i<run.pos)).join("")}</span></div>
-        ${card?`<article class="flash-sheet">
-          <small>${left===1?"마지막 카드":run.pos+1+" / "+run.queue.length}</small>
-          <h2 tabindex="-1" lang="${lang}">${esc(card.term)}</h2>
+        ${card?`<article class="flash-sheet${young?" flash-young":""}${revealed?" is-open":""}">
+          <small>${cue?cue+" · ":""}${left===1?"마지막 카드":run.pos+1+" / "+run.queue.length}</small>
+          <h2 tabindex="-1" lang="${lang}"${card.id==="en/I"?' class="flash-capital-i"':isNumeral(card)?' class="flash-numeral"':""}>${esc(card.term)}</h2>
           ${hasReading && !hideReading?`<p lang="${lang}">${esc(card.reading)}</p>`:""}
-          <button type="button" data-flash="say">${icon("sound")} 듣기</button>
+          <div class="flash-tools">
+            <button type="button" data-flash="say"${audioBusy?' aria-busy="true"':""}>${icon("sound")} ${young?"낱말 듣기":"듣기"}</button>
+            ${giveHint?'<button type="button" data-flash="reading" aria-expanded="false">읽기 힌트</button>':""}
+            ${revealed?audioNote:""}
+          </div>
+          ${revealed?"":audioNote}
           <div aria-live="polite">${answer}</div></article>
-          <div class="flash-buttons">${revealed ? button("again","다시 볼래요","secondary")+button("know","알아요") : button("flip",hideReading?"읽기와 뜻 보기":"뜻 보기")}</div>
+          <div class="flash-buttons">${revealed ?
+            button("again",(young?icon("bookmark"):"")+"다시 볼래요","secondary")+button("know",(young?icon("check"):"")+knowLabel,"secondary")
+            : button("flip",flipLabel,young?"secondary":"primary")}</div>
           ${revealed?example:""}`:
         `<article class="flash-sheet flash-finish">
           <h2 tabindex="-1">${summary}</h2>
@@ -239,7 +266,7 @@
           ${run.queue.length>=2?`<div class="round-play">${window.RecallPlay.launchLabel(lang,run.queue.every(id=>api.getEntry(id).band==="ko0"),run.queue.length)}
             <button type="button" data-harvest>${window.Harvest.fruit(true)}<span>열매 따기<small>방금 본 단어로 짝 맞추기</small></span></button></div>`:""}
           ${studyWeek(vm)}</article>`}
-        ${card && !revealed && run.pos===0 && !run.offset && !run.review?`<p class="flash-tip">${marked?"‘알아요’를 누르면 복습 목록에서 빠져요.":hideReading?"읽는 법과 뜻을 떠올려 보세요.":"뜻을 먼저 떠올려 보세요."}</p>`:""}
+        ${card && !revealed && !run.review && (giveHint || (run.pos===0 && !run.offset))?`<p class="flash-tip" aria-live="polite">${run.pos || run.offset?"":tip}</p>`:""}
         <footer>${deckLink}${card?go("메인으로","lobby"):""}</footer>
         ${temporary?"<p>이 탭에서만 이어 볼 수 있어요.</p>":""}`;
       const context=root.querySelector(".flash-context");
@@ -249,7 +276,7 @@
       if(!card) {
         const round={source:"flash",phase:"done",queue:run.queue,size:run.queue.length};
         window.Harvest.bind(root,vm,{esc,icon,speak:actions.speak,round});
-        window.RecallPlay.bind(root,vm,{esc,icon,speak:actions.speak,ids:run.queue,round,
+        window.RecallPlay.bind(root,vm,{esc,icon,speak:actions.speak,stopYoungAudio:actions.stopYoungAudio,ids:run.queue,round,
           child:run.queue.every(id=>api.getEntry(id).band==="ko0"),next:marked?null:root.querySelector("[data-flash=next]")});
       }
       if(focus) {
@@ -260,7 +287,33 @@
       root.onclick=e=>{
         const op=e.target.closest("[data-flash]")?.dataset.flash;
         if(!op) return;
+        if(op==="say" && young) {
+          if(audioBusy) return;
+          audioBusy=true;
+          root.querySelector("[data-flash=say]").setAttribute("aria-busy","true");
+          root.querySelector(".flash-audio-note").textContent="";
+          // Flipping the card replaces both elements during playback.
+          const finish=()=>{
+            audioBusy=false;
+            root.querySelector("[data-flash=say]")?.removeAttribute("aria-busy");
+          };
+          return actions.playPictureWord(card.term,()=>{
+            finish();
+            const note=root.querySelector(".flash-audio-note");
+            if(note) note.textContent=picture && !revealed?"소리가 안 나요. 그림을 봐요.":"소리가 안 나요.";
+          },finish,finish);
+        }
         if(op==="say" || op==="example") return actions.speak(op==="example"?card.example:card.reading || card.term,locale);
+        if(op==="reading" && giveHint) {
+          const hint=root.querySelector("[data-flash=reading]");
+          const show=hint.getAttribute("aria-expanded")!=="true";
+          hint.setAttribute("aria-expanded",String(show));
+          hint.innerHTML=show?'<span lang="ja">'+esc(card.reading)+'</span><span class="sr-only"> 읽기 힌트 접기</span>':"읽기 힌트";
+          const guide=root.querySelector(".flash-tip");
+          if(guide && show) guide.textContent=hintTip;
+          root.querySelector("[data-flash=flip]").textContent=show?"뜻 보기":flipLabel;
+          return;
+        }
         if(saving) return;
         if(op==="flip") {
           revealed=true;draw();
@@ -316,6 +369,7 @@
         revealed=false;
         if(!marked) {save(p,lang,"level",level);remember(p,lang,"flash");}
         save(p,lang,runKey(),run);
+        actions.stopYoungAudio();
         window.hangulAudio.stop();
         window.speechSynthesis?.cancel();
         const persisted=actions.flashSeen(lang,card?.term,p.flashCards,p.id);
@@ -362,6 +416,7 @@
       const core=!marked && level<api.coreLevels[lang];
       if(core && lang==="ko" && level===0) api.loadYoungAudio();
       if(core?api.deck(lang,level):api.ready(lang)) return show();
+      actions.stopYoungAudio();
       window.hangulAudio.stop();
       window.speechSynthesis?.cancel();
       root.onclick=null;

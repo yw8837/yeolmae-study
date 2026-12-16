@@ -70,7 +70,9 @@ def main():
                 const api=GradedVocab;
                 let match;
                 for(let level=0;level<api.labels.ja.length;level++) {
-                    const deck=api.deck('ja',level),index=deck.findIndex(e=>e.term===term);
+                    const deck=api.deck('ja',level);
+                    if(!deck) continue;
+                    const index=deck.findIndex(e=>e.term===term);
                     if(index>=0) {match={level,deck,index};break;}
                 }
                 if(!match) throw Error('No original Japanese card: '+term);
@@ -93,7 +95,8 @@ def main():
         else:
             steps['word'] = page.evaluate('GradedVocab.deck("ja",0)[0]')
         print('WORD', json.dumps(steps['word'], ensure_ascii=False), flush=True)
-        snap('front', '[data-flash="flip"]', '뜻 보기')
+        flip=page.locator('[data-flash="flip"]').inner_text()
+        snap('front', '[data-flash="flip"]', flip)
         click('[data-flash="flip"]')
         snap('answer', '[data-flash="again"]', '다시 볼래요')
         click('[data-flash="again"]')
@@ -103,11 +106,11 @@ def main():
         snap('marked', '.desk-review', '복습하기')
         click('.desk-review')
         expect(page.locator('.flash-sheet h2')).to_have_text(steps['word']['term'])
-        snap('review', '[data-flash="flip"]', '뜻 보기')
+        snap('review', '[data-flash="flip"]', page.locator('[data-flash="flip"]').inner_text())
         click('[data-flash="flip"]')
-        snap('reveal', '[data-flash="know"]', '알아요')
+        snap('reveal', '[data-flash="know"]', '먼저 떠올렸어요')
         click('[data-flash="know"]')
-        expect(page.locator('.flash-finish')).to_contain_text('다시 볼 단어를 다 봤어요!')
+        expect(page.locator('.flash-finish')).to_contain_text('저장한 단어를 모두 확인했어요.')
         snap('done')
         ctx.close()
         browser.close()

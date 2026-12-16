@@ -97,7 +97,7 @@
       const original=reading?api.matchReadingScript(mine,canonical):mine;
       const [,correct]=window.spellingComparison(original,canonical,esc);
       if(!correct.includes("<mark>") || correct.includes("<mark>＿</mark>")) return {message};
-      return reading?{message,reading:correct}:{message,term:correct};
+      return reading?{message,reading:correct,hint:api.readingMarkHint(e,original)}:{message,term:correct};
     }
     function details(e,scene=null,recovery=null) {
       const young=lang==="ko" && level===0;
@@ -114,7 +114,7 @@
       </div>` : speak();
       const phonetic=e.reading && e.reading!==e.term?`<p lang="ja" class="graded-reading${recovery?.reading?" recovered-reading":""}">${recovery?.reading || esc(e.reading)}</p>`:"";
       const exampleText=scene?window.ScenePlay.fill(scene,lang).text:e.example;
-      const translation=scene?scene.why:e.translation;
+      const translation=scene?(recovery?.hint || scene.why):e.translation;
       const meaning=scene?.after && recovery && lang!=="ko"?
         `<p class="scene-outcome">${esc(scene.after)}</p>`:"";
       const example=exampleText?`<div class="graded-example${scene?" scene-reason":""}"><div class="graded-example-head"><span>${scene?"다른 문장으로 익히기":"예문"}</span>${speak(true)}</div><p lang="${lang}">${highlighted(exampleText,e.term)}</p>${meaning}${translation && translation!==exampleText?`<p>${esc(translation)}</p>`:""}</div>`:"";

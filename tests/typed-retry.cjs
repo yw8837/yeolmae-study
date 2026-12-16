@@ -43,6 +43,12 @@ function toRetry({p,r},lang) {
   assert.match(html,/이번엔 읽기를 맞혔어요/);
   assert.match(html,/しゅ<mark>し<\/mark>/);
   assert.ok(!html.includes("しゅじ") && !html.includes("シュシ"));
+  assert.ok(html.includes("趣旨의 마지막 し에는 탁점(゛)이 없어요."));
+  assert.ok(!html.includes("趣向"),"Keep the reading correction focused on the sound");
+  assert.equal(api.readingMarkHint({term:"学校",reading:"がっこう"},"かっこう"),"学校의 밑줄 친 が에는 탁점(゛)이 있어요.");
+  assert.equal(api.readingMarkHint({term:"散歩",reading:"さんぽ"},"さんぼ"),"散歩의 마지막 ぽ에는 반탁점(゜)이 있어요.");
+  for(const other of ["しゅし","しゅ","しゅち","じゅじ","<x>"])
+    assert.equal(api.readingMarkHint(kana.e,other),"");
   const meaning=api.retryScene("ja",kana.r,kana.e).after;
   assert.equal(html.split(esc(meaning)).length,2,"Keep the new sentence's meaning once, after the reading");
   const pick=firstMiss("ja",4,"シュジ");
@@ -52,6 +58,7 @@ function toRetry({p,r},lang) {
   const viaChoice=render(pick.p,"ja");
   assert.match(viaChoice,/しゅ<mark>し<\/mark>/);
   assert.ok(!viaChoice.includes("シュジ") && !viaChoice.includes("직접"));
+  assert.ok(viaChoice.includes("탁점(゛)이 없어요."));
   const different=firstMiss("ja",4,"趣向");
   toRetry(different,"ja");
   api.assess(different.p,"ja","しゅし",true,now);

@@ -436,7 +436,7 @@ progress{accent-color:var(--forest);width:100%;height:7px}
   .page:is(.page-flash,.page-marked):has(>.temporary-progress){padding-top:4px}
   :is(.page-flash,.page-marked)>.temporary-progress{font-size:.875rem;line-height:1.3;margin-bottom:4px;padding:0 8px}
   .temporary-progress+.flash-room .flash-sheet:not(.flash-finish){min-height:0;padding-block:3px}
-  .temporary-progress+.flash-room .flash-sheet [data-flash=say]{margin-top:0}
+  .temporary-progress+.flash-room .flash-sheet .flash-tools{margin-top:0}
   .temporary-progress+.flash-room>.flash-buttons{margin-block:4px 0}
   .temporary-progress+.flash-room .flash-answer{margin:0;padding-top:1px}
   .temporary-progress+.flash-room .flash-context{margin-top:0}
@@ -1806,6 +1806,7 @@ small + [data-letter-status]:not(:empty){
 .flash-answer span{font-size:2.4rem}
 .flash-buttons{display:flex;gap:12px;margin:8px 0}
 .flash-buttons :is(button,a){flex:1;display:flex;justify-content:center;align-items:center;text-align:center;min-height:54px;border-radius:var(--radius);font-size:1.08rem;padding:10px}
+.flash-tip:empty{visibility:hidden;margin:0}
 .flash-tip{text-align:center;color:var(--muted);font-size:.9rem;margin:12px 0}
 
 @media(max-width:365px){
@@ -1816,7 +1817,27 @@ small + [data-letter-status]:not(:empty){
 }
 
 .flash-sheet>small{color:var(--muted);font-weight:650;margin-bottom:18px;font-size:.9rem}
-.flash-sheet button[data-flash=say]{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:var(--radius);margin:8px auto 0;min-width:92px}
+.flash-sheet .flash-capital-i{font-family:Georgia,"Times New Roman",serif;letter-spacing:0}
+.flash-sheet .flash-numeral{font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;letter-spacing:0}
+.flash-sheet:not(.is-open) :is(.flash-numeral,.flash-capital-i){font-size:clamp(2.875rem,10vw,4rem);line-height:1.2}
+.flash-sheet:not(.is-open) .flash-numeral{display:grid;place-items:center;width:1.56em;height:1.56em;border:1px solid var(--line);border-radius:4px;
+ background:linear-gradient(90deg,transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px)),
+ linear-gradient(transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px))}
+.flash-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+.flash-sheet .flash-tools button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:var(--radius);min-width:92px;min-height:44px;color:var(--forest);font-weight:700}
+.flash-sheet:not(.is-open) [data-flash=say]{background:var(--soft);padding-inline:18px}
+.flash-tools [data-flash=reading]{text-decoration:underline;text-underline-offset:4px}
+.flash-tools [data-flash=reading][aria-expanded=true]{color:var(--ink);font-size:1.13rem}
+.flash-young:not(.is-open) .flash-tools [data-flash=say]{min-width:156px;min-height:58px;background:var(--button);color:var(--on-button);font-size:1.22rem}
+.flash-young:not(.is-open) .flash-tools .icon{width:29px;height:29px}
+.flash-young [data-flash=say][aria-busy]{outline:2px solid var(--forest);outline-offset:2px}
+.flash-audio-note:empty{display:none}
+.flash-audio-note{font-size:.94rem;line-height:1.45;margin-top:8px}
+.flash-young+.flash-buttons button{gap:6px}
+.flash-room>.flash-buttons [data-flash=know]{word-break:keep-all}
+@media(max-width:375px){
+ .flash-room>.flash-buttons :is([data-flash=know],[data-flash=again]){font-size:1rem;padding-inline:4px}
+}
 .flash-sheet [aria-live]{max-width:100%}
 .flash-context{margin:5px auto 0;font-size:.95rem;text-align:center}
 .flash-context[open] {padding-bottom:12px}
@@ -1840,6 +1861,11 @@ small + [data-letter-status]:not(:empty){
 .flash-sheet:has(.flash-answer) .flash-answer span{font-size:1.75rem;line-height:1.25}
 .flash-answer:has(span){display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .flash-answer:has(span) small{flex-basis:100%}
+.flash-sheet .flash-illustrated{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;text-align:left;align-items:center;max-width:340px;padding-inline:0}
+.flash-sheet .flash-illustrated .picnic-picture{grid-row:1/3;width:82px;height:82px;margin:0}
+.flash-sheet .flash-illustrated .picnic-emoji{display:grid;place-items:center;font-size:3.4rem;line-height:1}
+.flash-sheet .flash-illustrated p{font-size:1.2rem;line-height:1.4;word-break:keep-all;align-self:end}
+.flash-illustrated small{align-self:start;color:var(--muted);font-size:1rem}
 .flash-finish .study-week h2{font-size:1rem}
 .flash-room :is(h2,p),.graded-panel .study-week{overflow-wrap:anywhere}
 .flash-head a,.flash-room footer a{display:inline-flex;align-items:center;min-height:44px}
@@ -1855,8 +1881,11 @@ small + [data-letter-status]:not(:empty){
  .flash-progress{margin-top:4px;padding-bottom:7px}
  .flash-sheet:has(.flash-answer) {padding:6px 0;min-height:0}
  .flash-sheet:has(.flash-answer)>small{display:none}
- .flash-sheet:has(.flash-answer) [data-flash=say]{margin-top:0}
+ .flash-sheet:has(.flash-answer) .flash-tools{margin-top:0}
  .flash-sheet .flash-answer p{font-size:1.2rem}
+ .flash-sheet .flash-illustrated p{font-size:1.04rem}
+ .flash-sheet .flash-illustrated .picnic-picture{width:70px;height:70px}
+ .flash-sheet .flash-illustrated .picnic-emoji{font-size:3rem}
  .flash-finish{padding:16px 0 4px}
  .flash-finish .flash-buttons{margin-top:12px}
  .flash-finish .flash-buttons :is(button,a.button){font-size:.94rem;padding:8px 4px}
@@ -1879,7 +1908,18 @@ small + [data-letter-status]:not(:empty){
  .flash-progress svg{width:21px}
  .flash-sheet:not(.flash-finish){grid-row:2/4;min-height:146px;padding:8px 0}
  .flash-sheet:not(.flash-finish) h2{font-size:2rem;line-height:1.15}
+ .flash-sheet:not(.is-open) :is(.flash-numeral,.flash-capital-i){font-size:2.5rem}
+ .flash-sheet:not(.is-open) .flash-tools{margin-top:4px}
+ .flash-sheet:not(.is-open):has(.flash-audio-note:not(:empty)){padding-block:2px}
+ .flash-sheet:not(.is-open):has(.flash-audio-note:not(:empty))>small{display:none}
+ .flash-sheet .flash-audio-note{margin-top:2px}
  .flash-sheet .flash-answer{margin:0;padding:0}
+ .flash-sheet.flash-young.is-open{padding-block:2px}
+ .flash-sheet.flash-young.is-open h2{font-size:1.8rem}
+ .flash-sheet .flash-illustrated .picnic-picture{width:54px;height:54px}
+ .flash-sheet .flash-illustrated .picnic-emoji{font-size:2.6rem}
+ .flash-sheet .flash-illustrated p{font-size:1rem;line-height:1.3}
+ .flash-sheet .flash-illustrated small{line-height:1.2}
  .flash-room>.flash-buttons{align-self:end;gap:6px;margin:12px 0 4px}
  .flash-room>.flash-buttons .button{padding-inline:5px;font-size:1rem;word-break:keep-all}
  .flash-tip,.flash-context{margin:0;align-self:start;text-wrap:balance}

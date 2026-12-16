@@ -151,7 +151,8 @@ def verify(browser, base):
       const text=document.querySelector(".scene-reason p").textContent;
       return ScenePlay.pairs("ja",cards).find(s=>ScenePlay.fill(s,"ja").text===text).after;
     }"""))
-    expect(find(".scene-reason p").last).to_contain_text("趣旨")
+    expect(find(".scene-reason p").last).to_have_text("趣旨의 마지막 し에는 탁점(゛)이 없어요.")
+    expect(find(".scene-reason")).not_to_contain_text("趣向")
     complete = find(".scene-reason p").first.text_content()
     assert complete == sentence
     find('[data-graded="example"]').click()

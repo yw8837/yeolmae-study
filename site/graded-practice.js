@@ -342,6 +342,18 @@
     if(/^[ぁ-ゖー]+$/u.test(sample)) return text.replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96));
     return text;
   }
+  // Only explain a single voicing mark. Never quote a learner's free text.
+  function readingMarkHint(e,mine) {
+    const answer=e.reading;
+    if(!answer || mine.length!==answer.length || !/^[ぁ-ゖァ-ヺー]+$/u.test(answer)) return "";
+    const i=Array.from(answer).findIndex((c,n)=>mine[n]!==c);
+    if(i<0 || mine.slice(i+1)!==answer.slice(i+1)) return "";
+    const [from,oldMark]=mine[i].normalize("NFD"), [to,newMark]=answer[i].normalize("NFD");
+    if(from!==to || oldMark===newMark) return "";
+    const mark=(newMark || oldMark)==="\u309a"?"반탁점(゜)":"탁점(゛)";
+    const position=i===answer.length-1?"마지막":"밑줄 친";
+    return `${e.term}의 ${position} ${answer[i]}에는 ${mark}이 ${newMark?'있어요':'없어요'}.`;
+  }
   function spelling(e,lang,mode,value) {
     const mine=value.normalize("NFKC").trim().replace(/\s+/gu," ");
     const kana=lang==="ja" && e.reading && (mode==="reading" || /^[ぁ-ゖァ-ヺー]+$/u.test(mine));
@@ -437,5 +449,5 @@
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
   window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,
-    valid,speech,spelling,matchReadingScript,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
+    valid,speech,spelling,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();
