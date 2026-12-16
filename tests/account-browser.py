@@ -1,8 +1,9 @@
 """Real account component and engine, with a deterministic same-origin API."""
 from copy import deepcopy
+import re
 from urllib.parse import urlsplit, parse_qs
 from playwright.sync_api import expect, sync_playwright
-from browser import BROWSER_CHANNEL, serving
+from browser import BROWSER_CHANNEL, serving, wait_until
 
 
 def check(browser, base):
@@ -220,10 +221,194 @@ def slow_lookup(browser, base):
     page.context.close()
 
 
+def stalled_requests(browser, base):
+    """Expire real API deadlines deterministically, before/after body delivery.
+
+    Every identity and API response is synthetic. A held acknowledgement can
+    represent either an unapplied write or a write already committed remotely.
+    No wall-clock timeout or browser-wide timeout is increased for this check.
+    """
+    for action, phase, applied in (("save", "headers", False), ("save", "body", True),
+                                    ("logout", "headers", False), ("logout", "body", True),
+                                    ("erase", "body", True)):
+        viewport = {"width": 320, "height": 568} if applied else {"width": 390, "height": 844}
+        ctx = browser.new_context(viewport=viewport, service_workers="block", is_mobile=True, has_touch=True)
+        ctx.route(re.compile(r"^https?://(?!" + re.escape(urlsplit(base).netloc) + r"(?:/|$))"),
+                  lambda route: route.abort("blockedbyclient"))
+        page = ctx.new_page()
+        errors, writes = [], []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        state = {"user": {"provider": "google", "localKey": "c"*64,
+                          "viewTag": "delayed-session", "revision": 0, "joined": False},
+                 "snapshot": None, "hold": True, "fail_preview": False, "fail_lookup": False}
+
+        def api(route):
+            method = route.request.method
+            path = urlsplit(route.request.url).path
+            if method != "GET":
+                writes.append((path, method))
+                if not state["hold"] or applied:
+                    if path == "/api/progress":
+                        data = route.request.post_data_json
+                        assert data["revision"] == state["user"]["revision"]
+                        state["snapshot"] = deepcopy(data["snapshot"])
+                        state["user"]["revision"] += 1
+                    elif path == "/api/logout" or (method == "DELETE" and path == "/api/account"):
+                        state["user"] = None
+                    else:
+                        raise AssertionError((path, method))
+                route.fulfill(json={"ok": True})
+            elif path == "/api/account":
+                if state["fail_lookup"]:
+                    return route.abort("connectionfailed")
+                route.fulfill(json={"user": state["user"],
+                                    "providers": {"google": True, "kakao": True}})
+            elif path == "/api/progress":
+                if state["fail_preview"]:
+                    route.abort("connectionfailed")
+                else:
+                    route.fulfill(json={"snapshot": state["snapshot"],
+                                        "revision": state["user"]["revision"]})
+            else:
+                raise AssertionError((path, method))
+
+        page.route("**/api/**", api)
+        try:
+            page.goto(base + "?lang=en#home")
+            page.locator('[data-action="start"]').click()
+            page.locator("[data-answer]").first.click()
+            page.locator('[data-go="settings"]:visible').first.click()
+            panel = page.locator("study-account")
+            expect(panel.locator('[data-account="save"]')).to_be_visible()
+            original = page.evaluate("studyCloudLocal.snapshot()")
+            page.evaluate("""({action,phase})=>{
+              const nativeFetch=window.fetch.bind(window), set=window.setTimeout.bind(window),
+                    clear=window.clearTimeout.bind(window), timers=new Map();
+              window.setTimeout=(fn,ms,...args)=>{
+                const id=set(fn,ms,...args);
+                if(ms===12000) timers.set(id,()=>fn(...args));
+                return id;
+              };
+              window.clearTimeout=id=>{timers.delete(id);return clear(id);};
+              window.expireAccountRequest=()=>{
+                if(timers.size!==1) throw Error('Expected one account deadline');
+                for(const [id,fn] of [...timers]) {clear(id);fn();}
+              };
+              window.fetch=async (url,options)=>{
+                const response=await nativeFetch(url,options);
+                const target=action==='save'?'/api/progress':action==='erase'?'/api/account':'/api/logout';
+                if(window.releaseAccountRequest || String(url)!==target || options.method==='GET') return response;
+                if(phase==='headers') {
+                  window.accountRequestHeld=true;
+                  return new Promise(resolve=>{window.lateAccountResponse=()=>resolve(response);});
+                }
+                const data=await response.json();
+                return {ok:true,json:()=>{
+                  window.accountRequestHeld=true;
+                  return new Promise(resolve=>{window.lateAccountResponse=()=>resolve(data);});
+                }};
+              };
+            }""", {"action": action, "phase": phase})
+            if action == "erase":
+                panel.locator("details").filter(has=panel.page.locator("[data-account=erase]")).locator("summary").click()
+                page.evaluate("window.confirm=()=>true")
+            page.evaluate("window.originalNote=document.querySelector('study-account [role=status]')")
+            panel.locator(f'[data-account="{action}"]').press("Enter")
+            wait_until(page, "window.accountRequestHeld===true")
+            moved = action == "save" and phase == "headers"
+            export = page.locator('[data-action="export"]')
+            if moved:
+                export.focus()
+            page.evaluate("window.expireAccountRequest()")
+            expect(panel.get_by_role("status")).to_contain_text("는지 확인하지 못했어요")
+            retry = panel.locator('[data-account="retry"]')
+            expect(retry).to_be_enabled()
+            expect(export if moved else retry).to_be_focused()
+            assert retry.evaluate("""el=>{
+              const bg=e=>getComputedStyle(e).backgroundColor;
+              return bg(el)!==bg(document.querySelector('[data-action="export"]')) &&
+                     el.clientWidth>=el.parentElement.clientWidth-4;
+            }""")
+
+            def exposed(target):
+                assert target.evaluate("""el=>{
+                  const r=el.getBoundingClientRect();
+                  return r.left>=0 && r.right<=innerWidth && [r.top+2,r.bottom-2].every(y=>
+                    el.contains(document.elementFromPoint(r.x+r.width/2,y)));
+                }"""), (action, phase, target.bounding_box())
+
+            exposed(panel.get_by_role("status"))
+            exposed(retry)
+            assert page.evaluate("document.querySelector('study-account').busy===false")
+            assert page.evaluate("studyCloudLocal.snapshot()") == original
+            expected_request = {"save": ("/api/progress", "PUT"), "erase": ("/api/account", "DELETE"),
+                                "logout": ("/api/logout", "POST")}
+            assert writes == [expected_request[action]]
+            warning = {"save": "다시 저장하기 전에", "logout": "공용 기기", "erase": "삭제됐는지"}
+            expect(panel.get_by_role("status")).to_contain_text(warning[action])
+            # A late acknowledgement must not turn uncertainty into success.
+            page.evaluate("window.lateAccountResponse(); window.releaseAccountRequest=true")
+            expect(panel.get_by_role("status")).to_contain_text("는지 확인하지 못했어요")
+            state["hold"] = False
+            if action == "save" and not applied:
+                state["fail_lookup"] = True
+                retry.press("Enter")
+                expect(panel.get_by_role("status")).to_contain_text("다시 저장하기 전에")
+                expect(retry).to_be_focused()
+                expect(panel.locator('[data-account="save"]')).to_have_count(0)
+                sign_out = panel.locator('[data-account="logout"]')
+                expect(sign_out).to_be_enabled()
+                exposed(sign_out)
+                state["fail_lookup"] = False
+            if action == "save" and applied:
+                state["fail_preview"] = True
+                panel.locator('[data-account="retry"]').click()
+                expect(panel.get_by_role("status")).to_contain_text("계정 진도를 확인하지 못했어요")
+                expect(panel.locator('[data-account="logout"]')).to_be_enabled()
+                expect(panel.locator('[data-account="save"]')).to_have_count(0)
+                state["fail_preview"] = False
+            retry.press("Enter")
+            expect(panel.get_by_role("status")).to_be_focused()
+            assert panel.get_by_role("status").evaluate("el=>el===window.originalNote")
+            if action == "erase":
+                expect(panel.get_by_role("status")).to_contain_text("기록이 남아 있을 수 있어요")
+                assert not page.evaluate("studyCloudLocal.ownerKey()")
+                assert len(writes) == 1 and not errors
+                continue
+            expect(panel.get_by_role("status")).to_contain_text("다시 확인했어요")
+            exposed(panel.get_by_role("status"))
+            assert len(writes) == 1, "Recovery must only read, never resend a write"
+            if action == "save":
+                assert page.evaluate("studyCloudLocal.snapshot()") == original
+                assert page.evaluate("document.querySelector('study-account').user.revision") == int(applied)
+                if applied:
+                    page.evaluate("window.confirm=()=>false")
+                    panel.locator('[data-account="save"]').click()
+                    assert len(writes) == 1
+                    page.evaluate("window.confirm=()=>true")
+                panel.locator('[data-account="save"]').click()
+                expect(panel.get_by_role("status")).to_have_text("진도를 계정에 저장했어요.")
+                assert len(writes) == 2
+            elif applied:
+                expect(panel.get_by_role("status")).to_contain_text("현재 로그아웃 상태")
+                assert not page.evaluate("studyCloudLocal.ownerKey()")
+                assert page.evaluate("studyCloudLocal.snapshot().active") != original["active"]
+            else:
+                expect(panel.get_by_role("status")).to_contain_text("현재 로그인 상태")
+                assert page.evaluate("studyCloudLocal.snapshot()") == original
+                panel.locator('[data-account="logout"]').click()
+                expect(panel.get_by_role("status")).to_contain_text("로그아웃했어요")
+                assert len(writes) == 2
+            assert not errors, errors
+        finally:
+            ctx.close()
+
+
 if __name__ == "__main__":
     with serving() as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
         check(browser, base)
         slow_lookup(browser, base)
+        stalled_requests(browser, base)
         browser.close()
-    print("ACCOUNT_BROWSER_OK real DOM/engine; providers, cloud cancel/restore/conflict, league lifecycle, logout, retry")
+    print("ACCOUNT_BROWSER_OK real DOM/engine; providers, cloud cancel/restore/conflict, league lifecycle, logout, retry, stalled write headers/body and read-only recovery")

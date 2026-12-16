@@ -1,12 +1,31 @@
 (() => {
   const escape=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   async function api(path,method="GET",data,viewTag){
-    const response=await fetch("/api/"+path,{method,
-      ...(method==="GET" && typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(12000)}:{}),cache:"no-store",credentials:"same-origin",
-      headers:{...(viewTag?{"X-Study-View":viewTag}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},
-      body:JSON.stringify(data)});
-    if(!response.ok){const err=new Error();err.status=response.status;throw err;}
-    return response.json();
+    const controller=new AbortController();
+    let timer;
+    try {
+      // The deadline includes both the response headers and its JSON body.
+      return await Promise.race([
+        (async()=>{
+          const response=await fetch("/api/"+path,{method,signal:controller.signal,
+            cache:"no-store",credentials:"same-origin",
+            headers:{...(viewTag?{"X-Study-View":viewTag}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},
+            body:JSON.stringify(data)});
+          if(!response.ok){const err=new Error();err.status=response.status;throw err;}
+          return await response.json();
+        })(),
+        new Promise((_,reject)=>{
+          timer=setTimeout(()=>{
+            reject(new Error("timeout"));
+            controller.abort();
+          },12000);
+        })
+      ]);
+    } catch(error) {
+      // A missing acknowledgement does not tell us whether a write committed.
+      if(method!=="GET" && (!error.status || error.status>=500)) error.uncertain=true;
+      throw error;
+    } finally {clearTimeout(timer);}
   }
   window.StudySession={
     async current() {
@@ -67,7 +86,7 @@
     const save=`<button class="button ${preferRestore?"secondary":"primary"}" data-account="save" ${preferRestore?"disabled":""}>이 기기 진도를 계정에 저장</button>`;
     const restore=hasCloud?`<button class="button ${preferRestore?"primary":"secondary"}" data-account="restore">계정 진도를 이 기기로 불러오기</button>`:"";
     return row+`<div class="account-actions">${previewFailed?
-      '<button class="button secondary" data-account="retry">진도 다시 확인</button>':
+      '<button class="button primary" data-account="retry">진도 다시 확인</button>':
       (preferRestore?restore+save:save+restore)}
       ${undo?'<button class="button secondary" data-account="undo">불러오기 전 진도로 돌아가기</button>':""}</div>`;
   }
@@ -118,7 +137,46 @@
       clearTimeout(this.opening);
       this.opening=null;
     }
-    async refresh(message="",undo=null){
+    showUncertain(){
+      const message={
+        logout:"로그아웃됐는지 확인하지 못했어요. 공용 기기라면 자리를 뜨기 전에 로그인 상태를 확인해 주세요.",
+        save:"진도가 저장됐는지 확인하지 못했어요. 다시 저장하기 전에 계정 기록을 확인해 주세요.",
+        erase:"계정이 삭제됐는지 확인하지 못했어요. 로그인 상태를 먼저 확인해 주세요."
+      }[this.uncertain] || "요청이 처리됐는지 확인하지 못했어요. 계정 상태를 먼저 확인해 주세요.";
+      const section=this.querySelector(".account-space");
+      const status=section?.querySelector("[role=status]");
+      if(!status) return;
+      const previous=section.getBoundingClientRect();
+      const logout=this.uncertain==="save" && section.querySelector('[data-account="logout"]');
+      // Keep the live region mounted. A timeout must not repeat the write.
+      for(const child of Array.from(section.children)) {
+        if(child!==status && child.tagName!=="H2") child.remove();
+      }
+      const retry=document.createElement("button");
+      retry.type="button";
+      retry.className="button primary";
+      retry.dataset.account="retry";
+      retry.textContent=this.uncertain==="save"?"계정 기록 확인":"로그인 상태 확인";
+      section.append(retry);
+      if(logout) section.append(logout);
+      status.textContent=message;
+      // Removing the long settings menu can strand the reply under the sticky header.
+      if(previous.bottom>0 && previous.top<innerHeight) section.scrollIntoView({block:"nearest"});
+    }
+    renderAccount(heading,status,details){
+      // Leave the live region mounted when replacing controls after a request.
+      let section=this.querySelector(".account-space");
+      if(!section){
+        this.innerHTML='<section class="account-space"><div role="status" aria-live="polite"></div></section>';
+        section=this.querySelector(".account-space");
+      }
+      const note=section.querySelector("[role=status]");
+      for(const child of Array.from(section.childNodes)) if(child!==note) child.remove();
+      note.insertAdjacentHTML("beforebegin",heading);
+      note.insertAdjacentHTML("afterend",details);
+      note.textContent=status;
+    }
+    async refresh(message="",undo=null,checking=false){
       const ticket=this.ticket=(this.ticket||0)+1;
       const current=()=>this.isConnected && ticket===this.ticket;
       const sectionTitle=this.closest(".page-account")?"":"<h2>내 학습 계정</h2>";
@@ -132,12 +190,14 @@
             local().leavePrivateRecord();
             return;
           }
+          this.uncertain=null;
           this.user=user;
           this.innerHTML=`<section class="account-space">${sectionTitle}
             <p role="status">기기에 진도를 저장할 수 없어 계정과 기록을 주고받을 수 없어요.</p>
             ${user?'<button class="button quiet" data-account="logout">로그아웃</button>':""}</section>`;
           return;
         }
+        const previousKey=this.user?.localKey;
         if((user && !key) || !await local().useAccount(key)) {
           if(current()) this.innerHTML='<p role="status">학습 기록을 바꿀 수 없어요. 기기 저장 공간을 확인해 주세요.</p><button class="button secondary" data-account="retry">다시 확인</button>';
           return;
@@ -156,17 +216,34 @@
           } catch {previewFailed=true;}
         }
         if(!current()) return;
+        if(this.uncertain) {
+          // The account lookup has completed. If the preview failed, transfer()
+          // only offers a read-only retry, while sign-out stays available.
+          const action=this.uncertain;
+          this.uncertain=null;
+          if(action==="erase" && !user) message="로그아웃 상태예요. 계정 삭제 여부는 확인되지 않았고 이 기기에는 기록이 남아 있을 수 있어요.";
+          else if(!user) message="다시 확인했어요. 현재 로그아웃 상태예요.";
+          else if(previousKey!==key) message="다른 계정으로 로그인했어요. 이전 계정의 처리 결과는 확인할 수 없어요.";
+          else if(action==="logout" || action==="erase") message="다시 확인했어요. 현재 로그인 상태예요.";
+          else if(previewFailed) message="";
+          else if(action==="save") message=remote?
+            "계정 기록을 다시 확인했어요. 이 기기 진도와 비교해 주세요.":
+            "계정 기록을 다시 확인했어요. 아직 저장된 진도가 없어요.";
+          else message="계정 상태를 다시 확인했어요.";
+        } else if(checking && !previewFailed) {
+          message=user?"계정 상태를 다시 확인했어요.":"다시 확인했어요. 현재 로그아웃 상태예요.";
+        }
         this.remote=remote;
         const subtitle=user?providerName(user)+" 계정으로 로그인했어요.":"다른 기기에서도 이어서 공부해요";
         const caption=user?"저장 버튼을 누를 때만 계정에 복사돼요.":"처음 로그인하면 이 기기 진도를 이어받아요. 계정에 저장하려면 로그인 후 저장을 눌러 주세요.";
         const details=user?transfer(user,remote,previewFailed,this.undo):
           `<div class="account-actions">${providerButtons(providers)}</div>`;
         const status=[message,previewFailed?"계정 진도를 확인하지 못했어요. 저장하기 전에 다시 확인해 주세요.":""].filter(Boolean).join(" ");
-        this.innerHTML=`<section class="account-space">${sectionTitle}
+        const checkingHere=checking && status && this.querySelector("[data-account=retry]")?.getBoundingClientRect();
+        this.renderAccount(`${sectionTitle}
           <div class="account-heading">${window.Harvest.fruit(true)}<div>
           <h2>${subtitle}</h2>${user?`<span class="account-code">계정 구분 번호 · ${initials(user)}${access?.plan==="free"?"　무료":""}</span>`:""}
-          <p>${caption}</p></div></div>
-          <div role="status" aria-live="polite">${escape(status)}</div>
+          <p>${caption}</p></div></div>`,status,`
           ${progressRow("이 기기",description(profile))}
           ${details}
           ${user?league(user):'<a class="account-skip" href="./" data-go="lobby">로그인 없이 공부하기</a>'}
@@ -175,10 +252,14 @@
           <p>공용 기기에서는 별도의 브라우저 프로필을 사용하세요. 로그아웃하면 계정별 기기 기록은 다음 로그인까지 따로 보관돼요.</p>
           <a href="/privacy/">개인정보처리방침</a>
           ${user?'<button class="button quiet" data-account="erase">계정과 서버 기록 삭제</button>':""}</details>
-          ${user?'<button class="button quiet" data-account="logout">로그아웃</button>':""}</section>`;
+          ${user?'<button class="button quiet" data-account="logout">로그아웃</button>':""}`);
+        if(checkingHere && checkingHere.top<innerHeight && checkingHere.bottom>0 && document.activeElement===document.body) {
+          this.querySelector("[role=status]").scrollIntoView({block:"nearest"});
+        }
       } catch {
         if(!current()) return;
         clearTimeout(this.slowLookup);
+        if(this.uncertain) return this.showUncertain();
         // The account lookup can time out while the sign-in endpoints are healthy.
         // A failed lookup must not replace the current local or cloud profile.
         const online=navigator.onLine!==false && local().canSave();
@@ -193,6 +274,9 @@
     async act(event){
       const button=event.target.closest("[data-account]");
       if(!button||this.busy)return;
+      if(this.uncertain && button.dataset.account!=="retry" &&
+         !(this.uncertain==="save" && button.dataset.account==="logout")) return;
+      const hadFocus=document.activeElement===button;
       this.busy=true;button.disabled=true;
       try{
         const request=(path,method,data)=>api(path,method,data,this.user?.viewTag);
@@ -203,7 +287,8 @@
         if(action!=="retry" && (!key || (local().ownerKey()!==key && !sessionLogout)))
           return await this.refresh("계정이 바뀌었어요. 기록을 확인해 주세요.");
         if(action==="retry"){
-          await this.refresh();
+          this.note("계정 상태를 확인하고 있어요.");
+          await this.refresh("",null,true);
         }else if(action==="save"){
           const snapshot=local().snapshot();
           if(this.user.revision && (!local().hasProgress() || !this.remote)) return;
@@ -227,7 +312,9 @@
         }else if(action==="logout" || action==="erase"){
           const erase=action==="erase";
           if(erase && !confirm("이 계정과 서버 진도, 이 브라우저의 해당 계정 기록을 삭제할까요? 복구할 수 없습니다."))return;
+          this.note(erase?"계정을 삭제하고 있어요.":"로그아웃하고 있어요.");
           await request(erase?"account":"logout",erase?"DELETE":"POST",erase?undefined:{});
+          this.uncertain=null;
           if(local().ownerKey()===key && !await local().useAccount("",erase)) {
             const message=erase?"계정은 삭제했지만 기기에 기록이 남아 있을 수 있어요.":"로그아웃했어요. 기기에 기록이 남아 있을 수 있어요.";
             if(local().ownerKey()===key) local().leavePrivateRecord(message);
@@ -250,6 +337,13 @@
           await this.refresh(result.correct?"맞았어요. 주간 도전에 1점을 더했어요.":"오늘의 정답은 ‘"+result.solution+"’예요.");
         }
       }catch(error){
+        if(error.uncertain) {
+          if(this.isConnected) {
+            this.uncertain=button.dataset.account;
+            this.showUncertain();
+          }
+          return;
+        }
         if(error.status===409 && button.dataset.account==="save") return await this.refresh("다른 기기에서 기록이 바뀌었거나 새로 저장됐어요. 두 진도를 확인해 주세요.");
         if(error.status===412 || error.status===401) {
           await this.refresh(error.status===412?"다른 창에서 로그인 정보가 바뀌어 작업을 멈췄어요. 계정을 확인해 주세요.":"로그인이 만료됐어요. 다시 로그인해 주세요.");
@@ -257,7 +351,19 @@
         }
         const errors={400:"입력을 확인해 주세요. 참여 이름은 글자와 숫자 등 2~16자로 적어 주세요.",409:"다른 기기에서 기록이 바뀌었거나 오늘의 도전을 마쳤어요. 다시 열어 확인해 주세요.",413:"기록이 커서 계정에 저장할 수 없어요. 파일로 백업해 주세요."};
         this.note(errors[error.status]||"연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      }finally{this.busy=false;button.disabled=false;}
+      }finally{
+        this.busy=false;
+        button.disabled=false;
+        // If the user moved to another control during the request, leave it alone.
+        if(hadFocus && this.isConnected && document.activeElement===document.body) {
+          const target=button.isConnected?button:this.querySelector('[data-account="retry"]')||this.querySelector('[role=status]');
+          if(target) {
+            if(target.matches('[role=status]')) target.tabIndex=-1;
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:"nearest"});
+          }
+        }
+      }
     }
   }
   class StudyAccountLabel extends HTMLElement {

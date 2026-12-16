@@ -1,6 +1,8 @@
 """Anonymous phone regressions for starter flash cards, recordings and reading hints."""
 import argparse
 from datetime import datetime, timedelta, timezone
+from time import perf_counter
+from urllib.parse import urlsplit
 
 from browser import BROWSER_CHANNEL, expect, serving, sync_playwright, wait_until
 
@@ -180,6 +182,62 @@ def japanese(page, base):
     assert page.evaluate('studyCloudLocal.snapshot().profiles[0].flashCards.ja.saved') == []
 
 
+def goto_flash(page, url, lang, width, height):
+    """Observe the existing navigation deadline without a timeout-time browser call."""
+    started = perf_counter()
+    lifecycle = {}
+    pending = {}
+    origin = urlsplit(url).netloc
+
+    def elapsed():
+        return round((perf_counter() - started) * 1000)
+
+    def requested(request):
+        try:
+            parsed = urlsplit(request.url)
+            path = parsed.path
+            # Only public static paths; never emit query strings or API paths.
+            static = path == '/' or path.endswith(('.js', '.css', '.woff2', '.png',
+                '.jpg', '.jpeg', '.webp', '.svg', '.mp3', '.webmanifest'))
+            safe_path = path if parsed.netloc == origin and static and not path.startswith('/api/') else '[redacted]'
+            pending[request] = (safe_path, request.resource_type, elapsed())
+        except Exception:
+            pass
+
+    def finished(request):
+        pending.pop(request, None)
+
+    def dom_ready():
+        lifecycle['domcontentloaded_ms'] = elapsed()
+
+    def loaded():
+        lifecycle['load_ms'] = elapsed()
+
+    listeners = [('request', requested), ('requestfinished', finished),
+        ('requestfailed', finished), ('domcontentloaded', dom_ready), ('load', loaded)]
+    for event, handler in listeners:
+        page.on(event, handler)
+    try:
+        page.goto(url)
+    except Exception:
+        try:
+            now = elapsed()
+            unfinished = [{'path': path, 'type': kind, 'age_ms': now - when}
+                for path, kind, when in list(pending.values())[:8]]
+            print('FLASH_NAVIGATION_FAILED', lang, width, height,
+                {'elapsed_ms': now, 'lifecycle': lifecycle, 'unfinished': unfinished,
+                 'unfinished_count': len(pending)}, flush=True)
+        except Exception:
+            pass
+        raise
+    finally:
+        for event, handler in listeners:
+            try:
+                page.remove_listener(event, handler)
+            except Exception:
+                pass
+
+
 def run(browser, base):
     for width, height in [(320, 568), (568, 320)]:
         for lang in ['ko', 'en', 'ja']:
@@ -194,7 +252,7 @@ def run(browser, base):
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 page.clock.set_fixed_time(START)
-                page.goto(base + '?lang=' + lang + '#flash')
+                goto_flash(page, base + '?lang=' + lang + '#flash', lang, width, height)
                 expect(page.locator('.flash-sheet>h2')).to_be_visible()
                 page.evaluate('document.fonts.ready')
                 before = score(page)

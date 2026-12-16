@@ -113,7 +113,7 @@
       const sounds=young ? `<div class="young-sounds">
         ${button(icon("sound")+"전체 듣기","sound","word-listen")}
         ${letters.length>1?button(icon("sound")+"한 글자씩 듣기","split","syllable-listen"):""}
-      </div>` : speak();
+      </div>${r.phase==="teach"?'<span role="status" data-young-status></span>':""}` : speak();
       const phonetic=e.reading && e.reading!==e.term?`<p lang="ja" class="graded-reading${recovery?.reading?" recovered-reading":""}">${recovery?.reading || esc(e.reading)}</p>`:"";
       const exampleText=scene?window.ScenePlay.fill(scene,lang).text:e.example;
       const translation=scene?(recovery?.hint || scene.why):e.translation;
@@ -132,7 +132,7 @@
         ${e.gloss?`<p lang="en" class="graded-reading">${esc(e.gloss)}</p>`:""}</div>${definition}${example}${dictionary}`;
     }
     const heading=r?'<h1 class="round-title">단계별 어휘</h1>':`<div class="page-heading"><h1>단계별 어휘</h1>${go("단어장","words")}</div>`;
-    const auto=lang==="ko" && level===0?`<button class="text-link" type="button" data-graded="auto" aria-pressed="${p.gradedVocab?.readAloud!==false}">자동 읽기 ${p.gradedVocab?.readAloud===false?"꺼짐":"켜짐"}</button>`:"";
+    const auto=lang==="ko" && level===0?`<button class="text-link" type="button" data-graded="auto" aria-label="자동 읽기" aria-pressed="${p.gradedVocab?.readAloud!==false}">자동 읽기 ${p.gradedVocab?.readAloud===false?"켜기":"끄기"}</button>`:"";
     const controls=`<div class="graded-level">${levelSelect}${auto}</div>`;
     const shelf=`<div class="graded-shelf"><span>연습한 단어 <b>${number(stats.seen)} / ${number(stats.total)}</b></span>
         <span>오늘 복습 <b>${number(stats.due)}</b></span></div>`;
@@ -292,7 +292,7 @@
       ?button("이 수준의 한자어 더 익히기","level","secondary",level+api.coreLevels.ja):"";
     const sources=level>=api.coreLevels[lang]?`<p>국립국어원 한국어기초사전 · <a href="https://creativecommons.org/licenses/by-sa/2.0/kr/">CC BY-SA 2.0 KR</a>. 표제어와 뜻을 선별해 재구성했습니다.${lang==="en"?" 영어 난도 자료는 도쿄외국어대학교 토노 연구실의 CEFR-J와 Octanove Labs의 C1/C2 등급(CC BY-SA 4.0)을 사용했습니다.":lang==="ja"?" JMdict의 일반 표기와 읽기를 대조하고 KANJIDIC2의 한자 난도와 빈도를 이용해 읽기 단계를 정했습니다.":""}</p>`:lang==="ja"?`<p>일본어 표기와 읽기는 JMdict(EDRDG), 일부 뜻은 위키낱말사전과 OMW 자료를 사용했습니다. <a href="https://study.studioyeolmae.com/vocab-licenses/GRADED-JA-LICENSE.txt">출처와 이용 조건</a></p>`:"";
     const info=!active && sources?`<details class="graded-credit"><summary>어휘 자료</summary>${sources}</details>`:"";
-    const voice=shortRound?'<small class="young-voice-note"><span role="status" data-young-status></span>AI 합성 음성</small>':"";
+    const voice=shortRound?`<small class="young-voice-note">${r?.phase==="teach"?"":'<span role="status" data-young-status></span>'}AI 합성 음성</small>`:"";
     if(finish) return `<div class="graded finished">${heading}
       <div class="graded-level">${levelSelect}${adultSettings}${shelf}${extension}${info}${go("무료·플러스 이용 안내","plans","text-link")}</div>${panel}</div>`;
     return `<div class="graded${active?" in-round":""}">${heading}${controls}${panel}${voice}${active?"":shelf}${extension}${info}</div>`;

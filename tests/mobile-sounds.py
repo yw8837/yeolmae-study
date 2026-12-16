@@ -98,7 +98,10 @@ def verify(url):
                   const ctx=new AudioContext(), rows=[];
                   const ko=window.portableJamo||window.letterSources.ko;
                   const en=window.alphabetClips||window.letterSources.en;
-                  for(const uri of new Set([...Object.values(ko),...Object.values(en)])){
+                  const ja=window.kanaClips||window.letterSources.ja;
+                  if(Object.keys(ko).length!==42 || Object.keys(en).length!==55 || Object.keys(ja).length!==46)
+                    throw Error('Incomplete letter recordings');
+                  for(const uri of new Set([...Object.values(ko),...Object.values(en),...Object.values(ja)])){
                     const bytes=uri.startsWith('data:')?
                       Uint8Array.from(atob(uri.split(",")[1]),c=>c.charCodeAt(0)).buffer:
                       await (await fetch(uri)).arrayBuffer();
@@ -108,11 +111,24 @@ def verify(url):
                   }
                   await ctx.close();return rows;
                 }""")
-                assert len(rows)==97 and all(0.4<d<4 and 0.08<peak<1.1 for d,peak in rows),rows
+                assert len(rows)==143 and all(0.4<d<4 and 0.08<peak<1.1 for d,peak in rows),rows
+            p.goto(url+'?lang=ja#basics')
+            for script,glyph in [('0','あ'),('1','ア')]:
+                p.locator('study-letters [name=alphabet]').select_option(script)
+                kana='study-letters .letter-cards [data-sound="あ"]'
+                expect(p.locator(kana+' b')).to_have_text(glyph)
+                assert p.evaluate("hangulAudio.clipFor('あ','ja')===hangulAudio.clipFor('ア','ja')")
+                tap(kana,'ja','あ')
+                tap(kana,'ja','あ','reject')
+                if width==360:
+                    p.locator('study-letters [name=letter-set]').select_option('9')
+                    last='study-letters .letter-cards [data-sound="ん"]'
+                    expect(p.locator(last+' b')).to_have_text('ン' if script=='1' else 'ん')
+                    tap(last,'ja','ん')
             assert not errors,errors
             p.context.close()
         b.close()
-    print("TOUCH_AUDIO_OK 97 recordings, 26 pairs, 기역/A/apple fallback through end and decoded sample match, Android UA simulation, unforced fallback",recovered)
+    print("TOUCH_AUDIO_OK 143 recordings, 26 pairs, 기역/A/apple/あ/ア fallback through end and decoded sample match, hiragana/katakana/ん/ン touch, Android UA simulation, unforced fallback",recovered)
 
 if __name__=="__main__":
     if len(sys.argv)>1: verify(sys.argv[1])

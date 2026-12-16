@@ -64,9 +64,35 @@ def verify(browser, base):
         expect(loc(".graded-phase-teach")).to_be_visible(timeout=18000)
         page.evaluate("document.fonts.ready")
         for index in range(3):
-            expect(loc("[data-young-status]")).to_contain_text("소리")
+            status=loc("[data-young-status]")
+            listen=loc(".word-listen")
+            expect(status).to_have_text("소리가 안 나요. 그림으로 계속해요.")
             expect(loc(".young-voice-note")).to_be_in_viewport(ratio=1)
+            expect(listen).to_be_enabled()
+            expect(op("auto")).to_have_text("자동 읽기 끄기")
+            expect(op("auto")).to_have_attribute("aria-pressed","true")
+            assert status.bounding_box()["y"] < loc(".graded-meaning").bounding_box()["y"]
+            def same_emphasis():
+                return page.evaluate("""()=>{
+                  const bg=s=>getComputedStyle(document.querySelector(s)).backgroundColor;
+                  return bg('.word-listen')===bg('[data-graded=next]');
+                }""")
+            assert not same_emphasis(), "Failed audio still competes with the next word"
             shot("teach-320" if index==0 else f"teach-{index+1}-320", ".graded-phase-teach button")
+            if index==0:
+                saved=state()
+                voice("ok")
+                listen.tap()
+                wait_until(page,"calls.includes('사과')")
+                expect(status).to_be_empty()
+                assert same_emphasis() and state()==saved
+                voice("off")
+                op("example").tap()
+                expect(status).to_contain_text("예문 소리")
+                assert same_emphasis() and state()==saved
+                listen.tap()
+                expect(status).to_contain_text("그림으로 계속해요")
+                assert not same_emphasis() and state()==saved
             op("next").tap()
         expect(loc(".young-match")).to_contain_text("사과")
         expect(loc("[data-young-status]")).to_contain_text("그림")
@@ -107,6 +133,7 @@ def verify(browser, base):
         assert not state()["hint"]
         op("auto").tap()
         expect(op("auto")).to_have_attribute("aria-pressed","false")
+        expect(op("auto")).to_have_text("자동 읽기 켜기")
         home()
         voice("ok")
         loc("#trial-round .primary").click()

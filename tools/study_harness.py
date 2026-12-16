@@ -5,6 +5,7 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
+from time import monotonic, sleep
 
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
@@ -51,16 +52,54 @@ def checks(suite):
                          [PY, "tests/papers-browser.py"]])
     return commands
 
+def windows_memory_mb():
+    """Available physical memory and remaining system commit, in MiB."""
+    import ctypes
+    class MemoryStatus(ctypes.Structure):
+        _fields_ = [("length",ctypes.c_uint32), ("load",ctypes.c_uint32),
+                    ("total",ctypes.c_uint64), ("available",ctypes.c_uint64),
+                    ("commit_limit",ctypes.c_uint64), ("commit_free",ctypes.c_uint64),
+                    ("unused",ctypes.c_uint64*3)]
+    status = MemoryStatus()
+    status.length = ctypes.sizeof(status)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        raise ctypes.WinError()
+    return status.available >> 20, status.commit_free >> 20
+
+
+def wait_for_memory():
+    """Delay launching a new process, never stretch the test's own deadlines."""
+    start = monotonic()
+    while True:
+        ram, commit = windows_memory_mb()
+        elapsed = monotonic() - start
+        if ram >= 1024 and commit >= 3072:
+            if elapsed >= 1:
+                print(f"MEMORY_READY waited={elapsed:.1f}s available={ram}MiB commit_free={commit}MiB", flush=True)
+            return
+        if elapsed >= 600:
+            raise TimeoutError(f"Insufficient memory before launch: available={ram}MiB commit_free={commit}MiB")
+        if elapsed < 1:
+            print(f"MEMORY_WAIT available={ram}MiB commit_free={commit}MiB", flush=True)
+        sleep(5)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=("full", "all", "round", "pathways", "live"), default="all")
     parser.add_argument("--jobs", type=int, choices=(1, 2, 3), default=3,
                         help="Concurrent checks for the full suite only. Use 1 on a busy machine.")
+    parser.add_argument("--wait-for-memory", action="store_true",
+                        help="On Windows with --jobs 1, wait for memory before launching a check.")
     args = parser.parse_args()
+    if args.wait_for_memory and (args.jobs != 1 or sys.platform != "win32"):
+        parser.error("--wait-for-memory requires Windows and --jobs 1")
     suite = args.suite
     (ROOT/"output").mkdir(exist_ok=True)
     log_lock = Lock()
     def run(command):
+        if args.wait_for_memory:
+            wait_for_memory()
         # A line can otherwise contain fragments from two simultaneous commands.
         with log_lock:
             print("RUN " + " ".join(command), flush=True)
@@ -88,8 +127,11 @@ def main():
             remaining.remove(command)
             if code:=run(command):
                 return code
-        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            results.extend(pool.map(run,remaining))
+        if args.jobs == 1:
+            results.extend(map(run,remaining))
+        else:
+            with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+                results.extend(pool.map(run,remaining))
         if any(results):
             return 1
     else:

@@ -1,5 +1,7 @@
 """Exercise timed papers, early submission and the deadline across browser restarts."""
 import sys
+import json
+from collections import deque
 from time import perf_counter
 from playwright.sync_api import expect, sync_playwright
 from browser import wait_until, BROWSER_CHANNEL, KEY, serving
@@ -13,6 +15,35 @@ def verify(base):
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.on("dialog", lambda dialog: dialog.accept())
         page.set_default_timeout(10000)
+        input_events = deque(maxlen=8)
+        probe_prefix = '__paper_answer_input__'
+
+        def observe_input(message):
+            try:
+                text = message.text
+                if text.startswith(probe_prefix):
+                    input_events.append(json.loads(text[len(probe_prefix):]))
+            except Exception:
+                pass
+
+        page.on('console', observe_input)
+        # Console events arrive without evaluating an unresponsive page on failure.
+        # Capture only control indices and event timing, never answer text or state.
+        page.add_init_script("""(() => {
+          for (const type of ['pointerdown', 'click']) {
+            addEventListener(type, event => {
+              try {
+                const el = event.target instanceof Element && event.target.closest('[data-answer]');
+                if (!el) return;
+                const index = Number(el.dataset.answer);
+                if (!Number.isInteger(index) || index < 0 || index > 99) return;
+                console.debug('__paper_answer_input__' + JSON.stringify({
+                  type, index, at_ms: Math.round(performance.now()), trusted: event.isTrusted
+                }));
+              } catch (_) {}
+            }, true);
+          }
+        })();""")
 
         def profile():
             return page.evaluate("(key) => JSON.parse(localStorage.getItem(key)).profiles[0]", KEY)
@@ -69,7 +100,19 @@ def verify(base):
                     expect(action("speak")).to_be_visible()
                 expect(page.locator("main")).not_to_contain_text(q["audio"])
             idx = state["options"].index(q["options"][0 if step != 1 else 1])
-            answers.nth(idx).click()
+            input_events.clear()
+            click_started = perf_counter()
+            try:
+                answers.nth(idx).click()
+            except Exception:
+                try:
+                    print('PAPER_ANSWER_CLICK_FAILED',
+                        {'step': step + 1, 'index': idx,
+                         'elapsed_ms': round((perf_counter() - click_started) * 1000),
+                         'delivered_events': list(input_events)}, flush=True)
+                except Exception:
+                    pass
+                raise
             expect(action("next")).to_be_visible()
             expect(page.locator(".answer-feedback")).not_to_contain_text(q["explain"])
             if step == 1:

@@ -35,6 +35,13 @@
       const clip=clips && Object.hasOwn(clips,sound) ? clips[sound] : null;
       return clip ? new URL(clip,location.href).href : null;
     }
+    if(lang==="ja") {
+      // Each basic kana pair shares one pronunciation. Leave phrases to the sentence reader.
+      if(!/^[ぁ-ゖァ-ヶ]$/.test(sound)) return null;
+      const key=sound>="ァ"?String.fromCodePoint(sound.codePointAt(0)-0x60):sound;
+      const clip=(window.kanaClips || window.letterSources?.ja)?.[key];
+      return clip ? new URL(clip,location.href).href : null;
+    }
     if(lang!=="ko") return null;
     const key=Array.from(sound,c=>c.codePointAt(0).toString(16)).join("-");
     const clip=window.portableJamo?.[key] || window.letterSources?.ko[key];
@@ -216,7 +223,7 @@
           <button type="button" data-action="letterSound" data-sound="${card.sound}" aria-label="${card.sound} 이름 듣기"><b lang="en">${card.glyph}</b><span>${card.reading}</span></button>
           <button type="button" data-action="letterSound" data-sound="${card.word}" aria-label="${card.word} 듣기"><b lang="en">${card.word}</b><span>${card.meaning} · ${card.phoneme}</span></button>
         </div>`).join("")}</div>`:`<div class="letter-cards">${this.group.cards.map(card=>`<button type="button" data-action="letterSound" data-sound="${card.sound}" aria-label="${card.glyph} · ${card.reading} 듣기"><b lang="${locale}">${card.glyph}</b><span>${card.reading}</span>${locale==="ko"?"":`<small>${card.note}</small>`}</button>`).join("")}</div>`}
-        ${locale!=="ja"?'<small>AI 합성 음성</small><p role="status" data-letter-status></p>':""}
+        <small>AI 합성 음성</small><p role="status" data-letter-status></p>
         <div class="letter-actions"><button type="button" class="button secondary" data-recall="forward">글자 보고 ${locale==="ko"?"이름":"읽기"} 맞히기</button><button type="button" class="button secondary" data-recall="reverse">${locale==="ko"?"이름":"읽기"} 보고 글자 찾기</button></div>`;
     }
     ask() {
@@ -254,7 +261,7 @@
         if(!this.misses.has(card)) {
           const label=c=>this.reverse?c.glyph:c.reading;
           this.misses.set(card,{prompt:this.reverse?card.reading:card.glyph,
-            letterSound:this.dataset.code!=="ja"?card.sound:null,
+            letterSound:card.sound,
             mine:button.textContent,answer:label(card),options:this.choices.map(label),explain:card.note});
         }
       }

@@ -11,7 +11,10 @@ def check_visible_action(page, action):
     nav = page.locator(".mobile-nav")
     bottom = nav.bounding_box()["y"] if nav.is_visible() else page.viewport_size["height"]
     assert bounds["y"] >= 0 and bounds["y"] + bounds["height"] <= bottom, (bounds, bottom)
-    assert bounds["height"] >= 44
+    assert bounds["height"] >= 44, (page.viewport_size, bounds, action.evaluate("""el=>({
+        control:el.dataset.go||el.dataset.action||el.className, minHeight:getComputedStyle(el).minHeight,
+        stylesheets:document.styleSheets.length, fonts:document.fonts.status
+    })"""))
 
 
 def verify(base):

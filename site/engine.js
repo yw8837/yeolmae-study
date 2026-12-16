@@ -1336,7 +1336,7 @@
     if(run?.phase==="teach") return [api.entryFor(run).term];
     if(run?.phase==="ask") return [api.entryFor(run).term,run.hint?"같은 그림을 골라요.":"그림을 골라요."];
   }
-  function readYoung(parts,firstTile=null) {
+  function readYoung(parts,firstTile=null,example=false) {
     stopYoungAudio();
     const panel=window.document?.querySelector(".in-round .graded-panel,.young-result");
     if(!panel || view!=="graded" || learner().studyLang!=="ko") return;
@@ -1344,6 +1344,7 @@
     const question=panel.querySelector(".young-question");
     const status=panel.closest(".graded")?.querySelector("[data-young-status]");
     if(status) status.textContent="";
+    if(!example && firstTile===null) panel.classList.remove("word-audio-failed");
     // Do not grade a guess before there is a prompt. The picture hint stays usable.
     if(question?.querySelector('[data-graded="hint"]')) {
       const answers=panel.querySelectorAll(".graded-emoji");
@@ -1389,9 +1390,14 @@
         }
         job.unlock?.();
         if(failed && !question && status && (parts.length===1 || index===parts.length-1 || firstTile!==null)) {
-          status.textContent=panel.classList.contains("young-result")
-            ?`소리가 안 나요. ‘${text}’ 그림을 다시 눌러 보세요.`
-            :"소리가 안 나요. 스피커를 다시 눌러 보세요.";
+          if(panel.classList.contains("young-result")) {
+            status.textContent=`소리가 안 나요. ‘${text}’ 그림을 봐요.`;
+          } else if(example) {
+            status.textContent="예문 소리가 안 나요. 그림을 봐요.";
+          } else {
+            if(firstTile===null) panel.classList.add("word-audio-failed");
+            status.textContent="소리가 안 나요. 그림으로 계속해요.";
+          }
         }
         if(index+1<parts.length) job.timer=setTimeout(()=>play(index+1),300);
         else youngReading=null;
@@ -1579,7 +1585,7 @@
           if(letter) readYoung([letter],index);
           return;
         }
-        return readYoung([text]);
+        return readYoung([text],null,op==="example");
       }
       if(text) actions.speak(text,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
     },

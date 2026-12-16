@@ -35,6 +35,10 @@ def verify(base):
         # The Korean bank is optional on install, cached on first study and
         # available on a fresh offline navigation with no device TTS.
         assert not page.evaluate("async()=>!!(await caches.match('young-bank.js'))")
+        assert page.evaluate("""async()=>{
+          const response=await caches.match('audio/foundation-ja.mp3');
+          return response?.status===200 && (await response.arrayBuffer()).byteLength>0;
+        }"""), "The first Japanese reading must be available without a prior online play"
         # The very first offline Korean round has its own audio even when
         # the optional 212-clip library has never been requested.
         ctx.set_offline(True)

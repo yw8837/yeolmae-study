@@ -50,7 +50,7 @@
   window.createCorrectionSheet = ({esc,icon,speak,lang,playPictureWord,stopYoungAudio}) => {
     let rows=[];
     function audio(row,i) {
-      if(row.letterSound) return `<button type="button" class="button secondary" data-action="letterSound" data-sound="${esc(row.letterSound)}">${icon("sound")} 글자 이름 듣기</button><p data-letter-status aria-live="polite"></p>`;
+      if(row.letterSound) return `<button type="button" class="button secondary" data-action="letterSound" data-sound="${esc(row.letterSound)}">${icon("sound")} ${/^[ぁ-ゖァ-ヶ]$/.test(row.letterSound)?"발음":"글자 이름"} 듣기</button><p data-letter-status aria-live="polite"></p>`;
       if(row.recording) return `<audio controls preload="none" aria-label="문제 듣기" src="${esc(window.portableAudio?.[row.recording] || "audio/"+row.recording+".mp3")}"></audio>`;
       return row.voice ? `<button type="button" class="button secondary" data-hear="${i}">${icon("sound")} 듣기</button>` : "";
     }
