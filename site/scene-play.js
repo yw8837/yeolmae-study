@@ -28,8 +28,8 @@
       const options=[byTerm.get(a),byTerm.get(b)];
       if(!options.every(Boolean) || options[0].id===options[1].id) return [];
       return scenes.filter(([, ,sentence,index])=>typeof sentence==="string" && sentence.split("＿").length===2 &&
-        [0,1].includes(index)).map(([title,cue,sentence,index,after,why])=>
-        ({title,cue,sentence,options,answer:options[index],after,why}));
+        [0,1].includes(index)).map(([title,cue,sentence,index,after,why,since=0])=>
+        ({title,cue,sentence,options,answer:options[index],after,why,since}));
     });
   };
   // For words without authored situations, turn the question around. Never
@@ -158,17 +158,15 @@
       if(done) return;
       const target=picture?item.options[step]:item.answer;
       const status=panel.querySelector("[role=status]");
-      if(b.dataset.sceneChoice!==target.id) {
+      const followup=opener.hasAttribute("data-followup");
+      const wrong=b.dataset.sceneChoice!==target.id && item.options.find(c=>c.id===b.dataset.sceneChoice);
+      // A two-choice bonus has no more retrieval value once the answer is visible.
+      // Finish with an example instead of requiring a tap on the remaining word.
+      if(wrong && !followup) {
         mistakes=true;
         b.classList.add("scene-miss");
-        const wrong=item.options.find(c=>c.id===b.dataset.sceneChoice);
         if(picture) status.innerHTML=window.Picnic.picture(target)+" "+esc(target.term)+"부터 찾아요.";
-        else if(opener.hasAttribute("data-followup")) {
-          const contrast=(label,c)=>`<span><b>${label}</b><strong lang="${lang}">${esc(c.term)}</strong> · ${esc(c.meaning)}</span>`;
-          status.innerHTML=contrast("고른 답",wrong)+contrast("이 상황",target);
-          if(status.getBoundingClientRect().bottom>game.getBoundingClientRect().bottom)
-            status.scrollIntoView({block:"nearest"});
-        } else status.textContent=item.reverse?
+        else status.textContent=item.reverse?
           "그건 ‘"+wrong.term+"’의 뜻이에요.":item.why;
         if(picture && aloud) request();
         return;
@@ -199,9 +197,13 @@
          <p class="scene-after">${esc(item.after || target.meaning)}</p>
          ${item.why?`<p class="scene-why">${esc(item.why)}</p>`:""}
          ${listen(line?"문장 듣기":"발음 듣기")}`;
+      const heading=wrong?`여기서는 <strong lang="${lang}">${esc(target.term)}</strong>`:
+        picture?(another?"첫 가방 완성!":"두 가방을 다 챙겼어요!"):
+        followup?"상황에 맞게 골랐어요!":mistakes?"다시 골라 맞혔어요!":"맞혔어요!";
+      const selection=wrong?`<p id="scene-picked" class="scene-picked">고른 답 <strong lang="${lang}">${esc(wrong.term)}</strong> · ${esc(wrong.meaning)}</p>`:"";
       panel.querySelector(".scene-body").innerHTML=`<div data-scene-solved>
-        <h3 id="scene-heading" data-scene-title tabindex="-1">${picture?(another?"첫 가방 완성!":"두 가방을 다 챙겼어요!"):mistakes?"다시 골라 맞혔어요!":"맞혔어요!"}</h3>
-        ${result}<p role="status"></p>${another?button("more",picture?"다음 가방 채우기 "+icon("arrow"):item.reverse?"다른 단어 맞히기":"다음 장면 · "+esc(another.title),"primary"):""}</div>`;
+        <h3 id="scene-heading" data-scene-title tabindex="-1"${wrong?' aria-describedby="scene-picked"':""}>${heading}</h3>
+        ${selection}${result}<p role="status"></p>${another?button("more",picture?"다음 가방 채우기 "+icon("arrow"):item.reverse?"다른 단어 맞히기":"다음 장면 · "+esc(another.title),"primary"):""}</div>`;
       focusHeading();
     }
     function handle(b) {

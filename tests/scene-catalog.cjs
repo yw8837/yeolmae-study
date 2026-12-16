@@ -59,7 +59,8 @@ require("../site/scene-play");
       assert.ok(card,lang+" "+a+"/"+b+" unpaired");
       assert.deepEqual(new Set(items.map(i=>i[3])),new Set([0,1]),a);
       for(const row of items){
-        assert.equal(row.length,6,a);
+        if(lang==="ja" && row[0]==="기획서 첫 줄") assert.deepEqual(row.slice(6),[1]);
+        else assert.equal(row.length,6,a);
         const [title,cue,sentence,index,after,why]=row;
         assert.ok(!names.has(title) && title.length<=12,title);
         assert.ok(!sentences.has(sentence),sentence);

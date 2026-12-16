@@ -1493,9 +1493,10 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 .scene-choices.short-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
 [data-followup-panel] .scene-choices button{-webkit-tap-highlight-color:transparent}
 [data-followup-panel] .scene-choices button:active{background-color:var(--soft)}
-[data-followup-panel] [role=status] span{display:block;text-align:left;line-height:1.5}
-[data-followup-panel] [role=status] b{display:inline-block;min-width:3.6em;font-size:.88rem;font-weight:600}
-[data-followup-panel] [role=status] span:last-child strong{color:var(--forest)}
+.scene-picked{font-size:.94rem;line-height:1.4;color:var(--muted)}
+.scene-picked strong{color:var(--accent);padding-inline-start:.3em}
+[data-followup-panel] [data-scene-solved] h3{font-size:1.22rem;margin:8px auto}
+[data-followup-panel] .scene-after,[data-followup-panel] .scene-why{line-height:1.45;text-wrap:pretty}
 .scene-line[lang=ja] strong{display:inline-block;max-width:100%}
 @media(max-height:650px){
  [data-followup-panel] .scene-heading{margin:6px 0}
@@ -2157,7 +2158,15 @@ study-account:has([data-account=retry].primary) + .settings-backup .primary{back
  [data-followup-panel] .scene-heading{margin:0}
  .recall-game [data-followup-panel] .scene-heading h3{font-size:1.14rem}
  [data-followup-panel] .scene-situation{font-size:1rem;padding:7px 10px}
- [data-followup-panel] .scene-body [role=status]{margin-top:6px}
+ [data-followup-panel] [data-scene-solved]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:center}
+ [data-followup-panel] [data-scene-solved] h3{grid-column:1/-1;margin:4px auto;padding:0;font-size:1.08rem}
+ [data-followup-panel] .scene-picked{grid-column:1/-1}
+ [data-followup-panel] [data-scene-solved] .scene-line{grid-column:1;grid-row:3/5;font-size:1.03rem;line-height:1.35}
+ [data-followup-panel] .scene-after,[data-followup-panel] .scene-why{grid-column:2;font-size:.94rem;margin-block:3px}
+ [data-followup-panel] .scene-after{grid-row:3}
+ [data-followup-panel] .scene-why{grid-row:4}
+ [data-followup-panel] [data-scene-listen]{grid-column:1/-1;justify-self:center;margin-top:0}
+ [data-followup-panel]:has([data-scene-solved]) .scene-back{margin-top:0}
  [data-followup-panel] .scene-heading .scene-stamp{width:32px}
  [data-followup-panel] .scene-body:not(:has([data-scene-solved])){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:16px;align-items:center}
  [data-followup-panel] .scene-choices{grid-column:2;grid-row:1/4;grid-template-columns:1fr}

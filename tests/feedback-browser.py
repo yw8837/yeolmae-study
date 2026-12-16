@@ -48,15 +48,16 @@ def verify(browser, base):
         expect(invite).to_be_in_viewport(ratio=1)
         assert invite.bounding_box()["height"]>=44
         title=invite.locator('strong').inner_text()
-        selection=page.evaluate("""([lang,title])=>{
-          const cards=GradedVocab.deck(lang,lang==="ja"?4:12).slice(0,5);
-          const scene=ScenePlay.pairs(lang,cards).find(s=>s.title===title);
-          const wrong=scene.options.find(o=>o!==scene.answer);
-          return {ids:scene.options.map(e=>e.id),text:ScenePlay.fill(scene,lang).text,
-            right:scene.answer.id,rightMeaning:scene.answer.meaning,wrong:wrong.id,term:wrong.term,meaning:wrong.meaning,why:scene.why};
-        }""",[lang,title])
+        def lookup(label):
+            return page.evaluate("""([lang,title])=>{
+              const cards=GradedVocab.deck(lang,lang==="ja"?4:12).slice(0,5);
+              const scene=ScenePlay.pairs(lang,cards).find(s=>s.title===title);
+              const wrong=scene.options.find(o=>o!==scene.answer);
+              return {ids:scene.options.map(e=>e.id),text:ScenePlay.fill(scene,lang).text,
+                right:scene.answer.id,rightTerm:scene.answer.term,wrong:wrong.id,term:wrong.term,meaning:wrong.meaning,why:scene.why};
+            }""",[lang,label])
+        selection=lookup(title)
         assert missed_id in selection["ids"]
-        answer_id=selection["right"]
         invite.focus()
         page.keyboard.press("Enter")
         game=find('.recall-game[open]')
@@ -83,20 +84,45 @@ def verify(browser, base):
         assert options()==first_options
         wrong_id=selection["wrong"]
         game.locator(f'[data-scene-choice="{wrong_id}"]').tap()
-        for part in ("term","meaning","rightMeaning"):
-            expect(game.locator('[role=status]')).to_contain_text(selection[part])
-        expect(game.locator('[role=status]')).to_contain_text("고른 답")
-        expect(game.locator('[role=status]')).to_contain_text("이 상황")
-        expect(game.locator('[role=status]')).to_be_in_viewport(ratio=1)
+        expect(game.locator('[data-scene-choice]')).to_have_count(0)
+        expect(game.locator('[data-scene-solved]')).to_be_visible()
+        assert invite.locator("strong").text_content()!=title  # Ready before the asynchronous close event.
+        heading=game.locator('[data-scene-title]')
+        expect(heading).to_be_focused()
+        expect(heading).to_have_text("여기서는 "+selection["rightTerm"])
+        expect(heading).to_have_attribute("aria-describedby","scene-picked")
+        for part in ["term","meaning"]:
+            expect(game.locator(".scene-picked")).to_contain_text(selection[part])
+        expect(game.locator(".scene-picked")).to_contain_text("고른 답")
+        expect(game.locator(".scene-line")).to_have_text(selection["text"])
+        expect(game.locator(".scene-why")).to_have_text(selection["why"])
+        expect(game.locator(".scene-picked")).to_be_in_viewport(ratio=1)
         expect(game.locator('[data-scene-return]')).to_be_in_viewport(ratio=1)
+        expect(game.locator('[data-scene-listen]')).to_be_in_viewport(ratio=1)
+        if lang=="ja":
+            assert game.locator(".scene-line strong").evaluate("s=>s.getClientRects().length===1")
         capture(lang+"-scene-miss-320")
         if lang=="en":
             page.evaluate("document.documentElement.dataset.theme='dark'")
             page.set_viewport_size(dict(width=568,height=320))
-            expect(game.locator(".scene-choices")).to_be_in_viewport()
+            expect(game.locator(".scene-why")).to_be_in_viewport()
             capture(lang+"-scene-dark-wide")
             page.set_viewport_size(dict(width=320,height=568))
             page.evaluate("delete document.documentElement.dataset.theme")
+        page.evaluate("utterances.length=0")
+        game.locator("[data-scene-listen]").click()
+        wait_until(page,"sentence=>utterances.some(([text])=>text===sentence)",arg=selection["text"])
+        game.locator("[data-scene-return]").click()
+        expect(game).to_have_count(0)
+        expect(invite).to_be_focused()
+        assert page.evaluate("studyCloudLocal.snapshot()")==snapshot
+        second=invite.locator("strong").inner_text()
+        assert title!=second
+        selection=lookup(second)
+        assert missed_id in selection["ids"]
+        answer_id=selection["right"]
+        invite.click()
+        expect(game.locator("[data-scene-title]")).to_have_text(second)
         game.locator(f'[data-scene-choice="{answer_id}"]').click()
         expect(game.locator('[data-scene-solved]')).to_be_visible()
         expect(game.locator('[data-scene-more]')).to_have_count(0)
@@ -104,11 +130,13 @@ def verify(browser, base):
         expect(game.locator(".scene-why")).to_have_text(selection["why"])
         if lang=="ja":
             assert game.locator(".scene-line strong").evaluate("s=>s.getClientRects().length===1")
+        expect(game.locator(".scene-picked")).to_have_count(0)
+        expect(game.locator("[data-scene-title]")).to_have_text("상황에 맞게 골랐어요!")
         capture(lang+"-scene-solved-320")
         game.locator("[data-scene-return]").click()
         expect(game).to_have_count(0)
         expect(invite).to_be_focused()
-        assert invite.locator("strong").inner_text()!=title
+        assert invite.locator("strong").inner_text() not in (title,second)
         assert page.evaluate("studyCloudLocal.snapshot()")==snapshot
         # Entering the old game after returning still starts with the tile board.
         find('.round-play [data-recall]').click()
@@ -116,7 +144,7 @@ def verify(browser, base):
         expect(game.locator('[data-scene-panel]')).to_have_count(0)
         page.keyboard.press("Escape")
         expect(find('.round-play [data-recall]')).to_be_focused()
-        print("FOLLOWUP_OK",lang,title,"single scene, wrong, correct, exit, same record")
+        print("FOLLOWUP_OK",lang,title,"immediate contrast, listen, next scene correct, return, same record")
 
     def recovered_result(word=None):
         heading=find(".round-celebration h2")
@@ -524,6 +552,25 @@ def verify(browser, base):
     assert first["answered"]==16 and first["correct"]==13
     for key in ("answered","correct","days","daily","cards"):
         assert first[key]==state()[key]
+    # A clock change during a bonus must not give the upcoming review away.
+    for action in ("choose","listen"):
+        find('[data-followup]').click()
+        dialog=find(".recall-game[open]")
+        choice=dialog.locator("[data-scene-choice]").first
+        if action=="listen":
+            choice.click()
+            expect(dialog.locator("[data-scene-listen]")).to_be_visible()
+        page.evaluate("utterances.length=0")
+        page.clock.set_fixed_time(now+timedelta(days=2,minutes=2))
+        (choice if action=="choose" else dialog.locator("[data-scene-listen]")).click()
+        expect(dialog).to_have_count(0)
+        expect(find("[data-followup]")).not_to_be_visible()
+        expect(find(".graded-exits .primary")).to_be_focused()
+        assert page.evaluate("utterances")==[]
+        assert page.evaluate("studyCloudLocal.snapshot()")==saved
+        page.clock.set_fixed_time(now+timedelta(days=1,minutes=1))
+        page.reload()
+        expect(find("[data-followup]")).to_be_visible()
     page.clock.set_fixed_time(now+timedelta(days=2,minutes=2))
     # A foreground tab with no visibility event must not open an expired offer.
     find('[data-followup]').click()

@@ -264,7 +264,17 @@
       const b=event.target.closest("button");
       if(!b || b.disabled) return;
       if(b.hasAttribute("data-recall-close") || (opener===invite && b.hasAttribute("data-scene-return"))) return close(false);
-      if(scene?.handle(b)) return;
+      if(opener===invite && b.matches("[data-scene-choice],[data-scene-listen]") && !available().length)
+        return close(false);
+      if(scene?.handle(b)) {
+        // Advance while the modal still owns focus. The native close event may
+        // arrive after a fast second press on the invitation.
+        if(opener===invite && b.hasAttribute("data-scene-choice") && scene.played) {
+          remaining.pop();
+          present();
+        }
+        return;
+      }
       if(b.hasAttribute("data-recall-picture-hint")) return pictureHint();
       if(b.hasAttribute("data-recall-audio")){
         if(!picture && phase==="ask"){
@@ -296,24 +306,24 @@
     let opener=launch;
     const available=()=>window.GradedVocab.followupScenes(lang,round,Date.now(),vm.profile.gradedVocab.cards);
     const offers=invite && scene && available();
-    if(offers?.length) {
-      const remaining=shuffle(offers).map(item=>({...item,options:shuffle(item.options)}));
-      const present=()=>{
-        const item=remaining.at(-1);
-        if(!item) {invite.hidden=true;return;}
-        invite.innerHTML=`<span>한 장면 더</span><strong>${esc(item.title)}</strong>${icon("arrow")}`;
-      };
+    const showDue=()=>{
+      refresh();
+      root.querySelector(".graded-exits .primary")?.focus();
+    };
+    const remaining=offers?.length?shuffle(offers).map(item=>({...item,options:shuffle(item.options)})):[];
+    function present(){
+      const item=remaining.at(-1);
+      if(!item) {invite.hidden=true;return;}
+      invite.innerHTML=`<span>한 장면 더</span><strong>${esc(item.title)}</strong>${icon("arrow")}`;
+    }
+    if(remaining.length) {
       present();
       invite.hidden=false;
       invite.onclick=()=>{
         if(game.open) return;
         const item=remaining.at(-1);
         if(!item) return;
-        if(!available().some(s=>s.title===item.title)) {
-          refresh();
-          root.querySelector(".graded-exits .primary")?.focus();
-          return;
-        }
+        if(!available().some(s=>s.title===item.title)) return showDue();
         opener=invite;
         scene.reset();
         game.replaceChildren();
@@ -322,9 +332,8 @@
         scene.open(invite,item);
       };
       game.addEventListener("close",()=>{
-        if(game.open || opener!==invite || !scene.played) return;
-        remaining.pop();
-        present();
+        if(game.open || opener!==invite || !invite.isConnected) return;
+        if(!available().length) return showDue();
         if(invite.hidden) opener=next || launch;
       });
     }

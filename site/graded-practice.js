@@ -136,6 +136,7 @@
           x.pick!==null && (!isId(x.pick) || x.pick===id))))) return false;
       if(r.chosen!==undefined && !isId(r.chosen)) return false;
       if(r.format!==undefined && r.format!==2) return false;
+      if(r.sceneVersion!==undefined && (r.sceneVersion!==1 || r.format!==2 || !band.startsWith("ja"))) return false;
       if(r.choiceVersion!==undefined && (r.choiceVersion!==1 || r.format!==2 || !band.startsWith("en"))) return false;
       if(r.retryInput!==undefined && (r.phase!=="feedback" || r.pos<r.size || r.correct ||
         typeof r.retryInput!=="string" || !r.retryInput || r.retryInput.length>120)) return false;
@@ -206,7 +207,8 @@
     if(running) (data.paused ??= {})[band]=old;
     // Capture the last independent attempts before this round updates the interval boxes.
     const previousMisses=due.filter(e=>data.cards[e.id][0]===0 && !data.pictureMatches?.[e.id]).map(e=>e.id);
-    data.runs[band]={format:2,...(lang==="en"?{choiceVersion:1}:{}),queue,size:queue.length,fresh:fresh.map(e=>e.id),previousMisses,missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
+    data.runs[band]={format:2,...(lang==="en"?{choiceVersion:1}:{}),...(lang==="ja"?{sceneVersion:1}:{}),
+      queue,size:queue.length,fresh:fresh.map(e=>e.id),previousMisses,missed:[],errors:{},seed:Math.floor(Math.random()*0x100000000),
       phase:fresh.length?"teach":"ask", taught:0, pos:0};
   }
   function current(p,lang) {
@@ -274,7 +276,8 @@
     if(r.format!==2 || r.pos<r.size || e.band==="ko0" || !window.ScenePlay) return null;
     const batch=r.queue.slice(0,r.size).map(id=>cards.get(id));
     const reading=readingMiss(e,r.errors?.[e.id]);
-    const scenes=window.ScenePlay.pairs(lang,batch).filter(item=>item.answer.id===e.id &&
+    // Keep the original list and divisor when resuming an older saved retry.
+    const scenes=window.ScenePlay.pairs(lang,batch).filter(item=>item.since<=(r.sceneVersion || 0) && item.answer.id===e.id &&
       sentenceKey(window.ScenePlay.fill(item,lang).text)!==sentenceKey(e.example) &&
       (!reading || hira(item.options[0].reading)!==hira(item.options[1].reading)));
     return scenes.length?scenes[(r.seed+r.pos)%scenes.length]:null;

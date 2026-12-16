@@ -87,6 +87,8 @@ const view={esc:String,go:blank,icon:blank,number:String};
       // Legacy pending rounds without format marker stay readable and valid.
       delete resumed.gradedVocab.runs[lang+level].format;
       delete resumed.gradedVocab.runs[lang+level].choiceVersion;
+      if(lang==="ja") assert.equal(api.valid(resumed.gradedVocab),false,"Old format cannot carry new scene versions");
+      delete resumed.gradedVocab.runs[lang+level].sceneVersion;
       assert.equal(api.valid(resumed.gradedVocab),true,`${lang}${level} legacy format remains valid`);
       levelCount++;
 
@@ -145,7 +147,7 @@ const view={esc:String,go:blank,icon:blank,number:String};
           const sameAnswer=scenes.filter(item=>item.answer.id===scene.answer.id);
           const answerIndex=sameAnswer.findIndex(item=>item.title===scene.title && item.sentence===scene.sentence);
           const seed=(answerIndex+sameAnswer.length-batch.length%sameAnswer.length)%sameAnswer.length;
-          const r={format:2,queue:[...batch.map(x=>x.id),scene.answer.id],size:batch.length,pos:batch.length,seed,
+          const r={format:2,...(lang==="ja"?{sceneVersion:1}:{}),queue:[...batch.map(x=>x.id),scene.answer.id],size:batch.length,pos:batch.length,seed,
             fresh:[],missed:[scene.answer.id],errors:{[scene.answer.id]:{mode:"context",pick:scene.options.find(x=>x.id!==scene.answer.id).id}}};
           const selected=api.retryScene(lang,r,scene.answer);
           assert.ok(selected,`${lang}${level} scene is selected on retry`);
@@ -176,8 +178,8 @@ const view={esc:String,go:blank,icon:blank,number:String};
       }
     }
   }
-  assert.equal(totalScenes,388,"authored situation count across all five-card batches");
-  assert.equal(sceneCases,388,"all authored situations are selectable for retry");
+  assert.equal(totalScenes,389,"authored situation count across all five-card batches");
+  assert.equal(sceneCases,389,"all authored situations are selectable for retry");
 
   // Force both kinds of miss, then verify retry is a different task and does
   // not rewrite the original score, interval, or due date.
@@ -335,6 +337,7 @@ const view={esc:String,go:blank,icon:blank,number:String};
   delete single.recalled;
   delete single.errors;
   delete single.format;
+  delete single.sceneVersion;
   assert.ok(api.valid(solo.gradedVocab));
   const legacy=renderSingle();
   assert.match(legacy,/첫 시도 0 \/ 1개 정답/);

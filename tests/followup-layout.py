@@ -36,7 +36,7 @@ MEASURE = """async ({theme,lang})=>{
         const rects=[...buttons].map(b=>b.getBoundingClientRect());
         if(rects.some(r=>r.width<43.95||r.height<43.95)) result.bad.push(label);
         if(step==="miss") {
-          const status=game.querySelector('[role=status]').getBoundingClientRect();
+          const status=game.querySelector('.scene-picked').getBoundingClientRect();
           if(status.bottom>box.bottom+1||status.top<box.top-1)result.covered.push(label);
         }
       };
@@ -46,7 +46,15 @@ MEASURE = """async ({theme,lang})=>{
       const buttons=[...game.querySelectorAll('[data-scene-choice]')];
       board.handle(buttons.find(b=>b.dataset.sceneChoice!==scene.answer.id));
       check("miss");
-      board.handle(buttons.find(b=>b.dataset.sceneChoice===scene.answer.id));
+      if(game.querySelector('[data-scene-choice]') ||
+         game.querySelector(".scene-line").textContent!==ScenePlay.fill(scene,lang).text ||
+         game.querySelector(".scene-picked strong").textContent!==scene.options.find(c=>c.id!==scene.answer.id).term)
+        throw Error(scene.title+" missed answer");
+      board.reset();
+      game.replaceChildren();
+      board.open(opener,offer);
+      const next=[...game.querySelectorAll('[data-scene-choice]')];
+      board.handle(next.find(b=>b.dataset.sceneChoice===scene.answer.id));
       check("solved");
       if(game.querySelector(".scene-line").textContent!==ScenePlay.fill(scene,lang).text)
         throw Error(scene.title+" sentence");

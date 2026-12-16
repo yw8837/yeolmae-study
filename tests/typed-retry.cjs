@@ -88,6 +88,29 @@ function toRetry({p,r},lang) {
   assert.equal(kana.r.phase,"done","Only one retry is queued");
   assert.equal(api.valid(kana.p.gradedVocab),true);
 
+  // A pre-update N1 round used this order. Reconstruct both an in-progress
+  // question and its completed backup from the same seed.
+  const legacy=firstMiss("ja",4,"しゅじ");
+  toRetry(legacy,"ja");
+  assert.equal(legacy.r.sceneVersion,1);
+  assert.ok(Array.from({length:5},(_,seed)=>api.retryScene("ja",{...legacy.r,seed},legacy.e).title).includes("기획서 첫 줄"));
+  const prior=["모금 안내문","질문의 핵심","토론회 소개","공모의 목적"];
+  for(let seed=0;seed<8;seed++){
+    const p=structuredClone(legacy.p);
+    const r=api.current(p,"ja");
+    delete r.sceneVersion;
+    r.seed=seed;
+    assert.ok(api.valid(p.gradedVocab));
+    const before=prior[(seed+5)%4];
+    const retry=api.retryScene("ja",r,legacy.e);
+    assert.equal(retry.title,before);
+    assert.deepEqual(retry.options.map(c=>c.term),["趣旨",prior.indexOf(before)<2?"趣向":"意向"]);
+    api.assess(p,"ja","しゅし",true,now);
+    api.advance(p,"ja");
+    const bonus=api.followupScenes("ja",r,now,p.gradedVocab.cards);
+    assert.ok(bonus.every(s=>s.title!==before));
+    assert.ok(bonus.some(s=>s.title==="기획서 첫 줄"));
+  }
   const unrelated=firstMiss("en",0,"<unrelated-answer>");
   html=render(unrelated.p,"en");
   assert.ok(!html.includes("answer-compare"),"Unrelated input does not repeat the wrong answer or answer comparison");
@@ -155,5 +178,5 @@ function toRetry({p,r},lang) {
   const sheet=createCorrectionSheet({esc,icon:()=>"",speak(){},lang:"en"});
   html=sheet.sheet([{prompt:"나",answer:"I",mine:"unrelated",typed:true,spelling:value=>[value,"I"]}]);
   assert.ok(!html.includes("내 답") && !html.includes("unrelated"),"Correction sheet also keeps unrelated answers concise");
-  console.log("TYPED_RETRY_OK kana contrast, unrelated input, fresh situations, honest fallback, first-score preservation, 100 N1 choice seeds");
+  console.log("TYPED_RETRY_OK kana contrast, unrelated input, fresh situations, honest fallback, first-score preservation, 8 saved retry seeds, 100 N1 choice seeds");
 })().catch(error=>{console.error(error);process.exitCode=1;});
