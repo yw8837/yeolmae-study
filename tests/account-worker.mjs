@@ -84,6 +84,8 @@ async function login(provider="google",identity="learner-a") {
   assert.equal(callback.headers.get("Location"),"/?account=returned#account");
   assert.ok(cookies(callback).some(cookie=>cookie.startsWith("__Host-flow=;")&&cookie.includes("Max-Age=0")));
   const token=providerCalls.at(-2);
+  assert.equal(token.options.redirect,"manual");
+  assert.equal(providerCalls.at(-1).options.redirect,"manual");
   assert.equal(token.options.method,"POST");
   assert.equal(token.options.body.get("client_secret"),env[provider.toUpperCase()+"_CLIENT_SECRET"]);
   const cookie=cookiePair(callback,"session");
@@ -276,11 +278,13 @@ if(process.argv[2]==="--browser"){
   // Provider failures must clear only the pending flow and preserve a signed-in learner.
   for(const provider of ["google","kakao"]){
     const originalFetch=globalThis.fetch;
-    for(const failure of ["token-rejected","empty-token","profile-rejected","invalid-subject"]){
+    for(const failure of ["token-redirect","token-rejected","empty-token","profile-redirect","profile-rejected","invalid-subject"]){
       const started=await request("/api/auth/"+provider),state=new URL(started.headers.get("Location")).searchParams.get("state");
       let calls=0;
       globalThis.fetch=async url=>{
         calls++;
+        if((calls===1 && failure==="token-redirect") || (calls===2 && failure==="profile-redirect"))
+          return Response.redirect("https://example.invalid/",307);
         if(String(url).endsWith("/token"))return failure==="token-rejected"?new Response(null,{status:400}):Response.json({access_token:failure==="empty-token"?"":"test-access-token"});
         if(failure==="profile-rejected")return new Response(null,{status:401});
         return Response.json(provider==="google"?{sub:null}:{id:null});
@@ -291,7 +295,7 @@ if(process.argv[2]==="--browser"){
       assert.equal(failed.headers.get("Location"),"/?account=failed#account");
       assert.equal(cookiePair(failed,"flow"),"__Host-flow=");
       assert.equal(cookies(failed).some(value=>value.startsWith("__Host-session=")),false);
-      assert.equal(calls,["token-rejected","empty-token"].includes(failure)?1:2);
+      assert.equal(calls,["token-redirect","token-rejected","empty-token"].includes(failure)?1:2);
       assert.equal((await result("/api/account",{cookie:k.cookie})).user.id,k.id);
       assert.deepEqual(await result("/api/progress",{cookie:k.cookie}),{revision:1,snapshot:kakaoSnapshot});
     }

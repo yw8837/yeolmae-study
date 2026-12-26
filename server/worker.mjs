@@ -62,12 +62,14 @@ async function oauth(req,env,url,provider,callback){
    const outcome=url.searchParams.get("error")==="access_denied"?"cancelled":"failed";
    return redirect("/?account="+outcome+"#account",[cookie("flow","",0)]);
  }
- const token=await fetch(tokenURL[provider],{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),body:new URLSearchParams({grant_type:"authorization_code",
+ // Native workerd at our compatibility date rejects redirect "error".
+ // Never forward credentials: manual returns 3xx and both !ok checks reject it.
+ const token=await fetch(tokenURL[provider],{method:"POST",redirect:"manual",signal:AbortSignal.timeout(10000),body:new URLSearchParams({grant_type:"authorization_code",
    client_id:cfg.id,client_secret:cfg.secret,redirect_uri:redirectURI,code:url.searchParams.get("code")})});
  if(!token.ok)return redirect("/?account=failed#account",[cookie("flow","",0)]);
  const access=(await token.json()).access_token;
  if(typeof access!=="string"||!access.trim())fail(502,"provider_failed");
- const identity=await fetch(profileURL[provider],{redirect:"error",signal:AbortSignal.timeout(10000),headers:{Authorization:"Bearer "+access}});
+ const identity=await fetch(profileURL[provider],{redirect:"manual",signal:AbortSignal.timeout(10000),headers:{Authorization:"Bearer "+access}});
  if(!identity.ok)fail(502,"provider_failed");
  const person=await identity.json();
  const sub=provider==="google"?person.sub:person.id;
