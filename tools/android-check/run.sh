@@ -28,11 +28,21 @@ apksigner sign --ks debug.p12 --ks-pass pass:android --out probe.apk aligned.apk
 apksigner verify probe.apk
 
 echo no | avdmanager create avd --name study --package "$image" --device pixel_5
-accel=off
-if [[ -r /dev/kvm && -w /dev/kvm ]]; then accel=on; fi
-echo "Emulator acceleration $accel"
+launch=("$sdk/emulator/emulator")
+if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+  echo "Emulator acceleration: runner KVM"
+elif [[ -c /dev/kvm && "$(stat -c %G /dev/kvm)" == kvm ]]; then
+  # The disposable hosted VM provides KVM through its existing device group.
+  # Keep the same non-root uid. Do not change device modes or group membership.
+  echo "Emulator acceleration: KVM device group"
+  launch=(sudo -n -u "$(id -un)" -g kvm -- env "ANDROID_AVD_HOME=$ANDROID_AVD_HOME"
+          "ANDROID_SDK_ROOT=$sdk" "ANDROID_HOME=$sdk" "$sdk/emulator/emulator")
+else
+  echo "Hosted runner has no usable KVM device" >&2
+  exit 1
+fi
 adb start-server
-emulator -avd study -port 5574 -accel "$accel" -no-window -no-audio -no-snapshot -no-boot-anim \
+"${launch[@]}" -avd study -port 5574 -accel on -no-window -no-audio -no-snapshot -no-boot-anim \
   -gpu software -memory 2048 -cores 2 -feature -Vulkan >emulator.log 2>&1 &
 pid=$!
 device=(adb -s emulator-5574)
