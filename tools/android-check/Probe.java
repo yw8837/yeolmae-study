@@ -5,6 +5,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsets;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -13,6 +14,8 @@ import android.widget.FrameLayout;
 public final class Probe extends Activity {
     WebView web;
     volatile boolean kakaoHandoff;
+    volatile int pageCount;
+    volatile int pageError;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -33,6 +36,13 @@ public final class Probe extends Activity {
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMediaPlaybackRequiresUserGesture(true);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (url.startsWith("https://study.studioyeolmae.com/")) pageCount++;
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame() && "study.studioyeolmae.com".equals(request.getUrl().getHost()))
+                    pageError = error.getErrorCode();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 // Observe only the destination. Never load a provider page or log the query.
                 if (request.isForMainFrame() && "https".equals(request.getUrl().getScheme())

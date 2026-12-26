@@ -58,7 +58,7 @@ for i in {1..240}; do
 done
 if [[ $ready != 1 ]]; then tail -n 20 emulator.log; exit 1; fi
 [[ "$("${device[@]}" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
-"${device[@]}" install -t probe.apk
+"${device[@]}" install --no-incremental -t probe.apk
 "${device[@]}" shell input keyevent KEYCODE_WAKEUP
 "${device[@]}" shell am instrument -w kr.yeolmae.disposable.studyqa/.Checks | tee report.log
 grep -Fq 'result=ANDROID_STUDY_OK' report.log

@@ -15,6 +15,7 @@ import org.json.JSONObject;
 /** Exercise a fresh WebView with Android pointer input. Never read a learner profile. */
 public final class Checks extends Instrumentation {
     private final String root = "https://study.studioyeolmae.com/";
+    private Probe probe;
     private WebView web;
     private String step = "start";
 
@@ -27,11 +28,25 @@ public final class Checks extends Instrumentation {
     }
 
     private String read(String expression) throws Exception {
+        return read(expression, 12);
+    }
+
+    private String read(String expression, int timeoutSeconds) throws Exception {
         ArrayBlockingQueue<String> result = new ArrayBlockingQueue<>(1);
         runOnMainSync(() -> web.evaluateJavascript(expression, v -> result.offer(v == null ? "null" : v)));
-        String value = result.poll(12, TimeUnit.SECONDS);
+        String value = result.poll(timeoutSeconds, TimeUnit.SECONDS);
         if (value == null) throw new AssertionError("No WebView response");
         return value;
+    }
+
+    private void warmup() throws Exception {
+        // First startup creates the renderer. Isolate this from navigation and input timing.
+        step = "start empty WebView renderer";
+        long started = SystemClock.uptimeMillis();
+        if (!"true".equals(read("typeof document==='object'", 150))) {
+            throw new AssertionError("Cannot evaluate an empty document");
+        }
+        report("Renderer ready in " + (SystemClock.uptimeMillis() - started) + " ms");
     }
 
     private void until(String predicate) throws Exception {
@@ -44,8 +59,24 @@ public final class Checks extends Instrumentation {
     }
 
     private void visit(String suffix, String ready) throws Exception {
-        step = "open " + suffix;
-        runOnMainSync(() -> web.loadUrl(root + suffix));
+        step = suffix.isEmpty() ? "open public root" : "open " + suffix;
+        long started = SystemClock.uptimeMillis();
+        int count = probe.pageCount;
+        boolean reload = "true".equals(read("location.origin+location.pathname+location.search!=="
+            + JSONObject.quote((root + suffix).split("#", 2)[0])));
+        runOnMainSync(() -> {
+            probe.pageError = 0;
+            web.loadUrl(root + suffix);
+        });
+        // Do not queue script evaluation against a disappearing document.
+        // Hash-only navigation may not cause a new document to finish.
+        if (reload) {
+            while (probe.pageCount == count && probe.pageError == 0
+                    && SystemClock.uptimeMillis() - started < 90000) SystemClock.sleep(160);
+            if (probe.pageError != 0) throw new AssertionError("WebView page error " + probe.pageError);
+            if (probe.pageCount == count) throw new AssertionError("No public page finish");
+            report(step + " page finished in " + (SystemClock.uptimeMillis() - started) + " ms");
+        }
         until("location.origin==='https://study.studioyeolmae.com' && document.readyState!=='loading' && document.querySelector("
             + JSONObject.quote(ready) + ")");
         until("document.documentElement.scrollWidth <= innerWidth");
@@ -98,9 +129,10 @@ public final class Checks extends Instrumentation {
         Bundle result = new Bundle();
         try {
             Intent intent = new Intent(getTargetContext(), Probe.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            Probe probe = (Probe) startActivitySync(intent);
+            probe = (Probe) startActivitySync(intent);
             web = probe.web;
             report("Android " + android.os.Build.VERSION.SDK_INT + " WebView " + WebView.getCurrentWebViewPackage().versionName);
+            warmup();
             visit("", ".lobby-login");
             until("location.href===" + JSONObject.quote(root));
             press(".lobby-login");
