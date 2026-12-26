@@ -173,7 +173,11 @@ def verify(browser, base):
         click("next")
     expect(page.locator(".memory-win")).to_contain_text("헷갈린 1개")
     assert state()["score"]==6
-    page.clock.set_fixed_time(now+timedelta(days=5))
+    # FSRS schedules the missed picture separately. Wait until all three are due.
+    cards=page.evaluate("studyCloudLocal.snapshot().profiles[0].gradedVocab.cards")
+    due=[row[1] for key,row in cards.items() if key.startswith("ko/")]
+    assert sorted((t/1000-now.timestamp()-1)/86400 for t in due)==[4,8,8]
+    page.clock.set_fixed_time(datetime.fromtimestamp(max(due)/1000, timezone.utc))
     click("start")
     expect(page.locator(".graded-emoji")).to_have_count(3)
     assert state()["phase"]=="ask"
