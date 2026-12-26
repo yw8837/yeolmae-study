@@ -77,7 +77,8 @@ async function oauth(req,env,url,provider,callback){
  const sid=nonce(),now=Date.now();
  await DB.batch([DB.prepare("DELETE FROM sessions WHERE expires<=?").bind(now),
    DB.prepare("INSERT INTO sessions VALUES(?,?,?)").bind(await digest(sid),learner.id,now+4*weekMs)]);
- return redirect("/#account",[cookie("flow","",0),cookie("session",sid,28*86400)]);
+ // The marker only asks the UI to check for a missing session. It cannot authenticate.
+ return redirect("/?account=returned#account",[cookie("flow","",0),cookie("session",sid,28*86400)]);
 }
 async function handle(req,env){
  const u=new URL(req.url),p=u.pathname;

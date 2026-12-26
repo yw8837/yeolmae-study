@@ -484,6 +484,7 @@ SOFTWARE.
       <aside class="desk-journal${vm.profile.days.length?"":" is-new"}" aria-label="나의 학습">
         ${studyWeek(vm,true)}
         ${growingSeed(vm,true)}
+        ${window.Harvest.basket?.(vm.profile,current) || ""}
         ${location.protocol!=="file:" && vm.profile.days.length?go("<span>내 진도 확인하고 보관하기</span>"+icon("chevron"),"account","desk-backup"):""}
       </aside>
       <nav class="quick-study" aria-label="학습 선택">

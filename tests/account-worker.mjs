@@ -81,7 +81,7 @@ async function login(provider="google",identity="learner-a") {
   assert.ok(state.length>40);
   const callback=await request(`/api/auth/${provider}/callback?state=${encodeURIComponent(state)}&code=test-code`,{cookie:flow});
   assert.equal(callback.status,303);
-  assert.equal(callback.headers.get("Location"),"/#account");
+  assert.equal(callback.headers.get("Location"),"/?account=returned#account");
   assert.ok(cookies(callback).some(cookie=>cookie.startsWith("__Host-flow=;")&&cookie.includes("Max-Age=0")));
   const token=providerCalls.at(-2);
   assert.equal(token.options.method,"POST");
@@ -98,7 +98,48 @@ async function login(provider="google",identity="learner-a") {
   return {cookie,id:account.user.id,localKey:account.user.localKey};
 }
 
-try {
+// The browser suite traverses real redirects, cookies, the Worker and the
+// in-memory database. Only the identity provider and the static site are local.
+if(process.argv[2]==="--browser"){
+  const {createServer}=await import("node:http");
+  const base=new URL(process.argv[3]);
+  assert.equal(base.hostname,"127.0.0.1");
+  const server=createServer(async(req,res)=>{
+    try {
+      const chunks=[];
+      for await(const part of req)chunks.push(part);
+      const local="http://127.0.0.1:"+server.address().port;
+      const path=new URL(req.url, local);
+      assert.equal(path.origin,local);
+      if(path.pathname==="/test-provider"){
+        const provider=path.searchParams.get("provider");
+        assert.ok(["google","kakao"].includes(provider));
+        const url=local+"/api/auth/"+provider+"/callback?state="+encodeURIComponent(path.searchParams.get("state"));
+        res.setHeader("Content-Type","text/html");
+        res.end(`<a id="accept" href="${url}&amp;code=test-code">Continue</a><a id="cancel" href="${url}&amp;error=access_denied">Cancel</a>`);
+        return;
+      }
+      const response=path.pathname.startsWith("/api/")
+        ? await worker.fetch(new Request(path,{method:req.method,headers:req.headers,
+            body:chunks.length?Buffer.concat(chunks):undefined}),env)
+        : await realFetch(base.origin+path.pathname+path.search,{redirect:"manual"});
+      for(const [name,value] of response.headers)
+        if(!["set-cookie","content-encoding","content-length","transfer-encoding","connection"].includes(name))
+          res.setHeader(name,value);
+      res.setHeader("set-cookie",response.headers.getSetCookie());
+      if(response.status===303 && /^\/api\/auth\/(google|kakao)$/.test(path.pathname)){
+        const provider=path.pathname.split("/").pop();
+        const target=new URL(response.headers.get("location"));
+        assert.equal(target.hostname,provider==="google"?"accounts.google.com":"kauth.kakao.com");
+        res.setHeader("location","http://localhost:"+server.address().port+"/test-provider?provider="+provider+
+          "&state="+encodeURIComponent(target.searchParams.get("state")));
+      }
+      res.writeHead(response.status);
+      res.end(Buffer.from(await response.arrayBuffer()));
+    }catch {res.writeHead(500);res.end();}
+  });
+  server.listen(0,"127.0.0.1",()=>console.log(server.address().port));
+} else try {
   assert.deepEqual((await result("/api/account")).user,null);
   assert.deepEqual((await result("/api/account")).providers,{google:true,kakao:true});
   await result("/api/progress",{},401);
@@ -172,7 +213,7 @@ try {
     const stale=await request(`/api/auth/${provider}/callback?state=${oldState}&error=access_denied`,{cookie:preserved});
     assert.deepEqual(cookies(stale),[]);
     const completed=await request(`/api/auth/${provider}/callback?state=${state}&code=test-code`,{cookie:preserved});
-    assert.equal(completed.headers.get("Location"),"/#account","latest retry must still complete after an older cancellation");
+    assert.equal(completed.headers.get("Location"),"/?account=returned#account","latest retry must still complete after an older cancellation");
     for(const suffix of ["&error=access_denied","&error=server_error"]){
       const failed=await request(`/api/auth/${provider}/callback?state=${state}${suffix}`,{cookie:preserved});
       assert.ok(cookies(failed).every(value=>!value.startsWith("__Host-session=")),"provider errors must preserve a valid session");

@@ -1547,6 +1547,39 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 }
 .harvest { box-sizing:border-box; width:min(94vw,540px); max-width:none; max-height:94dvh; margin:auto; border:none; padding:clamp(14px,4vw,28px); border-radius:22px; color:var(--ink); background:var(--paper); overscroll-behavior:contain }
 .harvest::backdrop { background:rgb(15 36 25 / .62) }
+.account-space .account-study,.account-space [data-login-address]{display:flex;justify-content:center;width:100%;margin:12px 0;min-height:48px}
+.word-basket {margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.word-basket summary {display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;cursor:pointer;min-height:54px}
+.word-basket summary::-webkit-details-marker{display:none}
+.word-basket summary b {color:var(--forest);white-space:nowrap}
+.word-basket small,.word-basket p {color:var(--muted);font-size:.9rem;line-height:1.55;word-break:keep-all}
+.word-basket small{grid-column:1/-1}
+.word-basket small::after{content:"  ＋";color:var(--forest)}
+.word-basket[open] small::after{content:"  －"}
+.basket-row{display:flex;gap:2px;color:var(--muted)}
+.basket-row .orchard-fruit{width:clamp(20px,5.5vw,26px);height:auto}
+.harvest> :is([data-hide-words],[data-again]){width:100%;margin-top:12px;min-height:48px}
+.harvest header .flip-switch{width:auto;min-width:88px;font-weight:700;color:var(--forest);font-size:.95rem;margin-left:auto;margin-right:8px;text-decoration:underline;text-underline-offset:4px}
+.flip-prompt [data-read]{display:inline-flex;align-items:center;gap:6px;min-height:48px;color:var(--forest)}
+.flip-question{display:block}
+.harvest .flip-prompt {min-height:62px;align-content:center;font-size:1rem;line-height:1.55;word-break:keep-all}
+.flip-prompt b{color:var(--forest);font-size:1.12em}
+.flip-prompt small{white-space:nowrap}
+.flip-note{display:block;color:var(--muted);font-size:.92rem}
+.harvest :is(.flip-prompt,.pair-review) .picnic-picture{width:46px;height:46px;vertical-align:middle}
+.flip-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.flip-grid [data-spot]{display:grid;grid-template-columns:18px 1fr;align-items:center;min-height:74px;border-radius:14px;padding:8px;border:1px solid var(--line);border-bottom-width:3px;background:var(--answer);color:var(--ink);font-size:1.1rem;font-weight:750;overflow-wrap:anywhere}
+.flip-grid [data-spot]:last-child:nth-child(odd){grid-column:1/-1}
+.flip-grid small{align-self:start;font-size:.85rem;color:var(--muted)}
+.flip-grid .covered{background:var(--wash);border-color:var(--forest)}
+.flip-grid .covered small{color:var(--forest)}
+.flip-grid .orchard-fruit{width:40px;vertical-align:middle}
+.flip-grid button:disabled{opacity:1;color:var(--forest);border-style:dashed;background:var(--paper)}
+.flip-grid button:disabled small::after{content:" ✓"}
+@media(prefers-reduced-motion:no-preference){
+  .flip-grid .covered span,.flip-grid button:disabled span{animation:word-turn .23s ease-out}
+  @keyframes word-turn{from{transform:rotateY(80deg)}to{transform:rotateY(0)}}
+}
 .harvest header,.fruit-branch { display:flex; align-items:center; justify-content:space-between }
 .harvest header button { height:44px; width:44px; display:grid; place-items:center }
 .harvest h2,.harvest h3 { margin:0 }

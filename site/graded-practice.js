@@ -12,6 +12,37 @@
     ja:["입문","초급","중급","중상급","고급"].map(name=>"한자어 확장 · "+name)};
   const limit = 5, day = 86400000;
   const intervals = [1, 3, 7, 14, 30, 60];
+  // A first encounter is followed up tomorrow. Later attempts use the actual
+  // elapsed time, not the planned interval. Immediate retries never call this.
+  let scheduler;
+  function schedule(data,id,now,independent,recall,box) {
+    const old=data.cards[id], saved=data.memory?.[id], lib=window.FSRS;
+    const fallback=now+intervals[Math.max(0,box-1)]*day;
+    if(!lib) return fallback;
+    scheduler ??= lib.fsrs({enable_fuzz:false,enable_short_term:false,maximum_interval:60});
+    const card=lib.createEmptyCard(now);
+    if(saved && old && saved[0]<=now) {
+      const [last,stability,difficulty,reps,lapses]=saved;
+      Object.assign(card,{state:lib.State.Review,stability,difficulty,reps,lapses,
+        due:new Date(old[1]),last_review:new Date(last),scheduled_days:Math.max(1,Math.round((old[1]-last)/day))});
+    }
+    const grade=!independent?lib.Rating.Again:recall?lib.Rating.Good:lib.Rating.Hard;
+    const next=scheduler.next(card,new Date(now),grade).card;
+    // Keep the existing two-number card index readable by older clients.
+    // Memory rows store no learner text. The final flag records a unique harvest.
+    const earned=saved?.[5] || Number(!!old && old[1]<=now && independent && (!saved || now-saved[0]>=day));
+    (data.memory ??= {})[id]=[now,next.stability,next.difficulty,next.reps,next.lapses,earned];
+    return now+day*(!old || !independent?1:Math.min(60,Math.max(1,next.scheduled_days)));
+  }
+  function harvestProgress(p,lang) {
+    let total=0,earned=0;
+    for(const [id,row] of Object.entries(p.gradedVocab?.memory || {})) {
+      if(!id.startsWith(lang+"/") && !(lang==="ko" && id.startsWith("learn-ko/"))) continue;
+      total++;
+      earned+=row[5];
+    }
+    return {total,earned};
+  }
   const cardId = (lang, term) => lang + "/" + term;
   const bands = new Map(), cards = new Map();
   for(const lang of Object.keys(labels)) labels[lang].push(...extraLabels[lang]);
@@ -112,6 +143,16 @@
     if (data?.practiceDays!==undefined && ![3,5,7].includes(data.practiceDays)) return false;
     if (data?.readAloud!==undefined && typeof data.readAloud!=="boolean") return false;
     if (!plain(data) || data.version !== 1 || !plain(data.levels) || !plain(data.runs) || !plain(data.cards)) return false;
+    if(data.memory!==undefined) {
+      if(!plain(data.memory)) return false;
+      for(const [id,row] of Object.entries(data.memory)) {
+        if(!isId(id) || !data.cards[id] || !Array.isArray(row) || row.length!==6) return false;
+        const [last,stability,difficulty,reps,lapses,earned]=row;
+        if(!between(last,0,8640000000000000) || !Number.isFinite(stability) || stability<=0 || stability>36500 ||
+           !Number.isFinite(difficulty) || difficulty<1 || difficulty>10 || !between(reps,1,1000000) ||
+           !between(lapses,0,reps) || !between(earned,0,1)) return false;
+      }
+    }
     if(data.pictureMatches!==undefined && (!plain(data.pictureMatches) ||
         Object.entries(data.pictureMatches).some(([id,flag])=>flag!==true || !id.startsWith("ko/") || data.cards[id]?.[0]!==0))) return false;
     if(data.readingReviews!==undefined && (!plain(data.readingReviews) ||
@@ -136,6 +177,7 @@
           x.pick!==null && (!isId(x.pick) || x.pick===id))))) return false;
       if(r.chosen!==undefined && !isId(r.chosen)) return false;
       if(r.format!==undefined && r.format!==2) return false;
+      if(r.harvested!==undefined && !between(r.harvested,0,r.size-r.fresh.length)) return false;
       if(r.sceneVersion!==undefined && (r.sceneVersion!==1 || r.format!==2 || !band.startsWith("ja"))) return false;
       if(r.choiceVersion!==undefined && (r.choiceVersion!==1 || r.format!==2 || !band.startsWith("en"))) return false;
       if(r.retryInput!==undefined && (r.phase!=="feedback" || r.pos<r.size || r.correct ||
@@ -471,7 +513,10 @@
       if(!correct) (r.errors ??= {})[e.id]=typed && value ? {mode,typed:value.slice(0,120)} : {mode,pick:r.chosen || null};
       const data=dataFor(p), previous=data.cards[e.id]?.[0] || 0;
       const box=independent?Math.min(previous+1,intervals.length):0;
-      data.cards[e.id]=[box,now+(intervals[Math.max(0,box-1)]*day)];
+      const wasEarned=data.memory?.[e.id]?.[5];
+      const due=schedule(data,e.id,now,!!independent,typed || mode==="picture",box);
+      if(!wasEarned && data.memory?.[e.id]?.[5] && !r.fresh.includes(e.id)) r.harvested=(r.harvested || 0)+1;
+      data.cards[e.id]=[box,due];
       // A picture match is due again without implying that the child made a mistake.
       if(mode==="picture" && correct && r.hint) (data.pictureMatches ??= {})[e.id]=true;
       else if(data.pictureMatches) delete data.pictureMatches[e.id];
@@ -517,5 +562,5 @@
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
   window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,
-    valid,speech,spelling,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
+    valid,harvestProgress,speech,spelling,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

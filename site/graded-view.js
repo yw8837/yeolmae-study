@@ -147,7 +147,9 @@
       // Show the preselected questions first without reordering the saved attempts.
       const errors=api.corrections(p,lang,r).sort((a,b)=>Number(a.recovered)-Number(b.recovered));
       const regained=r.previousMisses?.filter(id=>!r.missed.includes(id)).length;
-      const win=regained?`<p class="memory-win">지난번에 헷갈린 ${regained}개를 한 번에 맞혔어요.</p>`:"";
+      const harvested=r.harvested || 0;
+      const win=regained?`<p class="memory-win">지난번에 헷갈린 ${regained}개를 한 번에 맞혔어요.</p>`:
+        harvested && !shortRound?`<p class="memory-win">복습에서 기억 열매 ${harvested}개를 모았어요.</p>`:"";
       const first=r.size-r.missed.length;
       const score=first===r.size?`${r.size}개 모두 한 번에 맞혔어요!`:`첫 시도 ${first} / ${r.size}개 정답`;
       const now=Date.now(), ids=r.queue.slice(0,r.size), cards=p.gradedVocab.cards;

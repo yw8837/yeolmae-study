@@ -58,6 +58,20 @@
     }
     return copy;
   }
+  function basket(profile,lang) {
+    const progress=window.GradedVocab.harvestProgress?.(profile,lang);
+    if(!progress?.total) return "";
+    const {earned}=progress, filled=earned ? (earned-1)%5+1 : 0;
+    const goal=earned-filled+5;
+    const message=filled===5?`${goal/5}번째 바구니를 채웠어요!`:
+      earned?`다음 바구니까지 ${goal-earned}개`:"복습할 때 첫 답을 맞혀 보세요.";
+    return `<details class="word-basket"><summary>
+      <span>기억 열매 <b>${earned}개</b></span>
+      <span class="basket-row" aria-hidden="true">${Array.from({length:5},(_,i)=>fruit(i<filled)).join("")}</span>
+      <small>${message}</small></summary>
+      <p>어제까지 배운 단어를 복습할 때 힌트 없이 한 번에 맞히면 열매가 열려요. 한 단어에 하나씩, 모은 열매는 그대로 남아요.</p>
+      <p>처음 배운 단어는 다음 날 다시 나와요. 그다음부터는 정답을 떠올린 방식과 지난 복습 날짜에 따라 간격이 달라져요.</p></details>`;
+  }
   function bind(app,vm,{esc,icon,speak,round}) {
     const launch=app.querySelector("[data-harvest]");
     if(!launch) return;
@@ -78,6 +92,67 @@
     };
     const clueFor=card=>card.image?window.Picnic.picture({term:card.term,picture:card.image}):esc(card.clue);
     const pairLabel=card=>esc(card.term)+" · "+clueFor(card);
+    const canFlip=()=>cards.every(card=>!((vm.profile.gradedVocab?.cards[card.id]?.[1] ?? Infinity)<=Date.now()));
+    const flipInvite=()=>canFlip()?'<button type="button" data-flip-start class="flip-switch">뒤집기 놀이</button>':"";
+    let spots, targets, slips;
+    function flipBoard(){
+      spots=shuffle(order);
+      targets=shuffle(order);
+      slips=new Set();
+      game.innerHTML=`<header><h2 id="harvest-title">열매 뒤집기</h2>
+        <button type="button" data-close aria-label="결과로 돌아가기">${icon("close")}</button></header>
+        <div class="flip-prompt" role="status">낱말이 어디 있는지 기억해요.<br>누르면 소리를 들을 수 있어요.</div>
+        <div class="flip-grid">${spots.map((i,n)=>`<button type="button" data-spot="${n}">
+          <small>${n+1}</small><span lang="${lang}">${esc(cards[i].term)}</span></button>`).join("")}</div>
+        <button class="button primary" type="button" data-hide-words>다 외웠어요 · 뒤집기</button>
+        <button class="button quiet" type="button" data-again>짝 맞추기로 돌아가기</button>`;
+      game.querySelector("[data-spot]").focus();
+    }
+    function flipPrompt(feedback=""){
+      const prompt=game.querySelector(".flip-prompt");
+      const left=targets.length;
+      const card=cards[targets[0]];
+      const clue=card.image?`<button type="button" data-read="${targets[0]}" aria-label="그림 이름 듣기">${clueFor(card)}${icon("sound")}</button>`:
+        `<b>${esc(card.clue)}</b>`;
+      prompt.innerHTML=`${feedback?'<span class="flip-note">'+feedback+'</span>':""}
+        ${clue}<span class="flip-question">${card.image?"어디에 숨었을까요?":"이 뜻을 가진 단어는?"} <small>${cards.length-left} / ${cards.length}</small></span>`;
+    }
+    function hideWords(){
+      game.querySelector("[data-hide-words]").remove();
+      game.querySelectorAll("[data-spot]").forEach((button,n)=>{
+        button.setAttribute("aria-label",(n+1)+"번 열매");
+        button.querySelector("span").innerHTML=fruit(true);
+        button.classList.add("covered");
+      });
+      flipPrompt();
+      game.querySelector("[data-spot]").focus();
+    }
+    function turn(button){
+      const n=Number(button.dataset.spot), i=spots[n], card=cards[i];
+      if(game.querySelector("[data-hide-words]")) return read(i,true);
+      if(i!==targets[0]) {
+        slips.add(targets[0]);
+        flipPrompt(`${n+1}번 · ${esc(card.term)} ${clueFor(card)}`);
+        return;
+      }
+      read(i);
+      button.disabled=true;
+      button.removeAttribute("aria-label");
+      button.classList.remove("covered");
+      button.querySelector("span").textContent=card.term;
+      targets.shift();
+      if(targets.length){
+        flipPrompt(esc(card.term)+" 찾았어요!");
+        game.querySelector("[data-spot]:enabled").focus({preventScroll:true});
+        return;
+      }
+      game.querySelector(".flip-prompt").innerHTML=`<b>${slips.size?"끝까지 다 찾았어요!":"한 번에 다 찾았어요!"}</b>
+        <span class="flip-note">${slips.size?"헷갈린 낱말을 눌러 다시 들어 보세요.":"다시 하면 낱말 자리가 바뀌어요."}</span>`;
+      game.querySelector(".flip-grid").outerHTML=`<div class="fruit-done">
+        ${[...slips].map(j=>`<button type="button" class="pair-review" data-read="${j}">${icon("sound")}${pairLabel(cards[j])}</button>`).join("")}
+        <button type="button" class="button primary" data-flip-start>자리를 바꿔 한 번 더</button></div>`;
+      game.querySelector("[data-flip-start]").focus();
+    }
     function tile(i,side) {
       const {term,image}=cards[i];
       const attr=side==="term"?`lang="${lang}"`:image?`class="fruit-image" aria-label="${esc(term)} 그림"`:"";
@@ -89,7 +164,7 @@
       selected=null;
       const left=shuffle(order), right=shuffle(order);
       if(right.every((n,i)=>n===left[i])) right.push(right.shift());
-      game.innerHTML=`<header><h2 id="harvest-title">열매 따기</h2>
+      game.innerHTML=`<header><h2 id="harvest-title">열매 따기</h2>${flipInvite()}
         <button type="button" data-close aria-label="결과로 돌아가기">${icon("close")}</button></header>
         <div class="fruit-branch" aria-hidden="true">${order.map(()=>fruit(false)).join("")}</div>
         <p role="status">낱말과 ${pictures?"그림":"뜻"}을 하나씩 눌러 짝을 찾아요.</p>
@@ -142,6 +217,13 @@
       const b=e.target.closest("button");
       if(!b || b.disabled) return;
       if(b.hasAttribute("data-close")) game.close();
+      else if(!canFlip() && (b.hasAttribute("data-flip-start") || game.querySelector(".flip-prompt"))) {
+        game.close();
+        app.querySelector(".graded-exits .primary")?.focus();
+      }
+      else if(b.hasAttribute("data-flip-start")) flipBoard();
+      else if(b.hasAttribute("data-hide-words")) hideWords();
+      else if(b.hasAttribute("data-spot")) turn(b);
       else if(b.hasAttribute("data-again")) start();
       else if(b.hasAttribute("data-read")) read(Number(b.dataset.read),true);
       else if(b.hasAttribute("data-continue")) {
@@ -153,5 +235,5 @@
     game.onclose=()=>{window.hangulAudio?.stop();window.speechSynthesis?.cancel();launch.focus({preventScroll:true});};
     launch.onclick=()=>{start();game.showModal();game.querySelector("[data-pair]").focus();};
   }
-  window.Harvest={bind,fruit,practiceIds,pairs};
+  window.Harvest={bind,fruit,practiceIds,pairs,basket};
 })();

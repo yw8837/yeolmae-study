@@ -59,6 +59,8 @@ def verify(browser, url):
                     e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})"""),(w,h)
                 page.screenshot(path=ROOT/"output"/f"finish-ko-{w}.png")
         before=snapshot()
+        memory=before["profiles"][0]["gradedVocab"]["memory"]
+        assert sum(key.startswith(lang+"/") for key in memory)==n
         extra=page.locator(".round-play [data-mini]")
         activity={"ko":"picnic","en":"cafe","ja":"signs"}[lang]
         expect(extra).to_have_attribute("data-mini",activity)
@@ -102,6 +104,36 @@ def verify(browser, url):
         page.keyboard.press("Escape")
         expect(play).to_be_focused()
         assert before==snapshot()
+        # The voluntary spatial round must never alter the FSRS record or score.
+        play.click()
+        game.locator("[data-flip-start]").click()
+        tiles=game.locator("[data-spot]")
+        expect(tiles).to_have_count(n)
+        labels=tiles.locator("span").all_text_contents()
+        assert len(set(labels))==n
+        page.set_viewport_size(dict(width=320,height=568))
+        game.locator("[data-hide-words]").click()
+        assert not any(text.strip() for text in tiles.locator("span").all_text_contents())
+        expect(tiles.locator("svg.orchard-fruit")).to_have_count(n)
+        assert game.evaluate("e=>e.scrollWidth<=e.clientWidth")
+        assert tiles.evaluate_all("a=>a.every(b=>b.offsetHeight>=44 && b.offsetWidth>=44)")
+        page.screenshot(path=ROOT/"output"/f"flip-{lang}-320.png")
+        for remaining in range(n,0,-1):
+            choices=game.locator("[data-spot]:enabled").all()
+            assert len(choices)==remaining
+            for tile in choices:
+                tile.click()
+                if game.locator("[data-spot]:enabled").count()<remaining:
+                    break
+            else:
+                raise AssertionError("No correct tile")
+        expect(game.locator("[data-flip-start]")).to_contain_text("한 번 더")
+        game.locator("[data-flip-start]").click()
+        expect(tiles).to_have_count(n)
+        page.keyboard.press("Escape")
+        expect(play).to_be_focused()
+        assert before==snapshot()
+        page.set_viewport_size(dict(width=360,height=800))
         if lang=="ko":
             play.click()
             for i in range(n):
@@ -112,6 +144,7 @@ def verify(browser, url):
             expect(page.locator(".graded-definition")).to_be_visible()
             assert snapshot()["profiles"][0]["answered"]==3
         page.locator(".wordmark").click()
+        expect(page.locator(".word-basket summary")).to_contain_text("기억 열매")
         expect(page.locator(".study-week .ripe")).to_have_count(1)
     page.clock.set_fixed_time(instant+timedelta(days=1,seconds=1))
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")

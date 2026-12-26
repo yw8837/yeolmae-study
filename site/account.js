@@ -99,15 +99,16 @@
         if(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
         // Use a top-level navigation in this tab. Preserve the native link,
         // including the ability to copy it or open it in another browser.
-        if(this.opening && Date.now()-this.started<750) {e.preventDefault();return;}
+        if(this.opening && this.provider===link.dataset.provider && Date.now()-this.started<750) {e.preventDefault();return;}
         clearTimeout(this.opening);
+        this.provider=link.dataset.provider;
         this.started=Date.now();
         const name=link.dataset.provider==="kakao"?"카카오":"Google";
         this.note(name+" 로그인 화면을 열고 있어요.");
         this.opening=setTimeout(()=>{
           this.opening=null;
           if(!link.isConnected) return;
-          this.note("화면이 열리지 않으면 로그인 버튼을 다시 누르거나 Chrome이나 Safari에서 열어 주세요.");
+          this.reconnect("로그인 화면이 열리지 않나요? 아래 주소를 복사해 Chrome이나 Safari에서 열어 주세요.");
         },4500);
       };
       const url=new URL(location.href);
@@ -116,19 +117,20 @@
         expired:"로그인 시간이 지났거나 다른 창에서 로그인을 시작했어요. 이 창에서 다시 로그인해 주세요.",
         unavailable:"이 로그인 방법은 아직 사용할 수 없어요.",failed:"로그인 연결이 끊겼어요. 다시 시도해 주세요."};
       const message=Object.hasOwn(notices,code)?notices[code]:"";
-      if(message) {
+      const returned=code==="returned";
+      if(message || returned) {
         url.searchParams.delete("account");
         history.replaceState(history.state,"",url);
       }
       this.innerHTML='<p role="status">계정을 확인하고 있어요.</p>';
       // A guest can start OAuth while a slow account lookup is still pending.
-      if(local().canSave() && !local().ownerKey() && navigator.onLine!==false) {
+      if(!returned && local().canSave() && !local().ownerKey() && navigator.onLine!==false) {
         this.slowLookup=setTimeout(()=>{
           if(!this.isConnected || navigator.onLine===false || local().ownerKey() || !local().canSave()) return;
           this.renderLogin([message,"계정 확인이 늦어지고 있어요. 바로 로그인할 수 있어요."].filter(Boolean).join(" "));
         },1500);
       }
-      this.refresh(message);
+      this.refresh(message,null,false,returned || code==="expired");
     }
     disconnectedCallback(){
       clearTimeout(this.slowLookup);
@@ -193,8 +195,36 @@
       } else if(!this.opening) this.note(status);
       this.querySelector("[data-login-extra]").innerHTML=
         '<a class="account-skip" href="./" data-go="lobby">로그인 없이 공부하기</a>'+extra;
+      if(/KAKAOTALK|Instagram|Threads\/|FBAN\/|FBAV\/|; wv\)/i.test(navigator.userAgent)){
+        this.reconnect([status,"앱 안에서 로그인이 안 되면 주소를 복사해 Chrome이나 Safari에서 열어 주세요."].filter(Boolean).join(" "));
+      }
     }
-    async refresh(message="",undo=null,checking=false){
+    reconnect(text){
+      this.note(text);
+      const extra=this.querySelector("[data-login-extra]");
+      if(!extra || extra.querySelector("[data-login-address]")) return;
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="button secondary";
+      button.dataset.loginAddress="";
+      button.textContent="로그인 주소 복사";
+      button.onclick=async()=>{
+        const address="https://study.studioyeolmae.com/#account";
+        try {
+          await navigator.clipboard.writeText(address);
+          button.textContent="복사했어요 · 다른 브라우저에서 열기";
+        } catch {
+          const input=document.createElement("input");
+          input.readOnly=true;
+          input.setAttribute("aria-label","복사할 로그인 주소");
+          input.value=address;
+          button.replaceWith(input);
+          input.select();
+        }
+      };
+      extra.prepend(button);
+    }
+    async refresh(message="",undo=null,checking=false,returning=false){
       const ticket=this.ticket=(this.ticket||0)+1;
       const current=()=>this.isConnected && ticket===this.ticket;
       try {
@@ -260,12 +290,16 @@
           <p>공용 기기에서는 별도의 브라우저 프로필을 사용하세요. 로그아웃하면 계정별 기기 기록은 다음 로그인까지 따로 보관돼요.</p>
           <a href="/privacy/">개인정보처리방침</a>
           ${user?'<button class="button quiet" data-account="erase">계정과 서버 기록 삭제</button>':""}</details>`;
-        if(!user) this.renderLogin(status,providers,device+privacy);
+        if(!user) {
+          this.renderLogin(status,providers,device+privacy);
+          if(returning) this.reconnect((status || "로그인이 유지되지 않았어요.")+" 쿠키를 허용하고 같은 브라우저에서 다시 로그인해 주세요. 앱 안에서 열었다면 주소를 복사해 Chrome이나 Safari에서 열어 주세요.");
+        }
         else this.renderAccount(`${this.sectionTitle}
           <div class="account-heading">${window.Harvest.fruit(true)}<div>
           <h2>${providerName(user)} 계정으로 로그인했어요.</h2>
           <span class="account-code">계정 구분 번호 · ${initials(user)}${access?.plan==="free"?"　무료":""}</span>
           <p>저장 버튼을 누를 때만 계정에 복사돼요.</p></div></div>`,status,`
+          <a class="button primary account-study" href="#home" data-go="home">${labels[this.lang] || "내"} 공부하러 가기</a>
           ${device}${transfer(user,remote,previewFailed,this.undo)}${league(user)}${privacy}
           <button class="button quiet" data-account="logout">로그아웃</button>`);
         if(checkingHere && checkingHere.top<innerHeight && checkingHere.bottom>0 && document.activeElement===document.body) {

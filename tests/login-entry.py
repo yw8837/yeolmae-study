@@ -5,12 +5,13 @@ The exact production root is the only accepted argument. Live checks stop at the
 Google account identifier or Kakao password field without entering credentials.
 """
 import re
+import subprocess
 import sys
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser import BROWSER_CHANNEL, serving
+from browser import BROWSER_CHANNEL, serving, choose_language
 
 
 LIVE_ROOT = "https://study.studioyeolmae.com/"
@@ -139,6 +140,72 @@ def check(browser, base, provider, *, mobile=False, live=False):
         context.close()
 
 
+def roundtrip(browser, static):
+    """Cross-site sign-in with disposable provider identities and a real cookie jar."""
+    with subprocess.Popen(["node", "tests/account-worker.mjs", "--browser", static],
+                          stdout=subprocess.PIPE, text=True) as server:
+        try:
+            root = "http://127.0.0.1:" + str(int(server.stdout.readline())) + "/"
+            def fresh():
+                p = browser.new_page(viewport={"width": 360, "height": 740}, is_mobile=True,
+                                     has_touch=True, service_workers="block")
+                p.on("dialog", lambda d: d.accept())
+                p.goto(root)
+                return p
+
+            def login(p, provider):
+                p.locator(".login-" + provider).tap()
+                p.locator("#accept").tap()
+                expect(p.locator(".account-study")).to_be_visible()
+                expect(p.locator(".account-heading h2")).to_contain_text(
+                    "카카오" if provider == "kakao" else "Google")
+                assert p.url == root + "#account"
+                return p.evaluate("studyCloudLocal.ownerKey()")
+
+            p = fresh()
+            choose_language(p, "ja")
+            p.locator(".lobby-login").tap()
+            p.locator(".login-kakao").tap()
+            p.locator("#cancel").tap()
+            expect(p.locator("study-account [role=status]")).to_contain_text("마치지 않았어요")
+            first = login(p, "kakao")
+            assert first
+            expect(p.locator(".account-study")).to_contain_text("일본어")
+            p.locator('[data-account="save"]').tap()
+            expect(p.locator("study-account [role=status]")).to_have_text("진도를 계정에 저장했어요.")
+            p.reload()
+            expect(p.locator(".account-study")).to_contain_text("일본어")
+            p.locator('[data-account="logout"]').tap()
+            second = login(p, "google")
+            assert second and second != first
+            expect(p.locator('[data-account="restore"]')).to_have_count(0)
+            p.context.close()
+            p = fresh()
+            p.locator(".lobby-login").tap()
+            assert login(p, "kakao") == first
+            p.locator('[data-account="restore"]').tap()
+            expect(p.locator("study-account [role=status]")).to_have_text("계정의 진도를 불러왔어요.")
+            expect(p.locator(".account-study")).to_contain_text("일본어")
+            p.locator(".account-study").tap()
+            expect(p).to_have_url(root + "#home")
+            p.context.clear_cookies()
+            p.goto(root + "?account=returned#account")
+            expect(p.locator("[data-login-address]")).to_be_visible()
+            assert not p.evaluate("studyCloudLocal.ownerKey()")
+            p.context.close()
+            p = browser.new_page(user_agent=ANDROID_UA + " KAKAOTALK", service_workers="block",
+                                 viewport={"width":320,"height":568}, is_mobile=True, has_touch=True)
+            p.add_init_script("Object.defineProperty(navigator,'clipboard',{value:undefined})")
+            p.goto(root + "?utm_source=kakao#account")
+            p.locator("[data-login-address]").tap()
+            expect(p.locator("input[readonly]")).to_have_value(LIVE_ROOT + "#account")
+            expect(p.locator(".login-kakao")).to_be_visible()
+            p.context.close()
+            print("LOGIN_ROUNDTRIP_OK mock providers, Worker, cookies, two profiles, cancellation, restore")
+        finally:
+            server.terminate()
+
+
 def main():
     args = sys.argv[1:]
     if args not in ([], [LIVE_ROOT]):
@@ -164,6 +231,7 @@ def main():
                 else:
                     with serving() as base:
                         verify(browser, base)
+                        roundtrip(browser, base)
             finally:
                 browser.close()
     except Exception as error:

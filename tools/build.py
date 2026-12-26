@@ -16,6 +16,7 @@ assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses")
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "orchard.webp"])
 activities = ("picnic", "cafe", "signs", "mini")
+assets.extend(["vendor/ts-fsrs-6.0.1.js","vendor/ts-fsrs-LICENSE.txt"])
 assets.append("sign-posts.js")
 assets.extend(f"{name}.{ext}" for name in activities for ext in ("js", "css"))
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
@@ -307,6 +308,8 @@ self.addEventListener('fetch', event => {
             source = "window.portableReadingNotice = " + json.dumps(notice) + ";\n" + source
         if match[1] == "vendor/wanakana-5.3.1.min.js":
             source = "/*\n" + (site/"vendor/WanaKana-LICENSE.txt").read_text(encoding="utf-8") + "\n*/\n" + source
+        if match[1] == "vendor/ts-fsrs-6.0.1.js":
+            source = "/*\n" + (site/"vendor/ts-fsrs-LICENSE.txt").read_text(encoding="utf-8") + "\n*/\n" + source
         return '<script>\n'+source.replace('</script','<\\/script')+'\n</script>'
     html=re.sub(r'<script src="([^"]+)"></script>',inline,html)
     media={p.stem:uri(p,'audio/mpeg') for p in (site/'audio').glob('*.mp3')}

@@ -1,5 +1,6 @@
 const assert=require("node:assert/strict");
 global.window=global;
+global.FSRS=require("../site/vendor/ts-fsrs-6.0.1.js");
 for(const lang of ["ko","en","ja"]) for(const prefix of ["","ref-"]) require("../site/graded-"+prefix+lang);
 require("../site/graded-practice");
 const api=window.GradedVocab;
@@ -201,6 +202,53 @@ async function main() {
     assert.deepEqual(Object.keys(trial.gradedVocab.pictureMatches||{}),[]);
     assert.ok(api.valid(trial.gradedVocab));
   }
+  // Compare against a separate instance, including delayed recall and a lapse.
+  const model=FSRS.fsrs({enable_fuzz:false,enable_short_term:false,maximum_interval:60});
+  for(const lang of ["en","ja","ko"]){
+    const profile={};
+    api.start(profile,lang,startTime);
+    const r=api.current(profile,lang);
+    while(r.phase==="teach") api.advance(profile,lang);
+    for(let i=0;i<r.size;i++){
+      api.assess(profile,lang,api.entryFor(r).id,false,startTime);
+      api.advance(profile,lang);
+    }
+    const id=r.queue[0], data=profile.gradedVocab;
+    assert.equal(data.cards[id][1],startTime+day);
+    assert.equal(api.harvestProgress(profile,lang).earned,0);
+    const initial=model.next(FSRS.createEmptyCard(startTime),new Date(startTime),
+      lang==="ko"?FSRS.Rating.Good:FSRS.Rating.Hard).card;
+    assert.equal(data.memory[id][1],initial.stability);
+    initial.scheduled_days=1;
+    initial.due=new Date(startTime+day);
+    for(const delay of [1,9]){
+      const at=startTime+delay*day, copy=JSON.parse(JSON.stringify(profile));
+      api.start(copy,lang,at,true);
+      const run=api.current(copy,lang), e=api.entryFor(run);
+      assert.equal(e.id,id);
+      const before=structuredClone(copy);
+      api.assess(copy,lang,lang==="ko"?id:(e.reading || e.term),lang!=="ko",at);
+      const expected=model.next(initial,new Date(at),FSRS.Rating.Good).card;
+      assert.equal(copy.gradedVocab.cards[id][1],at+day*expected.scheduled_days);
+      assert.equal(copy.gradedVocab.memory[id][1],expected.stability);
+      assert.equal(api.harvestProgress(copy,lang).earned,1);
+      assert.equal(api.harvestProgress(copy,lang==="ko"?"ja":"ko").earned,0);
+      assert.ok(api.valid(copy.gradedVocab));
+      api.assess(before,lang,"",false,at);
+      assert.equal(before.gradedVocab.cards[id][1],at+day);
+      assert.equal(api.harvestProgress(before,lang).earned,0);
+      assert.equal(before.gradedVocab.memory[id][4],1);
+    }
+    const legacy=structuredClone(profile);
+    delete legacy.gradedVocab.memory;
+    assert.ok(api.valid(legacy.gradedVocab));
+    api.start(legacy,lang,startTime+day,true);
+    api.assess(legacy,lang,id,false,startTime+day);
+    assert.ok(api.valid(legacy.gradedVocab));
+    data.memory[id][1]=Infinity;
+    assert.equal(api.valid(data),false);
+  }
+  console.log("FSRS_OK three languages, first day, delayed recall, lapse, isolated fruit, legacy");
   console.log("GRADED_VOCAB_OK", JSON.stringify({counts,unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size]))}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
