@@ -36,6 +36,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
+      - name: Verify both OAuth callbacks in workerd with isolated providers
+        run: |
+          grep -F '"compatibility_date": "2025-09-01"' wrangler.jsonc
+          npx --yes workerd@1.20261217.1 test tests/login-runtime.capnp
       - name: Prepare a disposable browser
         run: |
           python -m pip install playwright==1.62.0
