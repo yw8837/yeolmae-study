@@ -107,7 +107,7 @@
         this.opening=setTimeout(()=>{
           this.opening=null;
           if(!link.isConnected) return;
-          this.note("화면이 열리지 않으면 아래 버튼을 다시 누르거나 Chrome이나 Safari에서 열어 주세요.");
+          this.note("화면이 열리지 않으면 로그인 버튼을 다시 누르거나 Chrome이나 Safari에서 열어 주세요.");
         },4500);
       };
       const url=new URL(location.href);
@@ -124,10 +124,8 @@
       // A guest can start OAuth while a slow account lookup is still pending.
       if(local().canSave() && !local().ownerKey() && navigator.onLine!==false) {
         this.slowLookup=setTimeout(()=>{
-          if(!this.isConnected || navigator.onLine===false || local().ownerKey()) return;
-          this.innerHTML=`<section class="account-space"><p role="status">${escape(message)} 계정 확인이 늦어지고 있어요. 바로 로그인할 수 있어요.</p>
-            <div class="account-actions">${providerButtons({google:true,kakao:true})}</div>
-            <a class="account-skip" href="./" data-go="lobby">로그인 없이 공부하기</a></section>`;
+          if(!this.isConnected || navigator.onLine===false || local().ownerKey() || !local().canSave()) return;
+          this.renderLogin([message,"계정 확인이 늦어지고 있어요. 바로 로그인할 수 있어요."].filter(Boolean).join(" "));
         },1500);
       }
       this.refresh(message);
@@ -176,10 +174,29 @@
       note.insertAdjacentHTML("afterend",details);
       note.textContent=status;
     }
+    get sectionTitle(){
+      return this.closest(".page-account")?"":"<h2>내 학습 계정</h2>";
+    }
+    renderLogin(status,providers={google:true,kakao:true},extra=""){
+      // A guest may already be pressing a link when the account response arrives.
+      // Keep both its DOM node and its position. All changing content goes below.
+      const methods=["google","kakao"].filter(key=>providers[key]).join(" ");
+      const actions=this.querySelector("[data-login-methods]");
+      if(!actions || actions.dataset.loginMethods!==methods){
+        this.renderAccount(`${this.sectionTitle}
+          <div class="account-heading">${window.Harvest.fruit(true)}<div>
+            <h2>다른 기기에서도 이어서 공부해요</h2>
+            <p>처음 로그인하면 이 기기 진도가 이어져요. 다른 기기에서 보려면 로그인 후 진도를 저장하세요.</p>
+          </div></div>
+          <div class="account-actions" data-login-methods="${methods}">${providerButtons(providers)}</div>`,
+          status,'<div data-login-extra></div>');
+      } else if(!this.opening) this.note(status);
+      this.querySelector("[data-login-extra]").innerHTML=
+        '<a class="account-skip" href="./" data-go="lobby">로그인 없이 공부하기</a>'+extra;
+    }
     async refresh(message="",undo=null,checking=false){
       const ticket=this.ticket=(this.ticket||0)+1;
       const current=()=>this.isConnected && ticket===this.ticket;
-      const sectionTitle=this.closest(".page-account")?"":"<h2>내 학습 계정</h2>";
       try {
         const {user,providers,access}=await api("account");
         if(!current()) return;
@@ -192,7 +209,7 @@
           }
           this.uncertain=null;
           this.user=user;
-          this.innerHTML=`<section class="account-space">${sectionTitle}
+          this.innerHTML=`<section class="account-space">${this.sectionTitle}
             <p role="status">기기에 진도를 저장할 수 없어 계정과 기록을 주고받을 수 없어요.</p>
             ${user?'<button class="button quiet" data-account="logout">로그아웃</button>':""}</section>`;
           return;
@@ -234,25 +251,23 @@
           message=user?"계정 상태를 다시 확인했어요.":"다시 확인했어요. 현재 로그아웃 상태예요.";
         }
         this.remote=remote;
-        const subtitle=user?providerName(user)+" 계정으로 로그인했어요.":"다른 기기에서도 이어서 공부해요";
-        const caption=user?"저장 버튼을 누를 때만 계정에 복사돼요.":"처음 로그인하면 이 기기 진도를 이어받아요. 계정에 저장하려면 로그인 후 저장을 눌러 주세요.";
-        const details=user?transfer(user,remote,previewFailed,this.undo):
-          `<div class="account-actions">${providerButtons(providers)}</div>`;
         const status=[message,previewFailed?"계정 진도를 확인하지 못했어요. 저장하기 전에 다시 확인해 주세요.":""].filter(Boolean).join(" ");
         const checkingHere=checking && status && this.querySelector("[data-account=retry]")?.getBoundingClientRect();
-        this.renderAccount(`${sectionTitle}
-          <div class="account-heading">${window.Harvest.fruit(true)}<div>
-          <h2>${subtitle}</h2>${user?`<span class="account-code">계정 구분 번호 · ${initials(user)}${access?.plan==="free"?"　무료":""}</span>`:""}
-          <p>${caption}</p></div></div>`,status,`
-          ${progressRow("이 기기",description(profile))}
-          ${details}
-          ${user?league(user):'<a class="account-skip" href="./" data-go="lobby">로그인 없이 공부하기</a>'}
+        const device=progressRow("이 기기",description(profile));
+        const privacy=`
           <details><summary>학습 기록과 공개 범위</summary>
           <p>단어 카드와 다시 볼 단어도 저장돼요. 말하기 녹음은 이 기기에서만 사용해요. 순위표에 참여하면 닉네임과 점수가 공개돼요.</p>
           <p>공용 기기에서는 별도의 브라우저 프로필을 사용하세요. 로그아웃하면 계정별 기기 기록은 다음 로그인까지 따로 보관돼요.</p>
           <a href="/privacy/">개인정보처리방침</a>
-          ${user?'<button class="button quiet" data-account="erase">계정과 서버 기록 삭제</button>':""}</details>
-          ${user?'<button class="button quiet" data-account="logout">로그아웃</button>':""}`);
+          ${user?'<button class="button quiet" data-account="erase">계정과 서버 기록 삭제</button>':""}</details>`;
+        if(!user) this.renderLogin(status,providers,device+privacy);
+        else this.renderAccount(`${this.sectionTitle}
+          <div class="account-heading">${window.Harvest.fruit(true)}<div>
+          <h2>${providerName(user)} 계정으로 로그인했어요.</h2>
+          <span class="account-code">계정 구분 번호 · ${initials(user)}${access?.plan==="free"?"　무료":""}</span>
+          <p>저장 버튼을 누를 때만 계정에 복사돼요.</p></div></div>`,status,`
+          ${device}${transfer(user,remote,previewFailed,this.undo)}${league(user)}${privacy}
+          <button class="button quiet" data-account="logout">로그아웃</button>`);
         if(checkingHere && checkingHere.top<innerHeight && checkingHere.bottom>0 && document.activeElement===document.body) {
           this.querySelector("[role=status]").scrollIntoView({block:"nearest"});
         }
@@ -262,12 +277,13 @@
         if(this.uncertain) return this.showUncertain();
         // The account lookup can time out while the sign-in endpoints are healthy.
         // A failed lookup must not replace the current local or cloud profile.
-        const online=navigator.onLine!==false && local().canSave();
-        this.innerHTML=`<section class="account-space">${sectionTitle}
-          <p role="status">${escape(message)} 계정 서버에 연결하지 못했어요. ${online?"로그인 화면을 바로 열거나 연결을 다시 확인해 주세요.":"인터넷에 연결한 뒤 다시 확인해 주세요."}</p>
-          <div class="account-actions">${online?providerButtons({google:true,kakao:true}):""}
-          <button class="button quiet" data-account="retry">연결 다시 확인</button></div>
-          <a class="account-skip" href="./" data-go="lobby">공부하러 가기</a></section>`;
+        const retry='<button class="button quiet" data-account="retry">다시 확인</button>';
+        const blocked=!local().canSave()?"기기에 진도를 저장할 수 없어요. 브라우저의 저장 권한과 여유 공간을 확인해 주세요.":
+          navigator.onLine===false?"인터넷에 연결한 뒤 다시 확인해 주세요.":"";
+        const status=[message,blocked || "계정 서버에 연결하지 못했어요. 로그인 화면은 바로 열 수 있어요."].filter(Boolean).join(" ");
+        if(!blocked) this.renderLogin(status,undefined,retry);
+        else this.renderAccount(this.sectionTitle,status,retry+
+          '<a class="account-skip" href="./" data-go="lobby">공부하러 가기</a>');
       }
     }
     note(text){const p=this.querySelector('[role=status]');if(p)p.textContent=text;}

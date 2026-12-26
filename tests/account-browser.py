@@ -175,6 +175,11 @@ def check(browser, base):
     expect(panel.get_by_role("status")).to_contain_text("인터넷에 연결한 뒤")
     expect(panel.locator('a.login-kakao')).to_have_count(0)
     ctx.set_offline(False)
+    page.evaluate("window.savedCanSave=studyCloudLocal.canSave; studyCloudLocal.canSave=()=>false")
+    panel.locator('[data-account="retry"]').click()
+    expect(panel.get_by_role("status")).to_contain_text("기기에 진도를 저장할 수 없어요")
+    expect(panel.locator('a.login-kakao')).to_have_count(0)
+    page.evaluate("studyCloudLocal.canSave=window.savedCanSave")
     state["offline"] = False
     panel.locator('[data-account="retry"]').click()
     expect(panel.locator('a[href="/api/auth/kakao"]')).to_be_visible()
@@ -219,6 +224,51 @@ def slow_lookup(browser, base):
     expect(panel).to_contain_text("다른 기기에서도 이어서 공부해요")
     expect(panel.locator("a.login-kakao")).to_have_count(1)
     page.context.close()
+
+
+def touch_during_lookup(browser, base):
+    """A late guest lookup must not move a login target under a held finger."""
+    for provider, result in (("kakao", 200), ("google", 200), ("kakao", 503)):
+        ctx = browser.new_context(viewport={"width": 360, "height": 800},
+                                  is_mobile=True, has_touch=True, service_workers="block")
+        try:
+            page = ctx.new_page()
+            pending, navigations = [], []
+
+            def intercept(route):
+                path = urlsplit(route.request.url).path
+                if path == "/api/account":
+                    pending.append(route)
+                elif path.startswith("/api/auth/"):
+                    navigations.append(path)
+                    route.fulfill(content_type="text/html", body="<title>Test sign-in</title>")
+                else:
+                    route.abort()
+
+            ctx.route("**/api/**", intercept)
+            page.goto(base)
+            page.locator(".lobby-login").tap()
+            panel = page.locator("study-account")
+            expect(panel.get_by_role("status")).to_contain_text("바로 로그인", timeout=4500)
+            link = panel.locator("a.login-" + provider)
+            box = link.bounding_box()
+            point = {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}
+            cdp = ctx.new_cdp_session(page)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [point]})
+            assert pending
+            for route in pending:
+                route.fulfill(status=result, json={"user": None, "providers": {"google": True, "kakao": True}})
+            if result == 200:
+                expect(panel.get_by_role("status")).to_have_text("")
+            else:
+                expect(panel.get_by_role("status")).to_contain_text("계정 서버에 연결하지 못했어요")
+            assert link.bounding_box() == box, (provider, result, box, link.bounding_box())
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            page.wait_for_url(base + "api/auth/" + provider, timeout=5000)
+            assert navigations == ["/api/auth/" + provider], navigations
+            print("LOGIN_HELD_TOUCH_OK", provider, result, flush=True)
+        finally:
+            ctx.close()
 
 
 def stalled_requests(browser, base):
@@ -409,6 +459,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
         check(browser, base)
         slow_lookup(browser, base)
+        touch_during_lookup(browser, base)
         stalled_requests(browser, base)
         browser.close()
     print("ACCOUNT_BROWSER_OK real DOM/engine; providers, cloud cancel/restore/conflict, league lifecycle, logout, retry, stalled write headers/body and read-only recovery")
