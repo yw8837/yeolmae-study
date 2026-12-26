@@ -103,6 +103,13 @@ public final class Checks extends Instrumentation {
             report("Android " + android.os.Build.VERSION.SDK_INT + " WebView " + WebView.getCurrentWebViewPackage().versionName);
             visit("", ".lobby-login");
             until("location.href===" + JSONObject.quote(root));
+            press(".lobby-login");
+            press("study-account a.login-kakao");
+            step = "Kakao authorization redirect";
+            long deadline = SystemClock.uptimeMillis() + 30000;
+            while (!probe.kakaoHandoff && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(100);
+            if (!probe.kakaoHandoff) throw new AssertionError("No Kakao handoff");
+            report("ANDROID_KAKAO_REDIRECT_OK");
             visit("?lang=ko#basics", "study-letters .letter-cards");
             play("study-letters [data-sound='기역']", "new URL(hangulAudio.clipFor('기역','ko')).pathname");
             visit("?lang=en#basics", ".alphabet-demo");

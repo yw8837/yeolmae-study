@@ -12,6 +12,7 @@ import android.widget.FrameLayout;
 /** Unpublished, isolated test window. No native bridge, external navigation or login. */
 public final class Probe extends Activity {
     WebView web;
+    volatile boolean kakaoHandoff;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -33,6 +34,13 @@ public final class Probe extends Activity {
         web.getSettings().setMediaPlaybackRequiresUserGesture(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                // Observe only the destination. Never load a provider page or log the query.
+                if (request.isForMainFrame() && "https".equals(request.getUrl().getScheme())
+                        && "kauth.kakao.com".equals(request.getUrl().getHost())
+                        && "/oauth/authorize".equals(request.getUrl().getPath())) {
+                    kakaoHandoff = true;
+                    return true;
+                }
                 return !("https".equals(request.getUrl().getScheme())
                     && "study.studioyeolmae.com".equals(request.getUrl().getHost()));
             }
