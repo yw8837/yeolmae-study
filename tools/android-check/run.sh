@@ -61,4 +61,12 @@ if [[ $ready != 1 ]]; then tail -n 20 emulator.log; exit 1; fi
 "${device[@]}" install --no-incremental -t probe.apk
 "${device[@]}" shell input keyevent KEYCODE_WAKEUP
 "${device[@]}" shell am instrument -w kr.yeolmae.disposable.studyqa/.Checks | tee report.log
-grep -Fq 'result=ANDROID_STUDY_OK' report.log
+if ! grep -Fq 'result=ANDROID_STUDY_OK' report.log; then
+  # No request URLs, device history or provider output in logs. This AVD
+  # contains only this disposable test profile and the stock image.
+  "${device[@]}" logcat -b crash -b main -b system -d -v brief \
+    'AndroidRuntime:E' 'chromium:E' 'DEBUG:F' 'libc:F' 'ActivityManager:W' '*:S' \
+    | grep -Ei 'signal [0-9]|fatal|exception|abort message|crash|failed|ANR in|timed out|waited|out of memory|webview|studyqa|trichrome|renderer|sandboxed' \
+    | grep -Eiv 'https?://|cookie|session|token|code=|state=|user_agent' | tail -n 22 || true
+  exit 1
+fi

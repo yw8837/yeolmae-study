@@ -33,16 +33,24 @@ public final class Checks extends Instrumentation {
 
     private String read(String expression, int timeoutSeconds) throws Exception {
         ArrayBlockingQueue<String> result = new ArrayBlockingQueue<>(1);
-        runOnMainSync(() -> web.evaluateJavascript(expression, v -> result.offer(v == null ? "null" : v)));
-        String value = result.poll(timeoutSeconds, TimeUnit.SECONDS);
-        if (value == null) throw new AssertionError("No WebView response");
-        return value;
+        runOnMainSync(() -> {
+            if (probe.rendererExit == null)
+                web.evaluateJavascript(expression, v -> result.offer(v == null ? "null" : v));
+        });
+        long deadline = SystemClock.uptimeMillis() + timeoutSeconds * 1000L;
+        do {
+            if (probe.rendererExit != null) throw new AssertionError("WebView renderer " + probe.rendererExit);
+            String value = result.poll(500, TimeUnit.MILLISECONDS);
+            if (value != null) return value;
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("No WebView response");
     }
 
     private void warmup() throws Exception {
         // First startup creates the renderer. Isolate this from navigation and input timing.
         step = "start empty WebView renderer";
         long started = SystemClock.uptimeMillis();
+        runOnMainSync(() -> web.loadUrl("about:blank"));
         if (!"true".equals(read("typeof document==='object'", 150))) {
             throw new AssertionError("Cannot evaluate an empty document");
         }

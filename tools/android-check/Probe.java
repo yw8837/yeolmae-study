@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsets;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceError;
 import android.webkit.WebView;
@@ -16,6 +17,7 @@ public final class Probe extends Activity {
     volatile boolean kakaoHandoff;
     volatile int pageCount;
     volatile int pageError;
+    volatile String rendererExit;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -36,6 +38,12 @@ public final class Probe extends Activity {
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMediaPlaybackRequiresUserGesture(true);
         web.setWebViewClient(new WebViewClient() {
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                rendererExit = detail.didCrash() ? "crashed" : "terminated";
+                frame.removeView(view);
+                view.destroy();
+                return true;
+            }
             @Override public void onPageFinished(WebView view, String url) {
                 if (url.startsWith("https://study.studioyeolmae.com/")) pageCount++;
             }
