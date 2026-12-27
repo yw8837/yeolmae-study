@@ -3,8 +3,9 @@
 Runs unchanged on the local server, standalone HTML and live web. The audio
 contract is inspected with a deterministic device stub, including silent devices.
 """
+import argparse
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
-import sys
 from browser import BROWSER_CHANNEL, ROOT, expect, serving, sync_playwright, wait_until
 
 START = datetime(2026, 5, 1, 8, tzinfo=timezone.utc)
@@ -14,6 +15,9 @@ SPEECH = """() => {
   window.testSpoken=[];
   window.stopSpeech=false;
   window.hangulAudio.play=()=>false;
+  // The Windows WebKit build can omit both speech objects. Provide the
+  // utterance only for this explicit device-voice stub, never for MP3 tests.
+  window.SpeechSynthesisUtterance ??= class { constructor(text){ this.text=text; } };
   Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
     cancel:()=>{}, getVoices:()=>[], speak:u=>{
       window.testSpoken.push([u.text,u.lang,u.rate]);
@@ -23,7 +27,7 @@ SPEECH = """() => {
 }"""
 
 
-def verify(browser, base):
+def verify(browser, base, path):
     ctx = browser.new_context(viewport={"width":360, "height":760}, reduced_motion="reduce",
                               has_touch=True, is_mobile=True, service_workers="block")
     if base.startswith("file:"):
@@ -42,8 +46,6 @@ def verify(browser, base):
     question = f("[data-word-mode]")
     input_box = f("#word-input")
     results = f("[data-word-feedback]")
-    path = ROOT/"output"/"word-evidence"
-    path.mkdir(exist_ok=True)
     def save(label):
         page.evaluate("document.fonts.ready")
         page.screenshot(path=path/(label+".png"))
@@ -324,7 +326,7 @@ def verify(browser, base):
     ctx.close()
 
 
-def preview(browser,base):
+def preview(browser, base, path):
     ctx=browser.new_context(viewport={"width":320,"height":568}, is_mobile=True, has_touch=True,
                             reduced_motion="reduce", service_workers="block")
     if base.startswith("file:"):
@@ -342,7 +344,7 @@ def preview(browser,base):
         f("[data-word-round="+name+"]").tap()
     def save(name):
         page.evaluate("document.fonts.ready")
-        page.screenshot(path=ROOT/"output"/"word-evidence"/(name+".png"))
+        page.screenshot(path=path/(name+".png"))
     def submit(text):
         f("#word-input").fill(text)
         f("#word-answer [type=submit]").tap()
@@ -473,9 +475,22 @@ def preview(browser,base):
 
 
 if __name__=="__main__":
-    with serving() as local,sync_playwright() as pw:
-        engine=pw.chromium.launch(channel=BROWSER_CHANNEL)
-        verify(engine,sys.argv[1] if len(sys.argv)>1 else local)
-        preview(engine,sys.argv[1] if len(sys.argv)>1 else local)
-        engine.close()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("url", nargs="?")
+    parser.add_argument("--webkit", action="store_true")
+    args = parser.parse_args()
+    # Parallel full checks must not overwrite the other renderer's evidence.
+    folder = "word-evidence" + ("-webkit" if args.webkit else "")
+    if args.url and args.url.startswith("file:"):
+        folder += "-portable"
+    path = ROOT / "output" / folder
+    path.mkdir(parents=True, exist_ok=True)
+    server = nullcontext(args.url) if args.url else serving()
+    with server as base, sync_playwright() as pw:
+        engine = pw.webkit.launch() if args.webkit else pw.chromium.launch(channel=BROWSER_CHANNEL)
+        try:
+            verify(engine, base, path)
+            preview(engine, base, path)
+        finally:
+            engine.close()
     print("WORD_JOURNEY_OK tiered practice, saved hints, listening fallback, no double credit, next day, delayed transfer, 3 languages")

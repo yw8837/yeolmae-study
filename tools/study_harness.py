@@ -12,7 +12,24 @@ PY = sys.executable
 LIVE = "https://study.studioyeolmae.com/"
 PORTABLE = (ROOT / "열매스터디.html").as_uri()
 
-def checks(suite):
+def checks(suite, *, webkit=False):
+    commands = standard_checks(suite)
+    if webkit:
+        if suite not in ("full", "live"):
+            raise ValueError("WebKit coverage requires the full or live suite")
+        # The two clients wrap translations and reserve space for navigation differently.
+        live = suite == "live"
+        words = [PY, "tests/word-journey-browser.py", "--webkit"]
+        delayed = [PY, "tests/delayed-sentence.py", "--webkit",
+                   "--output", "output/delayed-sentences-webkit"]
+        if live:
+            words.append(LIVE)
+            delayed.append("--live")
+        commands.extend([words, delayed])
+    return commands
+
+
+def standard_checks(suite):
     if suite == "live":
         return [[PY, "tools/verify_deployment.py"], [PY, "tests/offline-update.py", LIVE], [PY, "tests/temporary-cards.py", LIVE], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/card-review.py", LIVE], [PY, "tests/starter-cards.py", LIVE], [PY, "tests/dictionary-entry.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
                 [PY, "tests/young-audio.py", LIVE], [PY, "tests/young-silent.py", LIVE], [PY, "tests/picture-cues.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/letters-return.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
@@ -102,7 +119,11 @@ def main():
                         help="Concurrent checks for the full suite only. Use 1 on a busy machine.")
     parser.add_argument("--wait-for-memory", action="store_true",
                         help="On Windows with --jobs 1, wait for memory before launching a check.")
+    parser.add_argument("--webkit", action="store_true",
+                        help="Also check the word round and delayed recall in WebKit (full/live).")
     args = parser.parse_args()
+    if args.webkit and args.suite not in ("full", "live"):
+        parser.error("--webkit requires --suite full or --suite live")
     if args.wait_for_memory and (args.jobs != 1 or sys.platform != "win32"):
         parser.error("--wait-for-memory requires Windows and --jobs 1")
     suite = args.suite
@@ -120,7 +141,7 @@ def main():
                 print("FAILED " + " ".join(command), "exit", result.returncode, file=sys.stderr)
         return result.returncode
 
-    commands=checks(suite)
+    commands = checks(suite, webkit=args.webkit)
     # Finish the portable build before any independent browser profiles start.
     if suite=="full":
         split=commands.index([PY, "tools/build.py", "--check"])+1
