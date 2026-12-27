@@ -174,7 +174,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       <div class="word-meaning">
         <div><div class="word-head"><h2 lang="${entry.lang}">${esc(entry.term)}</h2>
           ${button(icon("sound")+'<span class="sr-only">발음 듣기</span>',"hearWord","button word-listen")}</div>
-          ${window.Spelling?.ipa(entry.term,entry.lang,true) || ""}
+          ${window.Spelling?.ipa(entry.term,entry.lang,true,entry.meaning) || ""}
           <p class="word-gloss">${entry.reading && entry.reading !== entry.term ? `<span lang="ja">${esc(entry.reading)}</span> · ` : ""}${esc(entry.meaning)}</p></div>
         ${illustration}
       </div>

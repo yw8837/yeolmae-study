@@ -1,9 +1,13 @@
 // A quick reconstruction after revealing a word. Never submits a graded attempt.
 (() => {
   const canPlay=e=>e.lang==="en" && e.type!=="dictionary" && /^[a-z][a-z-]{1,23}$/i.test(e.term);
-  function ipa(term,lang,help=false){
+  function ipa(term,lang,help=false,meaning=""){
     if(lang!=="en") return "";
-    const value=window.StudyIPA?.[term.toLowerCase()];
+    const key=term.toLowerCase();
+    const value=key==="resume" && meaning.includes("이력서")?"ˈɹɛzəˌmeɪ":
+      key==="contract" && meaning.startsWith("걸리다")?"kənˈtɹækt":
+      key==="record" && meaning.startsWith("성적")?"ˈɹɛkɚd":
+      key==="conduct" && meaning.startsWith("전개")?"ˈkɑndʌkt":window.StudyIPA?.[key];
     if(typeof value!=="string") return "";
     const label='<span class="us-ipa" lang="en-US">/'+value+'/</span>';
     return help && value.includes("ˈ") ?

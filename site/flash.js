@@ -246,7 +246,7 @@
         ${card?`<article class="flash-sheet${young?" flash-young":""}${revealed?" is-open":""}">
           <small>${cue?cue+" · ":""}${left===1?"마지막 카드":run.pos+1+" / "+run.queue.length}</small>
           <h2 tabindex="-1" lang="${lang}"${card.id==="en/I"?' class="flash-capital-i"':isNumeral(card)?' class="flash-numeral"':""}>${esc(card.term)}</h2>
-          ${window.Spelling?.ipa(card.term,lang) || ""}
+          ${window.Spelling?.ipa(card.term,lang,false,card.meaning) || ""}
           ${hasReading && !hideReading?`<p lang="${lang}">${esc(card.reading)}</p>`:""}
           <div class="flash-tools">
             <button type="button" data-flash="say"${audioBusy?' aria-busy="true"':""}>${icon("sound")} ${young?"낱말 듣기":"듣기"}</button>
