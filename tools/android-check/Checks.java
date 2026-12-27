@@ -181,6 +181,32 @@ public final class Checks extends Instrumentation {
         return seconds;
     }
 
+    private void youngKorean() throws Exception {
+        visit("?lang=ko", "#trial-round .primary");
+        until("document.querySelector('#desk-level')?.value==='0'");
+        play("#trial-round .primary", "'young/사과'");
+        until("document.querySelector('.graded-term h2')?.textContent==='사과'");
+        SystemClock.sleep(400);
+        if (!"1".equals(read("qaPlayback.count()"))) throw new AssertionError("Unexpected extra word");
+        play("button.graded-picture, .graded-picture[role='button']", "'young/사과'");
+        play(".graded-term [data-graded='sound']", "'young/사과'");
+        play("[data-graded='syllable'][data-value='0']", "'young/사'");
+        play("[data-graded='syllable'][data-value='1']", "'young/과'");
+        int n = Integer.parseInt(read("qaPlayback.count()"));
+        press("[data-graded='split']");
+        step = "separate 사 and 과";
+        String split = "qaPlayback.split(" + n + ")";
+        until(split);
+        JSONObject parts = new JSONObject(read(split));
+        int gap = parts.getInt("gap");
+        if (gap < 295 || parts.getDouble("first") < 0.3 || parts.getDouble("second") < 0.3) {
+            throw new AssertionError("Syllable lengths or pause: " + parts);
+        }
+        until("!document.querySelector('[data-graded=syllable].is-playing')");
+        report("ANDROID_YOUNG_KO_OK first=" + parts.getDouble("first") + " second=" +
+                parts.getDouble("second") + " gap_ms=" + gap);
+    }
+
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
@@ -210,12 +236,13 @@ public final class Checks extends Instrumentation {
             while (!probe.googleHandoff && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(100);
             if (!probe.googleHandoff) throw new AssertionError("No Google handoff");
             report("ANDROID_GOOGLE_REDIRECT_OK");
-            visit("?lang=ko#basics", "study-letters .letter-cards");
-            play("study-letters [data-sound='기역']", "new URL(hangulAudio.clipFor('기역','ko')).pathname");
+            youngKorean();
             visit("?lang=en#basics", ".alphabet-demo");
             for (String word : new String[]{"A", "apple"}) {
                 play(".alphabet-demo [data-sound='" + word + "']", "new URL(hangulAudio.clipFor('" + word + "','en')).pathname");
             }
+            visit("?lang=ko#basics", "study-letters .letter-cards");
+            play("study-letters [data-sound='기역']", "new URL(hangulAudio.clipFor('기역','ko')).pathname");
             visit("?lang=ja#basics", "study-letters .letter-cards [data-sound='あ']");
             play("study-letters [data-sound='あ']", "'/kana/3042.mp3'");
             visit("?lang=ja#home", ".learner-paths > summary");

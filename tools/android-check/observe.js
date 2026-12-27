@@ -1,5 +1,5 @@
 // Test-only observation of the two real playback routes. Keep native promise,
-// audio, clock, autoplay and gesture behavior. Only note local MP3 paths.
+// audio, clock, autoplay and gesture behavior. Never log a data URL.
 (() => {
   "use strict";
   if (window.qaPlayback) return;
@@ -10,6 +10,14 @@
   };
   const path = uri => {
     if (!uri) return "";
+    if (uri.startsWith("data:audio/")) {
+      for (const label of ["사과", "사", "과"]) {
+        if (window.youngStarterClips?.[label] === uri || window.youngClips?.[label] === uri) {
+          return "young/" + label;
+        }
+      }
+      return "";
+    }
     const url = new URL(uri, location.href);
     return url.origin === location.origin && url.pathname.endsWith(".mp3") ? url.pathname : "";
   };
@@ -19,7 +27,14 @@
 
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function(...args) {
-    const row = {element: this, path: path(this.src), buffers: []};
+    const row = {element: this, path: path(this.src), buffers: [], requestedAt: performance.now()};
+    // Retain the end of the first syllable even if the player is reused for the next.
+    this.addEventListener("ended", () => {
+      if (this.ended && !this.error && this.currentTime >= this.duration - 0.05 &&
+          path(this.currentSrc || this.src) === row.path) {
+        row.mediaEnd = {seconds: this.duration, at: performance.now()};
+      }
+    }, {once: true});
     plays.push(row);
     mark("play " + row.path);
     for (const kind of ["playing", "pause", "waiting", "stalled", "canplay", "error", "ended"]) {
@@ -57,6 +72,7 @@
         mark("buffer start");
         this.addEventListener("ended", () => {
           item.elapsed = this.context.currentTime - item.start;
+          item.endedAt = performance.now();
           mark("buffer ended");
         }, {once: true});
       }
@@ -79,6 +95,19 @@
         return {route: "buffer", path: row.path, seconds: item.duration};
       }
       return null;
+    },
+    split(index) {
+      const first = plays[index], second = plays[index + 1];
+      const last = this.result(index + 1, ["young/과"]);
+      if (first?.path !== "young/사" || !last) return null;
+      const buffer = first.buffers[0];
+      let end = first.mediaEnd;
+      if (first.buffers.length) {
+        if (end || first.buffers.length !== 1 || !(buffer.elapsed >= buffer.duration - 0.05)) return null;
+        end = {seconds: buffer.duration, at: buffer.endedAt};
+      }
+      if (!end) return null;
+      return {first: end.seconds, second: last.seconds, gap: Math.floor(second.requestedAt - end.at)};
     },
     trace() {
       const m = plays.at(-1)?.element;

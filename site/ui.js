@@ -1115,6 +1115,36 @@ SOFTWARE.
       || navigation.find(x => x[0] === view)?.[2];
     document.title = pageName && view !== "home" ? pageName + " · 열매스터디" : "열매스터디";
     if (app.querySelector('audio[title$="elevenlabs.io"]')) document.title += " · elevenlabs.io";
+    // A picker changes immediately, while a profile write may still be waiting
+    // on another tab. Don't offer the previous round's buttons in that gap.
+    async function changeStudyLevel(picker,value) {
+      if(!picker || picker.disabled)return;
+      const id=picker.id, desk=id!=="graded-level";
+      const panel=desk?picker.form:app.querySelector(".graded-panel");
+      const controls=desk?"#trial-round button":"button[data-graded], #graded-answer button, #graded-input";
+      const link=desk && panel?.querySelector("a.primary");
+      picker.disabled=true;
+      panel?.setAttribute("aria-busy","true");
+      for(const control of app.querySelectorAll(controls))control.disabled=true;
+      if(link)link.inert=true;
+      const timer=setTimeout(()=>{
+        if(!picker.isConnected)return;
+        const status=document.createElement("span");
+        status.setAttribute("role","status");
+        status.textContent="단계를 바꾸고 있어요…";
+        (desk?panel:picker).after(status);
+      },300);
+      try {
+        if(desk)await actions.deskLevel(Number(value),id==="flash-level");
+        else await actions.gradedAction("level",value);
+      } finally {
+        clearTimeout(timer);
+        // A rejected action has no new render. Restore the saved selection
+        // only if the user is still on this exact screen.
+        if(picker.isConnected)render(view,vm,actions);
+        if(desk)app.querySelector("#"+id)?.focus({preventScroll:true});
+      }
+    }
     app.onclick = function (event) {
       const dailySound=event.target.closest("[data-daily-sound]");
       if(dailySound && view==="lobby" && window.SoundPairs.forLanguage(vm.studyLang))
@@ -1156,7 +1186,8 @@ SOFTWARE.
         });
       } else if (el.hasAttribute("data-graded")) {
         const op=el.dataset.graded;
-        if(op==="due") actions.openGradedDue();
+        if(op==="level") changeStudyLevel(app.querySelector("#graded-level"),el.dataset.value);
+        else if(op==="due") actions.openGradedDue();
         else if(op==="writing") {
           const write=el.dataset.value==="true";
           actions.gradedAction(op,el.dataset.value).then(()=>{
@@ -1368,11 +1399,8 @@ SOFTWARE.
         actions.importData(event.target.files[0]);
       if (event.target.id === "trip-choice")
         app.querySelector("#trip-goal").textContent = window.tripScenes[event.target.value].goal;
-      if(["desk-level","flash-level"].includes(event.target.id)) {
-        const id=event.target.id;
-        actions.deskLevel(Number(event.target.value),id==="flash-level").then(()=>
-          app.querySelector("#"+id)?.focus({preventScroll:true}));
-      }
+      if(["desk-level","flash-level","graded-level"].includes(event.target.id))
+        changeStudyLevel(event.target,event.target.value);
       if (event.target.id === "practice-days")
         actions.gradedAction("frequency",event.target.value).then(()=>{
           const goal=app.querySelector(".practice-goal");
@@ -1383,7 +1411,6 @@ SOFTWARE.
           }
           app.querySelector("#practice-days")?.focus({preventScroll:true});
         });
-      if (event.target.id === "graded-level") actions.gradedAction("level",event.target.value);
       if (event.target.id === "word-level")
         actions.wordFilter(event.target.dataset.langCode, Number(event.target.value));
     };

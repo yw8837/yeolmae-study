@@ -7,6 +7,8 @@
 - [재생 관찰 코드](observe.js)는 APK에만 넣는다. 원래 재생 함수와 기기의 사용자 입력 정책을 유지한다. 터치 한 번에 요청한 MP3의 경로와 종료를 확인한다. 결과의 `media`는 미디어 요소로 재생한 경우다. `buffer`는 같은 파일의 응답이 Web Audio로 넘어가서 디코딩된 후 재생을 마친 경우다. 소리 파일 경로가 다르거나 재생을 두 번 시작하거나 재생이 일찍 끊기면 검사에 실패한다.
 - 기본 재생이 시작되지 않아 Web Audio로 전환할 때 같은 URL의 데이터를 다시 받아올 수 있다. 이때는 발음이 두 번 나왔는지 판단하려고 재생 시작과 끝을 추적한다. 네트워크 요청 횟수와 재생 횟수는 따로 본다.
 
+한글에서 첫 그림 학습을 시작하면 ‘사과’ 한 단어만 자동으로 재생되어야 한다. 그림과 ‘전체 듣기’를 각각 눌러 같은 낱말을 확인한 뒤, ‘사’와 ‘과’를 따로 누른다. 마지막으로 ‘한 글자씩 듣기’를 한 번 눌러 두 음절이 순서대로 끝나는지 본다. 각 파일은 0.3초 이상이어야 한다. 첫 파일의 종료 이벤트부터 두 번째 재생 요청까지 앱이 300ms를 두므로, 시계의 정밀도를 감안해 검사 하한을 295ms로 잡았다. 이 값은 파일 안의 여백이나 스피커에서 들리는 무음의 길이를 뜻하지 않는다. 내장 음원은 ‘사과’, ‘사’, ‘과’라는 이름만 기록하고 원문 데이터 주소는 남기지 않는다.
+
 Windows에 JDK 17, Android SDK Platform 35, Build Tools 35.0.0과 Platform Tools가 필요하다. 한글 경로에서 SDK가 실패하면 SDK를 가리키는 영문 경로를 사용한다. 전용 AVD는 E 드라이브에 두고, 명령을 실행할 때만 환경 변수를 지정한다. 빌드용 키와 APK는 추적하지 않는 `output/word-trip-qa/android`에만 생성한다.
 
 ```powershell
@@ -34,6 +36,8 @@ $report = & $adb -s $id shell am instrument -w kr.yeolmae.disposable.studyqa/.Ch
 $exitCode = $LASTEXITCODE
 $report
 if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
+    -not ($report -match 'ANDROID_YOUNG_KO_OK') -or
+    @($report -match 'via (media|buffer) ended').Count -ne 17 -or
     $report -notcontains 'INSTRUMENTATION_RESULT: result=ANDROID_STUDY_OK' -or
     $report -notcontains 'INSTRUMENTATION_CODE: -1') {
     throw "The test did not complete"
@@ -42,4 +46,4 @@ if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
 
 검사 창이 보이지 않는다는 메시지가 나오면 전용 에뮬레이터의 현재 창부터 확인한다. 예를 들어 시스템 UI가 응답하지 않는다는 대화 상자가 화면을 덮고 있으면 앱에 첫 터치가 도달하지 않는다. 첫 터치 이전에 멈춘 실행은 발음 검증 결과에서 제외한다. 기기가 정상인 것을 확인한 뒤 실패 구간부터 진단한다.
 
-성공 시 마지막 결과는 `ANDROID_STUDY_OK`다. 좌표 터치, 가로 넘침, 음원 주소와 재생 종료, 가나 보통·느린 재생 길이, 단어 힌트와 발음 비교를 확인한다. 재생 종료는 기기의 스피커 출력이나 사람의 청취 만족도를 보장하지 않는다. 갤럭시 실물, 삼성 인터넷, Chrome 앱과 WebView의 차이는 별도 검토 대상이다.
+개별 음원 17회와 연속 재생 2회가 끝나야 한다. 순서와 간격은 `ANDROID_YOUNG_KO_OK` 행에 따로 기록한다. 성공 시 마지막 결과는 `ANDROID_STUDY_OK`다. 좌표 터치, 가로 넘침, 음원 주소와 재생 종료, 가나 보통·느린 재생 길이, 단어 힌트와 발음 비교를 확인한다. 재생 종료는 기기의 스피커 출력이나 사람의 청취 만족도를 보장하지 않는다. 갤럭시 실물, 삼성 인터넷, Chrome 앱과 WebView의 차이는 별도 검토 대상이다.

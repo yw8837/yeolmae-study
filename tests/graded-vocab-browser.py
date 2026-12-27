@@ -1,6 +1,7 @@
 """Exercise the released vocabulary rounds in a disposable mobile learner profile."""
 import sys
 from time import monotonic
+from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright, expect
 from browser import choose_language, wait_until, BROWSER_CHANNEL, ROOT, serving
@@ -19,6 +20,44 @@ def verify(browser, base):
     page.goto(base)
     expect(page.locator("#trial-round")).to_be_visible()
     choose_language(page,"ko")
+    hold = page.evaluate("!!navigator.locks?.request")
+
+    @contextmanager
+    def delayed_save():
+        # Only this synthetic profile uses the browser context and its lock.
+        if hold:
+            page.evaluate("""()=>{navigator.locks.request("malssi-garden-v2",()=>
+                new Promise(release=>{window.finishSelectionTest=release}))}""")
+            wait_until(page, "typeof window.finishSelectionTest==='function'")
+        try:
+            yield
+        finally:
+            if hold:
+                page.evaluate("()=>{window.finishSelectionTest();delete window.finishSelectionTest}")
+
+    def level_saved(language, number):
+        wait_until(page, """([lang,level])=>{
+            const db=JSON.parse(localStorage.getItem("malssi-garden-v2"));
+            const p=db.profiles.find(p=>p.id===db.active);
+            return p.studyLang===lang && GradedVocab.levelFor(p,lang)===level;
+        }""",arg=[language,number])
+
+    desk=page.locator("#desk-level")
+    with delayed_save():
+        desk.select_option("1")
+        if hold:
+            expect(desk).to_be_disabled()
+            expect(page.locator("#trial-round .primary")).to_be_disabled()
+            expect(page.locator("#trial-round")).to_have_attribute("aria-busy","true")
+            expect(page.get_by_text("단계를 바꾸고 있어요…",exact=True)).to_be_visible()
+            level_saved("ko",0)
+    level_saved("ko",1)
+    expect(desk).to_be_enabled()
+    expect(desk).to_have_value("1")
+    expect(page.locator("#trial-round .primary")).to_be_enabled()
+    desk.select_option("0")
+    level_saved("ko",0)
+    expect(desk).to_be_enabled()
     start=monotonic()
     page.get_by_role("button",name="낱말 3개 배우기").click()
     select=page.locator("#graded-level")
@@ -30,6 +69,13 @@ def verify(browser, base):
         previous=page.evaluate('localStorage.getItem("malssi-garden-v2")')
         page.locator(f'[data-graded="{op}"]:visible').first.click()
         wait_until(page, 'previous=>localStorage.getItem("malssi-garden-v2")!==previous',arg=previous)
+    def saved_level(language, number):
+        # The select's DOM value changes before the profile write. The preview
+        # has a focus heading as well, so neither alone means the game is ready.
+        level_saved(language,number)
+        expect(select).to_be_enabled()
+        expect(select).to_have_value(str(number))
+        expect(page.locator(".graded-preview")).to_have_attribute("lang",language)
     def state():
         return page.evaluate("""() => {
           const db=JSON.parse(localStorage.getItem("malssi-garden-v2"));
@@ -50,9 +96,26 @@ def verify(browser, base):
     page.locator(".round-settings>summary").click()
     page.locator('[data-lang="ja"]:visible').first.click()
     wait_until(page, "document.documentElement.dataset.studyLang==='ja'")
-    select.select_option("4")
-    click("start"); expect(page.locator("[data-graded-focus]")).to_be_visible()
+    expect(page.locator(".graded-preview[lang=ja]")).to_be_visible()
+    # A late save must not start a new round in the previous tier.
+    with delayed_save():
+        select.select_option("4")
+        if hold:
+            expect(select).to_be_disabled()
+            expect(page.locator(".graded-panel")).to_have_attribute("aria-busy","true")
+            expect(page.locator('[data-graded="start"]:visible')).to_be_disabled()
+            expect(page.get_by_text("단계를 바꾸고 있어요…",exact=True)).to_be_visible()
+            assert page.evaluate("""()=>{
+                const db=JSON.parse(localStorage.getItem("malssi-garden-v2"));
+                const p=db.profiles.find(p=>p.id===db.active);
+                return p.studyLang==="ja" && GradedVocab.levelFor(p,"ja")===0 &&
+                  !GradedVocab.current(p,"ja");
+            }""")
+    saved_level("ja",4)
+    click("start")
+    expect(page.locator(".graded-phase-teach .graded-term h2[lang=ja]")).to_be_visible()
     assert state()["level"]==4
+    print("GRADED_LEVEL_READY", "lock checked" if hold else "no lock API", flush=True)
     page.locator(".round-settings>summary").click()
     page.locator('[data-lang="ko"]:visible').first.click()
     wait_until(page, "document.documentElement.dataset.studyLang==='ko'")
@@ -184,8 +247,12 @@ def verify(browser, base):
     page.locator(".round-settings>summary").click()
     page.locator('[data-lang="en"]:visible').first.click()
     wait_until(page, "document.documentElement.dataset.studyLang==='en'")
+    expect(page.locator(".graded-preview[lang=en]")).to_be_visible()
     select.select_option("12") # C2 source-matched extension.
+    saved_level("en",12)
     click("start")
+    expect(page.locator(".graded-phase-teach .graded-term h2[lang=en]")).to_be_visible()
+    assert state()["level"]==12
     for _ in range(5): click("next")
     page.locator(".graded-write").click()
     correct=state()["answer"].split("/",1)[1]
