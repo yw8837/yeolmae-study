@@ -25,9 +25,12 @@ def checks(suite):
     if suite == "full":
         # Standalone QA programs. The two historical Aside REPL snippets are not Node tests.
         for path in sorted((ROOT/"tests").iterdir()):
+            # Loaded by login-runtime.capnp in the separate native workerd CI step.
+            if path.name in ("login-runtime.mjs","login-provider.mjs"):
+                continue
             if path.suffix in (".py",".cjs",".mjs"):
                 commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
-        commands.extend([[PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
+        commands.extend([[PY, "tests/spelling-browser.py", PORTABLE], [PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
                          [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"], [PY, "tests/young-silent.py", PORTABLE], [PY, "tests/picture-cues.py", PORTABLE], [PY, "tests/card-review.py", PORTABLE],
                          [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/offline-update.py", "--interrupted"]])
         return commands
