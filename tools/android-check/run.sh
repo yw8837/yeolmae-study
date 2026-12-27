@@ -10,12 +10,13 @@ cd "$work"
 sdk="${ANDROID_SDK_ROOT:?}"
 tools="$sdk/build-tools/35.0.0"
 jar="$sdk/platforms/android-35/android.jar"
-image='system-images;android-35;google_apis;x86_64'
+# AOSP avoids background account services on a CPU-only CI host.
+image='system-images;android-36;default;x86_64'
 export PATH="$tools:$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
 
 # Use only licences already present in the hosted SDK. No interactive acceptance.
 sdkmanager --install "$image" "platforms;android-35" "build-tools;35.0.0" "emulator" </dev/null >sdk.log
-test -f "$sdk/system-images/android-35/google_apis/x86_64/system.img"
+test -f "$sdk/system-images/android-36/default/x86_64/system.img"
 aapt2 link -I "$jar" --manifest "$src/AndroidManifest.xml" -o unsigned.apk
 javac -encoding UTF-8 --release 11 -cp "$jar" -d classes "$src"/*.java
 d8 --min-api 29 --lib "$jar" --output dex classes/kr/yeolmae/disposable/studyqa/*.class
@@ -45,11 +46,11 @@ fi
 adb start-server
 emulator -avd study -port 5574 -accel "$accel" -no-window -no-audio -no-snapshot -no-boot-anim \
   -skin 720x1280 -dpi-device 320 \
-  -gpu software -memory 2048 -cores 2 -feature -Vulkan "${cpu_args[@]}" >emulator.log 2>&1 &
+  -gpu software -memory 3072 -cores 2 -feature -Vulkan "${cpu_args[@]}" >emulator.log 2>&1 &
 pid=$!
 device=(adb -s emulator-5574)
 cleanup() {
-  du -sh "$work" "$sdk/system-images/android-35/google_apis/x86_64" || true
+  du -sh "$work" "$sdk/system-images/android-36/default/x86_64" || true
   if kill -0 "$pid" 2>/dev/null; then "${device[@]}" emu kill || true; fi
 }
 trap cleanup EXIT

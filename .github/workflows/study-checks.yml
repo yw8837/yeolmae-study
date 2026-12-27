@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Exercise the public site in an isolated Android 15 WebView
+      - name: Exercise the public site in an isolated Android 16 WebView
         run: bash tools/android-check/run.sh
   verify:
     if: inputs.suite != 'android'
