@@ -18,7 +18,7 @@ def checks(suite):
                 [PY, "tests/young-audio.py", LIVE], [PY, "tests/young-silent.py", LIVE], [PY, "tests/picture-cues.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/letters-return.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE],
                 [PY, "tests/mini-browser.py", LIVE], [PY, "tests/signs-browser.py", LIVE],
-                [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE]]
+                [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE], [PY, "tests/spelling-browser.py", LIVE]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("mini", "cafe", "picnic", "sign-posts", "signs")],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
@@ -40,7 +40,7 @@ def checks(suite):
         commands.extend([["node", "tests/typed-retry.cjs"], ["node", "tests/round-game-vocabulary.cjs"], [PY, "tests/round-game-vocabulary-browser.py"], ["node", "tests/typed-contrast.cjs"], ["node", "tests/graded-feedback.cjs"], ["node", "tests/graded-choice-meanings.cjs"],
                          [PY, "tests/feedback-browser.py"], [PY, "tests/feedback-browser.py", PORTABLE]])
         commands.extend([["node", "tests/scene-catalog.cjs"], [PY, "tests/recall-play.py"], [PY, "tests/recall-scenes.py"]])
-        commands.extend([["node", "tests/account-worker.mjs"], [PY, "tests/account-browser.py"], [PY, "tests/personalization.py"], [PY, "tests/flash-backup.py"], [PY, "tests/harvest-browser.py"]])
+        commands.extend([[PY, "tests/spelling-browser.py"], [PY, "tests/spelling-browser.py", PORTABLE], ["node", "tests/account-worker.mjs"], [PY, "tests/account-browser.py"], [PY, "tests/personalization.py"], [PY, "tests/flash-backup.py"], [PY, "tests/harvest-browser.py"]])
         commands.extend([[PY, "tests/share-preview.py"], [PY, "tests/mobile-sounds.py"], [PY, "tests/study-desk.py"], [PY, "tests/return-browser.py"],
                          [PY, "tests/card-review.py"], [PY,"tests/card-review.py",PORTABLE], [PY, "tests/lobby-browser.py"], ["node", "tests/graded-vocab.cjs"], [PY, "tests/graded-vocab-browser.py"],
                          [PY, "tests/graded-vocab-browser.py", PORTABLE],

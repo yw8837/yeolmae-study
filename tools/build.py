@@ -11,7 +11,7 @@ from eleven_audio import build_bindings, recording_bindings_source
 
 root = Path(__file__).resolve().parents[1]
 site = root / 'site'
-assets = ['index.html','privacy/index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-index.js','word-lexicon.js','word-memory.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
+assets = ['index.html','privacy/index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-index.js','word-lexicon.js','word-memory.js','ipa-en.js','spelling.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "orchard.webp"])

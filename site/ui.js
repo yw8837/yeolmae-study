@@ -1028,7 +1028,10 @@ SOFTWARE.
     const activity=window.StudyMini && app.querySelector("[data-mini]");
     activity?.addEventListener("click",()=>window.StudyMini.open(activity,vm,actions));
     bind(app);
-    if(view==="words") notebook.bindDictionary(app,actions);
+    if(view==="words") {
+      notebook.bindDictionary(app,actions);
+      window.Spelling?.bind(app,vm.wordPage.feedback,actions);
+    }
     if(["flash","marked"].includes(view)) window.Flash.bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked:view==="marked"});
     advanceFlash=false;
     if(view==="graded"){

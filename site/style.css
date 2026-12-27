@@ -2264,3 +2264,43 @@ study-account:has([data-account=retry].primary) + .settings-backup .primary{back
 .recall-game .recall-pictures .picnic-emoji,.recall-game .recall-picture-cue .picnic-emoji,.recall-game .recall-icon .picnic-emoji{display:grid;place-items:center;font-size:3rem;line-height:1}
 .recall-game .recall-picture-result{line-height:1.6;color:var(--forest)}
 @media(max-width:360px){.recall-game .recall-picture-tools{gap:8px}.recall-game .recall-picture-tools button{padding:8px;font-size:.88rem}.recall-game .recall-picture-cue .picnic-picture{width:50px;height:50px}}
+
+/* Pronunciation and optional post-answer spelling practice. */
+.us-ipa,.flash-sheet .us-ipa{display:block;font:400 1.17rem/1.5 "Segoe UI","Noto Sans","Arial",sans-serif;color:var(--forest);letter-spacing:.025em;overflow-wrap:anywhere}
+.ipa-help{font-size:.9rem;color:var(--muted)}
+.ipa-help summary{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+.ipa-help summary>span+span{text-decoration:underline;text-underline-offset:4px;font-size:.8rem}
+.word-context mark{background:var(--soft);color:var(--forest);font-weight:750;padding:0 2px}
+.assemble-slot:empty,.word-exercise.assembling>:not(.assemble-slot):not(.word-actions),.assembling .word-actions [data-assemble]{display:none}
+.assemble-top,.assemble-line,.assemble-keys{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.assemble-top{justify-content:space-between;color:var(--forest)}
+.assemble-top button{color:var(--muted);min-height:44px;background:none;border:0;text-decoration:underline;text-underline-offset:4px}
+.assemble-slot h2{font-size:1.65rem;line-height:1.3;margin:10px 0 18px;overflow-wrap:anywhere}
+.assemble-line{gap:4px}
+.assemble-line span{font:600 1.45rem/1.6 var(--ui);min-width:1.3em;text-align:center;color:var(--muted);border-bottom:3px solid var(--line)}
+.assemble-line .placed{border-color:var(--forest);color:var(--forest)}
+.assemble-slot [role=status]{margin:18px 0 10px;color:var(--forest);font-size:.94rem}
+.assemble-keys button{background:var(--answer);color:var(--ink);font:650 1.25rem var(--ui);min-height:50px;min-width:46px;padding:6px 12px;border:1px solid var(--line);border-bottom-width:4px;border-radius:12px}
+.assemble-keys button:disabled{opacity:.32;border-color:transparent;background:var(--wash)}
+.assemble-keys .miss{color:var(--accent);background:var(--wrong);border-color:var(--accent)}
+.assemble-slot .replay-term{margin-top:22px}
+@media(prefers-reduced-motion:no-preference){
+ .assemble-line .placed{animation:piece-in .24s ease-out}
+ @keyframes piece-in{from{opacity:.3;transform:translateY(8px)}}
+}
+@media(max-width:520px){
+ .word-exercise:has(.assemble-slot) .word-actions{gap:8px}
+ .word-exercise:has(.assemble-slot) .word-actions .button{font-size:.94rem;padding-inline:12px}
+ .word-exercise:has(.assemble-slot) .word-actions .quiet{padding-inline:0}
+}
+.assemble-fruits{display:flex;gap:5px;margin:10px 0}
+.assemble-fruits .orchard-fruit{width:clamp(26px,8vw,38px)}
+.word-feedback-status .orchard-fruit{width:25px;vertical-align:middle;margin-right:6px}
+.spell-contrast{margin:12px 0;overflow-wrap:anywhere}
+.spell-contrast span{font:600 1.1rem var(--ui)}
+.spell-contrast strong{color:var(--accent);background:var(--wrong);text-decoration:underline}
+.spell-contrast span+span strong{color:var(--forest);background:var(--soft)}
+@media(prefers-reduced-motion:no-preference){
+ .assemble-fruits .ripe,.word-feedback-status .ripe{animation:assemble-pop .35s ease-out}
+ @keyframes assemble-pop{0%{transform:scale(.5) rotate(-15deg)}65%{transform:scale(1.25) rotate(10deg)}}
+}

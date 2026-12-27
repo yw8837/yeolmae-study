@@ -128,7 +128,7 @@
         <p>${esc(e.meaning.slice(split+3))}</p><p lang="${lang}">${esc(e.definition)}</p></details>`:"";
       const definition=e.definition && !dictionary?`<p class="graded-example graded-definition-note" lang="${lang}">${esc(e.definition)}</p>`:"";
       return `<div class="graded-definition${young?" young-definition":""}">${picture}
-        <div class="graded-term"><h2 tabindex="-1" ${r.phase==="teach"?"data-graded-focus":""} lang="${lang}">${title}</h2>${sounds}</div>${phonetic}<p class="graded-meaning">${esc(brief)}</p>
+        <div class="graded-term"><h2 tabindex="-1" ${r.phase==="teach"?"data-graded-focus":""} lang="${lang}">${title}</h2>${sounds}</div>${phonetic}${window.Spelling?.ipa(e.term,lang) || ""}<p class="graded-meaning">${esc(brief)}</p>
         ${e.gloss?`<p lang="en" class="graded-reading">${esc(e.gloss)}</p>`:""}</div>${definition}${example}${dictionary}`;
     }
     const heading=r?'<h1 class="round-title">단계별 어휘</h1>':`<div class="page-heading"><h1>단계별 어휘</h1>${go("단어장","words")}</div>`;

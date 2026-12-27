@@ -166,23 +166,26 @@ window.wordViews = function ({esc, icon, button, go, number}) {
     const illustration=picture && picture[0]===entry.term ? `<figure class="word-picture" data-word-picture="${esc(entry.id)}"><span class="picture-tile tile-${picture[1]}" role="img" aria-label="${esc(picture[2])}"></span></figure>` : "";
     const message = mode === "browse" ? "다시 보기" : `${mode==="learn"?"첫 시도 · ":mode==="check"?"7일 확인 · ":""}${correct?"정답":input?"오답":"답을 봤어요. 정답 수는 그대로예요."}`;
     const dictionary=entry.type==="dictionary";
+    const assemble=window.Spelling?.canPlay(entry);
     const translation = mode==="check" ? entry.probeTranslation : entry.translation;
     const model = dictionary?entry.definition:mode === "check" ? entry.probe.replace("___", entry.term) : entry.example;
     return `<article class="word-exercise" data-word-feedback tabindex="-1">
-      <p class="word-feedback-status" role="status">${message}</p>
+      <p class="word-feedback-status" role="status">${assemble && !correct && mode!=="browse" ? input?"달라진 철자를 확인해 보세요.":"먼저 읽고, 가린 뒤 맞혀 보세요." : message}</p>
       <div class="word-meaning">
         <div><div class="word-head"><h2 lang="${entry.lang}">${esc(entry.term)}</h2>
           ${button(icon("sound")+'<span class="sr-only">발음 듣기</span>',"hearWord","button word-listen")}</div>
+          ${window.Spelling?.ipa(entry.term,entry.lang,true) || ""}
           <p class="word-gloss">${entry.reading && entry.reading !== entry.term ? `<span lang="ja">${esc(entry.reading)}</span> · ` : ""}${esc(entry.meaning)}</p></div>
         ${illustration}
       </div>
-      <div class="word-context"><div><blockquote lang="${entry.lang}">${esc(model)}</blockquote>
+      <div class="word-context"><div><blockquote lang="${entry.lang}">${assemble?window.Spelling.highlight(model,entry.term,esc):esc(model)}</blockquote>
         ${translation ? `<p class="word-translation">${esc(translation)}</p>` : ""}</div>
         ${button(icon("sound")+'<span class="sr-only">'+(dictionary?"풀이 듣기":"예문 듣기")+'</span>',"hearExample","button word-listen")}
       </div>
       ${dictionary?`${mode==="check"?'<p class="word-caption">7일 뒤 같은 뜻풀이로 확인했어요.</p>':""}<details class="word-original"><summary>등록된 표제어·동의 표기 ${number(entry.answers.length)}개</summary><p lang="${entry.lang}">${entry.answers.map(esc).join(" · ")}</p><p>이 항목에 실린 표기 중 하나를 쓰면 정답이에요.</p></details>`:mode === "check" ? `<details class="word-original"><summary>처음 배운 예문</summary><p lang="${entry.lang}">${esc(entry.example)}</p><p>${esc(entry.translation)}</p></details>` : ""}
-      ${!correct && input ? `<p class="muted word-caption">내가 쓴 답 · ${esc(input)}</p>` : ""}
-      <div class="word-actions">${button((mode === "browse" ? "학습으로 돌아가기" : "다음 단어")+" "+icon("arrow"),"nextWord")}${go("여기서 마치기","records","button quiet")}</div></article>`;
+      ${!correct && input ? assemble ? window.Spelling.contrast(input,entry.term,esc) : `<p class="muted word-caption">내가 쓴 답 · ${esc(input)}</p>` : ""}
+      ${assemble?'<div class="assemble-slot"></div>':""}
+      <div class="word-actions">${assemble?'<button type="button" data-assemble class="button '+(correct?'secondary':'primary')+'">가리고 조립하기</button>':""}${button((mode === "browse" ? "학습으로 돌아가기" : "다음 단어")+" "+icon("arrow"),"nextWord",assemble&&!correct?"button secondary":"button primary")}${go("여기서 마치기","records","button quiet")}</div></article>`;
   }
   function lookup(entries,lang) {
     if (!entries.length) return "";
