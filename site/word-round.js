@@ -124,6 +124,19 @@
     result.splice(Math.floor(hash/7)%3,0,entry.term);
     return result;
   }
+  // A learner who stops after one or two questions never reaches the
+  // fifth slot. Use actual answers across visits, in this tier only.
+  function reviewedInARow(p,key){
+    const recent=p.wordMemory?.recent || [];
+    let reviews=0;
+    for(let i=recent.length-1;i>=0;i--){
+      const {id,kind}=recent[i];
+      if(kind==="expose" || !sameDeck(key,id))continue;
+      if(kind==="learn")break;
+      if(++reviews>=SIZE-1)return true;
+    }
+    return false;
+  }
   function plan(p,entries,day,now) {
     const key=scope(p), {lang,level}=p.wordPrefs;
     if(!decks.has(key))return null;
@@ -134,9 +147,12 @@
     const learning=r?.paused || previous;
     const assistedId=learning?.phase==="play" && learning.help;
     const draftId=p.wordDraft?.mode==="learn" && p.wordDraft.id;
+    const pin=r?.pin || previous?.pin;
+    const writing=p.wordDraft?.text && sameDeck(key,p.wordDraft.id);
+    const afterReviews=!r?.review && !writing && !(pin && pin.from<=now) && reviewedInARow(p,key);
     const options={levelOnly:true,extraNew:true,exclude:answered,priority:carry,
       defer:new Set(r?.rest),review:!!r?.review,spaceSets:!r?.review,
-      dueFirst:!!previous && !r, lastSlot:r?.limit===rows.length+1,
+      dueFirst:!!previous && !r, reserveFresh:afterReviews || r?.limit===rows.length+1,
       resumeId:assistedId || draftId};
     let task;
     if(retry)task={mode:"again",entry:byId.get(queued[0].id)};
@@ -152,6 +168,7 @@
       task.round=true;
       task.day=day;
       task.returning=carry.includes(task.entry.id);
+      task.afterReviews=afterReviews && task.mode==="learn";
       // A learner may close the options and type, or return after midnight.
       // Seeing the choices must not turn into a blind baseline on reload.
       const helped=retry ? r : learning;
@@ -385,6 +402,8 @@
     // A return through the home card can include a new word. The separate
     // review tab and a paused exercise retain their original scope.
     const t=current;
+    if(t?.afterReviews)return {title:"문장 속 단어",note:"이번엔 새 단어부터",op:"open",
+      cta:t.studying?"먼저 익히기":"빈칸 풀기"};
     if(t?.hasNew && (t.mode==="practice" || t.mode==="check")){
       if(t.pinned)return {title:"내가 고른 단어",note:"복습 뒤 새 단어도 있어요",op:"open",cta:"골라 둔 단어부터"};
       const note=t.mode==="check"?"새 문장으로 기억을 확인해요":

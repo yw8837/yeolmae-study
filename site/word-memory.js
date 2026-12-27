@@ -244,7 +244,7 @@
     const resume=options.resumeId && fresh.find(e=>e.id===options.resumeId);
     // When due reviews fill every set, a learner can stop seeing new words.
     // Leave room for one unseen word. Explicit review sets have no fresh items.
-    const offerNew=options.lastSlot && fresh.length &&
+    const offerNew=options.reserveFresh && fresh.length &&
       !Array.from(options.exclude || []).some(id=>records.get(id)?.exposures===1);
     if(resume || offerNew){
       entry=resume || fresh[0]; mode="learn";

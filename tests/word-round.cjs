@@ -459,3 +459,82 @@ console.log("WORD_ROUND_OK",words,"terms, typed and assisted, retry/stop, change
   assert.equal(completed,628);
   console.log("WORD_TIMELINE_OK",tiers.size,"tiers,",completed,"introduced,",delayed,"delayed checks,",attempts,"answers");
 }
+
+// Leaving after one or two answers must not reset the mix each morning.
+// Reload the saved profile between visits without finishing the round.
+{
+  for(const [key,quota,gap,missEvery] of [["ja4",2,1,4],["ko1",1,1,4],["en0",2,8,1]]){
+    let q=create(key.slice(0,2),Number(key.slice(2)));
+    const total=deck.filter(e=>R.entry(e.id) && e.lang+e.level===key).length;
+    const seen=new Set(),checked=new Set();
+    let reviews=0, attempts=0, longest=0,visits=0;
+    while(checked.size<total && visits<total*6+15){
+      const d=visits++*gap;
+      if(R.invitation(q,day(d),time(d))?.op==="review")op(q,"review",d);
+      let state=from(q,d);
+      for(let i=0;i<quota && state.task;i++){
+        const t=state.task;
+        if(t.mode==="learn"){
+          assert.ok(!state.review && !seen.has(t.entry.id));
+          seen.add(t.entry.id);
+          reviews=0;
+        }else{
+          assert.ok(seen.has(t.entry.id));
+          if(seen.size<total){
+            longest=Math.max(longest,++reviews);
+            assert.ok(reviews<=4,key+" only reviews after "+seen.size+" words, visit "+visits);
+          }
+          if(t.mode==="check"){
+            assert.ok(t.lagMs>=7*DAY && !t.assisted && !t.canPick);
+            checked.add(t.entry.id);
+          }
+        }
+        answer(q,(++attempts%missEvery===0)?"wrong":"solo",d);
+        state=from(q,d);
+      }
+      q=clone(q);
+    }
+    assert.equal(seen.size,total,key);
+    assert.equal(checked.size,total,key);
+    console.log("SHORT_VISITS_OK",key,"per visit",quota,"visits",visits,"introduced",seen.size,
+      "checked",checked.size,"longest review run with fresh words",longest);
+  }
+}
+
+{
+  // Four real answers in the same tier count across days, regardless of
+  // extra card views and activity in other languages. A pin still comes first.
+  const q=create();
+  for(let i=0;i<4;i++)answer(q,"solo");
+  for(const d of [7,8]){
+    if(d===8)op(q,"review",d);
+    for(let i=0;i<2;i++){
+      assert.equal(from(q,d).task.mode,"check");
+      answer(q,d===7?"solo":"wrong",d);
+    }
+  }
+  assert.ok(from(q,8).result);
+  const id=round(q).rows[1].id;
+  const saved=clone(q);
+  assert.equal(R.pin(saved,day(8),id,time(8)),true);
+  assert.equal(from(saved,9).task.entry.id,id);
+  assert.equal(from(saved,9).task.pinned,true);
+  const earlier=clone(q);
+  op(earlier,"review",9);
+  assert.ok(from(earlier,9).review);
+  assert.equal(from(earlier,9).task.mode,"practice");
+  const oldDraft=clone(q);
+  const practiceId=from(earlier,9).task.entry.id;
+  oldDraft.wordDraft={id:practiceId,mode:"practice",text:"b"};
+  assert.equal(from(oldDraft,9).task.mode,"practice");
+  assert.equal(from(oldDraft,9).task.entry.id,practiceId);
+  W.teach(q,"deck-ja-n5-01",time(8),true);
+  W.noteExposure(q,id,time(8));
+  const next=from(q,9).task;
+  assert.equal(next.mode,"learn");
+  assert.equal(next.entry.term,"apple");
+  assert.equal(R.invitation(q,day(9),time(9)).note,"이번엔 새 단어부터");
+  const split=clone(q);
+  W.teach(split,"deck-en-apple",time(8),true);
+  assert.notEqual(from(split,9).task.mode,"learn");
+}

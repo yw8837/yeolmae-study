@@ -326,6 +326,59 @@ def verify(browser, base, path):
     ctx.close()
 
 
+def short_visits(browser, base, path):
+    """Two questions today and two tomorrow must not bury the next new word."""
+    ctx = browser.new_context(viewport={"width":320, "height":568}, is_mobile=True, has_touch=True,
+                              reduced_motion="reduce", service_workers="block")
+    try:
+        if base.startswith("file:"):
+            ctx.set_offline(True)
+        page = ctx.new_page()
+        page.set_default_timeout(12000)
+        page.set_default_navigation_timeout(60000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        f = page.locator
+        page.clock.set_fixed_time(START)
+        page.goto(base + "?lang=en#words")
+
+        def batch(words, mode):
+            for n, word in enumerate(words):
+                expect(f("[data-word-mode]")).to_have_attribute("data-word-mode", mode)
+                expect(f("#word-answer")).to_have_attribute("data-id", "deck-en-"+word)
+                f("#word-input").fill(word if mode == "learn" else "wrong")
+                f("#word-answer button[type=submit]").tap()
+                expect(f("[data-word-feedback]")).to_be_visible()
+                if n+1 < len(words):
+                    f("[data-action=nextWord]").tap()
+
+        batch(["book", "water", "bread", "milk"], "learn")
+        for day, group in [(7, ["book", "water"]), (8, ["bread", "milk"])]:
+            page.clock.set_fixed_time(START + timedelta(days=day))
+            page.reload()
+            batch(group, "check")
+        page.clock.set_fixed_time(START + timedelta(days=9))
+        page.goto(base)
+        expect(f("#trial-round")).to_contain_text("이번엔 새 단어부터")
+        expect(f("#trial-round [data-notebook-link]")).to_be_visible()
+        page.evaluate("document.fonts.ready")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.screenshot(path=path/"short-return-320.png")
+        f("#trial-round [data-notebook-link]").tap()
+        expect(f("#word-answer")).to_have_attribute("data-id", "deck-en-apple")
+        expect(f("[data-word-mode]")).to_have_attribute("data-word-mode", "learn")
+        f("#word-input").fill("ap")
+        wait_until(page, SNAPSHOT+".wordDraft?.text==='ap'")
+        page.reload()
+        expect(f("#word-input")).to_have_value("ap")
+        records = page.evaluate(SNAPSHOT+".wordMemory.records")
+        assert len(records)==4 and all(r["firstCheck"]["correct"] is False for r in records)
+        assert not errors, errors
+        print("SHORT_RETURN_OK 2+2 reviews, new word, draft and original answers", flush=True)
+    finally:
+        ctx.close()
+
+
 def preview(browser, base, path):
     ctx=browser.new_context(viewport={"width":320,"height":568}, is_mobile=True, has_touch=True,
                             reduced_motion="reduce", service_workers="block")
@@ -491,6 +544,7 @@ if __name__=="__main__":
         try:
             verify(engine, base, path)
             preview(engine, base, path)
+            short_visits(engine, base, path)
         finally:
             engine.close()
     print("WORD_JOURNEY_OK tiered practice, saved hints, listening fallback, no double credit, next day, delayed transfer, 3 languages")

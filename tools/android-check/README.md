@@ -22,7 +22,24 @@ if ((& $adb -s $id emu avd name | Select-Object -First 1) -ne "studyvoice35") { 
 & $adb -s $id install --no-incremental -r -t output/word-trip-qa/android/probe.apk
 if ($LASTEXITCODE) { throw "Install failed" }
 if ((& $adb -s $id shell pm clear kr.yeolmae.disposable.studyqa) -ne "Success") { throw "Need fresh test state" }
-& $adb -s $id shell am instrument -w kr.yeolmae.disposable.studyqa/.Checks
+# 이 전용 AVD의 홈 화면이 준비됐는지 확인한다.
+foreach ($sample in 1..3) {
+    $focus = & $adb -s $id shell dumpsys window displays | Select-String 'mCurrentFocus=' | Select-Object -First 1
+    if (!$focus -or $focus.Line -notmatch '\s(com\.google\.android\.apps\.nexuslauncher|com\.android\.launcher3)/') {
+        throw "Wait for the test device home screen"
+    }
+    if ($sample -lt 3) { Start-Sleep -Seconds 7 }
+}
+$report = & $adb -s $id shell am instrument -w kr.yeolmae.disposable.studyqa/.Checks
+$exitCode = $LASTEXITCODE
+$report
+if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
+    $report -notcontains 'INSTRUMENTATION_RESULT: result=ANDROID_STUDY_OK' -or
+    $report -notcontains 'INSTRUMENTATION_CODE: -1') {
+    throw "The test did not complete"
+}
 ```
+
+검사 창이 보이지 않는다는 메시지가 나오면 전용 에뮬레이터의 현재 창부터 확인한다. 예를 들어 시스템 UI가 응답하지 않는다는 대화 상자가 화면을 덮고 있으면 앱에 첫 터치가 도달하지 않는다. 첫 터치 이전에 멈춘 실행은 발음 검증 결과에서 제외한다. 기기가 정상인 것을 확인한 뒤 실패 구간부터 진단한다.
 
 성공 시 마지막 결과는 `ANDROID_STUDY_OK`다. 좌표 터치, 가로 넘침, 음원 주소와 재생 종료, 가나 보통·느린 재생 길이, 단어 힌트와 발음 비교를 확인한다. 재생 종료는 기기의 스피커 출력이나 사람의 청취 만족도를 보장하지 않는다. 갤럭시 실물, 삼성 인터넷, Chrome 앱과 WebView의 차이는 별도 검토 대상이다.
