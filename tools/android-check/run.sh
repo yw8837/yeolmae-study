@@ -29,6 +29,7 @@ apksigner verify probe.apk
 
 echo no | avdmanager create avd --name study --package "$image" --device pixel_5
 accel=on
+cpu_args=()
 if [[ -r /dev/kvm && -w /dev/kvm ]]; then
   echo "Emulator acceleration: runner KVM"
 else
@@ -37,11 +38,14 @@ else
   echo "Emulator acceleration: software translation"
   export ANDROID_I_WANT_MY_TCG=yes
   accel=off
+  # A generic legacy emulated CPU crashed Chromium before the first page.
+  # Use the complete set of CPU features that TCG itself can emulate.
+  cpu_args=(-qemu -cpu max)
 fi
 adb start-server
 emulator -avd study -port 5574 -accel "$accel" -no-window -no-audio -no-snapshot -no-boot-anim \
   -skin 720x1280 -dpi-device 320 \
-  -gpu software -memory 2048 -cores 2 -feature -Vulkan >emulator.log 2>&1 &
+  -gpu software -memory 2048 -cores 2 -feature -Vulkan "${cpu_args[@]}" >emulator.log 2>&1 &
 pid=$!
 device=(adb -s emulator-5574)
 cleanup() {
@@ -58,6 +62,7 @@ for i in {1..240}; do
 done
 if [[ $ready != 1 ]]; then tail -n 20 emulator.log; exit 1; fi
 [[ "$("${device[@]}" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+"${device[@]}" shell 'grep -m1 -w flags /proc/cpuinfo' | cut -c 1-250
 "${device[@]}" install --no-incremental -t probe.apk
 "${device[@]}" shell input keyevent KEYCODE_WAKEUP
 "${device[@]}" shell am instrument -w kr.yeolmae.disposable.studyqa/.Checks | tee report.log
@@ -66,7 +71,7 @@ if ! grep -Fq 'result=ANDROID_STUDY_OK' report.log; then
   # contains only this disposable test profile and the stock image.
   "${device[@]}" logcat -b crash -b main -b system -d -v brief \
     'AndroidRuntime:E' 'chromium:E' 'DEBUG:F' 'libc:F' 'ActivityManager:W' '*:S' \
-    | grep -Ei 'signal [0-9]|fatal|exception|abort message|crash|failed|ANR in|timed out|waited|out of memory|webview|studyqa|trichrome|renderer|sandboxed' \
+    | grep -v 'pc 0000' | grep -Ei 'signal [0-9]|fatal|exception|abort message|crash|failed|ANR in|timed out|waited|out of memory|webview|studyqa|trichrome|renderer|sandboxed' \
     | grep -Eiv 'https?://|cookie|session|token|code=|state=|user_agent' | tail -n 22 || true
   exit 1
 fi
