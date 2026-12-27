@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from zipfile import ZipFile
-from kit import KIT, ROOT, BASE, LINKS, VIDEOS, link
+from kit import KIT, ROOT, BASE, LINKS, LISTENING_LINKS, VIDEOS, link
 sys.path.insert(0,str(ROOT/'tests'))
 from browser import BROWSER_CHANNEL, sync_playwright, expect, serving, wait_until
 
@@ -14,7 +14,12 @@ def files():
     with ZipFile(ROOT/'output/열매스터디-홍보키트.zip') as archive:
         assert not archive.testzip()
         for name in archive.namelist(): assert archive.read(name)==(KIT/name).read_bytes()
-        assert len(archive.namelist())==18
+        expected={'poster-a4.pdf','poster-a4.png','cover.png','index.html','공유주소.csv','홍보문구.txt',
+                  'first-week/첫주게시안.md','first-week/복사용.txt','listening/README.md'}
+        expected.update(f'{stem}.{ext}' for stem,*_ in VIDEOS for ext in ('mp4','srt'))
+        for pattern,n in [('swipe',4),('first-week/feed',4),('first-week/story',2)]:
+            expected.update(f'{pattern}-{i}.png' for i in range(1,n+1))
+        assert len(archive.namelist())==len(expected) and set(archive.namelist())==expected
     for stem,_,length,*_ in VIDEOS:
         result=subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(KIT/(stem+'.mp4'))])
         v,a=json.loads(result)['streams']
@@ -30,9 +35,10 @@ def files():
     urls={row[1] for row in lines[1:]}
     for u in re.findall(r'https://\S+', (KIT/'홍보문구.txt').read_text('utf-8-sig')):
         assert u==BASE or u in urls,u
-    print('MEDIA_OK 4 x H264/AAC, subtitles, 18 matching files, tracked copy URLs',flush=True)
+    print(f'MEDIA_OK {len(VIDEOS)} x H264/AAC, subtitles, {len(expected)} matching files, tracked copy URLs',flush=True)
 
 def offline_kit(b):
+    (ROOT/'output/promo').mkdir(exist_ok=True,parents=True)
     p=b.new_page(viewport={'width':360,'height':800},service_workers='block')
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
@@ -45,7 +51,7 @@ def offline_kit(b):
         p.set_viewport_size(dict(width=w,height=820))
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
         if w in (360,1280):p.screenshot(path=str(ROOT/f'output/promo/kit-{w}.png'))
-    assert p.locator('video').count()==4
+    assert p.locator('video').count()==len(VIDEOS)
     for v in p.locator('video').all():
         v.evaluate('async v=>{v.muted=true; await v.play();v.pause();}')
         assert v.evaluate('v=>v.videoWidth===1080 && v.videoHeight===1920')
@@ -54,9 +60,10 @@ def offline_kit(b):
         el.locator('button').click()
         assert p.evaluate('window.copied')==el.locator('pre').text_content()
         el.locator('summary').click()
-    assert len(p.locator('details').all())==24
+    n=p.locator('details').count()
+    assert p.locator('details.link').count()==len(LINKS) and n==34,n
     assert not errors,errors
-    print('KIT_OK 4 widths, 4 videos and 24 copy actions',flush=True)
+    print(f'KIT_OK 4 widths, {len(VIDEOS)} videos and {n} copy actions',flush=True)
     p.context.close()
 
 def campaign(browser,base):
@@ -69,17 +76,19 @@ def campaign(browser,base):
     for label,channel,destination in LINKS:
         p.select_option('#channel',channel)
         p.select_option('#destination',destination)
-        assert p.locator('#output').input_value()==link(channel,destination),label
+        # '공부방' is an explicit deep link. Listening posts land one screen earlier.
+        room='#home' if (label,channel,destination) in LISTENING_LINKS else ''
+        assert p.locator('#output').input_value()==link(channel,destination)+room,label
     for label,channel,destination in LINKS:
         source,medium,content=channel.split(',')
         n=len(visits)
         with p.expect_request('**/api/campaign-visit',timeout=30000):
             p.goto(link(channel,destination).replace(BASE,base))
-        selector={'flash-ja':'.page-flash.page-lang-ja .flash-sheet h2','basics-en':'.page-basics.page-lang-en .alphabet-pairs','hangul':'picture-words [data-picture-sound]','launch':'.page-lobby #trial-round .primary'}[destination]
+        selector={'jlpt':'[data-daily-sound=ja]','english':'[data-daily-sound=en]','flash-ja':'.page-flash.page-lang-ja .flash-sheet h2','basics-en':'.page-basics.page-lang-en .alphabet-pairs','hangul':'picture-words [data-picture-sound]','launch':'.page-lobby #trial-round .primary'}[destination]
         expect(p.locator(selector).first).to_be_visible()
         assert len(visits)==n+1 and visits[n]==dict(source=source,medium=medium,content=content,campaign=destination)
         assert 'utm_' not in p.url
-        if destination=='launch':assert p.url==base and p.evaluate('scrollY===0')
+        if destination in ('launch','jlpt','english'):assert p.url==base and p.evaluate('scrollY===0'),(label,p.url)
         p.reload()
         expect(p.locator(selector).first).to_be_visible()
         assert len(visits)==n+1,label

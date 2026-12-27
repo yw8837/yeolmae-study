@@ -4,6 +4,8 @@ import base64
 import hashlib
 import json
 from pathlib import Path
+import posixpath
+from urllib.parse import unquote
 from tempfile import NamedTemporaryFile
 import re
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -471,6 +473,40 @@ package_files.extend('docs/ui-qa/followup-'+name+'.png' for name in (
 package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어휘-일본어.png',
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',
                       '.agents/skills/yeolmae-study-harness/SKILL.md'])
+# Keep the local documentation navigable after extraction. This is an
+# explicit list, not a recursive copy of a working or a downloads directory.
+package_files.extend([
+    '.github/workflows/study-checks.yml','docs/공개학습자료-검토.md','docs/홍보물.md','docs/홍보문구.md',
+    'tools/promo/kit.py','tools/promo/verify.py','tools/promo/listen.py',
+    'marketing/index.html','marketing/공유주소.csv','marketing/홍보문구.txt',
+    'marketing/cover.png','marketing/poster-a4.png','marketing/poster-a4.pdf',
+    'marketing/listening/README.md','marketing/first-week/첫주게시안.md','marketing/first-week/복사용.txt',
+])
+package_files.extend('docs/ui-qa/'+name+'.png' for name in (
+    'correction-dark','first-round-320','first-retry-320','clock-390',
+    'sound-failed-320','sound-played-320','sound-wait-320'))
+for prefix,count in (('swipe',4),('first-week/feed',4),('first-week/story',2)):
+    package_files.extend(f'marketing/{prefix}-{i}.png' for i in range(1,count+1))
+for name in ('languages-8','quiz-8','review-24','sounds-8','listening/listen-en','listening/listen-ja'):
+    package_files.extend(f'marketing/{name}.{ext}' for ext in ('mp4','srt'))
+
+def check_links(names):
+    # Catch dead local links before replacing the previous release.
+    files=set(names)
+    for path in sorted(files):
+        if not path.endswith('.md') and path!='marketing/index.html':
+            continue
+        source=(root/path).read_text('utf-8')
+        pattern=r'\]\(([^)<>\s]+)\)' if path.endswith('.md') else r'(?:href|src)="([^"]+)"'
+        for href in re.findall(pattern,source):
+            if href.startswith(('https://','http://','#','mailto:')):
+                continue
+            target=unquote(href.split('#',1)[0].split('?',1)[0])
+            resolved=posixpath.normpath(posixpath.join(posixpath.dirname(path),target))
+            if resolved not in files and not any(f.startswith(resolved+'/') for f in files):
+                raise ValueError(f'Unpackaged link in {path}: {href}')
+
+check_links(package_files)
 if not args.check:
     # Do not truncate a usable release when a build is interrupted.
     with NamedTemporaryFile(dir=root,prefix=archive.name+'.',suffix='.tmp',delete=False) as target:
