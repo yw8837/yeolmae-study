@@ -170,7 +170,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
     const translation = mode==="check" ? entry.probeTranslation : entry.translation;
     const model = dictionary?entry.definition:mode === "check" ? entry.probe.replace("___", entry.term) : entry.example;
     return `<article class="word-exercise" data-word-feedback tabindex="-1">
-      <p class="word-feedback-status" role="status">${assemble && !correct && mode!=="browse" ? input?"달라진 철자를 확인해 보세요.":"먼저 읽고, 가린 뒤 맞혀 보세요." : message}</p>
+      <p class="word-feedback-status" role="status">${assemble && !correct && mode!=="browse" ? input?"달라진 철자를 확인해 보세요.":"답을 봤어요. 정답 수는 그대로예요." : message}</p>
       <div class="word-meaning">
         <div><div class="word-head"><h2 lang="${entry.lang}">${esc(entry.term)}</h2>
           ${button(icon("sound")+'<span class="sr-only">발음 듣기</span>',"hearWord","button word-listen")}</div>
