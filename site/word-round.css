@@ -71,6 +71,7 @@
 .voca-page .voca-finish-link{display:flex;justify-content:center;align-items:center;width:fit-content;font-size:.95rem;min-height:44px;margin:12px auto;color:var(--muted);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--edge)}
 .voca-page .word-exercise[data-word-feedback] .word-actions .button{flex:1}
 .voca-page .word-exercise[data-word-feedback] .word-actions{max-width:580px}
+.voca-page [data-word-feedback] .word-actions + .word-original{margin:8px 0 0}
 .voca-page .word-actions .primary,.voca-next .primary{box-shadow:0 2px 0 color-mix(in srgb,var(--button),#000 30%)}
 .voca-page .word-actions .primary:active,.voca-next .primary:active,.voca-reveal:active{transform:translateY(2px);box-shadow:none}
 .study-input-short .page-words:has(.voca-page){padding-bottom:calc(78px + max(0px,100vh - var(--study-input-height)))}
@@ -323,10 +324,10 @@
  .voca-page .voca-tools :is(.word-caption,label){font-size:.87rem}
  .voca-pick{gap:6px}
  .voca-pick button:not(.quiet){min-height:46px;padding:6px 10px}
-}
-/* Leave the first example available without putting an extra row before Next. */
-.voca-page [data-word-feedback] .word-actions + .word-original{margin:8px 0 0}
-@media(max-width:600px) and (max-height:660px){
+ /* Reserve a full tap target when a WebKit example wraps onto one more line. */
+ .voca-page .word-exercise[data-word-feedback] .word-gloss{margin:0}
+ .voca-page [data-word-feedback] .word-meaning .word-head{margin-bottom:0}
+ .voca-page [data-word-feedback] .word-feedback-status{margin-block:2px}
  .voca-page [data-word-feedback] .word-context{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 8px}
  .voca-page [data-word-feedback] .word-context>div{display:contents}
  .voca-page [data-word-feedback] .word-context blockquote{font-size:1.05rem;line-height:1.42}
