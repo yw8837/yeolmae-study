@@ -18,6 +18,9 @@ for(const lang of ["en","ja"]) {
     assert.equal(e.example,e.gap.replace("___",e.term),e.id);
     assert.notEqual(normalize(e.gap),normalize(e.probe),e.id);
     assert.ok(e.meaning && e.translation && /[가-힣]/.test(e.translation),e.id);
+    assert.match(e.probeTranslation,/[가-힣]/u,e.id+" needs its own Korean translation");
+    assert.doesNotMatch(e.probeTranslation,/___|undefined|null/,e.id);
+    assert.notEqual(normalize(e.translation),normalize(e.probeTranslation),e.id+" check and teaching sentences differ");
     if(lang==="ja") assert.match(e.reading,/^[\p{Script=Hiragana}ー]+$/u,e.id);
     assert.ok(!gaps.has(normalize(e.gap)) && !probes.has(normalize(e.probe)),e.id);
     gaps.add(normalize(e.gap));probes.add(normalize(e.probe));

@@ -632,7 +632,7 @@ async function conversationCompatibility() {
   ConversationURL.createObjectURL=blob=>{download=blob;return "blob:conversation-backup";};
   ConversationURL.revokeObjectURL=()=>{};
   context.URL=ConversationURL; context.Blob=Blob;
-  context.document={createElement:()=>({click:()=>{}})};
+  context.document={body:{append(){}},createElement:()=>({click(){},remove(){}})};
   context.setTimeout=fn=>fn();
   actions.exportData();
   const backup=await download.text();
@@ -683,10 +683,18 @@ async function personalBackup() {
   DownloadURL.createObjectURL = blob => {downloaded=blob; return "blob:test-backup";};
   DownloadURL.revokeObjectURL = () => {};
   context.URL=DownloadURL; context.Blob=Blob;
-  context.document={createElement:()=>({click:()=>{clicked++;}})};
+  let attached;
+  context.document={
+    body:{append(link){attached=link;}},
+    createElement:()=>({
+      click(){assert.equal(this,attached);assert.ok(this.hidden);clicked++;},
+      remove(){attached=null;}
+    })
+  };
   context.setTimeout=fn=>fn();
   const download = async () => {
-    actions.exportData();
+    assert.equal(actions.exportData(),true);
+    assert.equal(attached,null);
     assert.ok(downloaded instanceof Blob);
     return JSON.parse(await downloaded.text());
   };

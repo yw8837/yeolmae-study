@@ -79,8 +79,21 @@ def check_loss(ctx,base,out,mode):
     assert not page.evaluate("async()=>await studyCloudLocal.useAccount('a'.repeat(64))")
     assert page.evaluate("stored()===before")
     if mode=="missing":
+        # A restricted WebView can deny object URLs. A retry must still
+        # export this tab's in-memory answers without a reload.
+        page.evaluate("""() => {
+          const create=URL.createObjectURL;
+          URL.createObjectURL=function(){
+            URL.createObjectURL=create;
+            throw new DOMException("download blocked","NotAllowedError");
+          };
+        }""")
+        loc(".temporary-progress [data-action=export]").tap()
+        expect(loc(".temporary-progress [role=status]")).to_contain_text("닫지 말고")
+        assert page.evaluate(SNAPSHOT)["flashCards"]["ja"]==current["flashCards"]["ja"]
         with page.expect_download() as export:
             loc(".temporary-progress [data-action=export]").tap()
+        expect(loc(".temporary-progress [role=status]")).to_contain_text("다운로드 목록")
         data=json.loads(export.value.path().read_text("utf8"))
         assert data["profiles"][0]["flashCards"]["ja"]==current["flashCards"]["ja"]
         assert not ({"owner","parked"} & set(data))

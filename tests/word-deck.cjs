@@ -25,7 +25,7 @@ assert.equal(new Set(deck.map(w=>w.lang+'|'+w.term)).size,deck.length,'Term/lang
 const escapeRegex=text=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const clean=text=>text.normalize('NFKC').replace(/\s+/g,' ').trim();
 for(const word of deck) {
-  for(const key of ['id','term','meaning','example','gap','probe','translation'])
+  for(const key of ['id','term','meaning','example','gap','probe','translation','probeTranslation'])
     assert.ok(typeof word[key]==='string' && word[key].trim(),`${word.id}: missing ${key}`);
   assert.ok(['en','ja'].includes(word.lang),`${word.id}: unknown language`);
   assert.ok(Number.isInteger(word.level)&&word.level>=0,`${word.id}: bad level`);

@@ -50,7 +50,7 @@
     "noProficiencyAssigned": true,
     "authoredEntriesPreserved": 280,
     "additionalAuthored": 220,
-    "authoredEntriesSha256": "d11b6c70e82a4d05e032d62aeca64282a1890052499b5cf4dfb6fb6c1c1057d2",
+    "authoredEntriesSha256": "6b1b860044946d8b677c82a4712471fc599ba15ce4d326b9464ce686c27a01c5",
     "exclusions": {
       "en:long/absent/short definition or Korean gloss": 2859,
       "en:verb valency/polysemy alignment risk": 249,

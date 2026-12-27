@@ -819,7 +819,8 @@ SOFTWARE.
     const account=location.protocol!=="file:"?"<study-account></study-account>":"";
     const upload=vm.writable===false?"":`<label class="button secondary file-button">${icon("upload")}기록 가져오기<input type="file" id="import-data" accept=".json,application/json" aria-label="학습 기록 JSON 파일 가져오기"></label>`;
     const backup=`<section class="settings-backup" aria-label="학습 기록 백업"><div class="backup-actions">
-      ${button(icon("download")+"학습 기록 내보내기","export","button primary")}${upload}</div></section>`;
+      ${button(icon("download")+"학습 기록 내보내기","export","button primary")}${upload}</div>
+      <div role="status" data-export-status></div></section>`;
     return heading("내 설정") + (vm.writable===false?backup+account:account+backup) +
       `<section class="settings-device" aria-label="앱 설치와 오프라인 상태"><div data-install-options data-install-state="${esc(installState())}">${installOptions()}</div><div class="offline-status" data-offline-status data-offline-state="${offlineState()}" tabindex="-1">${offlinePanel(offlineState())}</div></section>`;
   }
@@ -1292,7 +1293,13 @@ SOFTWARE.
         else if (act === "exam") actions.start("exam");
         else if (act === "self-yes") actions.self(true);
         else if (act === "self-no") actions.self(false);
-        else if (act === "export") actions.exportData();
+        else if (act === "export") {
+          const started = actions.exportData();
+          const status = el.closest(".temporary-progress,.settings-backup")?.querySelector('[role="status"]');
+          if (status) status.textContent = started
+            ? "다운로드 목록에서 진도 파일을 확인하세요."
+            : "저장 실패. 창을 닫지 말고 다시 시도해 주세요.";
+        }
         else if (act === "convertRomaji") {
           const input = document.getElementById("word-input");
           const original = input.value;

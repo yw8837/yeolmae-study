@@ -310,7 +310,13 @@ def verify(browser, base):
     item=page.evaluate("id=>MALSSI_WORDS.find(e=>e.id===id)",first_id)
     assert item["probe"].replace("___","").split()[0] in question.inner_text()
     assert item["term"] not in question.inner_text()
+    assert item["probeTranslation"] not in page.locator("body").inner_text()
+    expect(f(".word-exercise .word-translation")).to_have_count(0)
     submit(item["term"])
+    expect(results.locator("blockquote")).to_have_text(item["probe"].replace("___",item["term"]))
+    expect(results.locator(".word-translation")).to_have_text(item["probeTranslation"])
+    assert item["translation"] not in results.inner_text()
+    save("delayed-answer")
     data=profile()["wordMemory"]["records"]
     assert sum(bool(r["firstCheck"]) for r in data)==1
     assert next(r["firstCheck"] for r in data if r["id"]==first_id)["correct"]

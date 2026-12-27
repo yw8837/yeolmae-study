@@ -2253,14 +2253,26 @@
       try { window.speechSynthesis.speak(u); } catch { report(); }
     },
     exportData: () => {
-      const url = URL.createObjectURL(
-        new Blob([JSON.stringify(backupPayload())], { type: "application/json" }),
-      );
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "열매스터디-" + date() + ".json";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      let url, link;
+      try {
+        url = URL.createObjectURL(
+          new Blob([JSON.stringify(backupPayload())], { type: "application/json" }),
+        );
+        link = document.createElement("a");
+        link.href = url;
+        link.download = "열매스터디-" + date() + ".json";
+        link.hidden = true;
+        document.body.append(link);
+        // Keep the download inside the original tap. A slow browser may
+        // resolve the blob after the click handler has already returned.
+        link.click();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        link?.remove();
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
     },
     importData: async (file, cloudKey) => {
       try {
