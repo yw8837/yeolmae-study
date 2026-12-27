@@ -39,8 +39,12 @@ def exercise(browser, base, lang, level, artifacts):
         expect(f("#word-answer")).to_have_attribute("data-id", entry["id"])
 
         def answer(text):
+            page.evaluate("document.fonts.ready")
             f("#word-input").fill(text)
-            f("#word-answer button[type=submit]").tap()
+            submit = f("#word-answer button[type=submit]")
+            # A long example can put the input below the first screen.
+            submit.evaluate("b=>b.scrollIntoView({block:'center',behavior:'instant'})")
+            submit.tap()
             expect(f("[data-word-feedback]")).to_be_visible()
 
         distractors = ("りんご", "パン", "めがね") if lang == "ja" else ("apple", "bread", "milk")
@@ -66,14 +70,26 @@ def exercise(browser, base, lang, level, artifacts):
         assert record["firstCheck"]["correct"] is True
         page.evaluate("document.fonts.ready")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        # Capture the viewport separately. A full-page capture would place the
+        # sticky header halfway down the page after centering the action.
+        metrics = page.evaluate("""() => {
+          const rect = sel => document.querySelector(sel).getBoundingClientRect();
+          return [scrollY,rect('.masthead').bottom,rect('.voca-ribbon').top,
+            rect('.word-feedback-status').top,rect('.word-context').bottom,
+            rect('[data-action=nextWord]').bottom,rect('.mobile-nav').top].map(Math.round);
+        }""")
+        print("FEEDBACK_VIEW", lang, level, *metrics, flush=True)
+        sample = level in (0, 4, 5)
+        if sample:
+            page.screenshot(path=artifacts / f"{lang}-{level}-answer.png")
         button = f('[data-action="nextWord"]')
         button.evaluate("b=>b.scrollIntoView({block:'center',behavior:'instant'})")
         assert button.evaluate("""b=>{
             const r=b.getBoundingClientRect(), x=r.x+r.width/2;
             return r.height>=44 && [r.y+6,r.bottom-6].every(y=>b.contains(document.elementFromPoint(x,y)));
         }"""), (lang, level, button.bounding_box())
-        if level in (0, 4, 5):
-            page.screenshot(path=artifacts / f"{lang}-{level}-answer.png", full_page=True)
+        if sample:
+            page.screenshot(path=artifacts / f"{lang}-{level}-next.png")
         button.tap()
         expect(f("[data-word-feedback]")).to_have_count(0)
         assert not errors, errors

@@ -7,6 +7,9 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.webkit.WebView;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
@@ -18,6 +21,7 @@ public final class Checks extends Instrumentation {
     private Probe probe;
     private WebView web;
     private String step = "start";
+    private String observer;
 
     @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
 
@@ -66,6 +70,25 @@ public final class Checks extends Instrumentation {
         throw new AssertionError("Condition not met");
     }
 
+    // onPageFinished can arrive before WebView has a frame ready. Keep both
+    // milestones inside the same 90-second navigation deadline.
+    private void awaitFrame(long deadline) {
+        int document = probe.pageCount;
+        ArrayBlockingQueue<Long> frames = new ArrayBlockingQueue<>(1);
+        runOnMainSync(() -> web.postVisualStateCallback(document, new WebView.VisualStateCallback() {
+            @Override public void onComplete(long requestId) {
+                frames.offer(requestId);
+            }
+        }));
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (probe.rendererExit != null) throw new AssertionError("WebView renderer " + probe.rendererExit);
+            Long frame = frames.poll();
+            if (frame != null && frame == document) return;
+            SystemClock.sleep(100);
+        }
+        throw new AssertionError("No drawable frame");
+    }
+
     private void visit(String suffix, String ready) throws Exception {
         step = suffix.isEmpty() ? "open public root" : "open " + suffix;
         long started = SystemClock.uptimeMillis();
@@ -84,14 +107,20 @@ public final class Checks extends Instrumentation {
             if (probe.pageError != 0) throw new AssertionError("WebView page error " + probe.pageError);
             if (probe.pageCount == count) throw new AssertionError("No public page finish");
             report(step + " page finished in " + (SystemClock.uptimeMillis() - started) + " ms");
+            awaitFrame(started + 90000);
+            report(step + " frame ready in " + (SystemClock.uptimeMillis() - started) + " ms");
         }
+        String visitStep = step;
+        step = visitStep + " main content";
         until("location.origin==='https://study.studioyeolmae.com' && document.readyState!=='loading' && document.querySelector("
             + JSONObject.quote(ready) + ")");
+        step = visitStep + " width";
         until("document.documentElement.scrollWidth <= innerWidth");
+        step = visitStep + " observe playback";
         // Observe the real player without replacing audio, the user gesture requirement or autoplay policy.
-        read("(()=>{if(window.qaAudio)return;window.qaAudio=[];const play=HTMLMediaElement.prototype.play;"
-            + "HTMLMediaElement.prototype.play=function(){qaAudio.push(this);return play.call(this)}})()");
-        report(step + " CSS width " + read("innerWidth"));
+        read(observer);
+        until("!!window.qaPlayback");
+        report(visitStep + " CSS width " + read("innerWidth"));
     }
 
     private void awaitWindow() throws InterruptedException {
@@ -112,6 +141,8 @@ public final class Checks extends Instrumentation {
         String select = "document.querySelector(" + JSONObject.quote(selector) + ")";
         until(select + "?.offsetHeight>0");
         read(select + ".scrollIntoView({block:'center',behavior:'instant'})");
+        // The layout coordinates can change before the native hit-test surface.
+        awaitFrame(SystemClock.uptimeMillis() + 12000);
         until("(()=>{const e=" + select + ",r=e.getBoundingClientRect();"
             + "return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()");
         JSONArray xy = new JSONArray(read("(()=>{const r=" + select + ".getBoundingClientRect();"
@@ -137,22 +168,26 @@ public final class Checks extends Instrumentation {
         }
     }
 
-    private double play(String selector, String path) throws Exception {
-        int n = Integer.parseInt(read("qaAudio.length"));
+    private double play(String selector, String paths) throws Exception {
+        int n = Integer.parseInt(read("qaPlayback.count()"));
         press(selector);
-        step = "audio " + path;
-        String a = "qaAudio[" + n + "]";
-        until("qaAudio.length===" + (n+1) + " && " + a + ".ended && !" + a + ".error");
-        until("new URL(" + a + ".src).pathname===" + path);
-        double seconds = Double.parseDouble(read(a + ".duration"));
+        step = "audio " + paths;
+        String playback = "qaPlayback.result(" + n + ",[" + paths + "])";
+        until(playback);
+        JSONObject ended = new JSONObject(read(playback));
+        double seconds = ended.getDouble("seconds");
         if (!(seconds > 0.3 && seconds < 5)) throw new AssertionError("Audio duration");
-        report(step + " ended " + seconds);
+        report("audio " + ended.getString("path") + " via " + ended.getString("route") + " ended " + seconds);
         return seconds;
     }
 
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
+            try (BufferedReader script = new BufferedReader(new InputStreamReader(
+                    getTargetContext().getAssets().open("observe.js"), StandardCharsets.UTF_8))) {
+                observer = script.lines().collect(java.util.stream.Collectors.joining("\n"));
+            }
             Intent intent = new Intent(getTargetContext(), Probe.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             probe = (Probe) startActivitySync(intent);
             web = probe.web;
@@ -204,9 +239,7 @@ public final class Checks extends Instrumentation {
             until("document.querySelector('dialog.sound-guide[open] [data-part][aria-pressed=true]')?.textContent==='ʊ'");
             play("[data-pair='full']", "'/voices/pair-full.mp3'");
             play("[data-pair='fool']", "'/voices/pair-fool.mp3'");
-            press("[data-sound='start']");
-            until("qaAudio.at(-1).ended && ['/voices/pair-full.mp3','/voices/pair-fool.mp3']"
-                + ".includes(new URL(qaAudio.at(-1).src).pathname)");
+            play("[data-sound='start']", "'/voices/pair-full.mp3','/voices/pair-fool.mp3'");
             until("document.querySelectorAll('.sound-guide [data-pair]:enabled').length===2");
             press("[data-pair='full']");
             until("document.querySelector('.sound-guide .sound-win')");
@@ -218,6 +251,13 @@ public final class Checks extends Instrumentation {
             result.putString("result", "ANDROID_STUDY_OK");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable failure) {
+            if (web != null && probe.rendererExit == null) {
+                try {
+                    result.putString("playback", read("window.qaPlayback?.trace()", 3));
+                } catch (Exception | AssertionError unavailable) {
+                    result.putString("playback", "No trace available");
+                }
+            }
             result.putString("failedStep", step);
             result.putString("kind", failure.toString());
             finish(Activity.RESULT_CANCELED, result);

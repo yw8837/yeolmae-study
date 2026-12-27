@@ -162,6 +162,8 @@ window.wordViews = function ({esc, icon, button, go, number}) {
     const illustration=pictureFor(entry);
     const message = mode === "browse" ? "다시 보기" : `${mode==="learn"?"첫 시도 · ":mode==="check"?"7일 확인 · ":""}${correct?"정답":input?"오답":"답을 봤어요. 정답 수는 그대로예요."}`;
     const dictionary=entry.type==="dictionary";
+    const original=mode==="check" && !dictionary
+      ? `<details class="word-original"><summary>처음 배운 예문</summary><p lang="${entry.lang}">${esc(entry.example)}</p><p>${esc(entry.translation)}</p></details>` : "";
     const assemble=window.Spelling?.canPlay(entry);
     const translation = mode==="check" ? entry.probeTranslation : entry.translation;
     const model = dictionary?entry.definition:mode === "check" ? entry.probe.replace("___", entry.term) : entry.example;
@@ -180,10 +182,11 @@ window.wordViews = function ({esc, icon, button, go, number}) {
         ${translation ? `<p class="word-translation">${esc(translation)}</p>` : ""}</div>
         ${button(icon("sound")+'<span class="sr-only">'+(dictionary?"풀이 듣기":"예문 듣기")+'</span>',"hearExample","button word-listen")}
       </div>
-      ${dictionary?`${mode==="check"?'<p class="word-caption">7일 뒤 같은 뜻풀이로 확인했어요.</p>':""}<details class="word-original"><summary>등록된 표제어·동의 표기 ${number(entry.answers.length)}개</summary><p lang="${entry.lang}">${entry.answers.map(esc).join(" · ")}</p><p>이 항목에 실린 표기 중 하나를 쓰면 정답이에요.</p></details>`:mode === "check" ? `<details class="word-original"><summary>처음 배운 예문</summary><p lang="${entry.lang}">${esc(entry.example)}</p><p>${esc(entry.translation)}</p></details>` : ""}
+      ${dictionary?`${mode==="check"?'<p class="word-caption">7일 뒤 같은 뜻풀이로 확인했어요.</p>':""}<details class="word-original"><summary>등록된 표제어·동의 표기 ${number(entry.answers.length)}개</summary><p lang="${entry.lang}">${entry.answers.map(esc).join(" · ")}</p><p>이 항목에 실린 표기 중 하나를 쓰면 정답이에요.</p></details>` : ""}
       ${feedback.picked?journey.prior(feedback):!correct && input ? assemble ? window.Spelling.contrast(input,entry.term,esc) : `<p class="muted word-caption">내가 쓴 답 · ${esc(input)}</p>` : ""}
       ${assemble?'<div class="assemble-slot"></div>':""}
       <div class="word-actions">${assemble?'<button type="button" data-assemble class="button '+(correct?'secondary':'primary')+'">가리고 조립하기</button>':""}${button(next+" "+icon("arrow"),"nextWord",assemble&&!correct?"button secondary":"button primary")}${feedback.session?"":go("여기서 마치기","records","button quiet")}</div>
+      ${original}
       ${feedback.session?go("여기서 마치기","lobby","text-link voca-finish-link"):""}
       ${window.WordRound?.entry(entry.id)?'<p class="voca-audio-note" data-voice-status aria-live="polite">AI 합성 음성</p>':""}</article>`;
   }

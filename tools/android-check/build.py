@@ -28,6 +28,7 @@ def build():
          *sorted((out/"classes").rglob("*.class")))
     with ZipFile(out/"unsigned.apk", "a") as z:
         z.write(out/"dex/classes.dex", "classes.dex")
+        z.write(src/"observe.js", "assets/observe.js")
     step(tools/"zipalign.exe", "-f", "4", "unsigned.apk", "aligned.apk")
     key = out/"disposable-debug.p12"
     if not key.exists():

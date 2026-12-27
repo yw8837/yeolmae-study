@@ -324,6 +324,15 @@
  .voca-pick{gap:6px}
  .voca-pick button:not(.quiet){min-height:46px;padding:6px 10px}
 }
+/* Leave the first example available without putting an extra row before Next. */
+.voca-page [data-word-feedback] .word-actions + .word-original{margin:8px 0 0}
+@media(max-width:600px) and (max-height:660px){
+ .voca-page [data-word-feedback] .word-context{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 8px}
+ .voca-page [data-word-feedback] .word-context>div{display:contents}
+ .voca-page [data-word-feedback] .word-context blockquote{font-size:1.05rem;line-height:1.42}
+ .voca-page [data-word-feedback] .word-context .word-listen{grid-area:1/2}
+ .voca-page [data-word-feedback] .word-context .word-translation{grid-column:1/-1}
+}
 @media(min-width:760px){
  .voca-page{padding-inline:8px}
  .page-words:has(.voca-page) .word-title{margin-bottom:12px}

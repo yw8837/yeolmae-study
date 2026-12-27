@@ -426,7 +426,7 @@ package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용�
 package_files.extend("site/"+name for name in word_voices)
 package_files.extend(["tools/data/word-voices.json","tools/data/course-voices.json","docs/단어장-설계조사.md"])
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs/ui-qa").glob("voca-*.png")))
-package_files.extend("tools/android-check/"+name for name in ("AndroidManifest.xml","Checks.java","Probe.java","build.py","README.md"))
+package_files.extend("tools/android-check/"+name for name in ("AndroidManifest.xml","Checks.java","Probe.java","build.py","observe.js","README.md"))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs").glob("vocab-*.md")))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/'tools/data/alphabet').glob('*.mp3')))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/'tools/data/young-audio').glob('*.mp3')))

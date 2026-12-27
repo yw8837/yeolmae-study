@@ -1447,7 +1447,17 @@ SOFTWARE.
         const task=app.querySelector(".voca-page, .word-exercise");
         const top=task.getBoundingClientRect().top;
         const head=app.querySelector(".masthead")?.getBoundingClientRect().bottom || 0;
-        if((task.classList.contains("voca-page") && scrollY>0) || top<head || top>window.innerHeight-100)
+        const notebook=task.classList.contains("voca-page");
+        const next=notebook && target.matches("[data-word-feedback]") && target.querySelector('[data-action="nextWord"]');
+        if(next && innerWidth<=600 && innerHeight<=740){
+          // Make room for the answer before the fixed navigation. A long
+          // sentence keeps its opening line, even when it needs scrolling.
+          const bar=app.querySelector(".mobile-nav");
+          const limit=bar?.offsetHeight?bar.getBoundingClientRect().top:innerHeight;
+          const need=scrollY+next.getBoundingClientRect().bottom+10>limit;
+          const offset=need?Math.max(0,scrollY+top-head-5):0;
+          window.scrollTo({top:offset,behavior:"instant"});
+        } else if((notebook && scrollY>0) || top<head || top>window.innerHeight-100)
           window.scrollTo({top:0,behavior:"instant"});
       }
     } else if (view === "quiz" && (position !== lastPosition || previousFeedbackFocus)) {

@@ -12,6 +12,7 @@
     }
     function status(fallback,f) {
       if(!f.session)return fallback;
+      if(f.mode==="check" && f.correct)return "정답! 새 문장에서 떠올렸어요.";
       if(f.session.mark==="studied")return "가리고 써서 맞혔어요!";
       if(f.session.mark==="heard")return "소리 듣고 맞혔어요. 다음엔 혼자 써 봐요.";
       if(f.session.mark==="aided")return "힌트를 보고 직접 써서 맞혔어요.";
