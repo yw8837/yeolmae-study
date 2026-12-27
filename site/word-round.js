@@ -136,6 +136,7 @@
     const draftId=p.wordDraft?.mode==="learn" && p.wordDraft.id;
     const options={levelOnly:true,extraNew:true,exclude:answered,priority:carry,
       defer:new Set(r?.rest),review:!!r?.review,spaceSets:!r?.review,
+      dueFirst:!!previous && !r, lastSlot:r?.limit===rows.length+1,
       resumeId:assistedId || draftId};
     let task;
     if(retry)task={mode:"again",entry:byId.get(queued[0].id)};
@@ -381,9 +382,16 @@
     const current=ongoing.task;
     if(current?.assisted || current && p.wordDraft?.id===current.entry.id)
       return {title:"단어장 이어서",note:"풀던 단어부터",op:"open",cta:"이어서 풀기"};
-    const {lang,level}=p.wordPrefs;
-    const t=r && r.day!==day ? memory.next(p,window.MALSSI_WORDS,lang,level,now,
-      {review:true,levelOnly:true,priority:remembered(r)}) : current;
+    // A return through the home card can include a new word. The separate
+    // review tab and a paused exercise retain their original scope.
+    const t=current;
+    if(t?.hasNew && (t.mode==="practice" || t.mode==="check")){
+      if(t.pinned)return {title:"내가 고른 단어",note:"복습 뒤 새 단어도 있어요",op:"open",cta:"골라 둔 단어부터"};
+      const note=t.mode==="check"?"새 문장으로 기억을 확인해요":
+        t.priorityDue?"헷갈렸던 단어 "+t.priorityDue+"개":"지난 단어부터 떠올려요";
+      return {title:"복습과 새 단어",note,op:"open",
+        cta:ongoing.size+"개로 한 판"};
+    }
     if(t?.mode==="check")return {title:"7일 뒤 기억 확인",note:"새 문장에서 떠올려요",op:"review",
       cta:Math.min(t.checks,SIZE)+"개부터 확인하기"};
     if(t?.mode==="practice"){

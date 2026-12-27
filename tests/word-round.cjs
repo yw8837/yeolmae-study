@@ -337,9 +337,26 @@ assert.equal(from(noDue).task.assisted,true);
 const answeredAll=create();
 for(let i=0;i<5;i++)answer(answeredAll,"solo");
 assert.equal(R.invitation(answeredAll,day(0),START).op,"more");
-assert.equal(R.invitation(answeredAll,day(1),time(1)).op,"review");
-assert.equal(R.invitation(answeredAll,day(7),time(7)).op,"review");
-assert.match(R.invitation(answeredAll,day(7),time(7)).cta,/확인/);
+// The regular home button starts with a due item, then leaves space
+// for a new one. Explicit review remains review-only, all five questions.
+for(const when of [1,7]){
+  const card=R.invitation(answeredAll,day(when),time(when));
+  assert.equal(card.op,"open");
+  assert.ok(card.title.includes("새 단어"));
+  const returning=clone(answeredAll),focused=clone(answeredAll);
+  const expected=when===7?"check":"practice";
+  assert.equal(from(returning,when).task.mode,expected);
+  op(focused,"review",when);
+  for(let i=0;i<5;i++){
+    assert.equal(from(focused,when).task.mode,expected);
+    answer(focused,"solo",when);
+  }
+  assert.ok(from(focused,when).review && from(focused,when).result);
+  assert.equal(focused.wordMemory.records.length,5);
+  for(let i=0;i<5;i++)answer(returning,"solo",when);
+  assert.ok(from(returning,when).result);
+  assert.ok(returning.wordMemory.records.length>5);
+}
 // Even after three fast rounds, failed words do not take over the next game.
 const fast=create(), rapid=[];
 for(let i=0;i<3;i++){
@@ -398,3 +415,47 @@ for(const change of [
 }
 assert.ok(R.valid({}));
 console.log("WORD_ROUND_OK",words,"terms, typed and assisted, retry/stop, changed cues, return, deferred checks, tier isolation, imports");
+
+// Simulate one set per visit. A learner who misses every fourth answer
+// used to stay at 28 different words for months, even in the 80-word N1 deck.
+// Each tier is independent. A first delayed check is a new prompt, not a win.
+{
+  let completed=0,delayed=0,attempts=0;
+  const tiers=new Set(deck.filter(e=>R.entry(e.id)).map(e=>e.lang+e.level));
+  for(const key of tiers){
+    const q=create(key.slice(0,2),Number(key.slice(2)));
+    const total=deck.filter(e=>R.entry(e.id) && e.lang+e.level===key).length;
+    const known=new Set(),probes=new Set();
+    for(let d=0;d<total+30 && probes.size<total;d++){
+      const launch=R.invitation(q,day(d),time(d));
+      if(launch?.op==="review")R.command(q,day(d),"review",null,time(d));
+      const started=known.size, batch=new Set();
+      let set=from(q,d);
+      while(set.task){
+        const t=set.task, id=t.entry.id;
+        assert.equal(t.entry.lang+t.entry.level,key);
+        assert.ok(batch.size<5 && !batch.has(id),id+" repeated in a set");
+        batch.add(id);
+        if(t.mode==="learn"){
+          assert.ok(!known.has(id) && !set.review,id);
+          known.add(id);
+        }
+        if(t.mode==="check"){
+          assert.ok(known.has(id) && !t.canPick && !t.heard && !t.studying,id);
+          assert.equal(t.prompt,t.entry.probe);
+          assert.ok(t.lagMs>=7*DAY);
+          probes.add(id);
+        }
+        answer(q,(++attempts%4===0)?"wrong":"solo",d);
+        set=from(q,d);
+      }
+      if(started<total)assert.ok(known.size>started,key+" stalled on "+d);
+    }
+    assert.equal(known.size,total,key);
+    assert.equal(probes.size,total,key);
+    completed+=known.size;
+    delayed+=probes.size;
+  }
+  assert.equal(completed,628);
+  console.log("WORD_TIMELINE_OK",tiers.size,"tiers,",completed,"introduced,",delayed,"delayed checks,",attempts,"answers");
+}

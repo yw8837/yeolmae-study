@@ -19,7 +19,11 @@ activities = ("picnic", "cafe", "signs", "mini")
 assets.extend(["vendor/ts-fsrs-6.0.1.js","vendor/ts-fsrs-LICENSE.txt"])
 assets.extend(["word-round.js", "word-pictures.js", "course-sounds.js", "word-sounds.js", "word-journey.js", "word-round.css",
                "sound-pairs.js", "sound-guide.js", "sound-guide.css"])
-word_voices=sorted((site/"voices").glob("*.mp3"))
+# The worker, HTML and zip each need the same short clips. On removable
+# storage a second or third open of thousands of files dominates build time.
+word_voices={"voices/"+p.name:p.read_bytes() for p in sorted((site/"voices").glob("*.mp3"))}
+voice_marker='/* EMBED_WORD_VOICES */'
+
 assets.append("sign-posts.js")
 assets.extend(f"{name}.{ext}" for name in activities for ext in ("js", "css"))
 picture_atlases = ["early-pictures.webp", "word-pictures.webp"]
@@ -136,10 +140,11 @@ def outputs():
     # The Japanese reading lesson has a full recording in addition to the letter buttons.
     precache.append("audio/foundation-ja.mp3")
     def checksum(name):
-        digest=hashlib.sha256((site/name).read_bytes()).digest()
+        data=word_voices[name] if name in word_voices else (site/name).read_bytes()
+        digest=hashlib.sha256(data).digest()
         return "sha256-"+base64.b64encode(digest).decode("ascii")
     audio=['young-bank.js']+sorted('audio/'+p.name for p in (site/'audio').glob('*.mp3'))
-    audio.extend("voices/"+p.name for p in word_voices)
+    audio.extend(word_voices)
     worker = """const CACHE = 'malssi-@REV@';
 const PATHS = @ASSETS@;
 const INTEGRITY = @INTEGRITY@;
@@ -325,8 +330,7 @@ self.addEventListener('fetch', event => {
             source = "\n".join(korean_catalog() if name=="graded-ko.js" else (site/name).read_text(encoding="utf8")
                                for name in graded_data + ["young-bank.js"]) + "\n" + source
         if match[1] == "word-sounds.js":
-            voices={p.stem:uri(p,"audio/mpeg") for p in word_voices}
-            source="window.portableWordSounds="+json.dumps(voices)+";\n"+source
+            source="window.portableWordSounds="+voice_marker+";\n"+source
         if match[1] == "ui.js":
             notice = (site/"vocab-licenses/JMDICT-READINGS.txt").read_text(encoding="utf-8")
             source = "window.portableReadingNotice = " + json.dumps(notice) + ";\n" + source
@@ -343,6 +347,8 @@ self.addEventListener('fetch', event => {
     html=html.replace('trip.webp',uri(site/'trip.webp','image/webp'))
     for atlas in picture_atlases:
         html=html.replace(atlas,uri(site/atlas,'image/webp'))
+    if html.count(voice_marker)!=1:
+        raise SystemExit("Missing or ambiguous word voice insertion point")
     return {site/'sw.js':worker,root/'열매스터디.html':html}
 parser=argparse.ArgumentParser()
 parser.add_argument('--check',action='store_true')
@@ -377,8 +383,20 @@ elif current_recordings!=bound_recordings:
 # comparison. Bound the encoding buffer as well, before the atomic replace.
 def text_blocks(value):
     size=64*1024
-    for start in range(0,len(value),size):
-        yield value[start:start+size]
+    # Keep the large ASCII audio bank out of the Unicode HTML string.
+    # Emit the same ordered object and whitespace as json.dumps(dict).
+    before,marker,after=value.partition(voice_marker)
+    for start in range(0,len(before),size):
+        yield before[start:start+size]
+    if not marker:
+        return
+    yield "{"
+    for i,(name,data) in enumerate(word_voices.items()):
+        key=json.dumps(Path(name).stem)
+        yield (", " if i else "")+key+': "data:audio/mpeg;base64,'+base64.b64encode(data).decode("ascii")+'"'
+    yield "}"
+    for start in range(0,len(after),size):
+        yield after[start:start+size]
 
 def matches_text(path,value):
     if not path.exists(): return False
@@ -398,12 +416,12 @@ archive=root/'열매스터디-배포.zip'
 package_files=['site/'+n for n in assets+['sw.js','_headers','_redirects']]+['wrangler.jsonc','README.md','docs/배포.md','docs/학습설계.md','docs/이용권과첫학습.md']
 # Ship the reproducible sources and checks (including tests/young-audio.py) alongside the deployable site.
 package_files += [path.relative_to(root).as_posix() for folder in ('tools','tests')
-                  for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs','.js')]
+                  for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs','.js','.capnp')]
 package_files += sorted(p.relative_to(root).as_posix() for folder in ('migrations','server') for p in (root/folder).glob('*') if p.is_file())
 package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools/data').glob('graded-*') if p.is_file())
 package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools').glob('graded_*.tsv') if p.is_file())
 package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용자-모집.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
-package_files.extend("site/voices/"+p.name for p in word_voices)
+package_files.extend("site/"+name for name in word_voices)
 package_files.extend(["tools/data/word-voices.json","tools/data/course-voices.json","docs/단어장-설계조사.md"])
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs/ui-qa").glob("voca-*.png")))
 package_files.extend("tools/android-check/"+name for name in ("AndroidManifest.xml","Checks.java","Probe.java","build.py","README.md"))
@@ -454,13 +472,25 @@ package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어
                       'docs/ui-qa/어휘한판-결과.png', 'docs/화면레퍼런스.md', 'AGENTS.md',
                       '.agents/skills/yeolmae-study-harness/SKILL.md'])
 if not args.check:
-    with ZipFile(archive,'w',ZIP_DEFLATED) as bundle:
-        for name in package_files: bundle.write(root/name,name)
+    # Do not truncate a usable release when a build is interrupted.
+    with NamedTemporaryFile(dir=root,prefix=archive.name+'.',suffix='.tmp',delete=False) as target:
+        pending=Path(target.name)
+    try:
+        with ZipFile(pending,'w',ZIP_DEFLATED) as bundle:
+            for name in package_files:
+                if name.startswith("site/voices/"):
+                    bundle.writestr(name,word_voices[name.removeprefix("site/")])
+                else:
+                    bundle.write(root/name,name)
+        pending.replace(archive)
+    finally:
+        pending.unlink(missing_ok=True)
 else:
     with ZipFile(archive) as bundle:
         assert set(bundle.namelist())==set(package_files)
         for name in package_files:
-            assert bundle.read(name)==(root/name).read_bytes(), name
+            data=word_voices[name.removeprefix("site/")] if name.startswith("site/voices/") else (root/name).read_bytes()
+            assert bundle.read(name)==data, name
     print('RELEASE_OK')
 
 

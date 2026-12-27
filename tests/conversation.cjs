@@ -154,7 +154,10 @@ vm.runInContext(read("ui"),uiContext,{filename:"ui.js"});
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function click(action) {
   const button={dataset:{action},hasAttribute:key=>key==="data-action"};
-  app.onclick({target:{closest:selector=>selector===".skip-link"?null:button},preventDefault(){}});
+  // Only [data-action] matches this button. IPA and daily listening are
+  // separate controls with their own event delegation.
+  const closest=selector=>selector.split(",").some(part=>part.trim()==="[data-action]")?button:null;
+  app.onclick({target:{closest},preventDefault(){}});
 }
 let rendered=0;
 for(const course of courses) for(const level of course.levels) for(const base of level.items.filter(q=>q.kind==="speak")) {

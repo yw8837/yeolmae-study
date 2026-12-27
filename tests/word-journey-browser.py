@@ -265,12 +265,13 @@ def verify(browser, base):
     # Yesterday's missed cards are eligible first, not the last answer seen.
     page.clock.set_fixed_time(START+timedelta(days=1))
     page.goto(base)
+    expect(f("#trial-round")).to_contain_text("복습과 새 단어")
     expect(f("#trial-round")).to_contain_text("헷갈렸던 단어 3개")
     save("return")
     tap("#trial-round [data-notebook-link]")
     expect(question).to_have_attribute("data-word-mode","practice")
     expect(f("#word-answer")).to_have_attribute("data-id","deck-en-book")
-    expect(f("[data-word-round=hint],[data-word-round=letter]")).to_have_count(0)
+    expect(f("[data-word-round=hint],[data-word-round=letter],.voca-clue .picture-tile,.voca-clue [data-word-voice]")).to_have_count(0)
     submit("book")
     assert profile()["answered"]==1
     # Switching language or proficiency must not reveal or postpone the pending transfer.

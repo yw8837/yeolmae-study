@@ -57,7 +57,15 @@ def verify(browser, base, portable=False):
     for lang, identifier, tile in (("en", "deck-en-book", "book"), ("ja", "deck-ja-n5-01", "water")):
         page.goto(base + "?lang=" + lang + "#words")
         expect(page.locator("#word-answer")).to_have_attribute("data-id", identifier)
-        expect(page.locator(".word-picture")).to_have_count(0)
+        # A first lesson can show a picture by the translated clue. Its
+        # accessible name must not say the target or link to the answer.
+        learn=page.locator('[data-word-mode="learn"] .voca-clue')
+        art=learn.locator(f'.word-picture .tile-{tile}[role="img"]')
+        expect(art).to_be_visible()
+        decode(art)
+        label=art.get_attribute("aria-label")
+        assert label and all(v not in label for v in ("book","水","みず")),label
+        expect(learn.locator("[data-word-picture],.ipa-key,.us-ipa")).to_have_count(0)
         page.locator("[data-unknown]").click()
         expect(page.locator(f"[data-word-feedback] .tile-{tile}")).to_be_visible()
         decode(page.locator(f"[data-word-feedback] .tile-{tile}"))

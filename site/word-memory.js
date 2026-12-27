@@ -242,11 +242,15 @@
     }
     let entry, mode;
     const resume=options.resumeId && fresh.find(e=>e.id===options.resumeId);
-    if(resume){
-      entry=resume; mode="learn";
-    } else if (checks.length && (options.review || pins.has(checks[0].id) || streak("check") < 2 || (!fresh.length && !practices.length))) {
+    // When due reviews fill every set, a learner can stop seeing new words.
+    // Leave room for one unseen word. Explicit review sets have no fresh items.
+    const offerNew=options.lastSlot && fresh.length &&
+      !Array.from(options.exclude || []).some(id=>records.get(id)?.exposures===1);
+    if(resume || offerNew){
+      entry=resume || fresh[0]; mode="learn";
+    } else if (checks.length && (options.review || options.dueFirst || pins.has(checks[0].id) || streak("check") < 2 || (!fresh.length && !practices.length))) {
       entry = checks[0]; mode = "check";
-    } else if (practices.length && (options.review || pins.has(practices[0].id) || options.priority?.includes(practices[0].id))) {
+    } else if (practices.length && (options.review || options.dueFirst || pins.has(practices[0].id) || options.priority?.includes(practices[0].id))) {
       entry = practices[0]; mode = "practice";
     } else if (practices.length && (streak("learn", recent.filter(e => e.kind !== "check")) >= 2 || !fresh.length)) {
       entry = practices[0]; mode = "practice";
@@ -259,7 +263,7 @@
     } else return null;
     const r = records.get(entry.id), summary = stats(profile, entries, lang, now);
     return {entry, mode, ...(options.levelOnly?{
-      available:checks.length+practices.length+fresh.length, checks:checks.length, pinned:pins.has(entry.id),
+      available:checks.length+practices.length+fresh.length, hasNew:fresh.length>0, checks:checks.length, pinned:pins.has(entry.id),
       priorityDue:practices.filter(e=>options.priority?.includes(e.id)).length
     }:{}), prompt: entry.type === "dictionary" ? entry.definition : mode === "check" ? entry.probe : entry.gap,
       measurement:entry.type === "dictionary" ? "same-definition" : "sentence-transfer",

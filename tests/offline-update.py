@@ -73,6 +73,11 @@ CACHE=WORKER.split("'")[1]
 FILES=json.loads(re.search(r"const PATHS = (.+);",WORKER)[1])
 AUDIO=sorted(p.relative_to(SITE).as_posix() for p in (SITE/"audio").glob("*.mp3"))
 CLIP,OTHER=AUDIO[:2]
+# Never download the entire word bank on install. A partial request for
+# a word must save the full validated MP3 for replay after an update.
+WORDS=["voices/"+k+".mp3" for k in ("deck-en-book","deck-ja-n5-01","core-ja0-001",
+       "core-en0-001","core-ko1-001","pair-full","contrast-fool","echo-01")]
+UNPLAYED="voices/pair-fool.mp3"
 GUEST={"access":{"plan":"free","billingEnabled":False},"providers":{"google":True,"kakao":True},"user":None}
 
 
@@ -136,6 +141,16 @@ def verify(ctx,engine,url,server=None):
         wait_until(page,"navigator.serviceWorker.controller?.state==='activated'")
         check_cache(page,CACHE,FILES)
         assert not page.evaluate("async()=>!!(await caches.match('young-bank.js'))")
+        assert page.evaluate("""async paths=>{
+          for(const p of paths) if(await caches.match(p)) return false;
+          return true;
+        }""",WORDS+[UNPLAYED])
+        for path in WORDS:
+            assert page.evaluate("""async path=>{
+              const r=await fetch(path,{headers:{Range:'bytes=50-99'}});
+              return r.status===206 && (await r.arrayBuffer()).byteLength===50;
+            }""",path),path
+        check_cache(page,CACHE,WORDS)
         # A complete response, not a partial range, must survive the update.
         assert page.evaluate("""async path=>{
           const r=await fetch(path,{headers:{Range:'bytes=50-99'}});
@@ -186,7 +201,7 @@ def verify(ctx,engine,url,server=None):
             assert play.evaluate("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting")
             expect(play.locator('.picnic-caption')).to_contain_text("2 / 3")
             snapshot(play,out,"playing")
-            check_cache(page,"malssi-test-1",FILES+[CLIP,"young-bank.js"])
+            check_cache(page,"malssi-test-1",FILES+WORDS+[CLIP,"young-bank.js"])
             assert not page.evaluate("async path=>!!await (await caches.open('malssi-test-1')).match(path)",OTHER)
             # A recording downloaded after installation also carries forward.
             assert play.evaluate("async path=>(await fetch(path)).ok",AUDIO[2])
@@ -248,7 +263,7 @@ def verify(ctx,engine,url,server=None):
             # recovery wasn't able to finish during worker activation.
             assert again.evaluate("async path=>(await fetch(path)).ok",AUDIO[2])
             wait_until(again,"async n=>!await caches.has(n)",arg=CACHE,timeout=45)
-        check_cache(again,active,FILES+[CLIP,"young-bank.js"])
+        check_cache(again,active,FILES+WORDS+[CLIP,"young-bank.js"])
         if server:
             check_cache(again,active,[AUDIO[2]])
         assert not again.evaluate("async path=>!!await caches.match(path)",OTHER)
@@ -256,7 +271,31 @@ def verify(ctx,engine,url,server=None):
           const r=await fetch(file,{headers:{Range:'bytes=0-49'}});
           return r.status===206 && (await r.arrayBuffer()).byteLength===50;
         }""",CLIP)
+        assert not again.evaluate("async path=>!!await caches.match(path)",UNPLAYED)
+        # Confirm audio samples, not only status codes, are usable offline.
+        assert again.evaluate("""async paths=>{
+          const audio=new OfflineAudioContext(1,1,24000);
+          for(const path of paths){
+            const bytes=await (await fetch(path)).arrayBuffer();
+            const sound=await audio.decodeAudioData(bytes);
+            if(sound.duration<.3 || !sound.getChannelData(0).some(x=>Math.abs(x)>.01))return false;
+          }
+          return true;
+        }""",WORDS)
+        if engine=="chromium":
+            again.goto(url+"?lang=en#words",timeout=45000)
+            again.evaluate("""()=>{
+              window.wordEnds=[];
+              const play=HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play=function(){
+                this.addEventListener("ended",()=>wordEnds.push(new URL(this.currentSrc).pathname),{once:true});
+                return play.call(this);
+              };
+            }""")
+            again.locator("[data-word-voice]").tap()
+            wait_until(again,"wordEnds.includes('/voices/deck-en-book.mp3')")
         assert not errors,errors
+        print("SAVED_WORDS_OK",engine,len(WORDS),"on-demand clips, complete files, offline decode, unused file absent")
         print("OFFLINE_RELEASE_OK",engine,len(FILES),"verified files, N1 and cached audio offline",
               "stale install/update rejected, retry, two tabs, picnic retained, matching audio migrated" if server else "live")
     finally:

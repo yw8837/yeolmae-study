@@ -27,6 +27,9 @@ function tile(name){
     const art=WordPictures.forEntry(e);
     if(!art)continue;
     assert.equal(e.term,art.term);
+    for(const answer of [e.term,e.reading].filter(Boolean)){
+      assert.ok(!art.description.toLowerCase().includes(answer.toLowerCase()),e.id+" picture names the answer");
+    }
     assert.ok(art.description.length>=3 && !seen.has(e.id),e.id);
     assert.equal(WordPictures.forEntry({...e,term:"mismatch"}),null);
     seen.add(e.id);

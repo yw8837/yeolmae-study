@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../site'),read=name=>fs.readFileSync(path.join(root,name+'.js'),'utf8');
 const host={window:{MALSSI_COURSES:[]}};vm.createContext(host);
-for(const name of ['words','word-deck','core-en','core-ja','japanese','foundations'])vm.runInContext(read(name),host,{filename:name+'.js'});
+for(const name of ['words','word-deck','core-en','core-ja','japanese','foundations','word-pictures'])vm.runInContext(read(name),host,{filename:name+'.js'});
 vm.runInContext(read('word-view'),host);
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const view=host.window.wordViews({esc:escape,icon:()=>'',number:String,button:(text,action)=>`<button data-action="${action}">${text}</button>`,go:text=>text});

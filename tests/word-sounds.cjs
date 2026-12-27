@@ -194,3 +194,41 @@ for(const p of S.pairs){
   }
 }
 console.log("WORD_SOUNDS_OK",ids.size,"MP3s",covered,"core words",S.pairs.length,"English pairs",J.pairs.length,"Japanese pairs",allIPA.size,"IPA keys",Object.keys(window.StudyIPA).length,"headwords");
+
+// Repeat with a reproducible shuffle. A miss may return first on the next
+// visit, but neither of the two fresh comparisons should give away yesterday.
+const savedRandom=Math.random;
+try{
+  let seed=1729;
+  Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(const code of ["ko","en","ja"]){
+    const game=window.SoundPairs.forLanguage(code);
+    if(code==="ko"){assert.equal(game,null);continue;}
+    let prior, due=null, back=0;
+    const covered=new Set(), days=365;
+    for(let d=0;d<days;d++){
+      const date=new Date(Date.UTC(2026,0,d+1)).toISOString().slice(0,10);
+      const run=game.daily(prior,date), deck=game.deal(run.first,run.skip);
+      assert.equal(run.done,false,date);
+      assert.equal(run.review,!!due,date);
+      if(due){assert.equal(deck[0],due,date);back++;}
+      assert.equal(deck.length,3,date);
+      const heard=new Set(run.skip.flatMap(p=>p.terms));
+      for(const p of deck){
+        covered.add(p);
+        if(p!==due)for(const term of p.terms)assert.ok(!heard.has(term),date+" "+term);
+      }
+      assert.equal(new Set(deck.map(p=>p.sounds.slice().sort().join("/"))).size,3);
+      assert.equal(new Set(deck.flatMap(p=>p.terms)).size,6);
+      const row=deck.map((pair,i)=>({pair,heard:!(d%5===0 && i===1),win:!(d%3===0 && i===2)}));
+      prior=game.summary(date,row);
+      assert.ok(game.validSet(prior));
+      const again=game.daily(prior,date);
+      assert.ok(again.done && !again.review,date);
+      assert.equal(new Set([...deck,...game.deal(again.first,again.skip)].flatMap(p=>p.terms)).size,12);
+      due=(row.find(a=>a.heard&&!a.win)||row.find(a=>!a.heard))?.pair;
+    }
+    assert.equal(covered.size,game.pairs.length);
+    console.log("SOUND_CALENDAR_OK",code,days,"synthetic days,",back,"first reviews,",covered.size,"different pairs");
+  }
+}finally{Math.random=savedRandom;}
