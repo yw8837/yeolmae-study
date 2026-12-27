@@ -36,6 +36,40 @@ def transcribe(seq):
 
 # Editorial pronunciations for uncovered words and the senses in the lessons.
 manual=dict(line.split() for line in """
+abstract ˈæbˌstɹækt
+accent ˈækˌsɛnt
+addict ˈæˌdɪkt
+advertisement ˌædvɚˈtaɪzmənt
+arithmetic əˈɹɪθmətɪk
+around əˈɹaʊnd
+associate əˈsoʊsiˌeɪt
+combine kəmˈbaɪn
+concrete ˈkɑnkɹit
+console kənˈsoʊl
+convert kənˈvɝt
+convict kənˈvɪkt
+coordinate koʊˈɔɹdəˌneɪt
+costume ˈkɑstum
+deliberate dɪˈlɪbɚˌeɪt
+detach dɪˈtætʃ
+diffuse dɪˈfjuz
+discharge ˈdɪsˌtʃɑɹdʒ
+discount ˈdɪskaʊnt
+essay ˈɛˌseɪ
+exploit ɪkˈsplɔɪt
+extract ɪkˈstɹækt
+graduate ˈɡɹædʒuˌeɪt
+impact ˈɪmpækt
+incense ˈɪnˌsɛns
+insult ˈɪnˌsʌlt
+presenter pɹɪˈzɛntɚ
+radiate ˈɹeɪdiˌeɪt
+rebel ɹɪˈbɛl
+recall ɹɪˈkɔl
+reverberate ɹɪˈvɝbɚˌeɪt
+subordinate səˈbɔɹdənət
+survey ˈsɝˌveɪ
+torment tɔɹˈmɛnt
 generalizable ˈdʒɛnəɹəˌlaɪzəbəl
 reproducible ˌɹipɹəˈdusəbəl
 baseball ˈbeɪsˌbɔl
@@ -174,6 +208,128 @@ venomously ˈvɛnəməsli
 washbowl ˈwɑʃˌboʊl
 woodcarving ˈwʊdˌkɑɹvɪŋ
 worktable ˈwɝkˌteɪbəl
+monday ˈmʌndeɪ
+tuesday ˈtuzdeɪ
+wednesday ˈwɛnzdeɪ
+thursday ˈθɝzdeɪ
+friday ˈfɹaɪdeɪ
+saturday ˈsætɚdeɪ
+sunday ˈsʌndeɪ
+weekend ˈwikˌɛnd
+thirty ˈθɝti
+usually ˈjuʒuəli
+often ˈɔftən
+bedroom ˈbɛdˌɹum
+address ˈædɹɛs
+hospital ˈhɑspɪtəl
+library ˈlaɪˌbɹɛɹi
+photo ˈfoʊtoʊ
+arrive əˈɹaɪv
+enjoy ɪnˈdʒɔɪ
+teenager ˈtinˌeɪdʒɚ
+dentist ˈdɛntɪst
+manager ˈmænɪdʒɚ
+length lɛŋθ
+every ˈɛvɹi
+probably ˈpɹɑbəbli
+without wɪˈðaʊt
+crosswalk ˈkɹɔsˌwɔk
+passport ˈpæsˌpɔɹt
+headache ˈhɛdˌeɪk
+habit ˈhæbɪt
+prefer pɹɪˈfɝ
+decide dɪˈsaɪd
+prepare pɹɪˈpɛɹ
+practice ˈpɹæktɪs
+disagree ˌdɪsəˈɡɹi
+promise ˈpɹɑmɪs
+advice ədˈvaɪs
+suggestion səɡˈdʒɛstʃən
+responsibility ɹɪˌspɑnsəˈbɪləti
+relationship ɹɪˈleɪʃənˌʃɪp
+ability əˈbɪləti
+knowledge ˈnɑlɪdʒ
+instruction ɪnˈstɹʌkʃən
+instead ɪnˈstɛd
+even ˈivən
+carry ˈkɛɹi
+service ˈsɝvɪs
+password ˈpæsˌwɝd
+message ˈmɛsɪdʒ
+upload ˈʌpˌloʊd
+valuable ˈvæljuəbəl
+impossible ɪmˈpɑsəbəl
+excited ɪkˈsaɪtɪd
+responsible ɹɪˈspɑnsəbəl
+accept əkˈsɛpt
+suggest səɡˈdʒɛst
+encourage ɪnˈkɝɪdʒ
+involve ɪnˈvɑlv
+replace ɹɪˈpleɪs
+remove ɹɪˈmuv
+manage ˈmænɪdʒ
+minutes ˈmɪnɪts
+profit ˈpɹɑfɪt
+insurance ɪnˈʃʊɹəns
+retirement ɹɪˈtaɪɚmənt
+arrival əˈɹaɪvəl
+baggage ˈbæɡɪdʒ
+inspection ɪnˈspɛkʃən
+defect ˈdiˌfɛkt
+manufacturer ˌmænjəˈfæktʃəɹɚ
+merchandise ˈmɝtʃənˌdaɪs
+procurement pɹəˈkjʊɹmənt
+termination ˌtɝməˈneɪʃən
+recruitment ɹɪˈkɹutmənt
+directors dəˈɹɛktɚz
+target ˈtɑɹɡɪt
+market ˈmɑɹkɪt
+inquiry ɪnˈkwaɪɹi
+productivity ˌpɹɑdəkˈtɪvəti
+acknowledge əkˈnɑlɪdʒ
+resolve ɹɪˈzɑlv
+analysis əˈnæləsɪs
+hypothesis haɪˈpɑθəsɪs
+interpretation ɪnˌtɝpɹəˈteɪʃən
+research ˈɹiˌsɝtʃ
+ratio ˈɹeɪʃioʊ
+percentage pɚˈsɛntɪdʒ
+probability ˌpɹɑbəˈbɪləti
+precision pɹɪˈsɪʒən
+review ɹɪˈvju
+thesis ˈθisɪs
+theoretical ˌθiəˈɹɛtɪkəl
+significant sɪɡˈnɪfɪkənt
+explicit ɪkˈsplɪsɪt
+diverse dɪˈvɝs
+imply ɪmˈplaɪ
+refer ɹɪˈfɝ
+initially ɪˈnɪʃəli
+deductive dɪˈdʌktɪv
+inductive ɪnˈdʌktɪv
+intrinsic ɪnˈtɹɪnsɪk
+multivariate ˌmʌltiˈvɛɹiət
+parameter pəˈɹæmətɚ
+threshold ˈθɹɛʃˌhoʊld
+regression ɹɪˈɡɹɛʃən
+meta ˈmɛtə
+corroboration kəˌɹɑbəˈɹeɪʃən
+accountability əˌkaʊntəˈbɪləti
+incentive ɪnˈsɛntɪv
+trade-off ˈtɹeɪdˌɔf
+elasticity ɪˌlæˈstɪsəti
+differentiation ˌdɪfəˌɹɛnʃiˈeɪʃən
+biodiversity ˌbaɪoʊdɪˈvɝsəti
+renewable ɹɪˈnuəbəl
+transient ˈtɹænziənt
+purportedly pɚˈpɔɹtɪdli
+intrinsically ɪnˈtɹɪnsɪkli
+invariably ɪnˈvɛɹiəbli
+conversely ˈkɑnvɝsli
+invalidate ɪnˈvæləˌdeɪt
+interpolate ɪnˈtɝpəˌleɪt
+outweigh ˌaʊtˈweɪ
+insofar ˌɪnsoʊˈfɑɹ
 """.strip().splitlines())
 def ipa(term):
     if term in manual:return manual[term]
@@ -181,6 +337,11 @@ def ipa(term):
     return " ".join(manual.get(t) or transcribe(dictionary[t]) for t in re.split("[ -]",term))
 
 data={t:ipa(t) for t in sorted({term.lower() for group in catalog for term in group})}
+# The speaker reads standalone headwords in their citation forms.
+# Do not force these pronunciations on an article inside a longer expression.
+data.update({"a":"eɪ","the":"ði","and":"ænd","of":"ʌv","with":"wɪθ"})
+# The permit in a parking permit is a noun. Elsewhere the verb keeps final stress.
+data["parking permit"]="ˈpɑɹkɪŋ ˈpɝmɪt"
 assert all(part.count("ˈ")<=1 for value in data.values() for part in value.split())
 assert all(re.fullmatch("[a-zɑæɔʌʊɪɛɝɡŋɹʃʒθðəɚˈˌ ]+",v) for v in data.values())
 license=(root/'site/vocab-licenses/CMUdict.txt').read_text(encoding='utf8')

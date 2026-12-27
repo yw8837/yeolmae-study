@@ -65,12 +65,13 @@
       if(soundPending) find("[data-recall-audio]")?.removeAttribute("aria-busy");
       soundPending=false;
       stopYoungAudio?.();
+      window.WordSounds?.stop();
       window.hangulAudio?.stop();
       window.speechSynthesis?.cancel();
     }
     const artwork=card=>window.Picnic.picture(card);
     function sound(card) {
-      if(!picture) return speak(target(card),locales[lang]);
+      if(!picture) return window.WordSounds.exercise(speak,card,lang);
       stop();
       const token=audioToken;
       const live=()=>token===audioToken && game.open && queue[pos]===card;
@@ -97,16 +98,17 @@
     game.setAttribute("aria-labelledby","recall-title");
     const gameName=gameNameFor(lang,picture);
     const scene=window.ScenePlay?.create({game,lang,cards:all,picture,esc,icon,stop,
-      say:text=>picture?playPictureWord(text,()=>{
+      say:(text,word)=>picture?playPictureWord(text,()=>{
         const tip=find(".bag-tip");
         if(tip) tip.textContent="소리가 안 나요. 그림자를 보고 찾아요.";
-      }):speak(text,locales[lang]),aloud:vm.profile.gradedVocab?.readAloud!==false});
+      }):word?window.WordSounds.exercise(speak,word,lang):speak(text,locales[lang]),aloud:vm.profile.gradedVocab?.readAloud!==false});
     const missed=new Set(),helped=new Set();
     let queue,pos,parts,pool,cursor,used,mode,phase,combo,best,lastScore;
     const find=selector=>game.querySelector(selector);
     const focus=selector=>find(selector)?.focus({preventScroll:true});
     const message=text=>{find("[role=status]").textContent=text;};
     const progress=()=>`<div class="recall-track" aria-hidden="true">${queue.map((_,i)=>fruit(i<pos || i===pos && phase==="solved")).join("")}</div>`;
+    const credit='<small class="voice-credit" data-voice-status aria-live="polite">AI 합성 음성</small>';
     const title=()=>`<header><h2 id="recall-title">${gameName}</h2>${progress()}<button aria-label="닫기" data-recall-close>${icon("close")}</button></header>`;
     const listen=()=>`<button type="button" data-recall-audio>${icon("sound")} ${picture?"이름 듣기":phase==="ask"?"소리 힌트":"발음 듣기"}</button>`;
     const action=(op,label,style="primary")=>`<button type="button" class="button ${style}" data-recall-${op}>${label}</button>`;
@@ -140,7 +142,7 @@
         <p role="status"></p>
         ${picture?"":`<footer><button data-hint>${icon("leaf")} 힌트</button>${lang==="ja"?listen():""}<button data-switch>${mode==="write"?"글자 보기":"보기 없이 쓰기"}</button></footer>`}
         ${pos===0 && !cursor && mode==="tiles" && queue.length===all.length && scene?scene.launch():""}
-        </section>`;
+        </section>${picture || lang==="ja"?credit:""}`;
       game.scrollTop=0;
       if(picture && vm.profile.gradedVocab?.readAloud!==false) sound(card);
       focus(picture?"[data-recall-audio]":mode==="write"?"input":"[data-piece]");
@@ -229,7 +231,7 @@
         ${picture?`<div class="recall-icon">${artwork(card)}</div>`:""}
         <h3 lang="${lang}">${esc(card.term)}</h3>
         ${card.reading && card.term!==card.reading?`<p lang="ja">${esc(card.reading)}</p>`:""}
-        <p>${esc(card.meaning)}</p>${listen()}${action("next",nextLabel)}</section>`;
+        <p>${esc(card.meaning)}</p>${listen()}${action("next",nextLabel)}</section>${credit}`;
       game.scrollTop=0;
       focus("[data-recall-next]");
     }

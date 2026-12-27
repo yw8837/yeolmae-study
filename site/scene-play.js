@@ -214,7 +214,8 @@
       else if(b.hasAttribute("data-scene-choice")) choose(b);
       else if(b.hasAttribute("data-scene-listen")){
         if(picture) request();
-        else say(item.sentence?fill(item,lang).text:item.answer.reading || item.answer.term);
+        else if(item.sentence) say(fill(item,lang).text);
+        else say(item.answer.reading || item.answer.term,item.answer);
       }
       return true;
     }

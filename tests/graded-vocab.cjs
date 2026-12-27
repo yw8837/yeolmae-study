@@ -8,6 +8,12 @@ const day=86400000, startTime=1800000000000;
 
 async function main() {
   const counts={}, unique={};
+  // Common everyday readings may carry JMdict's gikun marker.
+  const spoken=Object.fromEntries(StudyVocabJA.flat().map(([term,,kana])=>[term,kana]));
+  for(const [word,kana] of Object.entries({眼鏡:"めがね",今朝:"けさ",昨日:"きのう",
+    風邪:"かぜ",田舎:"いなか",浴衣:"ゆかた",一日:"ついたち",何時:"なんじ",市場:"しじょう"}))
+    assert.equal(spoken[word],kana,word);
+  assert.notEqual(spoken["田舎"],spoken["電車"]);
   for(const lang of ["ko","en","ja"]) {
     await api.load(lang);
     const profile={};

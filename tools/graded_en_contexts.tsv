@@ -302,7 +302,8 @@ password~account|Choose a different password for each online account.|온라인 
 message~connection~signal|The weak signal interrupted the connection before I sent the message.|신호가 약해서 메시지를 보내기 전에 연결이 끊어졌다.
 battery~download|Make sure your battery is charged before you download the large file.|큰 파일을 내려받기 전에 배터리가 충전되어 있는지 확인하세요.
 upload~search|Upload your photo, then search for it in the shared folder.|사진을 올린 뒤 공유 폴더에서 찾아보세요.
-delete~share~record|Do not delete the record until you share a copy with the team.|팀에 사본을 공유할 때까지 기록을 삭제하지 마세요.
+delete~share|Do not delete the record until you share a copy with the team.|팀에 사본을 공유할 때까지 기록을 삭제하지 마세요.
+record|Please record the water temperature every hour.|한 시간마다 수온을 기록해 주세요.
 recycle~waste|We recycle paper to reduce the amount of waste we produce.|우리는 폐기물을 줄이기 위해 종이를 재활용한다.
 pollution~environment|Reducing traffic pollution helps protect the local environment.|교통으로 인한 오염을 줄이면 지역 환경 보호에 도움이 된다.
 energy~electricity~fuel|We use energy from sunlight to produce electricity and save fuel.|우리는 햇빛 에너지로 전기를 생산하고 연료를 절약한다.

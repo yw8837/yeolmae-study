@@ -770,7 +770,7 @@ search|검색하다; 수색
 save|저장하다; 절약하다
 delete|삭제하다
 share|공유하다
-record|기록하다; 기록
+record|기록하다
 recycle|재활용하다
 waste|낭비하다; 폐기물
 pollution|오염
@@ -875,7 +875,7 @@ workshop|실습 중심의 강습회
 presentation|발표
 proposal|제안서; 제안
 quotation|견적서; 견적
-estimate|추산; 견적; 추산하다
+estimate|추산; 견적
 invoice|대금 청구서
 purchase order|구매 주문서
 payment|대금 지급; 결제
@@ -1382,7 +1382,7 @@ opportunity cost|기회비용
 scarcity|희소성
 allocation|배분
 redistribution|재분배
-aggregate|합계의; 합산하다
+aggregate|전체를 합한, 총계의
 marginal|추가 한 단위의; 주변적인
 elasticity|탄력성
 product differentiation|제품 차별화

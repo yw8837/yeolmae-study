@@ -6,7 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
-from browser import BROWSER_CHANNEL, choose_language, expect, serving, sync_playwright
+from browser import BROWSER_CHANNEL, choose_language, expect, serving, sync_playwright, wait_until
 
 
 def device(browser, url, instant):
@@ -71,6 +71,33 @@ def check(browser, url):
     page.evaluate("window.scrollTo(0,0)")
     (ROOT / "output").mkdir(exist_ok=True)
     page.screenshot(path=ROOT / "output" / "profile-recall-360.png")
+    # A partial sentence set, a revealed hint and a pending draft use the
+    # same account payload but must leave the graded review history untouched.
+    notebook = "studyCloudLocal.snapshot().profiles[0]"
+    page.locator('[data-notebook-link]').tap()
+    page.locator("#word-level").select_option("1")
+    for _ in range(5):
+        page.locator("[data-unknown]").tap()
+        page.locator("[data-action=nextWord]").tap()
+    page.locator(".voca-report summary").tap()
+    pin=page.locator("[data-word-pin]").nth(3)
+    pin.tap()
+    expect(pin).to_have_attribute("aria-pressed","true")
+    chosen=pin.get_attribute("data-word-pin")
+    page.locator("#word-level").select_option("0")
+    expect(page.locator("[data-word-study] h2")).to_have_text("水")
+    page.locator("[data-word-round=remember]").tap()
+    page.locator("[data-word-round=cover]").tap()
+    page.locator('[data-unknown]').tap()
+    page.locator('[data-action=nextWord]').tap()
+    page.locator('[data-word-round=letter]').tap()
+    expect(page.locator(".voca-help [role=status]")).to_be_visible()
+    page.locator("#word-input").fill("ほ")
+    wait_until(page,notebook+".wordDraft?.text==='ほ'")
+    partial = page.evaluate(notebook)
+    assert partial["wordRounds"]["ja0"]["rows"][0]["first"]=="seen"
+    assert partial["wordRounds"]["ja1"]["pin"]["id"]==chosen
+    page.locator(".wordmark").tap()
     login(page)
     assert page.evaluate(data) == saved
     page.locator('[data-account="save"]').tap()
@@ -86,8 +113,21 @@ def check(browser, url):
     page.locator(".wordmark").tap()
     expect(page.locator(".word-basket b")).to_have_text("5개")
     assert page.evaluate(data) == saved
+    restored = page.evaluate(notebook)
+    for name in ("wordRounds","wordDraft","wordMemory","wordPrefs"):
+        assert restored[name] == partial[name], name
+    page.locator("#trial-round [data-notebook-link]").tap()
+    expect(page.locator("#word-input")).to_have_value("ほ")
+    expect(page.locator(".voca-help [role=status]")).to_contain_text("ほ")
+    page.locator("#word-level").select_option("1")
+    page.locator(".voca-report summary").tap()
+    expect(page.locator("[data-word-pin]").nth(3)).to_have_attribute("aria-pressed","true")
+    page.clock.set_fixed_time(next_day+timedelta(days=1))
+    page.reload()
+    expect(page.locator("#word-answer")).to_have_attribute("data-id",chosen)
     page.context.close()
     print("ACCOUNT_FSRS_SAVED_RESTORED_OK")
+    print("ACCOUNT_WORD_ROUND_RESTORED_OK pin, first results, hint, draft and next-day order on a second device")
 
 
 if __name__ == "__main__":

@@ -88,11 +88,12 @@
     const pictures=cards.every(card=>card.image);
     const read=(i,explicit=false)=>{
       if(explicit || lang!=="ko" || vm.profile.gradedVocab?.readAloud!==false)
-        speak(cards[i].sound,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[lang],undefined,!explicit);
+        window.WordSounds.exercise(speak,window.GradedVocab.getEntry(cards[i].id),lang,!explicit);
     };
     const clueFor=card=>card.image?window.Picnic.picture({term:card.term,picture:card.image}):esc(card.clue);
     const pairLabel=card=>esc(card.term)+" · "+clueFor(card);
     const canFlip=()=>cards.every(card=>!((vm.profile.gradedVocab?.cards[card.id]?.[1] ?? Infinity)<=Date.now()));
+    const credit='<small class="voice-credit" data-voice-status aria-live="polite">AI 합성 음성</small>';
     const flipInvite=()=>canFlip()?'<button type="button" data-flip-start class="flip-switch">뒤집기 놀이</button>':"";
     let spots, targets, slips;
     function flipBoard(){
@@ -105,7 +106,7 @@
         <div class="flip-grid">${spots.map((i,n)=>`<button type="button" data-spot="${n}">
           <small>${n+1}</small><span lang="${lang}">${esc(cards[i].term)}</span></button>`).join("")}</div>
         <button class="button primary" type="button" data-hide-words>다 외웠어요 · 뒤집기</button>
-        <button class="button quiet" type="button" data-again>짝 맞추기로 돌아가기</button>`;
+        <button class="button quiet" type="button" data-again>짝 맞추기로 돌아가기</button>${credit}`;
       game.querySelector("[data-spot]").focus();
     }
     function flipPrompt(feedback=""){
@@ -169,6 +170,7 @@
         <div class="fruit-branch" aria-hidden="true">${order.map(()=>fruit(false)).join("")}</div>
         <p role="status">낱말과 ${pictures?"그림":"뜻"}을 하나씩 눌러 짝을 찾아요.</p>
         <div class="fruit-tiles">${left.map((n,i)=>tile(n,"term")+tile(right[i],"clue")).join("")}</div>`;
+      game.insertAdjacentHTML("beforeend",credit);
       if(game.open) game.querySelector("[data-pair]").focus();
     }
     function finish(){
@@ -232,7 +234,7 @@
       }
       else if(b.hasAttribute("data-pair")) pick(b);
     };
-    game.onclose=()=>{window.hangulAudio?.stop();window.speechSynthesis?.cancel();launch.focus({preventScroll:true});};
+    game.onclose=()=>{window.WordSounds.stop();window.hangulAudio?.stop();window.speechSynthesis?.cancel();launch.focus({preventScroll:true});};
     launch.onclick=()=>{start();game.showModal();game.querySelector("[data-pair]").focus();};
   }
   window.Harvest={bind,fruit,practiceIds,pairs,basket};

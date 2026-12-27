@@ -88,7 +88,7 @@ SOFTWARE.
   let lastPicturePosition="", lastGradedPosition="";
   // One unfinished answer, owned by this learner and this exact question only.
   let gradedDraft=null, inputFrame=0, trackingInput=false;
-  const studyInputSelector="#graded-input,.page-graded .corrections form input,.recall-form input";
+  const studyInputSelector=".voca-page #word-input,#graded-input,.page-graded .corrections form input,.recall-form input";
   function keepStudyInputVisible() {
     inputFrame=0;
     const input=document.activeElement;
@@ -110,6 +110,10 @@ SOFTWARE.
       let top=(viewport?.offsetTop || 0)+8, bottom=(viewport?.offsetTop || 0)+height-8;
       const header=document.querySelector(".masthead")?.getBoundingClientRect();
       if(!dialog && header && header.top<=top && header.bottom>top) top=header.bottom+8;
+      if(!dialog && input.id==="word-input"){
+        const nav=document.querySelector(".mobile-nav")?.getBoundingClientRect();
+        if(nav?.height && nav.top>top)bottom=Math.min(bottom,nav.top-8);
+      }
       if(container) {
         const bounds=container.getBoundingClientRect();
         top=Math.max(top,bounds.top+8);bottom=Math.min(bottom,bounds.bottom-8);
@@ -117,8 +121,9 @@ SOFTWARE.
       const last=Math.max(a.bottom,b.bottom);
       let first=Math.min(a.top,b.top);
       // Keep the question in sight as well when it fits above the keyboard.
-      const clue=form.previousElementSibling;
-      if(height<=440 && clue?.matches(".graded-clue,.redo-prompt")) {
+      const previous=form.previousElementSibling;
+      const clue=previous?.matches(".voca-instruction")?previous.previousElementSibling:previous;
+      if(height<=440 && clue?.matches(".graded-clue,.redo-prompt,.voca-clue")) {
         const start=clue.getBoundingClientRect().top;
         if(last-start<=bottom-top) first=Math.min(first,start);
       }
@@ -311,7 +316,7 @@ SOFTWARE.
     if((window.GradedVocab.deck(lang,level) || []).some(e=>data.cards[e.id]?.[1]<=Date.now())) return "복습 한 판 시작";
     return "다음 한 판";
   }
-  const startChoices={auto:"최근 학습 이어가기",graded:"단계별 어휘 퀴즈",flash:"단어 카드",basics:"글자·발음",trip:"회화",courses:"시험 준비"};
+  const startChoices={auto:"최근 학습 이어가기",graded:"단계별 어휘 퀴즈",flash:"단어 카드",words:"단어장",basics:"글자·발음",trip:"회화",courses:"시험 준비"};
   function studyOptions(vm) {
     const lang=studyLanguage(vm), name={ko:"한글",en:"영어",ja:"일본어"}[lang];
     const choice=vm.profile.startModes?.[lang] || "auto";
@@ -371,8 +376,9 @@ SOFTWARE.
     const trip=p.trips?.[lang], graded=run && run.phase!=="done";
     const name={ko:"한글",en:"영어",ja:"일본어"}[lang];
     const meter=(pos,total)=>`<progress aria-label="이번 묶음 진행도" max="${total}" value="${pos}"></progress>`;
+    const notebookStart=window.WordRound?.invitation(p,vm.today,Date.now());
     const modes={
-      quiz:!!vm.run, flash:!!flash.run, graded, basics:!!p.foundation?.[lang]?.length,
+      words:!!notebookStart, quiz:!!vm.run, flash:!!flash.run, graded, basics:!!p.foundation?.[lang]?.length,
       trip:trip && !["done","intro"].includes(trip.phase)
     };
     const choice=p.startModes?.[lang] || "auto";
@@ -401,6 +407,12 @@ SOFTWARE.
       meta=name+" · 말하기 여행";
       title=esc(window.tripScenes[trip.topic].name);
       cta=go("여행 이어가기 "+icon("arrow"),"trip","button primary");
+    } else if(mode==="words") {
+      const first=lang==="ko" && p.wordPrefs.level===0;
+      meta=name+" · 단어장";
+      title=notebookStart?.title || (first?"그림으로 낱말 배우기":"확장 사전");
+      hint=notebookStart?.note || (first?"소리를 듣고 낱말을 찾아요.":"찾아본 단어를 다시 익혀요.");
+      cta=notebook.journey.start(notebookStart);
     } else if(mode==="flash") {
       const r=flash.run, left=r?r.queue.length-r.pos:0;
       meta=levelMenu(lang,flash.level,true);
@@ -444,7 +456,7 @@ SOFTWARE.
     const resume=mode!=="quiz" && vm.run ? button(esc(vm.course.name)+" 이어서 풀기 "+icon("chevron"),"resume","desk-line lobby-resume"):"";
     const quizHint=graded?trialLabel(p,lang):run?"결과 보기":"자동 채점";
     const gradedLink=mode==="graded"?"":go(icon("pencil")+"<b>단계별 어휘 퀴즈</b><small>"+quizHint+"</small>"+icon("chevron"),"graded","desk-line");
-    return {lesson,resume,gradedLink,mode};
+    return {lesson,resume,gradedLink,mode,notebookStart};
   }
   function studyWeek(vm,editable=false) {
     const days=vm.week.filter(d=>d.studied).length;
@@ -457,7 +469,7 @@ SOFTWARE.
   }
   function lobby(vm) {
     const current=studyLanguage(vm), flash=window.Flash.info(vm.profile,current,vm.today);
-    const {lesson,resume,gradedLink,mode}=deskLesson(vm,flash);
+    const {lesson,resume,gradedLink,mode,notebookStart}=deskLesson(vm,flash);
     const basics={ko:"자음과 모음",en:"알파벳",ja:"히라가나·가타카나"};
     const exams={ko:"국어 · TOPIK",en:"TOEIC · TOEFL",ja:"JLPT N5–N1"};
     const cardsDone=flash.run && flash.run.pos===flash.run.queue.length;
@@ -480,10 +492,14 @@ SOFTWARE.
     const scheduled=due?`<button type="button" class="desk-line" data-graded="due">${icon("repeat")}<b>단계별 어휘 복습</b><small>${number(due)}개 복습하기</small>${icon("chevron")}</button>`:"";
     return `<section class="today-desk study-entry" aria-labelledby="lobby-title">
       <div class="desk-tabs">${languageControl(vm)}</div>
-      <div class="desk-start">${lesson}${notice(vm)}${review}${resume}${window.StudyMini?.invite(vm,icon,esc)||""}</div>
+      <div class="desk-start">${lesson}${notice(vm)}${review}${resume}
+        ${mode==="words"?"":notebook.journey?.invite(notebookStart) || ""}
+        ${window.SoundGuide?.invite(vm,icon,esc) || ""}
+        ${window.StudyMini?.invite(vm,icon,esc)||""}</div>
       <aside class="desk-journal${vm.profile.days.length?"":" is-new"}" aria-label="나의 학습">
-        ${studyWeek(vm,true)}
+        ${vm.profile.days.length?studyWeek(vm,true):""}
         ${growingSeed(vm,true)}
+        ${vm.profile.days.length?"":studyWeek(vm,true)}
         ${window.Harvest.basket?.(vm.profile,current) || ""}
         ${location.protocol!=="file:" && vm.profile.days.length?go("<span>내 진도 확인하고 보관하기</span>"+icon("chevron"),"account","desk-backup"):""}
       </aside>
@@ -494,6 +510,8 @@ SOFTWARE.
       </nav>${studyOptions(vm)}
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
       <dt>첫 화면을 바꾸려면</dt><dd>최근 7일의 열매 옆 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
+      <dt>한 판씩 단어를 익히려면</dt><dd>단어장에서 문장에 맞는 단어를 직접 쓰거나 보기에서 골라요. 결과에서 헷갈린 것만 다시 풀거나, 소리를 듣고 뜻을 찾아보세요.</dd>
+      <dt>비슷한 발음이 헷갈릴 때</dt><dd>영어나 일본어에서 ‘소리 맞히기’를 눌러요. 들린 단어를 고르면 두 소리를 이어서 들을 수 있어요. 영어는 발음기호와 입 모양, 일본어는 한 박 차이를 짚어 줘요. 답을 먼저 본 문제는 듣기 점수에서 빠져요.</dd>
       <dt>단어만 공부하려면</dt><dd>언어를 고르고 ‘단어 카드’를 누르세요. 뜻을 떠올린 다음 확인하고, 헷갈리면 ‘다시 볼래요’를 눌러요. 다섯 개씩 공부해요. 다음 묶음으로 넘어가도 헷갈린 단어는 남아요. 메인에는 하루에 세 개까지만 나와요. ‘먼저 떠올렸어요’나 유아 카드의 ‘알아요’를 누르면 목록에서 빠져요. 더 보고 싶을 땐 복습 노트를 열어 보세요.</dd>
       <dt>열매를 따려면</dt><dd>단계별 어휘 한 판을 마치고 ‘열매 따기’를 눌러 보세요. 방금 배운 낱말과 그림이나 뜻을 짝지어 봐요. 몇 번을 해도 처음 점수는 그대로예요.</dd>
       <dt>틀린 것만 다시 풀려면</dt><dd>어휘 한 판을 마치면 ‘내 답과 정답 비교’를 펼쳐 보세요. 처음 틀린 답을 확인하고 원하는 문제만 다시 풀 수 있어요. ‘잘 모르겠어요’를 고른 단어는 ‘이번 판 단어’에 있어요. 첫 점수와 다음 복습 시간은 그대로예요.</dd>
@@ -1015,6 +1033,7 @@ SOFTWARE.
       : "";
     const changed = lastView !== view;
     document.documentElement.dataset.studyLang=studyLanguage(vm);
+    window.WordSounds?.stop();
     window.hangulAudio?.stop();
     actions.stopYoungAudio?.();
     window.StudyMini?.dispose();
@@ -1028,6 +1047,7 @@ SOFTWARE.
     const activity=window.StudyMini && app.querySelector("[data-mini]");
     activity?.addEventListener("click",()=>window.StudyMini.open(activity,vm,actions));
     bind(app);
+    if(view==="lobby" || view==="words")notebook.journey?.bind(app,vm,actions);
     if(view==="words") {
       notebook.bindDictionary(app,actions);
       window.Spelling?.bind(app,vm.wordPage.feedback,actions);
@@ -1095,6 +1115,11 @@ SOFTWARE.
     document.title = pageName && view !== "home" ? pageName + " · 열매스터디" : "열매스터디";
     if (app.querySelector('audio[title$="elevenlabs.io"]')) document.title += " · elevenlabs.io";
     app.onclick = function (event) {
+      const dailySound=event.target.closest("[data-daily-sound]");
+      if(dailySound && view==="lobby" && window.SoundPairs.forLanguage(vm.studyLang))
+        return window.SoundGuide.open(app,dailySound,actions,{icon,esc},vm.profile);
+      const ipa=event.target.closest("[data-ipa-word]");
+      if(ipa && app.contains(ipa))return window.SoundGuide.open(app,ipa,actions,{icon,esc});
       if (event.target.closest(".skip-link")) {
         event.preventDefault();
         document.getElementById("main").focus();
@@ -1412,10 +1437,11 @@ SOFTWARE.
         target.tabIndex = -1;
         target.focus({preventScroll:true});
         // A lookup or an on-screen keyboard may have scrolled the previous task away.
-        const task=app.querySelector(".word-exercise");
+        const task=app.querySelector(".voca-page, .word-exercise");
         const top=task.getBoundingClientRect().top;
         const head=app.querySelector(".masthead")?.getBoundingClientRect().bottom || 0;
-        if(top<head || top>window.innerHeight-100) window.scrollTo({top:0,behavior:"instant"});
+        if((task.classList.contains("voca-page") && scrollY>0) || top<head || top>window.innerHeight-100)
+          window.scrollTo({top:0,behavior:"instant"});
       }
     } else if (view === "quiz" && (position !== lastPosition || previousFeedbackFocus)) {
       const target = app.querySelector(

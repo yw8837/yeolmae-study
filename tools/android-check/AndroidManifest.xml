@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.yeolmae.disposable.studyqa">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <application android:label="Yeolmae QA" android:allowBackup="false" android:usesCleartextTraffic="false"
+               android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name=".Probe" android:exported="false" />
+  </application>
+  <instrumentation android:name=".Checks" android:targetPackage="kr.yeolmae.disposable.studyqa" />
+</manifest>

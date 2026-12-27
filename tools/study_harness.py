@@ -18,9 +18,10 @@ def checks(suite):
                 [PY, "tests/young-audio.py", LIVE], [PY, "tests/young-silent.py", LIVE], [PY, "tests/picture-cues.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/letters-return.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE],
                 [PY, "tests/mini-browser.py", LIVE], [PY, "tests/signs-browser.py", LIVE],
-                [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE], [PY, "tests/spelling-browser.py", LIVE]]
+                [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE], [PY, "tests/spelling-browser.py", LIVE],
+                [PY, "tests/word-journey-browser.py", LIVE], [PY, "tests/course-sounds-browser.py", LIVE], [PY, "tests/sound-guide-browser.py", LIVE]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
-                ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("mini", "cafe", "picnic", "sign-posts", "signs")],
+                ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("mini", "cafe", "picnic", "sign-posts", "signs", "word-round", "word-pictures", "word-journey", "course-sounds", "word-sounds", "sound-pairs", "sound-guide")],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
     if suite == "full":
         # Standalone QA programs. The two historical Aside REPL snippets are not Node tests.
@@ -30,11 +31,16 @@ def checks(suite):
                 continue
             if path.suffix in (".py",".cjs",".mjs"):
                 commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
+        commands.extend([[PY, "tests/course-sounds-browser.py", PORTABLE], [PY, "tests/sound-guide-browser.py", PORTABLE], [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tools/check_profile_recall.py"]])
         commands.extend([[PY, "tests/spelling-browser.py", PORTABLE], [PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
                          [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"], [PY, "tests/young-silent.py", PORTABLE], [PY, "tests/picture-cues.py", PORTABLE], [PY, "tests/card-review.py", PORTABLE],
                          [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/offline-update.py", "--interrupted"]])
         return commands
     if suite in ("all", "round"):
+        commands.extend([["node", "tests/word-pictures.cjs"], [PY, "tests/course-sounds-browser.py"],
+                         [PY, "tests/course-sounds-browser.py", PORTABLE], ["node", "tests/word-sounds.cjs"], [PY, "tests/sound-guide-browser.py"],
+                         [PY, "tests/sound-guide-browser.py", PORTABLE], ["node", "tests/word-round.cjs"], [PY, "tests/word-journey-browser.py"],
+                         [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tools/check_profile_recall.py"]])
         commands.extend([["node", "tests/sign-posts.cjs"], [PY,"tests/signs-browser.py"], [PY,"tests/review-timing-browser.py"]])
         commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/offline-update.py"], [PY, "tests/offline-update.py", "--interrupted"], [PY, "tests/temporary-cards.py"], [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/letter-loading.py"], [PY, "tests/first-load.py"], [PY, "tests/dictionary-entry.py"], [PY, "tests/starter-cards.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"],
                          [PY, "tests/young-silent.py"], [PY, "tests/young-silent.py", PORTABLE],

@@ -14,7 +14,7 @@
     return Object.entries(data).every(([lang,state])=>plain(state) &&
       Object.entries(state).every(([key,value])=>{
         if(key==="level") return Number.isInteger(value) && !!window.GradedVocab?.labels[lang][value];
-        if(key==="last") return ["flash","graded","quiz","trip","basics"].includes(value);
+        if(key==="last") return ["flash","graded","quiz","trip","basics","words"].includes(value);
         if(key==="saved") return Array.isArray(value) && value.length<=30000 &&
           new Set(value).size===value.length && value.every(id=>idFor(id,lang));
         if(key==="daily") return plain(value) && typeof value.day==="string" &&
@@ -213,7 +213,8 @@
       const audioNote=young?'<p class="flash-audio-note" role="status"></p>':"";
       const example=card?.example ? `<details class="flash-context"><summary>예문 보기</summary><p lang="${lang}">${esc(card.example)}</p>
         ${card.translation && card.translation!==card.example?`<p>${esc(card.translation)}</p>`:""}<button type="button" data-flash="example">${icon("sound")} 예문 듣기</button></details>`:"";
-      const art=picture && revealed ? window.Picnic?.picture?.(card) : "";
+      const art=revealed && card ? picture ? window.Picnic?.picture?.(card) :
+        window.WordPictures?.courseArt(card,esc) : "";
       const answer=card && revealed ? `<div class="flash-answer${art?" flash-illustrated":""}">${art || (card.picture?`<span aria-hidden="true">${esc(card.picture)}</span>`:"")}
         <p>${esc(card.meaning)}</p>${card.gloss?`<small lang="en">${esc(card.gloss)}</small>`:""}</div>`:"";
       const nextCount=marked?Math.min(more.length,dailySize):Math.min(size,deck.length-run.offset-size);
@@ -248,8 +249,11 @@
           <h2 tabindex="-1" lang="${lang}"${card.id==="en/I"?' class="flash-capital-i"':isNumeral(card)?' class="flash-numeral"':""}>${esc(card.term)}</h2>
           ${hasReading && !hideReading?`<p lang="${lang}">${esc(card.reading)}</p>`:""}
           <div class="flash-tools">
-            ${window.Spelling?.ipa(card.term,lang,false,card.meaning) || ""}
-            <button type="button" data-flash="say"${audioBusy?' aria-busy="true"':""}>${icon("sound")} ${young?"낱말 듣기":"듣기"}</button>
+            ${window.Spelling?.ipa(card.term,lang,true,card.meaning) || ""}
+            <button type="button" data-flash="say"${audioBusy?' aria-busy="true"':""}>
+              <span>${icon("sound")} ${young?"낱말 듣기":"듣기"}</span>
+              <small class="voice-credit">AI 합성 음성</small>
+            </button>
             ${giveHint?'<button type="button" data-flash="reading" aria-expanded="false">읽기 힌트</button>':""}
             ${revealed?audioNote:""}
           </div>
@@ -258,6 +262,7 @@
           <div class="flash-buttons">${revealed ?
             button("again",(young?icon("bookmark"):"")+"다시 볼래요","secondary")+button("know",(young?icon("check"):"")+knowLabel,"secondary")
             : button("flip",flipLabel,young?"secondary":"primary")}</div>
+          <small class="flash-audio-notice" data-voice-status aria-live="polite"></small>
           ${revealed?example:""}`:
         `<article class="flash-sheet flash-finish">
           <h2 tabindex="-1">${summary}</h2>
@@ -304,7 +309,11 @@
             if(note) note.textContent=picture && !revealed?"소리가 안 나요. 그림을 봐요.":"소리가 안 나요.";
           },finish,finish);
         }
-        if(op==="say" || op==="example") return actions.speak(op==="example"?card.example:card.reading || card.term,locale);
+        if(op==="say")return window.WordSounds.play(actions,{...card,lang});
+        if(op==="example"){
+          window.WordSounds.stop();
+          return actions.speak(card.example,locale);
+        }
         if(op==="reading" && giveHint) {
           const hint=root.querySelector("[data-flash=reading]");
           const show=hint.getAttribute("aria-expanded")!=="true";

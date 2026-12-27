@@ -1,18 +1,33 @@
 // A quick reconstruction after revealing a word. Never submits a graded attempt.
 (() => {
   const canPlay=e=>e.lang==="en" && e.type!=="dictionary" && /^[a-z][a-z-]{1,23}$/i.test(e.term);
+  // Same spelling, different stress or sound. Match the sense shown in
+  // this card, including the primary usage in a multi-sense example.
+  const variants=new Map([
+    ["attribute",["형질","ˈætɹəˌbjut"]],
+    ["conduct",["전개","ˈkɑndʌkt"]],
+    ["contract",["걸리다","kənˈtɹækt"]],
+    ["contrast",["대조하다","kənˈtɹæst"]],
+    ["delegate",["대의원","ˈdɛləɡət"]],
+    ["estimate",["추산;","ˈɛstəmət"]],
+    ["progress",["나가다","pɹəˈɡɹɛs"]],
+    ["record",["성적","ˈɹɛkɚd"]],
+    ["resume",["이력서","ˈɹɛzəˌmeɪ"]],
+    ["transfer",["전근","ˈtɹænsfɚ"]],
+    ["transport",["운송","ˈtɹænspɔɹt"]]
+  ]);
+  function pronunciation(term,meaning=""){
+    const key=term.toLowerCase(), alternate=variants.get(key);
+    return alternate && meaning.startsWith(alternate[0])?alternate[1]:window.StudyIPA?.[key];
+  }
   function ipa(term,lang,help=false,meaning=""){
     if(lang!=="en") return "";
-    const key=term.toLowerCase();
-    const value=key==="resume" && meaning.includes("이력서")?"ˈɹɛzəˌmeɪ":
-      key==="contract" && meaning.startsWith("걸리다")?"kənˈtɹækt":
-      key==="record" && meaning.startsWith("성적")?"ˈɹɛkɚd":
-      key==="conduct" && meaning.startsWith("전개")?"ˈkɑndʌkt":window.StudyIPA?.[key];
+    const value=pronunciation(term,meaning);
     if(typeof value!=="string") return "";
     const label='<span class="us-ipa" lang="en-US">/'+value+'/</span>';
-    return help && value.includes("ˈ") ?
-      '<details class="ipa-help"><summary>'+label+'<span>미국식 · 강세 보기</span></summary>ˈ 바로 뒤를 힘주어 읽어요.'+
-      (value.includes("ˌ")?' ˌ 뒤는 조금 약하게 힘을 줘요.':'')+'</details>':label;
+    if(!help || !window.SoundGuide)return label;
+    return '<button type="button" class="ipa-key" data-ipa-word="'+encodeURIComponent(term)+'" aria-haspopup="dialog">'+
+      label+'<span>발음기호 풀이</span></button>';
   }
   function highlight(text,term,esc){
     const match=new RegExp("\\b"+term+"\\b","i").exec(text);
@@ -58,9 +73,12 @@
       const status=slot.querySelector("[role=status]");
       title.textContent=meaning;
       status.textContent="소리를 듣고 순서대로 눌러 보세요.";
-      const replay=()=>actions.speak(term,"en-US");
+      const replay=()=>window.WordSounds.play(actions,feedback.entry,{
+        failed:()=>{if(status.isConnected)status.textContent="소리 없이도 순서대로 조립할 수 있어요.";}
+      });
       slot.querySelector(".replay-term").onclick=replay;
       const finish=won=>{
+        window.WordSounds.stop();
         root.classList.remove("assembling");
         slot.replaceChildren();
         if(won){
@@ -118,5 +136,5 @@
       replay();
     };
   }
-  window.Spelling={ipa,highlight,bind,canPlay,contrast};
+  window.Spelling={ipa,pronunciation,highlight,bind,canPlay,contrast};
 })();

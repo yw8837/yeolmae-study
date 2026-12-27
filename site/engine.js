@@ -170,7 +170,7 @@
     (result.skillScores === undefined || validSkillScores(result.skillScores)));
   const validWordDraft = draft => draft === undefined || draft === null ||
     (plain(draft) && words.some(w => w.id === draft.id) &&
-      ["learn","practice","check"].includes(draft.mode) &&
+      ["learn","practice","check","again"].includes(draft.mode) &&
       typeof draft.text === "string" && draft.text.length <= 6000);
   function validateRun(r) {
     if (r === null) return true;
@@ -258,7 +258,7 @@
         !p.id ||
         p.id.length > 100 ||
         (p.startModes!==undefined && (!plain(p.startModes) || Object.entries(p.startModes).some(([k,v])=>
-          !languages.includes(k) || !["auto","graded","flash","basics","trip","courses"].includes(v)))) ||
+          !languages.includes(k) || !["auto","graded","flash","words","basics","trip","courses"].includes(v)))) ||
         typeof p.name !== "string" ||
         !p.name.trim() ||
         p.name.length > 32 ||
@@ -275,6 +275,9 @@
         !validPaperHistory(p.paperHistory) ||
         !plain(p.daily) ||
         !memory.valid(p.wordMemory) ||
+        (p.wordRounds!==undefined && !window.WordRound?.valid(p)) ||
+        (p.soundDay!==undefined && (!window.SoundPairs?.validSet(p.soundDay) || !dateKey(p.soundDay.day))) ||
+        (p.kanaSoundDay!==undefined && (!window.SoundPairs?.forLanguage("ja").validSet(p.kanaSoundDay) || !dateKey(p.kanaSoundDay.day))) ||
         (p.picnicDays !== undefined && (!Array.isArray(p.picnicDays) || !p.picnicDays.every(dateKey) ||
           new Set(p.picnicDays).size !== p.picnicDays.length)) ||
         (p.cafePractice !== undefined && (!plain(p.cafePractice) || !dateKey(p.cafePractice.day) ||
@@ -488,7 +491,7 @@
   active = learner().id;
   db.active = active;
   function rememberMode() {
-    if(["graded","quiz","trip"].includes(view)) window.Flash?.remember(learner(),learner().studyLang,view);
+    if(["graded","quiz","trip"].includes(view) || (view==="words" && learner().wordRounds?.[learner().studyLang+learner().wordPrefs.level])) window.Flash?.remember(learner(),learner().studyLang,view);
   }
   let failedWriteBase;
   function stopSaving() {
@@ -666,11 +669,13 @@
     const feedback = wordFeedback?.owner === p.id ? wordFeedback : null;
     const now = Date.now();
     const young = lang === "ko" && level === 0;
-    shownWord = feedback ? null : young ? youngTask(p,now) : memory.next(p, catalog, lang, level, now, {extraNew:extraWord});
-    const canAdd = !young && !feedback && !shownWord && !!memory.next(p,catalog,lang,level,now,{extraNew:true});
+    const round=window.WordRound?.plan(p,catalog,date(),now);
+    shownWord = feedback ? null : young ? youngTask(p,now) : round ? round.task :
+      memory.next(p, catalog, lang, level, now, {extraNew:extraWord, levelOnly:true});
+    const canAdd = !round && !young && !feedback && !shownWord && !!memory.next(p,catalog,lang,level,now,{extraNew:true,levelOnly:true});
     const visited = new Set((p.wordMemory?.records || []).map(r => r.id));
     const learnedWords = catalog.filter(e => e.lang === lang && visited.has(e.id));
-    return {lang, level, levels: wordLevels[lang], feedback, task: shownWord,young,
+    return {lang, level, levels: wordLevels[lang], feedback, task: shownWord,young,round,
       youngCompleted:youngRound?.owner===p.id?youngRound.completed.size:0,
       draft: shownWord && p.wordDraft?.id === shownWord.entry.id && p.wordDraft.mode === shownWord.mode ? p.wordDraft.text : "",
       canAdd, learnedWords, dictionary:catalog.some(w => w.lang === lang && w.level === level && w.type === "dictionary"),
@@ -859,6 +864,7 @@
     if (to === "family") to = "settings"; // Read compatibility for old bookmarks/callers.
     if (!views.includes(to)) return;
     if (to !== view) {
+      if(view==="words")window.hangulAudio?.stop();
       wordFeedback = null;
       extraWord = false;
       youngWord = null; youngRound = null;
@@ -873,6 +879,7 @@
   function switchStudy(p, lang) {
     if (!languages.includes(lang) || lang === p.studyLang) return;
     saveLanguage(p);
+    if(view==="words")window.hangulAudio?.stop();
     restoreLanguage(p,lang);
     wordFeedback = null; shownWord = null; extraWord = false;
     youngWord = null; youngRound = null;
@@ -1497,7 +1504,7 @@
     },
     studyPlan: (lang,days,preference) => change(p=>{
       if (view!=="lobby" || lang!==p.studyLang || ![3,5,7].includes(days) ||
-          !["auto","graded","flash","basics","trip","courses"].includes(preference)) return;
+          !["auto","graded","flash","words","basics","trip","courses"].includes(preference)) return;
       const api=window.GradedVocab;
       api.select(p,lang,api.levelFor(p,lang));
       p.gradedVocab.practiceDays=days;
@@ -1546,6 +1553,20 @@
         return result;
       });
     },
+    saveSoundDay: (owner,record)=>change(p=>{
+      const game=window.SoundPairs.forLanguage(p.studyLang);
+      if(view!=="lobby" || owner!==p || !game?.validSet(record) || record.day!==date())return {ok:false};
+      const {slot}=game;
+      const before=p[slot], days=p.days;
+      if(before && before.day>=record.day)return {ok:false};
+      p[slot]=record;
+      if(!days.includes(record.day))p.days=[...days,record.day];
+      return {rollback:()=>{
+        if(before)p[slot]=before;
+        else delete p[slot];
+        p.days=days;
+      }};
+    },false),
     refreshGraded: () => {if(view==="graded") render();},
     refreshWords: () => {if(view==="words") render();},
     openGradedDue: async () => {
@@ -1587,7 +1608,14 @@
         }
         return readYoung([text],null,op==="example");
       }
-      if(text) actions.speak(text,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
+      if(text && op==="sound"){
+        const entry=api.entryFor(api.current(p,p.studyLang));
+        return window.WordSounds.play(actions,{...entry,lang:p.studyLang});
+      }
+      if(text) {
+        window.WordSounds.stop();
+        actions.speak(text,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
+      }
     },
     gradedAction: (action,value) => change(p => {
       if(view!=="graded") return;
@@ -1658,8 +1686,11 @@
     speakPictureCard: (example=false) => {
       if (view !== "picturecards") return;
       const p=learner(),model=window.PictureCards?.model(p,p.studyLang);
-      if (model?.current && ["teach","feedback"].includes(model.round.phase))
+      if (model?.current && ["teach","feedback"].includes(model.round.phase)) {
+        if(!example && p.studyLang!=="ko")return window.WordSounds.play(actions,{...model.current,lang:p.studyLang});
+        window.WordSounds.stop();
         actions.speak(example?model.current.example:model.current.reading || model.current.term,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
+      }
     },
     startReading: index => change(p => {
       const course = byCourse.get("ja-readings"), level = course?.levels[index];
@@ -1706,13 +1737,66 @@
       go(lang==="ko" && destination==="pictures" ? "pictures":screens.includes(destination)?destination:"home");
     }),
     wordDraft: saveWordDraft,
+    pinWord: async (key,id)=>{
+      let pin;
+      const saved=await change(p=>{
+        if(view!=="words" || wordFeedback || key!==p.wordPrefs.lang+p.wordPrefs.level)return {ok:false};
+        const r=p.wordRounds?.[key], before=r?.pin;
+        if(!window.WordRound.pin(p,date(),id))return {ok:false};
+        pin=r.pin;
+        return {rollback:()=>{
+          if(before)r.pin=before;
+          else delete r.pin;
+        }};
+      },false);
+      return saved?.ok?{ok:true,pin}:saved;
+    },
+    visitNotebook: op=>change(p=>{
+      if(view!=="lobby")return;
+      if(op==="preview"){
+        const today=date();
+        const task=window.WordRound.plan(p,window.MALSSI_WORDS,today,Date.now())?.task;
+        if(task?.mode==="learn" && !task.assisted && !p.wordDraft?.text)
+          window.WordRound.command(p,today,"study",task);
+      }else if(["again","mistakes","more","review","resume"].includes(op))window.WordRound.command(p,date(),op);
+      go("words");
+    }),
+    listenForClue: (started,failed)=>{
+      const task=shownWord;
+      if(view!=="words" || wordFeedback || !task?.round ||
+          !["learn","again"].includes(task.mode) || task.day!==date())return;
+      // Start inside the original tap. A silent or failed player has not
+      // given anything away, so only the playing event counts as a hint.
+      window.WordSounds.play(actions,task.entry,{failed,started:()=>{
+        if(task!==shownWord || task.day!==date() || wordFeedback)return;
+        started();
+        if(!task.heard)change(p=>{
+          if(task===shownWord && view==="words" && !wordFeedback)
+            window.WordRound.command(p,date(),"voice",task);
+        },false);
+      }});
+    },
+    wordRound: op=>{
+      const asked=shownWord;
+      return change(p=>{
+        if(view!=="words" || wordFeedback || asked!==shownWord)return;
+        const today=date();
+        if(asked?.round && asked.day!==today)return;
+        if(op==="hint")window.WordRound.showChoices(p,asked,today);
+        else window.WordRound.command(p,today,op,asked);
+      });
+    },
     openWords: (lang, level) => change(p => {
       lang ||= p.studyLang;
       if (!languages.includes(lang)) return;
       switchStudy(p,lang);
+      const due=view==="review" && level===undefined ?
+        memory.dueEntry(p,window.MALSSI_WORDS,lang,Date.now(),dictionaryIndex):null;
+      if(due)level=due.type==="dictionary"?wordLevels[lang].length-1:due.level;
       if (Number.isInteger(level) && wordLevels[lang][level]) {
         p.wordPrefs = {lang, level};
         p.languageStates[lang].wordLevel = level;
+        if(due)window.WordRound?.command(p,date(),"review");
       }
       go("words");
     }),
@@ -1721,6 +1805,8 @@
           !Number.isInteger(level) || !wordLevels[lang][level]) return;
       switchStudy(p,lang);
       p.wordPrefs = {lang, level};
+      window.speechSynthesis?.cancel();
+      window.hangulAudio?.stop();
       wordFeedback = null;
       extraWord = false;
       youngWord = null; youngRound = null;
@@ -1763,15 +1849,21 @@
         const {entry, mode} = asked;
         const now = Date.now();
         let correct;
-        if (asked.young && asked.phase !== "write") return;
+        if(asked.round && asked.day!==date()){
+          notice="새로운 날이에요. 오늘 풀 단어를 다시 준비했어요.";
+          return;
+        }
+        if (asked.studying || (asked.young && asked.phase !== "write")) return;
         if (asked.young && (asked.assisted || asked.unscored)) {
           correct = memory.matches(entry,text);
           memory.teach(p,id,now);
           finishYoung(p,entry,{mode:"guided-write",correct,assisted:asked.assisted,input:text.slice(0,120)});
           return;
+        } else if (mode === "again") {
+          correct=memory.matches(entry,text);
         } else if (mode === "learn") {
           correct = memory.matches(entry, text);
-          memory.teach(p, id, now, correct);
+          memory.teach(p, id, now, asked.assisted?undefined:correct);
         } else {
           const result = memory.submit(p, entry, mode, text, now);
           if (!result.accepted) {
@@ -1783,10 +1875,12 @@
           p.correct += Number(correct);
           p.daily[date()] = (p.daily[date()] || 0) + 1;
         }
-        if (!p.days.includes(date())) p.days.push(date());
+        const session=asked.round ? window.WordRound.mark(p,asked,date(),correct,text) : null;
+        if (mode!=="again" && !p.days.includes(date())) p.days.push(date());
         extraWord = false;
         p.wordDraft = null;
-        wordFeedback = {owner:p.id, entry, mode, correct, input:text.slice(0,120)};
+        wordFeedback = {owner:p.id, entry, mode, correct, session, assisted:!!asked.assisted,
+          picked:asked.withHelp, returning:asked.returning, input:text.slice(0,120)};
         if (asked.young) finishYoung(p,entry,{mode,correct,assisted:false,input:text.slice(0,120)});
       });
     },
@@ -1795,6 +1889,7 @@
       wordFeedback = null;
       youngWord = null;
       window.speechSynthesis?.cancel();
+      window.hangulAudio?.stop();
       render();
       if (continueGuided && shownWord?.young) return actions.startYoungWord();
     },
@@ -1835,10 +1930,14 @@
           return {ok:true,speech:sentence?entry.example:youngSpeech(entry)};
         })).then(result=>{if(result?.ok)actions.speak(result.speech,"ko-KR");return result;});
       }
+      window.WordSounds?.stop();
+      if(!sentence && window.WordRound?.entry(entry.id) && window.WordSounds){
+        return window.WordSounds.play(actions,entry);
+      }
       const example = entry.type === "dictionary" ? entry.definition :
         wordFeedback.mode === "check" ? entry.probe.replace("___", entry.term) : entry.example;
       actions.speak(sentence?example:entry.reading || entry.term,
-        entry.lang === "ko" ? "ko-KR" : entry.lang === "ja" ? "ja-JP" : "en-US");
+        entry.lang === "ko" ? "ko-KR" : entry.lang === "ja" ? "ja-JP" : "en-US",sentence ? 0.92 : 0.84);
     },
     resume: () => {
       if (learner().run) go("quiz");
@@ -2113,7 +2212,8 @@
         const failed=()=>actions.speak(text,locale,0.72,optional,()=>{});
         if(window.hangulAudio?.play(null,language,String(text),{clip,failed})) return;
       }
-      if(!ended && !young && window.hangulAudio?.play(null,language,String(text),{slow:rate===0.72})) return;
+      if(!ended && !young && window.hangulAudio?.play(null,language,String(text),
+        {slow:rate===0.72,failed:onFailure,started:onStart})) return;
       window.hangulAudio?.stop();
       const report=()=>{
         if(onFailure) return onFailure();

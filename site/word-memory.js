@@ -146,15 +146,30 @@
     teach(profile, id, now);
     return true;
   }
-  function practiceReady(m, r, now) {
+  // One learner-chosen first review per tier. A pin can defer a short
+  // practice, never an independent check or the actual time of exposure.
+  const pinsFor=p=>new Map(Object.values(p.wordRounds || {}).filter(r=>r?.pin).map(r=>[r.pin.id,r.pin.from]));
+  function practiceReady(m, r, now, pins) {
     if (r.practiceDue === null || now < r.lastAt) return false;
+    if (pins.has(r.id)) return now >= pins.get(r.id) && now >= r.practiceDue;
     if (now >= r.practiceDue) return true;
     if (r.stage !== "initial") return false;
     return new Set(m.recent.filter(e => e.seq > r.lastSeq && e.id !== r.id).map(e => e.id)).size >= 3;
   }
+  // Pick the same tier as the next due word, including unloaded dictionary
+  // entries. Prefer pending transfer checks over an ordinary review.
+  function dueEntry(profile, entries, lang, now, dictionaryIndex) {
+    clock(now);
+    const index=catalog(entries), m=memory(profile), pins=pinsFor(profile);
+    const due=(m?.records || []).filter(r=>(index.byId.get(r.id) || dictionaryIndex?.get(r.id))?.lang===lang &&
+      (now>=r.checkDue || practiceReady(m,r,now,pins)));
+    const rank=r=>now>=r.checkDue ? Number(!!r.firstCheck) : 2;
+    due.sort((a,b)=>rank(a)-rank(b) || Number(pins.has(b.id))-Number(pins.has(a.id)) || (rank(a)===2 ? a.practiceDue-b.practiceDue : a.checkDue-b.checkDue));
+    return due.length ? index.byId.get(due[0].id) || dictionaryIndex.get(due[0].id) : null;
+  }
   function stats(profile, entries, lang, now = Date.now(), dictionaryIndex) {
     clock(now); const index = catalog(entries);
-    const m = memory(profile), ids = index.langIds[lang] || new Set();
+    const m = memory(profile), pins=pinsFor(profile), ids = index.langIds[lang] || new Set();
     const records = (m?.records || []).filter(r => ids.has(r.id) || dictionaryIndex?.get(r.id)?.lang === lang);
     let seen = records.length, due = 0, tested = 0, recalled = 0, paired = 0,
       gained = 0, baselineKnown = 0, pendingChecks = 0, omitted = 0, omittedOpportunities = 0;
@@ -164,10 +179,10 @@
     for (const r of records) {
       const group = groups[(index.byId.get(r.id) || dictionaryIndex.get(r.id)).type === "dictionary" ? "dictionary" : "sentence"];
       group.seen++;
-      const check = now >= r.checkDue, practice = practiceReady(m, r, now);
+      const check = now >= r.checkDue, practice = practiceReady(m, r, now, pins);
       due += Number(check || practice);
       pendingChecks += Number(check);
-      const at = Math.min(r.checkDue, r.practiceDue ?? Infinity);
+      const at = Math.min(r.checkDue, Math.max(pins.get(r.id) || 0,r.practiceDue ?? Infinity));
       if (nextDue === null || at < nextDue) nextDue = at;
       if (r.firstCheck) {
         group.tested++; group.recalled += Number(r.firstCheck.correct);
@@ -191,20 +206,33 @@
   function next(profile, entries, lang, level, now = Date.now(), options = {}) {
     clock(now); const index = catalog(entries);
     if (!["en", "ja","ko"].includes(lang) || !count(level)) return null;
-    const m = memory(profile), records = new Map((m?.records || []).map(r => [r.id, r]));
-    const all = index.byLang[lang];
+    const m = memory(profile), pins=pinsFor(profile), records = new Map((m?.records || []).map(r => [r.id, r]));
+    const all = options.levelOnly ? index.byLang[lang].filter(e=>e.level===level &&
+        !options.exclude?.has(e.id)) : index.byLang[lang];
     const ids = index.langIds[lang];
     const known = all.filter(e => records.has(e.id));
     const checks = known.filter(e => now >= records.get(e.id).checkDue).sort((a, b) => {
       const x = records.get(a.id), y = records.get(b.id);
-      return Number(!!x.firstCheck) - Number(!!y.firstCheck) || x.checkDue - y.checkDue;
+      return Number(!!x.firstCheck) - Number(!!y.firstCheck) ||
+        Number(pins.has(b.id))-Number(pins.has(a.id)) || x.checkDue - y.checkDue;
     });
+    // A fast run of back-to-back sets should not be flooded by the same
+    // three cards. The review tab can still reach them via practiceReady.
+    const waitForTime = options.spaceSets && known.length<all.length;
     const practices = known.filter(e => now < records.get(e.id).checkDue &&
-      practiceReady(m, records.get(e.id), now)).sort((a, b) =>
+      practiceReady(m, records.get(e.id), now, pins) &&
+      ((!waitForTime && !options.defer?.has(e.id)) || records.get(e.id).practiceDue<=now)).sort((a, b) =>
         records.get(a.id).practiceDue - records.get(b.id).practiceDue);
+    // Let the learner choose the tier and continue a short round without
+    // changing the independent seven-day queue or exposing the transfer prompt.
+    if(options.priority?.length || pins.size) {
+      const rank=new Map((options.priority || []).map((id,i)=>[id,i]));
+      for(const id of pins.keys())rank.set(id,-1);
+      practices.sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity));
+    }
     const introduced = known.filter(e => records.get(e.id).firstAt > now - DAY &&
       records.get(e.id).firstAt <= now).length;
-    const fresh = introduced < DAILY_NEW || options?.extraNew === true ?
+    const fresh = !options.review && (introduced < DAILY_NEW || options.extraNew === true) ?
       all.filter(e => e.level === level && e.type !== "dictionary" && !records.has(e.id)) : [];
     const recent = (m?.recent || []).filter(e => ids.has(e.id) && e.at > now - DAY && e.at <= now);
     function streak(kind, events = recent) {
@@ -213,8 +241,13 @@
       return n;
     }
     let entry, mode;
-    if (checks.length && (streak("check") < 2 || (!fresh.length && !practices.length))) {
+    const resume=options.resumeId && fresh.find(e=>e.id===options.resumeId);
+    if(resume){
+      entry=resume; mode="learn";
+    } else if (checks.length && (options.review || pins.has(checks[0].id) || streak("check") < 2 || (!fresh.length && !practices.length))) {
       entry = checks[0]; mode = "check";
+    } else if (practices.length && (options.review || pins.has(practices[0].id) || options.priority?.includes(practices[0].id))) {
+      entry = practices[0]; mode = "practice";
     } else if (practices.length && (streak("learn", recent.filter(e => e.kind !== "check")) >= 2 || !fresh.length)) {
       entry = practices[0]; mode = "practice";
     } else if (fresh.length) {
@@ -225,7 +258,10 @@
       entry = checks[0]; mode = "check";
     } else return null;
     const r = records.get(entry.id), summary = stats(profile, entries, lang, now);
-    return {entry, mode, prompt: entry.type === "dictionary" ? entry.definition : mode === "check" ? entry.probe : entry.gap,
+    return {entry, mode, ...(options.levelOnly?{
+      available:checks.length+practices.length+fresh.length, checks:checks.length, pinned:pins.has(entry.id),
+      priorityDue:practices.filter(e=>options.priority?.includes(e.id)).length
+    }:{}), prompt: entry.type === "dictionary" ? entry.definition : mode === "check" ? entry.probe : entry.gap,
       measurement:entry.type === "dictionary" ? "same-definition" : "sentence-transfer",
       repeatedCheck: mode === "check" && !!r?.firstCheck,
       unassisted: true, lagMs: r ? now - r.lastAt : null,
@@ -241,7 +277,7 @@
     }
     const m = memory(profile), r = m?.records.find(word => word.id === entry.id);
     if (!r || !["practice", "check"].includes(mode) || now < r.lastAt ||
-        (mode === "check" ? now < r.checkDue : !practiceReady(m, r, now)))
+        (mode === "check" ? now < r.checkDue : !practiceReady(m, r, now, pinsFor(profile))))
       return {correct: false, answer, accepted: false, reason: "not-due"};
     const lag = now - r.lastAt;
     if (mode === "check") {
@@ -266,5 +302,5 @@
     }
     return {correct, answer, accepted: true};
   }
-  window.WordMemory = Object.freeze({valid, next, teach, submit, stats, matches, noteExposure});
+  window.WordMemory = Object.freeze({valid, next, teach, submit, stats, matches, noteExposure, dueEntry});
 })();

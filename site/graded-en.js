@@ -5219,10 +5219,10 @@ window.StudyVocabEN = [
     ],
     [
       "record",
-      "기록하다; 기록",
+      "기록하다",
       "",
-      "Do not delete the record until you share a copy with the team.",
-      "팀에 사본을 공유할 때까지 기록을 삭제하지 마세요."
+      "Please record the water temperature every hour.",
+      "한 시간마다 수온을 기록해 주세요."
     ],
     [
       "recycle",
@@ -5942,7 +5942,7 @@ window.StudyVocabEN = [
     ],
     [
       "estimate",
-      "추산; 견적; 추산하다",
+      "추산; 견적",
       "",
       "The proposal includes an estimate of the construction costs.",
       "제안서에는 공사비 추산이 포함되어 있다."
@@ -9467,7 +9467,7 @@ window.StudyVocabEN = [
     ],
     [
       "aggregate",
-      "합계의; 합산하다",
+      "전체를 합한, 총계의",
       "",
       "The aggregate cost rose, but the marginal cost of producing one more unit fell.",
       "총비용은 늘었지만 한 단위를 더 생산하는 한계비용은 줄었다."

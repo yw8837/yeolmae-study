@@ -55,13 +55,20 @@ def verify():
             assert api.get(BASE+"api/account").json()["user"] is None
         print("LIVE_ENTRY_OK static headers, free guest, Google/Kakao redirect destinations and simulated cancel")
         actual = page.evaluate("""async files => {
-          const pairs = await Promise.all(files.map(async name => {
-            const response = await fetch(name === "index.html" ? "./" : name, {cache: "no-store"});
-            if (!response.ok) throw Error(name + " returned " + response.status);
-            const digest = await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
-            return [name, Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,"0")).join("")];
-          }));
-          return Object.fromEntries(pairs);
+          // Keep concurrency low even when the collection of audio clips grows.
+          const result = {};
+          let cursor = 0;
+          async function worker() {
+            while (cursor < files.length) {
+              const name = files[cursor++];
+              const response = await fetch(name === "index.html" ? "./" : name, {cache: "no-store"});
+              if (!response.ok) throw Error(name + " returned " + response.status);
+              const digest = await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
+              result[name] = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,"0")).join("");
+            }
+          }
+          await Promise.all(Array.from({length: 8}, worker));
+          return result;
         }""", list(files))
         browser.close()
     changed = [name for name in files if files[name] != actual.get(name)]

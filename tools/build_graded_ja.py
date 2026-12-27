@@ -34,9 +34,13 @@ def dictionary():
         path.write_bytes(raw)
     if sha256(path.read_bytes()).hexdigest() != ARCHIVE_SHA:
         raise ValueError("Cached JMdict archive checksum mismatch")
+    # This pinned release stores one word per line. Stream it to avoid
+    # allocating both the whole dictionary and the lookup table in memory.
     with tarfile.open(path) as archive:
-        content = json.load(archive.extractfile(next(m for m in archive.getmembers() if m.name.endswith(".json"))))
-    return content["words"]
+        stream = archive.extractfile(next(m for m in archive.getmembers() if m.name.endswith(".json")))
+        for line in stream:
+            if line.startswith(b'{"id"'):
+                yield json.loads(line.rstrip().rstrip(b",]"))
 
 
 def original_rows():
@@ -61,14 +65,23 @@ def main():
         existing = json.loads((ROOT / "site/vocab-licenses/JMDICT-KOREAN-GLOSSES.json").read_text(encoding="utf-8"))
         print("RESIDUAL_EXISTING", " ".join(r["term"] for r in existing["entries"] if r["term"] not in used))
         return
-    words = dictionary()
+    wanted = {row[1] for row in originals} | {"十分", "一段"}
+    additions_path = DATA / "graded-ja-supplement-levels.txt"
+    if additions_path.exists():
+        for line in additions_path.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("#"):
+                wanted.update(line.split())
     index = defaultdict(list)
-    for word in words:
+    for word in dictionary():
         for spelling in word["kanji"]:
+            if spelling["text"] not in wanted:
+                continue
             for kana in word["kana"]:
                 if "*" in kana["appliesToKanji"] or spelling["text"] in kana["appliesToKanji"]:
-                    index[spelling["text"]].append((kana["text"], word["id"], kana["common"], bool(kana["tags"]), [g["text"] for s in word["sense"][:2] for g in s["gloss"][:2]]))
+                    index[spelling["text"]].append((kana["text"], word["id"], kana["common"], bool(set(kana["tags"]) - {"gikun"}), [g["text"] for s in word["sense"][:2] for g in s["gloss"][:2]]))
         for kana in word["kana"]:
+            if kana["text"] not in wanted:
+                continue
             index[kana["text"]].append((kana["text"], word["id"], kana["common"], bool(kana["tags"]), [g["text"] for s in word["sense"][:2] for g in s["gloss"][:2]]))
     overrides_path = DATA / "graded-ja-reading-review.json"
     overrides = json.loads(overrides_path.read_text(encoding="utf-8")) if overrides_path.exists() else {}
@@ -86,6 +99,9 @@ def main():
             assert base_candidates, f"Unverified adverb base {term}"
             candidates = [(c[0] + suffix, *c[1:]) for c in base_candidates]
             derivation = {"base": base, "baseReading": base_reading, "suffix": suffix}
+        # Gikun denotes a non-literal kanji reading, not a rare reading.
+        # Require an editorial decision when a common gikun competes
+        # with a regular reading (e.g. けさ vs こんちょう for 今朝).
         preferred = [c for c in candidates if c[2] and not c[3]]
         if not preferred:
             preferred = [c for c in candidates if not c[3]] or candidates
@@ -110,7 +126,6 @@ def main():
         for p in problems:
             print(p["term"], "|", p["explicit"], "|", ",".join(p["readings"]))
         return 1
-    additions_path = DATA / "graded-ja-supplement-levels.txt"
     if additions_path.exists():
         source_bytes = (ROOT / "site/vocab-licenses/JMDICT-KOREAN-GLOSSES.json").read_bytes()
         if sha256(source_bytes).hexdigest() != KOREAN_MAPPING_SHA:

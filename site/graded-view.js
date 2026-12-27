@@ -103,6 +103,7 @@
     const artwork=card=>window.Picnic?.picture(card) || esc(card.picture);
     function details(e,scene=null,recovery=null) {
       const young=lang==="ko" && level===0;
+      const illustration=!young && window.WordPictures?.courseArt(e,esc);
       const picture=young ?
         `<button type="button" class="graded-picture" data-graded="sound" aria-label="${esc(e.term)} 듣기">${artwork(e)}</button>` :
         e.picture?`<span class="graded-picture" aria-hidden="true">${esc(e.picture)}</span>`:"";
@@ -127,8 +128,8 @@
       const dictionary=split>0?`<details class="retry-dictionary"><summary>사전 풀이</summary>
         <p>${esc(e.meaning.slice(split+3))}</p><p lang="${lang}">${esc(e.definition)}</p></details>`:"";
       const definition=e.definition && !dictionary?`<p class="graded-example graded-definition-note" lang="${lang}">${esc(e.definition)}</p>`:"";
-      return `<div class="graded-definition${young?" young-definition":""}">${picture}
-        <div class="graded-term"><h2 tabindex="-1" ${r.phase==="teach"?"data-graded-focus":""} lang="${lang}">${title}</h2>${sounds}</div>${phonetic}${window.Spelling?.ipa(e.term,lang,false,e.meaning) || ""}<p class="graded-meaning">${esc(brief)}</p>
+      return `<div class="graded-definition${young?" young-definition":illustration?" with-course-art":""}">${illustration || picture}
+        <div class="graded-term"><h2 tabindex="-1"${r.phase==="teach"?" data-graded-focus":""}${e.id==="en/I"?' class="graded-capital-i"':""} lang="${lang}">${title}</h2>${sounds}</div>${phonetic}${window.Spelling?.ipa(e.term,lang,true,e.meaning) || ""}<p class="graded-meaning">${esc(brief)}</p>
         ${e.gloss?`<p lang="en" class="graded-reading">${esc(e.gloss)}</p>`:""}</div>${definition}${example}${dictionary}`;
     }
     const heading=r?'<h1 class="round-title">단계별 어휘</h1>':`<div class="page-heading"><h1>단계별 어휘</h1>${go("단어장","words")}</div>`;
@@ -295,7 +296,8 @@
       ?button("이 수준의 한자어 더 익히기","level","secondary",level+api.coreLevels.ja):"";
     const sources=level>=api.coreLevels[lang]?`<p>국립국어원 한국어기초사전 · <a href="https://creativecommons.org/licenses/by-sa/2.0/kr/">CC BY-SA 2.0 KR</a>. 표제어와 뜻을 선별해 재구성했습니다.${lang==="en"?" 영어 난도 자료는 도쿄외국어대학교 토노 연구실의 CEFR-J와 Octanove Labs의 C1/C2 등급(CC BY-SA 4.0)을 사용했습니다.":lang==="ja"?" JMdict의 일반 표기와 읽기를 대조하고 KANJIDIC2의 한자 난도와 빈도를 이용해 읽기 단계를 정했습니다.":""}</p>`:lang==="ja"?`<p>일본어 표기와 읽기는 JMdict(EDRDG), 일부 뜻은 위키낱말사전과 OMW 자료를 사용했습니다. <a href="https://study.studioyeolmae.com/vocab-licenses/GRADED-JA-LICENSE.txt">출처와 이용 조건</a></p>`:"";
     const info=!active && sources?`<details class="graded-credit"><summary>어휘 자료</summary>${sources}</details>`:"";
-    const voice=shortRound?`<small class="young-voice-note">${r?.phase==="teach"?"":'<span role="status" data-young-status></span>'}AI 합성 음성</small>`:"";
+    const voice=shortRound?`<small class="young-voice-note">${r?.phase==="teach"?"":'<span role="status" data-young-status></span>'}AI 합성 음성</small>`:
+      active && ["teach","feedback"].includes(r?.phase)?'<small class="voice-credit" data-voice-status aria-live="polite">AI 합성 음성</small>':"";
     if(finish) return `<div class="graded finished">${heading}
       <div class="graded-level">${levelSelect}${adultSettings}${shelf}${extension}${info}${go("무료·플러스 이용 안내","plans","text-link")}</div>${panel}</div>`;
     return `<div class="graded${active?" in-round":""}">${heading}${controls}${panel}${voice}${active?"":shelf}${extension}${info}</div>`;

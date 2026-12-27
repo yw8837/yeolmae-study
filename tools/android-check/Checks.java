@@ -1,0 +1,209 @@
+package kr.yeolmae.disposable.studyqa;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.webkit.WebView;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Exercise a fresh WebView with Android pointer input. Never read a learner profile. */
+public final class Checks extends Instrumentation {
+    private final String root = "https://study.studioyeolmae.com/";
+    private Probe probe;
+    private WebView web;
+    private String step = "start";
+
+    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+
+    private void report(String text) {
+        Bundle b = new Bundle();
+        b.putString("check", text);
+        sendStatus(1, b);
+    }
+
+    private String read(String expression) throws Exception {
+        return read(expression, 12);
+    }
+
+    private String read(String expression, int timeoutSeconds) throws Exception {
+        ArrayBlockingQueue<String> result = new ArrayBlockingQueue<>(1);
+        runOnMainSync(() -> {
+            if (probe.rendererExit == null)
+                web.evaluateJavascript(expression, v -> result.offer(v == null ? "null" : v));
+        });
+        long deadline = SystemClock.uptimeMillis() + timeoutSeconds * 1000L;
+        do {
+            if (probe.rendererExit != null) throw new AssertionError("WebView renderer " + probe.rendererExit);
+            String value = result.poll(500, TimeUnit.MILLISECONDS);
+            if (value != null) return value;
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("No WebView response");
+    }
+
+    private void warmup() throws Exception {
+        // First startup creates the renderer. Isolate this from navigation and input timing.
+        step = "start empty WebView renderer";
+        long started = SystemClock.uptimeMillis();
+        runOnMainSync(() -> web.loadUrl("about:blank"));
+        if (!"true".equals(read("typeof document==='object'", 150))) {
+            throw new AssertionError("Cannot evaluate an empty document");
+        }
+        report("Renderer ready in " + (SystemClock.uptimeMillis() - started) + " ms");
+    }
+
+    private void until(String predicate) throws Exception {
+        long until = SystemClock.uptimeMillis() + 40000;
+        do {
+            if ("true".equals(read("Boolean(" + predicate + ")"))) return;
+            SystemClock.sleep(120);
+        } while (SystemClock.uptimeMillis() < until);
+        throw new AssertionError("Condition not met");
+    }
+
+    private void visit(String suffix, String ready) throws Exception {
+        step = suffix.isEmpty() ? "open public root" : "open " + suffix;
+        long started = SystemClock.uptimeMillis();
+        int count = probe.pageCount;
+        boolean reload = "true".equals(read("location.origin+location.pathname+location.search!=="
+            + JSONObject.quote((root + suffix).split("#", 2)[0])));
+        runOnMainSync(() -> {
+            probe.pageError = 0;
+            web.loadUrl(root + suffix);
+        });
+        // Do not queue script evaluation against a disappearing document.
+        // Hash-only navigation may not cause a new document to finish.
+        if (reload) {
+            while (probe.pageCount == count && probe.pageError == 0
+                    && SystemClock.uptimeMillis() - started < 90000) SystemClock.sleep(160);
+            if (probe.pageError != 0) throw new AssertionError("WebView page error " + probe.pageError);
+            if (probe.pageCount == count) throw new AssertionError("No public page finish");
+            report(step + " page finished in " + (SystemClock.uptimeMillis() - started) + " ms");
+        }
+        until("location.origin==='https://study.studioyeolmae.com' && document.readyState!=='loading' && document.querySelector("
+            + JSONObject.quote(ready) + ")");
+        until("document.documentElement.scrollWidth <= innerWidth");
+        // Observe the real player without replacing audio, the user gesture requirement or autoplay policy.
+        read("(()=>{if(window.qaAudio)return;window.qaAudio=[];const play=HTMLMediaElement.prototype.play;"
+            + "HTMLMediaElement.prototype.play=function(){qaAudio.push(this);return play.call(this)}})()");
+        report(step + " CSS width " + read("innerWidth"));
+    }
+
+    private void press(String selector) throws Exception {
+        step = "tap " + selector;
+        String select = "document.querySelector(" + JSONObject.quote(selector) + ")";
+        until(select + "?.offsetHeight>0");
+        read(select + ".scrollIntoView({block:'center',behavior:'instant'})");
+        until("(()=>{const e=" + select + ",r=e.getBoundingClientRect();"
+            + "return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()");
+        JSONArray xy = new JSONArray(read("(()=>{const r=" + select + ".getBoundingClientRect();"
+            + "return [(r.x+r.width/2)/innerWidth,(r.y+r.height/2)/innerHeight]})()"));
+        int[] pos = new int[2], size = new int[2];
+        runOnMainSync(() -> {
+            web.getLocationOnScreen(pos);
+            size[0] = web.getWidth();
+            size[1] = web.getHeight();
+        });
+        float x = pos[0] + size[0] * (float) xy.getDouble(0);
+        float y = pos[1] + size[1] * (float) xy.getDouble(1);
+        long down = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
+            sendPointerSync(e);
+            e.recycle();
+            if (action == MotionEvent.ACTION_DOWN) SystemClock.sleep(80);
+        }
+    }
+
+    private double play(String selector, String path) throws Exception {
+        int n = Integer.parseInt(read("qaAudio.length"));
+        press(selector);
+        step = "audio " + path;
+        String a = "qaAudio[" + n + "]";
+        until("qaAudio.length===" + (n+1) + " && " + a + ".ended && !" + a + ".error");
+        until("new URL(" + a + ".src).pathname===" + path);
+        double seconds = Double.parseDouble(read(a + ".duration"));
+        if (!(seconds > 0.3 && seconds < 5)) throw new AssertionError("Audio duration");
+        report(step + " ended " + seconds);
+        return seconds;
+    }
+
+    @Override public void onStart() {
+        Bundle result = new Bundle();
+        try {
+            Intent intent = new Intent(getTargetContext(), Probe.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            probe = (Probe) startActivitySync(intent);
+            web = probe.web;
+            report("Android " + android.os.Build.VERSION.SDK_INT + " WebView " + WebView.getCurrentWebViewPackage().versionName);
+            warmup();
+            visit("", ".lobby-login");
+            until("location.href===" + JSONObject.quote(root));
+            press(".lobby-login");
+            press("study-account a.login-kakao");
+            step = "Kakao authorization redirect";
+            long deadline = SystemClock.uptimeMillis() + 30000;
+            while (!probe.kakaoHandoff && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(100);
+            if (!probe.kakaoHandoff) throw new AssertionError("No Kakao handoff");
+            report("ANDROID_KAKAO_REDIRECT_OK");
+            visit("", ".lobby-login");
+            press(".lobby-login");
+            press("study-account a.login-google");
+            step = "Google authorization redirect";
+            deadline = SystemClock.uptimeMillis() + 30000;
+            while (!probe.googleHandoff && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(100);
+            if (!probe.googleHandoff) throw new AssertionError("No Google handoff");
+            report("ANDROID_GOOGLE_REDIRECT_OK");
+            visit("?lang=ko#basics", "study-letters .letter-cards");
+            play("study-letters [data-sound='기역']", "new URL(hangulAudio.clipFor('기역','ko')).pathname");
+            visit("?lang=en#basics", ".alphabet-demo");
+            for (String word : new String[]{"A", "apple"}) {
+                play(".alphabet-demo [data-sound='" + word + "']", "new URL(hangulAudio.clipFor('" + word + "','en')).pathname");
+            }
+            visit("?lang=ja#basics", "study-letters .letter-cards [data-sound='あ']");
+            play("study-letters [data-sound='あ']", "'/kana/3042.mp3'");
+            visit("?lang=ja#home", ".learner-paths > summary");
+            press(".learner-paths > summary");
+            press("[data-start-path='japanese']:not([data-path-mode])");
+            until("document.querySelector('.kana-question-glyph')?.textContent==='あ'");
+            double normal = play("[data-action='speak']", "'/kana/3042.mp3'");
+            double slow = play("[data-action='speakSlow']", "'/kana/slow-3042.mp3'");
+            if (slow <= normal * 1.2) throw new AssertionError("Slow audio too short");
+            visit("?lang=en#words", "[data-word-voice]");
+            play("[data-word-voice]", "'/voices/deck-en-book.mp3'");
+            press("[data-word-round='hint']");
+            until("document.querySelectorAll('[data-word-pick]').length===3");
+            String selected = read("Array.from(document.querySelectorAll('[data-word-pick] b'))"
+                + ".findIndex(e=>e.textContent==='book')");
+            if ("-1".equals(selected)) throw new AssertionError("Missing book option");
+            press("[data-word-pick='" + selected + "']");
+            until("document.querySelector('.us-ipa')?.textContent==='/bʊk/'");
+            play("[data-action='hearWord']", "'/voices/deck-en-book.mp3'");
+            press(".ipa-key");
+            until("document.querySelector('dialog.sound-guide[open] [data-part][aria-pressed=true]')?.textContent==='ʊ'");
+            play("[data-pair='full']", "'/voices/pair-full.mp3'");
+            play("[data-pair='fool']", "'/voices/pair-fool.mp3'");
+            press("[data-sound='start']");
+            until("qaAudio.at(-1).ended && ['/voices/pair-full.mp3','/voices/pair-fool.mp3']"
+                + ".includes(new URL(qaAudio.at(-1).src).pathname)");
+            until("document.querySelectorAll('.sound-guide [data-pair]:enabled').length===2");
+            press("[data-pair='full']");
+            until("document.querySelector('.sound-guide .sound-win')");
+            press("[data-sound-close]");
+            until("!document.querySelector('.sound-guide') && document.querySelector('.word-head h2')?.textContent==='book'");
+            report("ANDROID_WORD_ROUND_AND_IPA_OK");
+            visit("?lang=ja#words", "[data-word-voice]");
+            play("[data-word-voice]", "'/voices/deck-ja-n5-01.mp3'");
+            result.putString("result", "ANDROID_STUDY_OK");
+            finish(Activity.RESULT_OK, result);
+        } catch (Throwable failure) {
+            result.putString("failedStep", step);
+            result.putString("kind", failure.toString());
+            finish(Activity.RESULT_CANCELED, result);
+        }
+    }
+}
