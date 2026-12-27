@@ -94,8 +94,21 @@ public final class Checks extends Instrumentation {
         report(step + " CSS width " + read("innerWidth"));
     }
 
+    private void awaitWindow() throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 15000;
+        boolean[] ready = new boolean[1];
+        do {
+            runOnMainSync(() -> ready[0] = web.isShown() && web.hasWindowFocus());
+            if (ready[0]) return;
+            if (probe.rendererExit != null) throw new AssertionError("WebView renderer " + probe.rendererExit);
+            Thread.sleep(120);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("Test window is hidden or unfocused");
+    }
+
     private void press(String selector) throws Exception {
         step = "tap " + selector;
+        awaitWindow();
         String select = "document.querySelector(" + JSONObject.quote(selector) + ")";
         until(select + "?.offsetHeight>0");
         read(select + ".scrollIntoView({block:'center',behavior:'instant'})");
@@ -111,11 +124,15 @@ public final class Checks extends Instrumentation {
         });
         float x = pos[0] + size[0] * (float) xy.getDouble(0);
         float y = pos[1] + size[1] * (float) xy.getDouble(1);
+        awaitWindow();
         long down = SystemClock.uptimeMillis();
         for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
             MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
-            sendPointerSync(e);
-            e.recycle();
+            try {
+                sendPointerSync(e);
+            } finally {
+                e.recycle();
+            }
             if (action == MotionEvent.ACTION_DOWN) SystemClock.sleep(80);
         }
     }

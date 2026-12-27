@@ -19,7 +19,8 @@ def checks(suite):
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE],
                 [PY, "tests/mini-browser.py", LIVE], [PY, "tests/signs-browser.py", LIVE],
                 [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE], [PY, "tests/spelling-browser.py", LIVE],
-                [PY, "tests/word-journey-browser.py", LIVE], [PY, "tests/course-sounds-browser.py", LIVE], [PY, "tests/sound-guide-browser.py", LIVE]]
+                [PY, "tests/word-journey-browser.py", LIVE], [PY, "tests/course-sounds-browser.py", LIVE], [PY, "tests/sound-guide-browser.py", LIVE],
+                [PY, "tests/delayed-sentence.py", "--live"]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("mini", "cafe", "picnic", "sign-posts", "signs", "word-round", "word-pictures", "word-journey", "course-sounds", "word-sounds", "sound-pairs", "sound-guide")],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
@@ -40,7 +41,8 @@ def checks(suite):
         commands.extend([["node", "tests/word-pictures.cjs"], [PY, "tests/course-sounds-browser.py"],
                          [PY, "tests/course-sounds-browser.py", PORTABLE], ["node", "tests/word-sounds.cjs"], [PY, "tests/sound-guide-browser.py"],
                          [PY, "tests/sound-guide-browser.py", PORTABLE], ["node", "tests/word-round.cjs"], [PY, "tests/word-journey-browser.py"],
-                         [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tools/check_profile_recall.py"]])
+                         [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tests/delayed-sentence.py"],
+                         [PY, "tools/check_profile_recall.py"]])
         commands.extend([["node", "tests/sign-posts.cjs"], [PY,"tests/signs-browser.py"], [PY,"tests/review-timing-browser.py"]])
         commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/offline-update.py"], [PY, "tests/offline-update.py", "--interrupted"], [PY, "tests/temporary-cards.py"], [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/letter-loading.py"], [PY, "tests/first-load.py"], [PY, "tests/dictionary-entry.py"], [PY, "tests/starter-cards.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"],
                          [PY, "tests/young-silent.py"], [PY, "tests/young-silent.py", PORTABLE],

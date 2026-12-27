@@ -32,6 +32,8 @@ public final class Probe extends Activity {
             return insets;
         });
         web = new WebView(this);
+        // Keep only this disposable foreground window awake through a slow first load.
+        web.setKeepScreenOn(true);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
