@@ -3,10 +3,6 @@
   "use strict";
   const deck=window.ListeningDeck, vocab=window.GradedVocab;
   const names={ko:"한글",en:"영어",ja:"일본어"};
-  // First Korean for overseas learners starts at index 7.
-  const sceneFirst=(lang,level)=>level>=2 && !(lang==="ko" && level===7);
-  const comprehension=(lang,level)=>lang==="ja"?level>=2:lang==="en"?level>=4:
-    level>=4 && (level<=6 || level>=9);
   const keyOf=trigger=>trigger.dataset.listenStart;
   const amount=(p,lang,level,day,phrase)=>deck.pending(p,lang,level,phrase,day).length;
   const showMeaning=e=>e.band?.startsWith("ko") && Number(e.band.slice(2))>=7 && e.gloss?e.gloss:e.meaning;
@@ -77,9 +73,10 @@
       return cafe+`<button type="button" class="desk-line listen-due" data-listen-start="review" aria-haspopup="dialog">
         ${icon(pick?"bookmark":"sound")}<b>${pick?"내가 고른 문장":"놓친 소리 다시 듣기"}</b><small>${[pick?esc(pick.title):"",words?"단어 "+words+"개":"",phrases?"문장 "+phrases+"개":"",stories?"이야기 "+stories+"개":""].filter(Boolean).join(" · ")}</small>${icon("chevron")}</button>`;
     }
-    const cafe=!sceneFirst(lang,level) || window.DrinkCounter?.review(p,lang,today);
+    const {situations,meaningFirst}=deck.shelf(lang,level);
+    const cafe=!situations || window.DrinkCounter?.review(p,lang,today);
     const suggestion=cafe?window.DrinkCounter?.recommend(p,lang,today).title || (young?"그림 · 주문 받기":"단어 · 주문 받기"):
-      comprehension(lang,level)?"내용 맞히기":"상황별 문장";
+      meaningFirst?"내용 맞히기":"상황별 문장";
     const hint=pick?"내가 고른 문장":due?"놓친 소리 "+due+"개":checks.list.some(s=>s.alternate && s.variant===2)?"달라진 내용 듣기":checks.list.some(s=>s.alternate)?"다른 질문 듣기":suggestion;
     return `<button type="button" class="mini-invite" data-listen-start="shelf" aria-haspopup="dialog">
       <i class="sleeve" aria-hidden="true"></i><span>듣고 풀기</span><small>${hint}</small></button>`;
@@ -133,6 +130,10 @@
     const main=(op,text,attrs="")=>button(op,text,"button primary",attrs);
     const link=(op,text,attrs="")=>button(op,text,"ear-text",attrs);
     const readingGroups=parts=>parts.map(part=>`<span class="ear-kana">${esc(part)}</span>`).join("<wbr>");
+    function written(item){
+      if(lang!=="ja" || !item.parts || item.display)return esc(item.display || item.term);
+      return item.parts.map(part=>`<span class="ear-unit">${esc(part)}</span>`).join("<wbr>");
+    }
     function readingOf(item){
       const kana=item.kana?.slice(0,item.parts.length);
       return kana && kana.join("")!==item.term?readingGroups(kana):"";
@@ -142,8 +143,7 @@
     let run, turn, showKana=false, typeMode=false;
     let voiceTimeout, pauseTimer, playlist, story;
     const followUp=deck.stories(p,lang,level,started);
-    const situations=sceneFirst(lang,level);
-    const meaningFirst=young || comprehension(lang,level);
+    const {situations,meaningFirst}=deck.shelf(lang,level);
     let meaning=start==="story" || start==="shelf" && (meaningFirst || (!followUp.due.length && followUp.list.some(s=>s.alternate)
       && !amount(p,lang,level,started,false) && !amount(p,lang,level,started,true)));
     const storySlots=new Map();
@@ -321,7 +321,7 @@
       storySlots.set(selected.key,order.indexOf(0));
       story=window.MeaningGame.mount({order,
         lang,young,guestKorean,esc,icon,artwork,sheet,bottom,position,button,main,link,focus,stop,
-        listen,status,buddy,readingOf,autoplay:()=>automatic,save,
+        listen,status,buddy,readingOf,written,autoplay:()=>automatic,save,
         report(){auto.hidden=true;q("#ear-title").classList.remove("ear-accessible");},
         another:()=>beginStory(deck.stories(p,lang,level,actions.today(),index).next.scene),
         practice:()=>focusLine(selected,order)
@@ -656,7 +656,7 @@
       }
       if(run.phrases){
         const guide=readingOf(item);
-        return `${correct?`<p lang="${lang}" class="ear-answer">${esc(item.display || item.term)}</p>`:markedDiff(item,selection,typed,row.answer==="read")}
+        return `${correct?`<p lang="${lang}" class="ear-answer">${written(item)}</p>`:markedDiff(item,selection,typed,row.answer==="read")}
           ${guide?`<p class="ear-reading" lang="ja">${guide}</p>`:""}
           <p class="ear-gloss" lang="${guestKorean?"en":"ko"}">${esc(item.gloss)}</p>
           <p class="ear-tip" lang="${guestKorean?"en":"ko"}">${esc(item.tip)}</p>`;
@@ -772,7 +772,7 @@
         const box=q(".ear-target");
         const reveal=btn.getAttribute("aria-expanded")==="false";
         const kana=readingOf(item);
-        box.innerHTML=reveal?`<p lang="${lang}">${esc(item.display || item.term)}</p>
+        box.innerHTML=reveal?`<p lang="${lang}">${written(item)}</p>
           ${kana?`<small lang="ja">${kana}</small>`:""}`:"";
         btn.setAttribute("aria-expanded",String(reveal));
         btn.textContent=reveal?"다시 가리기":"예문 보기";
@@ -794,7 +794,7 @@
       const canPin=run.phrases && run.saved;
       const pinned=run.first.some(row=>savedLine()===row.item.id);
       const known=run.phrases && errors.length?run.first.filter(r=>r.answer==="hit"):[];
-      const detail=row=>`<div class="ear-result-row"><details><summary><span lang="${lang}">${esc(row.item.display || row.item.term)}</span>
+      const detail=row=>`<div class="ear-result-row"><details><summary><span lang="${lang}">${written(row.item)}</span>
           <small>${badge(row)}</small>${icon("chevron")}</summary>
           ${explanation(row)}
           ${button("again",icon("sound")+"다시 듣기","ear-text",`data-i="${run.first.indexOf(row)}"`)}${run.phrases?

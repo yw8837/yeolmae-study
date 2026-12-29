@@ -185,7 +185,8 @@
     function textLine(item,answer){
       const [before,after]=item.term.split(item.cue);
       const content=answer?esc(before)+"<mark>"+esc(item.cue)+"</mark>"+esc(after):esc(item.term);
-      return `<div class="counter-line"><p lang="${lang}">${content}</p>
+      const written=lang==="ja"?content.replace(/[。、]/gu,mark=>mark+"<wbr>"):content;
+      return `<div class="counter-line"><p lang="${lang}">${written}</p>
         ${answer && item.groups?`<small lang="ja">${readingGroups(item.groups)}</small>`:""}
         ${answer && item.gloss?`<p>${esc(item.gloss)}</p>`:""}</div>`;
     }

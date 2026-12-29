@@ -166,9 +166,10 @@
 .ear-modes{margin-top:12px}
 .ear-dictate{text-align:left;display:block;color:var(--muted);font-size:.94rem;line-height:1.5}
 .ear-dictate textarea{resize:none;line-height:1.5;font-size:1.18rem;letter-spacing:0;color:var(--ink);margin-top:12px;border-radius:10px}
+.ear-answer[lang=ja]{text-wrap:balance}
 .ear-answer{font-size:1.35rem;font-weight:730;line-height:1.5;letter-spacing:0}
 .ear-gloss{font-size:1.08rem;font-weight:630}
-.listening .ear-kana{display:inline-block;max-width:100%;word-break:normal;line-break:strict;vertical-align:baseline}
+.listening :is(.ear-kana,.ear-unit){display:inline-block;max-width:100%;word-break:normal;line-break:strict;vertical-align:baseline}
 .listening .ear-kana:not(:last-child){margin-inline-end:.14em}
 .ear-reading{font-size:1rem;line-height:1.55;color:var(--muted)}
 .ear-diff{margin:0;display:grid;gap:10px;font-size:1.12rem;letter-spacing:0}

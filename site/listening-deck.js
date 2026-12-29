@@ -4,6 +4,15 @@
   "use strict";
   const vocab=()=>window.GradedVocab;
   const original=(lang,level)=>lang==="ja" && level>=5?level-5:lang==="en" && level>=7?level-6:level;
+  function shelf(lang,level){
+    // The extended N5 and A1 decks belong with their foundation lessons.
+    // Korean for overseas learners starts at index 7.
+    const source=original(lang,level);
+    const situations=source>=2 && !(lang==="ko" && source===7);
+    const meaningFirst=lang==="ja"?source>=2:lang==="en"?source>=4:
+      source===0 || (source>=4 && (source<=6 || source>=9));
+    return {situations,meaningFirst};
+  }
   const join=(lang,parts)=>parts.join(lang==="ja"?"":" ");
   // Each picture is used only on the shelf or after submitting the answer.
   // Extended vocabulary levels revisit their corresponding listening scenes.
@@ -295,6 +304,6 @@
     }
     return diff;
   }
-  window.ListeningDeck=Object.freeze({sentence,episodes,stories,record,recent,picked,pending,wordBatch,wordChoices,
+  window.ListeningDeck=Object.freeze({shelf,sentence,episodes,stories,record,recent,picked,pending,wordBatch,wordChoices,
     tiles,difference,tileDiff,typedDiff,shuffled,join,finished,accepts});
 })();

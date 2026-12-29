@@ -147,6 +147,9 @@ async function main(){
       const p={};
       api.select(p,lang,level);
       const all=api.deck(lang,level), band=lang+level;
+      const shelf=game.shelf(lang,level);
+      assert.equal(shelf.situations,{ko:[2,3,4,5,6,8,9],en:[2,3,4,5,6,8,9,10,11,12],ja:[2,3,4,7,8,9]}[lang].includes(level),band);
+      assert.equal(shelf.meaningFirst,{ko:[0,4,5,6,9],en:[4,5,6,10,11,12],ja:[2,3,4,7,8,9]}[lang].includes(level),band);
       const first=game.wordBatch(p,lang,level,"words",day);
       assert(first.batch.length===api.batchSize(p,lang));
       assert.deepEqual(first.batch,all.slice(0,first.batch.length));

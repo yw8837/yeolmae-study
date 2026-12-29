@@ -35,7 +35,8 @@
 .counter-player button{min-width:106px}
 .counter-line{font-weight:650;font-size:1.05rem;line-height:1.42;word-break:keep-all;text-wrap:pretty}
 .counter-line>[lang]{letter-spacing:0}
-.counter-line>[lang=ja]{word-break:normal;text-wrap:balance}
+.counter-line>p[lang=ja]{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.counter-line>small[lang=ja]{word-break:normal;text-wrap:balance}
 .counter-line small,.counter-line p+p,.counter-line small+p{display:block;color:var(--muted);font-size:.94rem;font-weight:570;margin-top:2px}
 .counter-line mark{color:var(--action);background:var(--soft);text-decoration:underline;text-underline-offset:3px}
 .counter-why{font-size:.96rem;color:var(--ink);font-weight:620;line-height:1.4;text-wrap:pretty;word-break:keep-all;margin:1px 0 5px}

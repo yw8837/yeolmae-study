@@ -3,7 +3,7 @@
   "use strict";
   function mount(host,scene){
     const {lang,young,guestKorean,esc,icon,artwork,sheet,bottom,position,button,
-      main,link,focus,stop,listen,status,readingOf,autoplay,save,another,practice}=host;
+      main,link,focus,stop,listen,status,readingOf,written,autoplay,save,another,practice}=host;
     const {question:quiz,lines}=scene;
     const label=guestKorean?"en":"ko";
     const order=host.order;
@@ -14,7 +14,7 @@
     let done=false, busy=false, closed=false, state="";
     const transcript=(item,i)=>`<li>
       ${button("story-line",icon("sound")+`<span>${i+1}</span>`,"",`data-i="${i}" aria-label="${i+1}번 문장 듣기"`)}
-      <span lang="${lang}">${esc(item.display || item.term)}
+      <span lang="${lang}">${written(item)}
       <small lang="${label}">${esc(item.gloss)}</small></span></li>`;
     const script=()=>`<ol class="meaning-lines">${lines.map(transcript).join("")}</ol>`;
     function draw(){
