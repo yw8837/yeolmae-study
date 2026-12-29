@@ -14,6 +14,17 @@ def check(browser, url):
     now = datetime(2026, 12, 13, 5, tzinfo=timezone.utc)
     page.clock.set_fixed_time(now)
     page.set_default_timeout(6500)
+    # The single-file edition re-parses the entire offline audio library on
+    # navigation. Keep interaction limits separate, as on the initial visit.
+    if url.startswith('file:'):
+        page.set_default_navigation_timeout(30000)
+
+    def resume():
+        start = monotonic()
+        page.reload()
+        print('TRIP_RELOAD_MS', 'portable' if url.startswith('file:') else 'web',
+              round((monotonic()-start)*1000), flush=True)
+
     start = monotonic()
     page.goto(url, wait_until="domcontentloaded", timeout=30000)
     print("TRIP_ENTRY_MS", round((monotonic()-start)*1000), flush=True)
@@ -33,7 +44,7 @@ def check(browser, url):
     tap("begin")
     expect(page.locator(".trip-content")).to_contain_text("でんしゃ")
     tap("swap")
-    page.reload()
+    resume()
     expect(page.locator(".trip-content")).to_contain_text("버스")
     page.locator(".trip details summary").click()
     expect(page.locator(".trip-sentence")).to_contain_text("バス")
@@ -87,15 +98,15 @@ def check(browser, url):
     page.locator(".travel-album details summary").click()
     expect(page.locator(".album-line")).to_have_count(10)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-    page.reload()
+    resume()
     saved = page.evaluate("studyCloudLocal.snapshot()")
     assert saved["profiles"][0]["answered"] == 5
     assert saved["profiles"][0]["correct"] == 4
     assert page.evaluate("async s=>(await studyCloudLocal.restore(s)).ok", saved)
     page.clock.set_fixed_time(now+timedelta(days=2))
     if not url.startswith("file:"):
-        page.evaluate("navigator.serviceWorker.ready")
-        wait_until(page, "!!navigator.serviceWorker.controller")
+        # Avoid waiting forever for ready if an incomplete asset set prevents install.
+        wait_until(page, "navigator.serviceWorker.controller?.state === 'activated'", timeout=65)
         context.set_offline(True)
     page.goto(url+"?lang=ja#trip")
     expect(page.locator("#trip-choice")).to_have_value("1")

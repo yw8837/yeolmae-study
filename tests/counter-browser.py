@@ -144,6 +144,8 @@ def verify(browser, url, lang, w, h, dest, more):
         snap("intro")
         point(2,"sample")
         heard(rows[2]["sound"])
+        if lang=="ko":
+            expect(f(".ear-sheet .ear-note")).to_have_text("우유")
         tap("order-start")
         expect(op("order-pick").first).to_be_disabled()
         page.keyboard.press("1")
@@ -183,6 +185,8 @@ def verify(browser, url, lang, w, h, dest, more):
         tap("order-next")
         expect(f(".ear-sheet h2")).to_contain_text("2개 중 1개")
         expect(op("order-retry")).to_contain_text("틀린 1개만")
+        expect(f(".ear-sheet h2")).to_contain_text("듣고 푼")
+        expect(f(".ear-cheer p")).to_contain_text("첫 점수는 그대로")
         expect(f(".counter-receipt strong")).to_have_text(["오답","글로 풀기","정답"])
         first=profile()
         assert first["counterDays"][key]["picks"]==[0,-1,2]
@@ -193,9 +197,36 @@ def verify(browser, url, lang, w, h, dest, more):
         snap("result")
         tap("order-retry")
         expect(f(".ear-position")).to_have_text("다시 1 / 1")
+        expect(op("order-answer").first).to_be_disabled()
+        page.keyboard.press("1")
+        expect(op("order-sound")).to_have_count(2)
+        expect(f(".counter-sequence")).to_have_text("주문 → 1번 → 2번")
+        expect(f(".counter-table, .counter-line")).to_have_count(0)
+        expect(op("order-answer").first).to_be_enabled(timeout=24000)
+        log=page.evaluate("ordersHeard.splice(0)")
+        assert len(log)==3 and log[0][0]==rows[3+4]["sound"].split("/")[-1],log
+        clips=[event[0] for event in log[1:]]
+        assert sorted(clips)==sorted(row["sound"].split("/")[-1] for row in rows[:2]),clips
+        correct=clips.index(rows[1]["sound"].split("/")[-1])
+        assert f(".counter-pair").evaluate("""el=>{
+          const all=[...el.querySelectorAll("button")];
+          return all.length===4 && all.every(b=>{
+            const r=b.getBoundingClientRect();
+            return (!b.classList.contains("counter-sample") || r.height>=91) &&
+                   b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+          });
+        }""")
+        assert all(not f(".counter-pair").get_by_text(row["term"],exact=True).count() for row in rows[:3])
+        shape()
+        snap("sound-only")
+        tap("order-careful")
+        heard(rows[3+4]["sound"],.76)
+        tap("order-sound",1-correct)
+        heard(rows[0]["sound"])
+        page.keyboard.press("3")
+        expect(op("order-sound")).to_have_count(2)
+        tap("order-answer",correct)
         art(1)
-        point(1)
-        heard(rows[3+4]["sound"])
         expect(f(".ear-sheet h2")).to_have_text("다시 듣고 맞혔어요")
         snap("retry")
         tap("order-next")
@@ -203,6 +234,38 @@ def verify(browser, url, lang, w, h, dest, more):
         expect(f(".ear-sheet h2")).to_contain_text("2개 중 1개")
         expect(op("order-retry")).to_have_count(0)
         assert profile()==first
+        if more:
+            # Quiet mode allows a manual order, an interrupted pair replay and
+            # a return to the picture task without changing the saved result.
+            tap("menu")
+            tap("counter")
+            stage(0)
+            tap("auto")
+            tap("order-result")
+            tap("order-retry")
+            expect(op("order-answer").first).to_be_disabled()
+            assert not page.evaluate("ordersHeard.length")
+            tap("order-careful")
+            heard(rows[3+4]["sound"],.76)
+            tap("order-sound",0)
+            wait_until(page,"ordersHeard.length===1")
+            page.evaluate("ordersHeard.length=0")
+            expect(op("order-answer").first).to_be_disabled()
+            tap("order-sound",1)
+            wait_until(page,"ordersHeard.length===1")
+            page.evaluate("ordersHeard.length=0")
+            expect(op("order-answer").first).to_be_enabled()
+            tap("order-all")
+            heard(rows[3+4]["sound"])
+            tap("order-picture")
+            art(1)
+            expect(op("order-pick").first).to_be_disabled()
+            tap("order-play")
+            point(1)
+            heard(rows[3+4]["sound"])
+            tap("order-next")
+            tap("auto")
+            assert profile()==first
         tap("order-level")
         expect(op("order-stage").nth(1)).to_have_attribute("aria-pressed","true")
         tap("order-start")
@@ -269,7 +332,7 @@ def verify(browser, url, lang, w, h, dest, more):
             assert profile()==scored
             tap("exit")
         assert not errors,errors
-        print("COUNTER_BROWSER_OK",lang,w,"real normal and slow audio, picture taps, wrong-only retry, transcript resume, unchanged first score, three layouts")
+        print("COUNTER_BROWSER_OK",lang,w,"real normal and slow audio, picture taps, blind pair retry, transcript resume, unchanged first score, three layouts")
     except Exception:
         snap("fault")
         print(errors, f(".listening").first.inner_text()[:350] if f(".listening").count() else "closed",flush=True)

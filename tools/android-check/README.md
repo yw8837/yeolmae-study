@@ -40,10 +40,11 @@ if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
     -not ($report -match 'ANDROID_SCENE_LISTEN_OK') -or
     -not ($report -match 'ANDROID_FOCUS_LINE_OK') -or
     -not ($report -match 'ANDROID_COUNTER_OK') -or
+    -not ($report -match 'ANDROID_COUNTER_PAIR_OK') -or
     -not ($report -match 'ANDROID_KAKAO_REDIRECT_OK') -or
     -not ($report -match 'ANDROID_GOOGLE_REDIRECT_OK') -or
     -not ($report -match 'ANDROID_WORD_ROUND_AND_IPA_OK') -or
-    @($report -match 'via (media|buffer) ended').Count -ne 25 -or
+    @($report -match 'via (media|buffer) ended').Count -ne 29 -or
     $report -notcontains 'INSTRUMENTATION_RESULT: result=ANDROID_STUDY_OK' -or
     $report -notcontains 'INSTRUMENTATION_CODE: -1') {
     throw "The test did not complete"
@@ -54,4 +55,4 @@ if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
 
 일본어에서는 ‘듣고 풀기’에서 N5 첫 문장을 재생한다. 같은 파일을 ‘천천히’로 다시 듣고, 미디어 요소를 쓴 경우 재생 속도와 음높이 보존 설정을 확인한다. 대략적인 재생 길이는 파일 길이를 재생 배율로 나눈 값이다. 이어서 ‘내용 맞히기’에서 자동 재생을 끄고 두 번째 문장만 누른다. 세 문장을 다 듣지 않은 상태에서 확인 버튼이 잠기는지, 대본을 열고 제출하면 근거 문장을 따로 재생할 수 있는지도 본다.
 
-일본어 이야기의 정답 근거를 눌러 그 문장만 다시 들을 수 있어야 한다. 이어 귤 카페에서 차 이름을 누른 뒤 주문 변경을 고른다. 자동 재생을 끈 상태에서 먼저 답을 누를 수 없고, 물만 달라는 주문에 우유를 고르면 두 잔에 다른 표시가 나와야 한다. 물만 따로 듣고 두 번째 주문을 대본으로 풀어 해설을 확인한다. 개별 음원 25회와 연속 재생 2회가 끝나야 한다. 순서와 간격은 `ANDROID_YOUNG_KO_OK` 행에 따로 기록한다. 성공 시 마지막 결과는 `ANDROID_STUDY_OK`다. 좌표 터치, 가로 넘침, 음원 주소와 재생 종료, 가나 보통·느린 재생 길이, 단어 힌트와 발음 비교를 확인한다. 재생 종료는 기기의 스피커 출력이나 사람의 청취 만족도를 보장하지 않는다. 갤럭시 실물, 삼성 인터넷, Chrome 앱과 WebView의 차이는 별도 검토 대상이다.
+일본어 이야기의 정답 근거를 눌러 그 문장만 다시 들을 수 있어야 한다. 이어 귤 카페에서 차 이름을 누른 뒤 주문 변경을 고른다. 자동 재생을 끈 상태에서 먼저 답을 누를 수 없고, 물만 달라는 주문에 우유를 고르면 두 잔에 다른 표시가 나와야 한다. 물만 따로 듣고 두 번째 주문을 대본으로 풀어 해설을 확인한다. 세 번째 주문은 듣고 맞힌다. 오답 재도전에서 주문과 두 음료를 그림 없이 듣고 맞혀도 처음 점수가 유지돼야 한다. 무작위인 음료 순서는 실제 재생된 파일로 확인한다. 개별 음원 29회와 연속 재생 2회가 끝나야 한다. 순서와 간격은 `ANDROID_YOUNG_KO_OK` 행에 따로 기록한다. 성공 시 마지막 결과는 `ANDROID_STUDY_OK`다. 좌표 터치, 가로 넘침, 음원 주소와 재생 종료, 가나 보통·느린 재생 길이, 단어 힌트와 발음 비교를 확인한다. 재생 종료는 기기의 스피커 출력이나 사람의 청취 만족도를 보장하지 않는다. 갤럭시 실물, 삼성 인터넷, Chrome 앱과 WebView의 차이는 별도 검토 대상이다.

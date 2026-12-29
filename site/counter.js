@@ -62,7 +62,7 @@
     let closed=false,saving=false,error="",selected=-1;
     const fixed=new Set();
     function open(state){
-      stop();
+      silence();
       phase=state;
       sheet.dataset.order=state;
       sheet.replaceChildren();
@@ -118,7 +118,7 @@
       ask();
     }
     function playback(item,btn,slow,onEnd,onFail){
-      stop();
+      silence();
       listen(item,btn,slow,onEnd,onFail);
     }
     function message(text){
@@ -150,12 +150,69 @@
         ${answer && item.reading?`<small lang="ja">${esc(item.reading)}</small>`:""}
         ${answer && item.gloss?`<p>${esc(item.gloss)}</p>`:""}</div>`;
     }
-    function ask(){
-      open("ask");
+    // The same order now has two sound-only answers. The attempt stays in
+    // memory; the score and tomorrow's prompt still use the first choice.
+    let pair, gap;
+    const samples=new Set();
+    function silence(){
+      clearTimeout(gap);
+      stop();
+    }
+    function contrast(id){
+      const prior=row.picks[row.ids.indexOf(id)];
+      const correct=drink(id);
+      if(prior===-1 || prior===correct)return false;
+      pair=Math.random()<.5?[prior,correct]:[correct,prior];
+      samples.clear();
+      open("compare");
+      const choices=pair.map((_,i)=>{
+        const wave='<span class="counter-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+        return `<div>${button("order-sound",wave+"<b>"+icon("sound")+(i+1)+"번 듣기</b>","counter-sample",attr(i))}
+          ${button("order-answer",(i+1)+"번 고르기","button primary",attr(i)+" disabled")}</div>`;
+      });
+      const cue=prompts[stage];
+      sheet.innerHTML=`<div class="counter-listen">
+        ${buddy("listen")}${title(cue)}
+        <div class="counter-sequence"><span>주문</span> → <span>1번</span> → <span>2번</span></div>
+        <div class="ear-player counter-player">
+          ${button("order-all",icon("sound")+"모두 듣기","ear-play")}
+          ${button("order-careful","주문 천천히","ear-slow")}
+        </div>${status()}</div>
+        <div class="counter-pair">${choices.join("")}</div>`;
+      bottom.innerHTML=link("order-picture",icon("picture")+"그림으로 풀기");
+      focus();
+      if(autoplay())compare(-1,true);
+      else message("모두 듣기를 눌러 차례로 들어요.");
+      return true;
+    }
+    function compare(i,chain=false,slow=false){
+      if(phase!=="compare" || closed)return;
+      const order=i===-1;
+      const clip=order?line(round[at]):names[pair[i]];
+      const btn=order?find(slow?"careful":"all"):sheet.querySelectorAll(".counter-sample")[i];
+      playback(clip,btn,slow,()=>{
+        if(order)heard=true;
+        else{
+          samples.add(i);
+          btn.dataset.heard="";
+        }
+        const ready=heard && samples.size===2;
+        if(ready)sheet.querySelectorAll('[data-ear="order-answer"]').forEach(b=>{b.disabled=false;});
+        if(chain && i<1){
+          message((i+2)+"번 소리가 나와요.");
+          gap=setTimeout(()=>compare(i+1,true),430);
+        }else if(ready)message("주문에 맞는 번호를 골라요.");
+        else if(!heard)message("위에서 주문을 들어 보세요.");
+        else message([0,1].filter(n=>!samples.has(n)).map(n=>n+1+"번").join(", ")+" 소리도 들어 봐요.");
+      },()=>message("다시 듣거나 아래에서 그림으로 풀어요."));
+    }
+    function ask(picturesOnly=false){
       selected=-1;
       heard=false;
       assisted=!again && row.read;
       position.textContent=(again?"다시 ":practice?"연습 ":"주문 ")+(at+1)+" / "+round.length;
+      if(again && !picturesOnly && contrast(round[at]))return;
+      open("ask");
       sheet.innerHTML=`<div class="counter-heading">${title(prompts[stage])}</div>
         ${table("pick")}<div class="counter-sound">${controls()}
         ${assisted?textLine(line(round[at]),false):""}</div>`;
@@ -189,15 +246,16 @@
     }
     async function choose(i){
       if(saving || closed || !Number.isInteger(i) || i<0 || i>2)return;
-      const cup=cups(art)[i];
+      if(phase==="compare" && (i>1 || !heard || samples.size!==2))return;
+      const cup=phase==="compare"?pair[i]:cups(art)[i];
       if(phase==="intro" || phase==="feedback"){
         const item=names[cup];
-        const name=item.gloss?item.term+" · "+item.gloss:item.term;
+        const name=item.gloss && item.gloss!==item.term?item.term+" · "+item.gloss:item.term;
         return playback(item,sheet.querySelectorAll(".counter-cup")[i],false,
           ()=>message(name),()=>message(name+" · 음량과 연결을 확인해 주세요."));
       }
-      if(phase!=="ask" || !(heard || assisted))return;
-      stop();
+      if((phase!=="ask" && phase!=="compare") || !(heard || assisted))return;
+      silence();
       selected=cup;
       await record(cup);
       if(closed)return;
@@ -223,10 +281,11 @@
       const hits=3-errors.length;
       const allRead=heardCount===0;
       const mistakes=heardCount-hits;
-      const statusTitle=allRead?"세 주문을 글로 풀었어요":(practice || error?"연습":"첫 듣기")+" "+heardCount+"개 중 "+hits+"개 정답";
+      const statusTitle=allRead?"세 주문을 글로 풀었어요":(practice || error?"연습":"듣고 푼")+" "+heardCount+"개 중 "+hits+"개 정답";
       const summary=heardCount && heardCount<3?"글로 푼 "+(3-heardCount)+"개는 뺐어요. ":"";
       let detail=errors.length?"다음 날엔 같은 음료를 다른 말로 주문해요.":"다음 주문도 받아 볼까요?";
-      if(practice || again)detail="연습은 첫 기록에 더하지 않아요.";
+      if(mistakes && !again)detail="다시 풀어도 첫 점수는 그대로예요.";
+      if(practice)detail="연습은 첫 기록에 더하지 않아요.";
       if(error)detail=error;
       const pair=(id,i)=>{
         const answer=drink(id), pick=row.picks[i];
@@ -243,7 +302,7 @@
       const advance=stage<2 && p.counterDays?.[lang+(stage+1)]?.day!==today();
       const forward=advance?["order-level",titles[stage+1]+" 도전"]:["order-practice","새 주문 3개 듣기"];
       const retry=errors.length && !again;
-      const retryLabel=mistakes?"틀린 "+mistakes+"개만 다시 듣기":"글로 푼 "+errors.length+"개 듣기";
+      const retryLabel=mistakes?"틀린 "+mistakes+"개만 소리로 다시 풀기":"글로 푼 "+errors.length+"개 듣기";
       bottom.innerHTML=(retry?main("order-retry",retryLabel):main(...forward))+
         `<div class="counter-footer">${retry?link(...forward):link("order-home","다른 단계") }${link("exit","여기서 마치기")}</div>`;
       focus();
@@ -253,6 +312,14 @@
       if(op==="order-stage" && phase==="intro"){
         intro(i);
         return sheet.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+      }
+      if(phase==="compare"){
+        if(op==="order-all")return compare(-1,true);
+        if(op==="order-careful")return compare(-1,false,true);
+        if(op==="order-sound")return compare(i);
+        if(op==="order-answer")return choose(i);
+        if(op==="order-picture")return ask(true);
+        return;
       }
       if(op==="order-home")return intro(stage);
       if(op==="order-level")return intro(stage+1);
@@ -278,8 +345,12 @@
       }
     }
     intro(recommend(p,lang,today()).stage);
-    return {click,choose,close(){closed=true;stop();},autoplay(enabled){
-      stop();
+    return {click,choose,close(){closed=true;silence();},autoplay(enabled){
+      silence();
+      if(phase==="compare"){
+        if(enabled)return compare(-1,true);
+        return message(heard && samples.size===2?"주문에 맞는 번호를 골라요.":"듣기를 누를 때만 소리가 나요.");
+      }
       if(phase==="intro"){
         const btn=bottom.querySelector('[data-ear="order-start"]');
         if(btn && !row.read && !row.picks.length)btn.textContent=enabled?"주문 듣기":"주문 받기";

@@ -98,6 +98,46 @@
   .ear-sheet .counter-cup b span[lang]+small{font-size:clamp(.68rem,3.35dvh,.8rem)}
   .counter-cup b{font-size:.94rem}
 }
+[data-order=result] .ear-cheer p{text-wrap:balance}
+/* The two unlabelled recordings have the same shape until the learner answers. */
+.ear-sheet[data-order=compare]{justify-content:safe center;gap:clamp(20px,4vh,36px)}
+.counter-listen{display:flex;flex-direction:column;align-items:center;gap:10px}
+.counter-listen .buddy{width:clamp(74px,14dvh,126px)}
+.counter-sequence{color:var(--muted);font-weight:620;display:flex;align-items:center;justify-content:center;gap:8px}
+[data-order=compare]:has(.counter-listen button[data-speaking]) .counter-sequence span:first-child,
+[data-order=compare]:has(.counter-sample[data-i="0"][data-speaking]) .counter-sequence span:nth-child(2),
+[data-order=compare]:has(.counter-sample[data-i="1"][data-speaking]) .counter-sequence span:last-child{color:var(--action);font-weight:810;text-decoration:underline;text-underline-offset:4px}
+.counter-listen .ear-note{word-break:keep-all;text-wrap:balance}
+.counter-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,3vw,18px);width:100%;max-width:410px;align-self:center}
+.counter-pair>div{display:grid;gap:10px}
+.counter-pair .button{padding-inline:6px}
+.counter-pair .counter-sample{width:100%;padding:8px 3px;display:grid;place-content:center;gap:8px;border-radius:15px;min-height:clamp(92px,13.8dvh,124px);border:2px solid var(--line);color:var(--action);background:var(--paper)}
+.counter-sample b{display:flex;align-items:center;justify-content:center;gap:5px;font-size:1.04rem}
+.counter-sample[data-heard]{border-color:var(--action);background:var(--soft)}
+.counter-sample[data-speaking]{border-color:#ff8229;box-shadow:0 0 0 1px #ff8229}
+.counter-bars{height:38px;display:flex;align-items:center;justify-content:center;gap:5px}
+.counter-bars i{height:32%;width:5px;background:currentColor;border-radius:4px}
+.counter-bars i:nth-child(2),.counter-bars i:nth-child(4){height:67%}
+.counter-bars i:nth-child(3){height:100%}
+@media(prefers-reduced-motion:no-preference){
+  .counter-sample[data-speaking=yes] .counter-bars i{animation:counter-wave .35s ease-in-out infinite alternate}
+  .counter-sample[data-speaking=yes] .counter-bars i:nth-child(even){animation-delay:-.29s}
+  .counter-sample[data-speaking=yes] .counter-bars i:nth-child(3){animation-delay:-.13s}
+  @keyframes counter-wave{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+}
+@media(max-height:620px){
+  .counter-listen{gap:7px}
+  .counter-listen .buddy{width:64px}
+  .counter-pair .counter-sample{gap:6px}
+}
+@media(max-height:555px) and (orientation:landscape){
+  .ear-sheet[data-order=compare]{gap:10px;align-items:center;align-content:safe center}
+  .counter-listen .buddy{display:none}
+  .counter-listen .counter-player button{font-size:.93rem;padding-inline:8px;min-height:44px}
+  .counter-pair{gap:8px}
+  .counter-pair .button{min-height:44px;font-size:.94rem}
+  .counter-sample b{font-size:.94rem}
+}
 @media(forced-colors:active){
   .counter-cup:is(.correct,.incorrect) i{outline:2px solid CanvasText}
   .counter-cup:focus-visible{outline:2px solid Highlight}

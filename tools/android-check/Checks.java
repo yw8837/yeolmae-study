@@ -243,8 +243,33 @@ public final class Checks extends Instrumentation {
         until("!!document.querySelector('.counter-line')");
         press("[data-ear=order-pick][data-i='1']");
         until("document.querySelector('.counter-why')?.textContent.includes('じゃなくて')");
+        press("[data-ear=order-next]");
+        play("[data-ear=order-play]", "'/orders/order-ja-16.mp3'");
+        press("[data-ear=order-pick][data-i='2']");
+        press("[data-ear=order-next]");
+        String firstScore = "document.querySelector('.ear-cheer h2')?.textContent.includes('2개 중 1개')";
+        until(firstScore);
+        press("[data-ear=order-retry]");
+        until("document.querySelectorAll('[data-ear=order-answer]:disabled').length===2");
+        until("!document.querySelector('.counter-table,.counter-line')");
+        play("[data-ear=order-careful]", "'/orders/order-ja-11.mp3'");
+        String water = "'/voices/deck-ja-n5-01.mp3'";
+        String milk = "'/voices/core-ja0-304.mp3'";
+        int index = Integer.parseInt(read("qaPlayback.count()"));
+        play("[data-ear=order-sound][data-i='0']", water + "," + milk);
+        boolean waterFirst = new JSONObject(read("qaPlayback.result(" + index + ",[" + water + "," + milk + "])"))
+                .getString("path").equals("/voices/deck-ja-n5-01.mp3");
+        until("document.querySelectorAll('[data-ear=order-answer]:disabled').length===2");
+        play("[data-ear=order-sound][data-i='1']", waterFirst ? milk : water);
+        until("document.querySelectorAll('[data-ear=order-answer]:enabled').length===2");
+        press("[data-ear=order-answer][data-i='" + (waterFirst ? 0 : 1) + "']");
+        until("document.querySelector('.counter-cup.correct b span')?.textContent==='水'");
+        press("[data-ear=order-next]");
+        until(firstScore);
+        until("document.querySelector('.counter-receipt strong')?.textContent==='다시 맞힘'");
         press("[data-ear=exit]");
         report("ANDROID_COUNTER_OK separate tea and water, negative cue, wrong cup and transcript");
+        report("ANDROID_COUNTER_PAIR_OK sound-only wrong answer, two complete clips, unchanged first score");
     }
 
     private void youngKorean() throws Exception {
