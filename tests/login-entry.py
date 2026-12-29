@@ -7,6 +7,7 @@ Google account identifier or Kakao password field without entering credentials.
 import re
 import subprocess
 import sys
+import time
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -35,11 +36,36 @@ def check(browser, base, provider, *, mobile=False, live=False):
         options.update(is_mobile=True, has_touch=True, user_agent=ANDROID_UA)
     context = browser.new_context(**options)
     step = "create-page"
+    started = time.monotonic()
+    navigation, redirects = [], []
     errors, auth_calls, external_calls = [], [], []
     console_errors = {"app": 0, "provider": 0}
     try:
         page = context.new_page()
-        # Record only counts: error text and navigation URLs can contain OAuth data.
+        # OAuth URLs, request bodies and provider error messages must never
+        # appear in logs. Keep only fixed stage names, HTTP codes and elapsed ms.
+        def observe(request, event):
+            if request.resource_type != "document":
+                return
+            target = urlsplit(request.url)
+            if target.netloc == urlsplit(base).netloc and target.path == auth_path:
+                name = "start"
+                if isinstance(event, int):
+                    redirects.append(event)
+            elif target.netloc == urlsplit(base).netloc:
+                name = "study"
+            elif target.netloc == host:
+                name = "provider"
+            elif not google and target.netloc == "kauth.kakao.com":
+                name = "authorize"
+            else:
+                name = "other"
+            elapsed = round((time.monotonic() - started) * 1000)
+            navigation.append(f"{name}.{event}@{elapsed}")
+
+        page.on("request", lambda req: observe(req, "requested"))
+        page.on("response", lambda res: observe(res.request, res.status))
+        page.on("requestfailed", lambda req: observe(req, "failed"))
 
         def error_scope():
             return "app" if urlsplit(page.url).netloc == urlsplit(base).netloc else "provider"
@@ -103,6 +129,7 @@ def check(browser, base, provider, *, mobile=False, live=False):
         link = page.locator("a.login-" + provider)
         expect(link).to_be_visible()
         expect(link).to_have_attribute("href", auth_path)
+        step = provider + ("-tap" if mobile else "-click")
         if mobile:
             link.tap()
         else:
@@ -118,6 +145,7 @@ def check(browser, base, provider, *, mobile=False, live=False):
         expect(page.locator(field)).to_be_visible(timeout=20000)
         destination = urlsplit(page.url)
         if live:
+            assert redirects == [303], "Expected one redirect from study"
             assert destination.scheme == "https" and destination.netloc == host, "Unexpected authentication host"
             if not google:
                 assert destination.path.startswith("/login/"), "Unexpected authentication screen"
@@ -130,13 +158,16 @@ def check(browser, base, provider, *, mobile=False, live=False):
         if console_errors["provider"]:
             print("LOGIN_ENTRY_PROVIDER_CONSOLE_ERRORS count=" + str(console_errors["provider"]))
     except Exception:
-        print("LOGIN_ENTRY_CHECK_FAILED step=" + step)
+        print("LOGIN_ENTRY_CHECK_FAILED step=" + step, flush=True)
         print("LOGIN_ENTRY_ERROR_COUNTS app_page=" + str(errors.count("app")) +
               " provider_page=" + str(errors.count("provider")) +
               " app_console=" + str(console_errors["app"]) +
               " provider_console=" + str(console_errors["provider"]))
         raise
     finally:
+        if live:
+            view = "mobile" if mobile else "desktop"
+            print("LOGIN_DOCUMENTS_MS", provider, view, *navigation, flush=True)
         context.close()
 
 
@@ -216,11 +247,24 @@ def main():
 
     def verify(browser, base):
         nonlocal stage
+        failed = []
         for provider in ("kakao", "google"):
             for mobile in (False, True):
                 stage = provider + ("-mobile" if mobile else "-desktop")
-                check(browser, base, provider, mobile=mobile, live=live)
-                print("LOGIN_FIELD_OK " + stage, flush=True)
+                try:
+                    check(browser, base, provider, mobile=mobile, live=live)
+                except Exception as error:
+                    if not live:
+                        raise
+                    # Each case starts with a fresh browser context. Report all
+                    # four results without repeating or excusing a failed case.
+                    print("LOGIN_FIELD_FAILED", stage, type(error).__name__, flush=True)
+                    failed.append(stage)
+                else:
+                    print("LOGIN_FIELD_OK " + stage, flush=True)
+        if failed:
+            stage = ",".join(failed)
+            raise AssertionError("An authentication field was not verified")
 
     try:
         with sync_playwright() as pw:
