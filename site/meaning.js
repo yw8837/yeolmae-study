@@ -3,7 +3,7 @@
   "use strict";
   function mount(host,scene){
     const {lang,young,guestKorean,esc,icon,artwork,sheet,bottom,position,button,
-      main,link,focus,stop,listen,status,autoplay,save,another,practice}=host;
+      main,link,focus,stop,listen,status,readingOf,autoplay,save,another,practice}=host;
     const {question:quiz,lines}=scene;
     const label=guestKorean?"en":"ko";
     const order=host.order;
@@ -141,7 +141,7 @@
       const text=line.display || line.term, start=text.indexOf(quiz.cue);
       const evidence=start<0?esc(text):esc(text.slice(0,start))+"<mark>"+esc(quiz.cue)+
         "</mark>"+esc(text.slice(start+quiz.cue.length));
-      const reading=line.kana?.slice(0,line.parts.length).join("");
+      const reading=readingOf(line);
       const headline=right?assisted?"내용을 잘 읽었어요":"이야기를 잘 들었어요!":`${quiz.evidence+1}번째 문장을 들어 봐요`;
       const answer=i=>young?`<span>${artwork({term:quiz.choices[i]})}${esc(quiz.choices[i])}</span>`:esc(quiz.choices[i]);
       const message=assisted?"대본과 함께 연습했어요.":
@@ -158,7 +158,7 @@
         <p class="ear-gloss" lang="${label}">${esc(quiz.why)}</p>
         <div class="meaning-evidence">
           <p lang="${lang}">${evidence}</p>
-          ${reading && reading!==line.term?`<small lang="ja">${esc(reading)}</small>`:""}
+          ${reading?`<small lang="ja">${reading}</small>`:""}
           ${button("story-key",icon("sound")+(quiz.evidence+1)+"번 다시 듣기","ear-text")}
           ${button("story-slow","천천히","ear-text")}
         </div>

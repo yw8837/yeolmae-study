@@ -41,6 +41,24 @@
   function record(profile,lang,level,phrases){
     return profile.listenPractice?.[(phrases?"phrases-":"")+lang+level] || {};
   }
+  // These are snapshots, not lifetime totals. A later look at a script
+  // is practice on that day and must never be scored as a failed listen.
+  function recent(profile,lang,level,day){
+    const rows=[];
+    for(const phrases of [false,true]){
+      const last=record(profile,lang,level,phrases).last;
+      if(last)rows.push({kind:phrases?"pieces":"words",day:last.day,
+        hits:last.hits,heard:last.heard,read:last.ids.length-last.heard});
+    }
+    const list=stories(profile,lang,level,day).list;
+    const when=list.flatMap(s=>[s.attempt?.day,s.hint?.day]).filter(Boolean).sort().pop();
+    if(when){
+      const checked=list.filter(s=>s.attempt?.day===when);
+      rows.push({kind:"story",day:when,hits:checked.filter(s=>s.attempt.pick===0).length,
+        heard:checked.length,read:list.filter(s=>s.hint?.day===when && s.attempt?.day!==when).length});
+    }
+    return rows;
+  }
   function reserved(profile,lang,level){
     const r=profile.gradedVocab?.runs?.[lang+level];
     const paused=profile.gradedVocab?.paused?.[lang+level];
@@ -277,6 +295,6 @@
     }
     return diff;
   }
-  window.ListeningDeck=Object.freeze({sentence,episodes,stories,record,picked,pending,wordBatch,wordChoices,
+  window.ListeningDeck=Object.freeze({sentence,episodes,stories,record,recent,picked,pending,wordBatch,wordChoices,
     tiles,difference,tileDiff,typedDiff,shuffled,join,finished,accepts});
 })();

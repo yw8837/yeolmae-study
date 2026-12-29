@@ -92,10 +92,10 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         page.keyboard.press("Escape")
         expect(f("dialog.listening")).to_have_count(0)
 
-    def home():
+    def home(by_situation=False):
         f('[data-listen-start="shelf"]').tap()
         expect(f(".ear-hello")).to_be_visible()
-        if lang=="ko":
+        if lang=="ko" or by_situation:
             expect(op("story")).to_have_count(3)
             f('[data-ear=format][data-mode=pieces]').tap()
         expect(op("scene")).to_have_count(3)
@@ -245,6 +245,72 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         assert profile()["listenPractice"][band]==record
         expect(f(".ear-fine")).to_contain_text("글로 푼 1개")
         expect(f(".ear-fine")).to_contain_text("다시 들어 1개")
+        # Correct lines are optional. A learner can keep one or practise
+        # saying it without touching the score or starting the microphone.
+        known=f(".ear-known")
+        expect(known).to_have_count(1)
+        expect(known.locator(".ear-result-row")).to_be_hidden()
+        known.locator(":scope > summary").tap()
+        if full:
+            known.locator(".ear-pin").tap()
+            expect(known.locator(".ear-pin")).to_have_attribute("aria-pressed","true")
+            assert profile()["listenPins"][band]["id"]==f"phrase-{lang}0-01"
+            known.locator(".ear-pin").tap()
+            expect(known.locator(".ear-pin")).to_have_attribute("aria-pressed","false")
+        known.locator(".ear-result-row summary").tap()
+        picked_line=known.locator('[data-ear="recite"]')
+        initial=profile()
+        page.evaluate("hearEnded.length=0;hearPlaying.length=0")
+        picked_line.tap()
+        expect(f(".ear-prompt")).to_have_text(second["gloss"])
+        expect(f("#ear-target")).to_be_empty()
+        assert not page.evaluate("hearPlaying.length")
+        geometry()
+        snap("speak")
+        mic_check=full and lang=="en"
+        if mic_check:
+            # Use a generated test signal with no physical input or speaker.
+            page.evaluate("""()=>{
+              const revoke=URL.revokeObjectURL.bind(URL);
+              window.released=[];
+              URL.revokeObjectURL=url=>{released.push(url);revoke(url)};
+              navigator.mediaDevices.getUserMedia=async()=>{
+                const ctx=window.testMic=new AudioContext();
+                await ctx.resume();
+                const tone=ctx.createOscillator();
+                const out=ctx.createMediaStreamDestination();
+                tone.connect(out);
+                tone.start();
+                return out.stream;
+              };
+            }""")
+            mic=f(".ear-recite malssi-recorder")
+            mic.locator("button").tap()
+            expect(mic.locator("button")).to_have_text("녹음 마치기")
+            page.wait_for_timeout(400)
+        if lang=="ko":
+            expect(f(".ear-recite malssi-recorder")).to_have_count(0)
+        tap("recite-slow")
+        hear(f"phrase-{lang}0-01",.76)
+        if mic_check:
+            expect(mic.locator("audio")).to_be_visible()
+            assert mic.evaluate("el=>el.stream.getTracks().every(t=>t.readyState==='ended')")
+            clip=mic.locator("audio").get_attribute("src")
+            assert clip.startswith("blob:")
+            page.evaluate("testMic.close()")
+        tap("reveal-line")
+        expect(f(".ear-target p")).to_have_text(answer)
+        geometry()
+        snap("model")
+        tap("reveal-line")
+        expect(f("#ear-target")).to_be_empty()
+        tap("back-line")
+        expect(picked_line).to_be_focused()
+        if mic_check:
+            assert page.evaluate("clip=>released.includes(clip)",clip)
+        expect(known.locator(".ear-result-row")).to_be_visible()
+        assert profile()==initial
+        known.locator(":scope > summary").tap()
         pick = full and lang=="ja"
         if pick:
             # A review badge and pin used to strand the final い on its own line.
@@ -255,7 +321,8 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
                 return lines.length===1 || lines[lines.length-1].width>parseFloat(getComputedStyle(el).fontSize)*1.4;
             }""")
             pin=op("pin")
-            expect(pin).to_have_count(2)
+            expect(pin).to_have_count(3)
+            expect(pin.last).to_be_hidden()
             pin.nth(1).tap()
             expect(pin.nth(1)).to_have_attribute("aria-pressed","true")
             pin.first.tap()
@@ -269,7 +336,32 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
             assert profile()["listenPins"][band]=={"id":first,"day":record["last"]["day"]}
             assert profile()["listenPractice"][band]==record
         snap("retry")
+        expect(op("retry-help")).to_have_text("글로 푼 1개 듣기")
+        before_guided=profile()
+        page.evaluate("hearEnded.length=0")
+        tap("retry-help")
+        expect(f(".ear-position")).to_contain_text("1 / 1")
+        expect(f(".ear-help")).to_be_hidden()
+        wait_until(page,"id=>hearEnded.at(-1)?.file===id",arg=f"phrase-{lang}0-02",timeout=16.5)
+        tiles(third["parts"])
+        check()
+        tap("next")
+        done("1 / 2")
+        expect(f(".ear-result-list")).to_contain_text("듣고 확인")
+        expect(f(".ear-result-list")).to_contain_text("다시 맞힘")
+        expect(op("retry-help")).to_have_count(0)
+        assert profile()==before_guided
         tap("exit")
+        f('.desk-links [data-go="records"]').tap()
+        last=f('.sound-record [data-listen-start="pieces"]')
+        expect(last).to_contain_text("한 문장씩")
+        expect(last).to_contain_text("2개 듣고 1개 정답 · 글로 1개")
+        expect(f(".record-stats")).to_have_count(0)
+        last.tap()
+        expect(op("scene")).to_have_count(3)
+        closed()
+        assert profile()==before_guided
+        f('.wordmark[data-go="lobby"]').tap()
         home()
         expect(op("scene-review")).to_have_count(0)
         expect(op("picked")).to_have_count(0)
@@ -300,6 +392,20 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
             word_round(page, lang, profile, home, op, tap, check, done, closed, geometry, snap)
         if full and lang=="ja":
             extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, closed, geometry, snap, band)
+        # A higher-level learner should land directly on their own material.
+        selected={"ko":"6","en":"4","ja":"4"}[lang]
+        page.select_option("#desk-level",selected)
+        expect(f("#desk-level")).to_have_value(selected)
+        shelf=f('[data-listen-start="shelf"]')
+        expect(shelf).to_contain_text("내용 맞히기")
+        shelf.tap()
+        expect(f(".ear-format button").first).to_have_attribute("aria-pressed","true")
+        expect(op("story")).to_have_count(3)
+        expect(op("story").first).to_contain_text({"ko":"회의 자료 검토","en":"거래처와 통화하기","ja":"계획을 다시 살필 때"}[lang])
+        assert op("story").first.bounding_box()["y"] < op("words").bounding_box()["y"] < op("counter").bounding_box()["y"]
+        geometry()
+        snap("advanced")
+        closed()
         assert not errors, errors
         print("LISTEN_UI_OK",lang,width,theme,"guide, real playback, slow, compare, retry, next day",flush=True)
     except Exception:
@@ -407,6 +513,19 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
     assert later["serial"]==2 and not later["pending"] and later["last"]["ids"]==[keys[0]["id"]]
     assert later["last"]["day"]!=record["last"]["day"]
     tap("exit")
+    f('.desk-links [data-go="records"]').tap()
+    summary=f('.sound-record [data-listen-start="words"]')
+    expect(summary).to_contain_text("듣고 그림 찾기" if young else "듣고 뜻 찾기")
+    expect(summary).to_contain_text("1개 듣고 1개 정답")
+    expect(f('.sound-record [data-listen-start="pieces"]')).to_have_count(1)
+    expect(summary.locator("time")).to_have_text("오늘")
+    snap("history")
+    summary.tap()
+    expect(op("sample")).to_have_count(size)
+    closed()
+    assert profile()["listenPractice"][band]==later
+    f('.wordmark[data-go="lobby"]').tap()
+    expect(f(".page-lobby")).to_be_visible()
     print("HEARD_WORDS_OK",band,size,"miss, single retry, new set, next-day retest",flush=True)
 
 
@@ -470,13 +589,18 @@ def extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, close
         check()
         tap("next")
     done("글로 연습")
+    expect(op("retry-help")).to_have_text("글로 푼 3개 듣기")
     assert profile()["listenPractice"][band]==record
-    tap("exit")
     page.evaluate("window.WordSounds=oldMedia")
+    tap("retry-help")
+    expect(f(".ear-position")).to_have_text("다시 1 / 3")
+    expect(f(".ear-help")).to_be_hidden()
+    tap("exit")
+    assert profile()["listenPractice"][band]==record
     # N1 mixed kanji and kana; no meaning or written reading appears before help.
     page.select_option("#desk-level","4")
     expect(f("#desk-level")).to_have_value("4")
-    home()
+    home(by_situation=True)
     op("scene").first.tap()
     expect(f(".ear-bank ruby")).to_have_count(0)
     tap("kana")
@@ -488,6 +612,10 @@ def extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, close
     check()
     expect(f(".ear-diff")).to_have_count(0)
     expect(f(".ear-reading")).to_be_visible()
+    units=page.evaluate("()=>{const l=ListeningScenes.ja[4][0].lines[0];return l.kana.slice(0,l.parts.length)}")
+    expect(f(".ear-reading .ear-kana")).to_have_text(units)
+    geometry()
+    snap("kana-groups")
     closed()
     assert "phrases-ja4" not in profile()["listenPractice"]
 

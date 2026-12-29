@@ -1,5 +1,6 @@
 """Use an empty browser profile. Hear real media and tap the objects in all three illustrations."""
 import argparse
+import re
 from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -69,7 +70,7 @@ def verify(browser, url, lang, w, h, dest, more):
             if(sheet.scrollWidth>sheet.clientWidth+1 || dialog.scrollWidth>dialog.clientWidth+1 ||
                 document.documentElement.scrollWidth>innerWidth+1)return ["width",sheet.scrollWidth,sheet.clientWidth];
             const bad=[];
-            for(const btn of dialog.querySelectorAll("button:not([hidden])")){
+            for(const btn of dialog.querySelectorAll("button:not([hidden]), .counter-receipt summary")){
                 const r=btn.getBoundingClientRect();
                 if(!r.width)continue;
                 if(r.width<43.85 || r.height<43.85 || r.left<-.5 || r.right>innerWidth+.5)
@@ -195,6 +196,16 @@ def verify(browser, url, lang, w, h, dest, more):
             assert first.get(field)==before.get(field),field
         shape()
         snap("result")
+        receipt=f(".counter-receipt details").first
+        expect(receipt.locator(".counter-line")).to_be_hidden()
+        receipt.locator("summary").tap()
+        expect(receipt.locator("mark")).to_have_text(rows[3+4]["cue"])
+        tap("order-slow-replay")
+        heard(rows[3+4]["sound"],.76)
+        shape()
+        snap("explain")
+        receipt.locator("summary").tap()
+        assert first==profile()
         tap("order-retry")
         expect(f(".ear-position")).to_have_text("다시 1 / 1")
         expect(op("order-answer").first).to_be_disabled()
@@ -233,6 +244,18 @@ def verify(browser, url, lang, w, h, dest, more):
         expect(f(".counter-receipt strong").first).to_have_text("다시 맞힘")
         expect(f(".ear-sheet h2")).to_contain_text("2개 중 1개")
         expect(op("order-retry")).to_have_count(0)
+        expect(op("order-text-retry")).to_have_text("글로 푼 1개 듣기")
+        shape()
+        tap("order-text-retry")
+        expect(f(".ear-position")).to_have_text("다시 1 / 1")
+        expect(f(".counter-line")).to_have_count(0)
+        expect(op("order-pick").first).to_be_disabled()
+        point(0)
+        heard(rows[3]["sound"])
+        tap("order-next")
+        expect(f(".counter-receipt strong")).to_have_text(["다시 맞힘","듣고 확인","정답"])
+        expect(f(".ear-sheet h2")).to_contain_text("2개 중 1개")
+        expect(op("order-text-retry")).to_have_count(0)
         assert profile()==first
         if more:
             # Quiet mode allows a manual order, an interrupted pair replay and
@@ -276,9 +299,54 @@ def verify(browser, url, lang, w, h, dest, more):
         expect(f(".counter-why")).to_have_text(rows[3+9+1]["why"])
         snap("switch")
         tap("exit")
+        # A listening-only day must never appear as zero percent on the
+        # vocabulary scorecard. Open a specific stage from its own row.
+        after_stage=profile()
+        f('.desk-links [data-go="records"]').tap()
+        expect(f(".page-records")).to_be_visible()
+        expect(f(".record-stats,.week-chart")).to_have_count(0)
+        expect(f(".record-week .study-week span").last).to_have_attribute("aria-label",re.compile("학습 완료$"))
+        row0=f('.sound-record [data-stage="0"]')
+        row1=f('.sound-record [data-stage="1"]')
+        expect(row0).to_contain_text("첫 주문")
+        expect(row0).to_contain_text("2개 듣고 1개 정답 · 글로 1개")
+        expect(row1).to_contain_text("주문 변경")
+        expect(row1).to_contain_text("1개 듣고 1개 정답")
+        assert page.evaluate("""()=>document.documentElement.scrollWidth<=innerWidth+1 &&
+          [...document.querySelectorAll(".sound-record button")].every(b=>b.offsetHeight>=44)""")
+        snap("record")
+        row0.tap()
+        expect(op("order-stage").first).to_have_attribute("aria-pressed","true")
+        tap("order-result")
+        expect(f(".ear-sheet h2")).to_contain_text("2개 중 1개")
+        tap("exit")
+        assert profile()==after_stage
+        row1.tap()
+        expect(op("order-stage").nth(1)).to_have_attribute("aria-pressed","true")
+        expect(op("order-start")).to_contain_text("2번째")
+        tap("order-start")
+        point(1)
+        heard(rows[3+9+5]["sound"])
+        tap("exit")
+        expect(row1).to_contain_text("2개 듣고 2개 정답")
+        expect(row1).to_be_focused()
+        assert profile()["counterDays"][key]==first["counterDays"][key]
+        f('.wordmark[data-go="lobby"]').tap()
+        expect(f(".page-lobby")).to_be_visible()
         for day in (1,2):
             page.clock.set_fixed_time(START+timedelta(days=day))
-            resume()
+            if day==1:
+                page.reload(wait_until="domcontentloaded",timeout=80000)
+                f('.desk-links [data-go="review"]').tap()
+                due=f('.page-review [data-listen-start="counter"]')
+                expect(due).to_contain_text("바뀐 주문 듣기")
+                expect(f(".page-review .review-empty")).to_have_count(0)
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+                snap("due")
+                due.tap()
+                expect(op("order-stage").first).to_have_attribute("aria-pressed","true")
+            else:
+                resume()
             art(day)
             snap("return-"+str(day))
             planned=page.evaluate("""([key,k])=>{
@@ -288,7 +356,9 @@ def verify(browser, url, lang, w, h, dest, more):
             }""",[key,KEY])
             assert not set(planned).intersection(record["ids"])
             if day==1:
-                assert planned[0]//3==1
+                # A mixed result revisits both the mistaken and the assisted
+                # drink, without fixing the first answer from yesterday.
+                assert {0,1}.issubset({item//3 for item in planned})
             tap("order-start")
             art(day)
             point(planned[0]//3 if day==2 else (planned[0]//3+1)%3)
@@ -296,6 +366,15 @@ def verify(browser, url, lang, w, h, dest, more):
             record=profile()["counterDays"][key]
             assert record["ids"]==planned and record["art"]==day
             tap("exit")
+            if day==1:
+                expect(due).to_contain_text("2번째부터 이어서")
+                expect(f(".page-review .review-empty")).to_have_count(0)
+                due.tap()
+                expect(op("order-start")).to_contain_text("2번째")
+                tap("exit")
+                assert profile()["counterDays"][key]==record
+                f('.wordmark[data-go="lobby"]').tap()
+                expect(f(".page-lobby")).to_be_visible()
         if more:
             menu()
             tap("counter")
@@ -326,6 +405,16 @@ def verify(browser, url, lang, w, h, dest, more):
             expect(op("order-practice")).to_be_visible()
             expect(op("order-retry")).to_have_text("글로 푼 1개 듣기")
             scored=profile()
+            second=f(".counter-receipt details").nth(1)
+            second.locator("summary").tap()
+            expect(second.locator(".counter-why")).to_have_text(rows[3+18+6]["why"])
+            if lang=="ja":
+                groups=second.locator(".ear-kana")
+                expect(groups).to_have_text(["わたしは","ぎゅうにゅうで、","ともだちは","おみずを","おねがいします。"])
+                assert groups.evaluate_all("a=>a.every(g=>g.offsetHeight<=parseFloat(getComputedStyle(g).lineHeight)+1)")
+            second.locator(".counter-line").scroll_into_view_if_needed()
+            shape()
+            snap("reason")
             tap("order-practice")
             tap("order-read")
             point(0)

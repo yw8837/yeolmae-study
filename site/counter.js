@@ -6,7 +6,6 @@
   const prompts=["무엇을 시켰나요?","결국 뭘 시켰나요?","말하는 사람의 음료는?"];
   const advice=["음료를 눌러 이름부터 들어 봐요.","마지막으로 정한 음료를 골라요.","친구 말고, 말하는 사람이 마실 음료를 골라요."];
   const drink=id=>Math.floor(id/3);
-  const firstMention=(lang,stage,id)=>stage===2?id%2===0:lang==="en"?[1,2,4,7].includes(id):id%3===1;
   function missed(row){
     return row.ids.filter((id,i)=>i<row.picks.length?row.picks[i]!==drink(id):row.read && i===row.picks.length);
   }
@@ -14,8 +13,8 @@
   // requests the correct drink occurs both before and after the distractor.
   function next(lang,stage,day,last,practice=0){
     const art=last?(last.art+1)%3:0;
-    const fresh=ids=>({day,art,ids,picks:[],read:false});
-    if(!last)return fresh([[4,0,8],[1,5,6],[3,8,0]][stage].slice());
+    const fresh=ids=>({day,art,ids,picks:[],read:false,...(last?{previous:last.ids.slice()}:{})});
+    if(!last)return fresh([[4,0,8],[1,5,8],[3,6,2]][stage].slice());
     let seed=Number(day.replaceAll("-",""))+stage*103+lang.charCodeAt(0)+practice;
     const pool=[];
     for(let n=0;n<9;n++){
@@ -23,35 +22,74 @@
       seed=(seed*1664525+1013904223)>>>0;
       pool.splice(Math.floor((seed/4294967296)*(pool.length+1)),0,n);
     }
-    const focus=[...new Set(missed(last).map(drink))];
+    const lines=window.CounterLines[lang].slice(3+9*stage,12+9*stage);
+    // A legacy import can leave only one sentence order available.
+    const mix=stage && pool.some(id=>lines[id].lead!==lines[pool[0]].lead);
+    const revisit=missed(last);
+    const focus=[...new Set(revisit.map(drink))];
+    const wrong=revisit.filter(id=>last.picks[last.ids.indexOf(id)]>=0);
+    const priority=wrong.length?wrong:revisit;
+    const cue=priority.length?priority[seed%priority.length]:undefined;
     let best=-1, chosen;
     for(const a of pool)for(const b of pool)for(const c of pool){
       if(a===b || a===c || b===c)continue;
       const ids=[a,b,c], cups=ids.map(drink);
       if(cups.every(cup=>cup===cups[0]))continue;
-      if(stage && ids.every(id=>firstMention(lang,stage,id)===firstMention(lang,stage,a)))continue;
-      const score=focus.filter(cup=>cups.includes(cup)).length*2+Number(cups[0]===focus[0]);
+      if(mix && ids.every(id=>lines[id].lead===lines[a].lead))continue;
+      // First recover the missed drinks. Among equally good sets, check
+      // the same language cue with another drink. With several misses rotate
+      // one cue so the same three sentences do not keep coming back.
+      const coverage=focus.filter(cup=>cups.includes(cup)).length;
+      const matches=cue===undefined?[]:ids.filter(id=>
+        drink(id)!==drink(cue) && lines[id].pattern===lines[cue].pattern);
+      const exact=matches.some(id=>lines[id].signals.some(s=>lines[cue].signals.includes(s)));
+      // Avoid bouncing between the same two sets, even in extra practice.
+      const repeat=last.previous?.every(id=>ids.includes(id));
+      const score=coverage*8+Number(!repeat)*4+Number(matches.length>0)*2+Number(exact);
+      if(!repeat && coverage===focus.length && (cue===undefined || exact))return fresh(ids);
       if(score>best){best=score;chosen=ids;}
     }
-    // Also recover from an older import containing only first-mentioned orders.
-    return chosen?fresh(chosen):fresh([1,5,6]);
+    return fresh(chosen);
   }
   const plan=(p,lang,stage,day)=>{
     const saved=p.counterDays?.[lang+stage];
     return saved?.day===day?saved:next(lang,stage,day,saved);
   };
+  function review(p,lang,day){
+    for(const [stage,title] of titles.entries()){
+      const row=p.counterDays?.[lang+stage];
+      if(row?.day===day && row.picks.length<3)return {stage,title,position:row.picks.length+1};
+    }
+    return titles.flatMap((title,stage)=>{
+      const row=p.counterDays?.[lang+stage];
+      return row?.day<day && missed(row).length?[{stage,title,day:row.day}]:[];
+    }).sort((a,b)=>a.day.localeCompare(b.day))[0];
+  }
   function recommend(p,lang,day){
     const rows=titles.map((_,i)=>p.counterDays?.[lang+i]);
-    const started=rows.findIndex(r=>r?.day===day && r.picks.length<3);
-    if(started!==-1)return {stage:started,title:(rows[started].picks.length+1)+"번째 주문부터 이어서"};
-    const due=rows.findIndex(r=>r?.day<day && missed(r).length);
-    if(due!==-1)return {stage:due,title:"헷갈린 음료를 새 주문으로"};
-    const fresh=rows.findIndex(r=>!r || r.day<day);
-    return {stage:Math.max(fresh,0),title:fresh<0?"오늘 받은 주문 보기":fresh>0?titles[fresh]+" · 세 잔":""};
+    const due=review(p,lang,day);
+    if(due)return {stage:due.stage,title:due.position?due.position+"번째 주문부터 이어서":"헷갈린 음료를 새 주문으로"};
+    // Keep a learner who can already follow two speakers at that level.
+    const best=rows.findLastIndex(r=>r?.picks.length===3 && !missed(r).length);
+    const next=Math.min(best+1,titles.length-1);
+    const fresh=rows.findIndex((r,i)=>i>=next && (!r || r.day<day));
+    const stage=fresh<0?next:fresh;
+    return {stage,title:rows[stage]?.day===day?"오늘 받은 주문 보기":stage?titles[stage]+" · 세 잔":""};
+  }
+  // Each stage keeps only its most recent answers. A transcript on its
+  // own does not count as an answer, and practice never changes this list.
+  function recent(p,lang){
+    return titles.flatMap((title,stage)=>{
+      const row=p.counterDays?.[lang+stage];
+      if(!row?.picks.length)return [];
+      const hits=row.picks.filter((pick,i)=>pick===drink(row.ids[i])).length;
+      const heard=row.picks.filter(pick=>pick!==-1).length;
+      return [{title,stage,day:row.day,hits,heard,read:row.picks.length-heard}];
+    });
   }
   function mount(host){
     const {p,lang,icon,esc,sheet,bottom,position,button,main,link,focus,
-      stop,listen,status,autoplay,save,today,buddy}=host;
+      stop,listen,status,readingGroups,autoplay,save,today,buddy}=host;
     const lines=window.CounterLines[lang], names=lines.slice(0,3);
     const cups=art=>[art,(art+1)%3,(art+2)%3];
     const find=op=>sheet.querySelector(`[data-ear="order-${op}"]`);
@@ -59,7 +97,7 @@
     const title=text=>`<h2 tabindex="-1">${text}</h2>`;
     const attr=i=>`data-i="${i}"`;
     let stage,phase="",row,round,at,art,heard,assisted,practice=false,again=false,serial=0;
-    let closed=false,saving=false,error="",selected=-1;
+    let closed=false,saving=false,readRetried=false,error="",selected=-1;
     const fixed=new Set();
     function open(state){
       silence();
@@ -106,6 +144,7 @@
     }
     function begin(extra=false){
       fixed.clear();
+      readRetried=false;
       error="";
       practice=extra;
       again=false;
@@ -147,7 +186,7 @@
       const [before,after]=item.term.split(item.cue);
       const content=answer?esc(before)+"<mark>"+esc(item.cue)+"</mark>"+esc(after):esc(item.term);
       return `<div class="counter-line"><p lang="${lang}">${content}</p>
-        ${answer && item.reading?`<small lang="ja">${esc(item.reading)}</small>`:""}
+        ${answer && item.groups?`<small lang="ja">${readingGroups(item.groups)}</small>`:""}
         ${answer && item.gloss?`<p>${esc(item.gloss)}</p>`:""}</div>`;
     }
     // The same order now has two sound-only answers. The attempt stays in
@@ -288,13 +327,17 @@
       if(practice)detail="연습은 첫 기록에 더하지 않아요.";
       if(error)detail=error;
       const pair=(id,i)=>{
-        const answer=drink(id), pick=row.picks[i];
+        const answer=drink(id), pick=row.picks[i], item=line(id);
         const tag=pick===-1?"글로 풀기":pick===answer?"정답":"오답";
-        const after=fixed.has(id)?"다시 맞힘":tag;
+        const after=fixed.has(id)?(pick===-1?"듣고 확인":"다시 맞힘"):tag;
         return `<li>${button("order-replay",icon("sound"),"",`${attr(i)} aria-label="${i+1}번 주문 듣기"`)}
-          <span><b lang="${lang}">${esc(names[answer].term)}</b>${pick>=0 && answer!==pick?
-          `<small>내 선택 <span lang="${lang}">${esc(names[pick].term)}</span></small>`:""}</span>
-          <strong>${after}</strong></li>`;
+          <details name="order-note"><summary>
+            <span><b lang="${lang}">${esc(names[answer].term)}</b>${pick>=0 && answer!==pick?
+            `<small>내 선택 <span lang="${lang}">${esc(names[pick].term)}</span></small>`:""}</span>
+            <strong>${after}</strong>${icon("chevron")}</summary>
+            ${textLine(item,true)}${item.why?`<p class="counter-why">${esc(item.why)}</p>`:""}
+            ${button("order-slow-replay",icon("sound")+"천천히 듣기","counter-again",attr(i))}
+          </details></li>`;
       };
       sheet.innerHTML=`<div class="ear-cheer">${buddy(errors.length?"listen":"cheer")}
         <div>${title(statusTitle)}<p>${summary}${detail}</p></div></div>
@@ -303,8 +346,10 @@
       const forward=advance?["order-level",titles[stage+1]+" 도전"]:["order-practice","새 주문 3개 듣기"];
       const retry=errors.length && !again;
       const retryLabel=mistakes?"틀린 "+mistakes+"개만 소리로 다시 풀기":"글로 푼 "+errors.length+"개 듣기";
+      const guided=again && heardCount<3 && !readRetried;
+      const extra=retry?link(...forward):guided?link("order-text-retry","글로 푼 "+(3-heardCount)+"개 듣기"):link("order-home","다른 단계");
       bottom.innerHTML=(retry?main("order-retry",retryLabel):main(...forward))+
-        `<div class="counter-footer">${retry?link(...forward):link("order-home","다른 단계") }${link("exit","여기서 마치기")}</div>`;
+        `<div class="counter-footer">${extra}${link("exit","여기서 마치기")}</div>`;
       focus();
     }
     function click(op,btn,i){
@@ -333,10 +378,12 @@
         at++;
         return ask();
       }
-      if(op==="order-replay")return playback(line(row.ids[i]),btn,false,()=>{},()=>message("소리가 안 나요. 다시 들어 보세요."));
-      if(op==="order-retry" && !again){
+      if(phase==="result" && (op==="order-replay" || op==="order-slow-replay"))
+        return playback(line(row.ids[i]),btn,op==="order-slow-replay",()=>{},()=>message("소리가 안 나요. 다시 들어 보세요."));
+      if(phase==="result" && ((!again && op==="order-retry") || (again && !readRetried && op==="order-text-retry"))){
         const wrong=row.ids.filter((id,j)=>row.picks[j]!==-1 && row.picks[j]!==drink(id));
-        round=wrong.length?wrong:missed(row);
+        readRetried=again || !wrong.length;
+        round=readRetried?row.ids.filter((_,j)=>row.picks[j]===-1):wrong;
         if(!round.length)return;
         art=(row.art+1)%3;
         again=true;
@@ -344,7 +391,7 @@
         return ask();
       }
     }
-    intro(recommend(p,lang,today()).stage);
+    intro(titles[host.stage]?host.stage:recommend(p,lang,today()).stage);
     return {click,choose,close(){closed=true;silence();},autoplay(enabled){
       silence();
       if(phase==="compare"){
@@ -360,5 +407,5 @@
       else message(phase==="ask"?"듣기를 누른 뒤 음료를 고르세요.":"");
     }};
   }
-  window.DrinkCounter=Object.freeze({mount,plan,recommend});
+  window.DrinkCounter=Object.freeze({mount,plan,recommend,review,recent});
 })();

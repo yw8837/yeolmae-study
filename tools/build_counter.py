@@ -6,6 +6,7 @@ The reviewed list maps each new recording key to the SHA-256 of its chosen take.
 """
 import argparse
 import json
+import re
 import shutil
 from build_postcard_audio import REVISION, ROOT, digest, render, start_model
 
@@ -14,6 +15,54 @@ CACHE = ROOT / "output/ink-qa/counter-voice"
 INDEX = DATA / "counter-voices.json"
 SITE = ROOT / "site"
 MEDIA = SITE / "orders"
+
+
+# Reuse the decision phrase with a different correct answer where possible.
+# Match within the same construction, so a generic request cannot stand in
+# for an expression of a change of mind.
+SIGNALS = {
+    "ko": (("주세요", "한 잔 부탁해요", "마실래요"),
+           ("대신", "바꿀게요", "로 할게요"),
+           ("마실게요", "저는", "제 건")),
+    "en": (("please", "a cup of", "can i have some"),
+           ("actually", "no", "instead of"),
+           ("for me", "for my friend", "mine")),
+    "ja": (("をください", "すみません", "一杯お願いします"),
+           ("やっぱり", "だけ", "いりません", "代わりに"),
+           ("私は", "私には", "私の")),
+}
+
+
+def validate_orders(lang, items):
+    # English "instead" contains "tea", so require complete English words.
+    words = [row["term"].casefold() for row in items[:3]]
+    for stage in range(3):
+        group = items[3 + 9*stage:12 + 9*stage]
+        patterns = {row["pattern"] for row in group}
+        if len(patterns) != 3:
+            raise ValueError(f"Expected three constructions in {lang}{stage}")
+        for i, row in enumerate(group):
+            text = row["term"].casefold()
+            def position(word):
+                if lang != "en":
+                    return text.find(word)
+                match = re.search(r"\b" + re.escape(word) + r"\b", text)
+                return match.start() if match else -1
+            found = sorted((pos, n) for n, word in enumerate(words) if (pos := position(word)) >= 0)
+            if len(found) != (2 if stage else 1) or words[i//3] not in row["cue"].casefold():
+                raise ValueError(f"Check the drink names in {row['key']}")
+            row["lead"] = found[0][1] == i//3
+            row["signals"] = [s for s in SIGNALS[lang][stage] if position(s) >= 0]
+            if lang == "ja":
+                # Spaces mark line-break opportunities. Voice text stays intact.
+                groups = row["reading"].split()
+                if len(groups) < 2 or any(len(unit) > 12 for unit in groups):
+                    raise ValueError(f"Check kana groups for {row['key']}")
+                row["groups"] = groups
+                row["reading"] = "".join(groups)
+            if not any(j//3 != i//3 and other["pattern"] == row["pattern"]
+                       for j, other in enumerate(group)):
+                raise ValueError(f"No parallel order for {row['key']}")
 
 
 def lines():
@@ -25,6 +74,7 @@ def lines():
         keys.extend(f"{lang}-{stage}{n}" for stage in range(3) for n in range(9))
         if keys != [row["key"] for row in items]:
             raise ValueError(f"Missing or misordered item in {lang}")
+        validate_orders(lang, items)
         for item in items:
             if item["key"][3] in "12" and not item.get("why", "").strip():
                 raise ValueError("Missing listening explanation " + item["key"])

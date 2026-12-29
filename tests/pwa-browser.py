@@ -117,7 +117,15 @@ def verify(base):
             recording_url = recorder.locator("audio").get_attribute("src")
             page.locator('[data-action="reveal"]').click()
             expect(recorder.locator("audio")).to_have_attribute("src", recording_url)
-            expect(page.get_by_role("button",name="예시 답변 듣기")).to_be_visible()
+            sample=page.get_by_role("button",name="예시 답변 듣기")
+            expect(sample).to_be_visible()
+            recorder.get_by_role("button",name="다시 녹음").click()
+            expect(recorder.get_by_role("button",name="녹음 마치기")).to_be_visible()
+            page.wait_for_timeout(400)
+            sample.click()
+            expect(recorder.get_by_role("button",name="다시 녹음")).to_be_enabled()
+            assert recorder.evaluate("el=>el.stream.getTracks().every(t=>t.readyState==='ended') && el.player.paused")
+            expect(recorder.locator("audio")).not_to_have_attribute("src",recording_url)
             page.locator('[data-action="self-yes"]').click()
             page.locator('[data-action="next"]').click()
             page.locator('[data-answer]:visible').first.click()
@@ -143,6 +151,22 @@ def verify(base):
         expect(page.locator("malssi-recorder")).to_contain_text("마이크를 쓸 수 없어요")
         page.locator('[data-action="reveal"]').click()
         expect(page.locator('[data-action="self-no"]')).to_be_visible()
+        # A new instance of the same prompt for another study turn must not
+        # inherit a local recording, even if the editor reuses its question id.
+        result=page.evaluate("""async()=>{
+          const old=document.querySelector("#app malssi-recorder");
+          const url=URL.createObjectURL(new Blob(["qa"],{type:"audio/webm"}));
+          old.url=url;
+          const released=[], revoke=URL.revokeObjectURL.bind(URL);
+          URL.revokeObjectURL=key=>{released.push(key);revoke(key)};
+          const next=document.createElement("malssi-recorder");
+          next.dataset.question=old.dataset.question;
+          old.replaceWith(next);
+          next.bindTurn({});
+          await Promise.resolve();
+          return [released.includes(url),!next.url,old.receiver()===null];
+        }""")
+        assert result==[True,True,True],result
         assert not errors, errors
         ctx.close()
         print("PWA_OFFLINE_RECORDING_OK", base)

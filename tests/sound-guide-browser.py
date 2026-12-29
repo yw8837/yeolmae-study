@@ -412,10 +412,18 @@ def daily_game(browser,base):
             play("hit",voice="echo")
         close()
         assert get()==first_day
+        tap('.desk-links [data-go="records"]')
+        expect(start).to_contain_text("2개 듣고 1개 정답 · 답 확인 1개")
+        expect(f(".record-stats")).to_have_count(0)
         page.clock.set_fixed_time(today+timedelta(days=2))
         page.goto(base+"?lang=ja")
         page.evaluate(OBSERVE)
         expect(start).to_contain_text("헷갈린 소리부터")
+        tap('.desk-links [data-go="review"]')
+        expect(start).to_contain_text("헷갈린 소리부터")
+        expect(f(".page-review .review-empty")).to_have_count(0)
+        tap('[data-go="records"]:visible')
+        expect(start).to_contain_text("소리 맞히기")
         start.tap()
         assert terms()==first
         play("hit",voice="echo")
@@ -424,6 +432,8 @@ def daily_game(browser,base):
         expect(match.locator("[role=status]")).to_contain_text("첫 기록")
         close()
         assert get()["soundDay"]==english and len(get()["days"])==3
+        expect(start).to_contain_text("3개 듣고 3개 정답")
+        tap('.wordmark[data-go="lobby"]')
         expect(start).to_contain_text("오늘 3개 맞힘")
         tap("[data-notebook-link]")
         expect(f("[data-word-study] h2")).to_have_text("水")

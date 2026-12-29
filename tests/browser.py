@@ -44,6 +44,13 @@ class QuietHandler(SimpleHTTPRequestHandler):
             super().copyfile(source, outputfile)
         except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
             self.close_connection = True
+    def send_error(self, code, message=None, explain=None):
+        # This static server has no /api/account. A closed tab may also
+        # disconnect while Python is writing the normal 404 response.
+        try:
+            super().send_error(code,message,explain)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            self.close_connection = True
     def do_GET(self):
         if self.path == '/index.html':
             self.send_response(307)
@@ -223,6 +230,8 @@ def main():
         go('records')
         shown=page.locator('.record-stats strong').all_inner_texts()
         assert [int(re.search(r'\d+',v).group()) for v in shown[:3]]==[1,2,50],shown
+        expect(page.locator('.record-week .study-week')).to_be_visible()
+        expect(page.locator('.sound-record')).to_have_count(0)
         go('review')
         assert first_correct not in page.locator('main').inner_text()
         action('review').click()

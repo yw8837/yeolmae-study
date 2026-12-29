@@ -177,11 +177,13 @@
   const storyOption=n=>Number.isInteger(n) && n>=0 && n<3;
   // At most one three-order round per language and difficulty. A transcript
   // remains assisted even if the tab is closed before the learner picks a cup.
+  const orderSet=ids=>Array.isArray(ids) && ids.length===3 && new Set(ids).size===3 &&
+    Array.from(ids).every(n=>Number.isInteger(n) && n>=0 && n<9);
   const validCounter=value=>value===undefined || (plain(value) &&
     Object.entries(value).every(([key,row])=>/^(?:ko|en|ja)[0-2]$/.test(key) && plain(row) &&
-      Object.keys(row).length===5 && validPostcardDay(row.day) && storyOption(row.art) &&
-      Array.isArray(row.ids) && row.ids.length===3 && new Set(row.ids).size===3 &&
-      Array.from(row.ids).every(n=>Number.isInteger(n) && n>=0 && n<9) &&
+      validPostcardDay(row.day) && storyOption(row.art) && orderSet(row.ids) &&
+      (row.previous===undefined?Object.keys(row).length===5:
+        Object.keys(row).length===6 && orderSet(row.previous) && row.previous.every(id=>!row.ids.includes(id))) &&
       Array.isArray(row.picks) && row.picks.length<=3 &&
       Array.from(row.picks).every(pick=>pick===-1 || storyOption(pick)) &&
       typeof row.read==="boolean" && (row.read?row.picks.length<3:row.picks.length>0)));
@@ -1519,7 +1521,10 @@
     today: () => date(),
     refreshMini: () => render(),
     finishMini: (owner,kind,data) => change(p => {
-      if(p !== owner || !(["listen","listen-pin","story","story-help","counter"].includes(kind)?["lobby","graded","review"]:["lobby","graded"]).includes(view)) return {ok:false};
+      const listening=["listen","listen-pin","story","story-help","counter"].includes(kind);
+      const allowed=["lobby","graded"].includes(view) || (["review","records"].includes(view) &&
+        (listening || kind==="postcard" || kind==="postcardRecall"));
+      if(p!==owner || !allowed)return {ok:false};
       const day=date();
       let listenKey;
       if(kind==="story" || kind==="story-help"){
@@ -1574,7 +1579,9 @@
           (data.pick==="read" && row.read))return {ok:false,reason:"changed"};
         const read=data.pick==="read";
         const picks=read?row.picks.slice():[...row.picks,row.read?-1:data.pick];
-        p.counterDays={...counterDays,[key]:{day,art:row.art,ids:row.ids.slice(),picks,read}};
+        const saved={day,art:row.art,ids:row.ids.slice(),picks,read};
+        if(row.previous)saved.previous=row.previous.slice();
+        p.counterDays={...counterDays,[key]:saved};
         if(picks.length===3 && picks.some(n=>n!==-1) && !days.includes(day))p.days=[...days,day];
         return {rollback:()=>{
           p.days=days;
@@ -1783,7 +1790,7 @@
     },
     saveSoundDay: (owner,record)=>change(p=>{
       const game=window.SoundPairs.forLanguage(p.studyLang);
-      if(view!=="lobby" || owner!==p || !game?.validSet(record) || record.day!==date())return {ok:false};
+      if(!["lobby","review","records"].includes(view) || owner!==p || !game?.validSet(record) || record.day!==date())return {ok:false};
       const {slot}=game;
       const before=p[slot], days=p.days;
       if(before && before.day>=record.day)return {ok:false};
@@ -2431,6 +2438,7 @@
       const q = resolvedRun();
       const locale=lang || q?.course.lang;
       if(!locale || !text) return;
+      window.document?.querySelector?.("#app malssi-recorder")?.beforeExample?.();
       const language=locale.split("-")[0];
       if(!ended) stopYoungAudio();
       const young=language==="ko" && ((view==="graded" && window.GradedVocab.levelFor(learner(),"ko")===0) ||

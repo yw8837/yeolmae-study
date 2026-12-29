@@ -18,7 +18,7 @@
     function refresh(){
       if(!origin.isConnected)return;
       actions.refreshMini();
-      app.querySelector("[data-daily-sound]")?.focus({preventScroll:true});
+      (app.querySelector("[data-daily-sound]") || app.querySelector("#main"))?.focus({preventScroll:true});
     }
     const dialog=document.createElement("dialog");
     dialog.className="sound-guide";
@@ -287,10 +287,11 @@
       quiz(deck,false,deck,false,!daily.done);
     }else guide();
   }
-  function invite(vm,icon,esc){
+  function invite(vm,icon,esc,review=false){
     const game=forLanguage(vm.studyLang);
     if(!game)return "";
     const session=game.daily(vm.profile[game.slot],vm.today);
+    if(review && !session.review)return "";
     const language=!session.done && !session.review?` lang="${game.lang}"`:"";
     return `<button type="button" class="desk-line" data-daily-sound="${game.lang}" aria-haspopup="dialog">
       ${icon("sound")}<b>소리 맞히기</b><small${language}>${esc(session.text)}</small>${icon("chevron")}</button>`;

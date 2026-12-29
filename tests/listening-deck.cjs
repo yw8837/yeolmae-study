@@ -13,6 +13,22 @@ require("../site/listening-deck");
 const api=window.GradedVocab, game=window.ListeningDeck;
 const day="2026-11-07", before="2026-11-06";
 const base=path.join(__dirname,"..");
+const journal={
+  listenPractice:{en0:{last:{day:before,heard:2,hits:1,ids:["a","b","c"]}},
+    "phrases-en0":{last:{day,heard:1,hits:1,ids:["line"]}}},
+  storyChecks:{"en0-0":{day:before,pick:0},"en0-1":{day,pick:1}},
+  storyHints:{"en0-0":{day,variant:1}}
+};
+const recent=game.recent(journal,"en",0,day);
+assert.deepEqual(recent,[
+  {kind:"words",day:before,hits:1,heard:2,read:1},
+  {kind:"pieces",day,hits:1,heard:1,read:0},
+  {kind:"story",day,hits:0,heard:1,read:1}
+]);
+assert.deepEqual(game.recent(journal,"ja",0,day),[]);
+assert.deepEqual(game.recent(journal,"en",1,day),[]);
+assert.deepEqual(game.recent({storyHints:journal.storyHints},"en",0,day),
+  [{kind:"story",day,hits:0,heard:0,read:1}]);
 let seed=41891;
 const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 function exerciseLines(lang,level,unique){

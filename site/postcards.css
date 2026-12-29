@@ -101,6 +101,11 @@
 .postal-return small{display:block;color:var(--muted);font-weight:590;font-size:.9rem}
 .postal-return .icon{margin-left:auto}
 .postal-return:hover{color:var(--action)}
+.album-record{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);font-weight:770;font-size:1.05rem;padding:14px 0;text-align:left;width:100%}
+.album-record .postal-art{flex:none;width:clamp(72px,23vw,105px);border-radius:7px}
+.album-record small{display:block;font-weight:560;color:var(--muted);margin-top:3px;font-size:.92rem}
+.album-record>.icon{margin-left:auto;color:var(--action);width:18px;height:18px;flex:none}
+.album-record:hover{color:var(--action)}
 .postal-result .postal-tomorrow{font-size:.86rem;margin-top:4px;line-height:1.4}
 .post-pieces{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .post-pieces .post-spot{position:relative;width:100%;aspect-ratio:3/2;background:var(--wash);overflow:hidden}

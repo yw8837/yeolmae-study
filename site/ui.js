@@ -522,8 +522,10 @@ SOFTWARE.
       </nav>${studyOptions(vm)}
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
       <dt>듣고 풀려면</dt><dd>‘듣고 풀기’에서 단어의 뜻을 찾거나 문장을 완성해 보세요. ‘내용 맞히기’에서는 세 문장을 듣고 한 문제를 풀어요. 번호를 누르면 그 문장만 다시 들어요. 잘 안 들리면 ‘천천히’를 켜세요.</dd>
-      <dt>듣기에서 한 문장만 다시 풀려면</dt><dd>‘내용 맞히기’ 결과에서 ‘이 문장만 연습하기’를 누르세요. ‘한 문장씩’ 결과에서는 책갈피로 문장을 하나 고를 수 있어요. 다음 날 같은 단계의 ‘듣고 풀기’를 열면 맨 위에 나와요.</dd>
-      <dt>소리를 내기 어려울 때</dt><dd>듣기 목록 위에서 ‘자동 재생’을 꺼요. 그림 힌트나 글, 대본을 본 문제는 듣기 점수에서 빠져요. 놓친 문제는 다음 날 복습에서 다시 들을 수 있어요.</dd>
+      <dt>듣기에서 한 문장만 다시 풀려면</dt><dd>‘내용 맞히기’ 결과에서 ‘이 문장만 연습하기’를 누르세요. ‘한 문장씩’ 결과에서 문장을 펼치면 예문을 가리고 말해 볼 수 있어요. 책갈피로는 문장을 하나 고를 수 있어요. 다음 날 같은 단계의 ‘듣고 풀기’를 열면 맨 위에 나와요.</dd>
+      <dt>카페에서 주문을 받으려면</dt><dd>‘듣고 풀기’에서 ‘귤 카페에서 주문 받기’를 골라요. 세 잔을 내고 나면 헷갈린 두 음료를 소리만 듣고 구별할 수 있어요. 처음 점수는 그대로예요.</dd>
+      <dt>지난번에 들은 내용을 보려면</dt><dd>‘기록’에서 듣기 활동을 눌러 보세요. 오늘 받다 만 주문을 이어서 듣거나 모은 엽서를 펼칠 수 있어요.</dd>
+      <dt>소리를 내기 어려울 때</dt><dd>듣기 목록 위에서 ‘자동 재생’을 꺼요. 그림 힌트나 글, 대본을 본 문제는 듣기 점수에서 빠져요. 단어와 문장, 주문은 결과에서 틀린 것부터 다시 듣고, 도움받은 것도 따로 연습할 수 있어요.</dd>
       <dt>원하는 글자를 고르려면</dt><dd>‘글자·발음’이나 첫 화면의 ‘배우기’에서 글자표를 열고 ‘전체 글자 보기’를 눌러요. 배우고 싶은 줄만 고를 수 있어요. 이미 마친 묶음도 다시 들을 수 있어요.</dd>
       <dt>엽서로 놀려면</dt><dd>‘오늘의 엽서’를 눌러요. 그림에서 세 가지를 찾으면 엽서에 도장이 찍혀요. 헷갈린 그림은 다음 날 자리가 바뀌어요. 소리를 듣고 다시 찾아보세요.</dd>
       <dt>첫 화면을 바꾸려면</dt><dd>내 열매 옆의 목표나 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
@@ -723,10 +725,13 @@ SOFTWARE.
     const action=vm.run && (due.length || runMode==="review") ? `<div class="review-action"><p class="review-run-state">${runMode==="review"?"복습 진행 중":runMode==="exam"?"실전 연습 진행 중":"학습 진행 중"}</p><div class="review-action-controls">${button(resumeLabel+" "+icon("arrow"),"resume")}${due.length && runMode!=="review"?button("마치고 복습 시작","finishAndReview","button secondary"):""}</div></div>` : due.length ? button("복습 시작 "+icon("arrow"),"review") : go("학습으로 돌아가기 "+icon("arrow"),"home","text-link");
     const saved=window.Flash?.info(vm.profile,studyLanguage(vm),vm.today);
     const cards=saved?.count?`<section class="review-saved">${go("다시 볼 단어 "+saved.count+"개 "+icon("arrow"),"marked")}<p>한 번에 세 장까지 봐요. 오늘 복습을 마쳤다면 결과에서 더 볼 수 있어요.</p></section>`:"";
+    const pictures=window.Postcards?.reviewInvite(vm,icon) || "";
+    const sounds=window.SoundGuide?.invite(vm,icon,esc,true) || "";
     const listening=window.Listening?.invite(vm,icon,esc,"review") || "";
-    return heading("복습 노트") + listening + cards + action +
+    const practice=pictures+listening+sounds;
+    return heading("복습 노트") + practice + cards + action +
       (vm.result?.misses?.some(gradedMiss)?go("지난 학습에서 틀린 문제 보기","result","button secondary"):"") +
-      (due.length?`<section class="review-group" data-review-group="due"><h2>오늘 복습 <span>${number(due.length)}개</span></h2><div class="review-list">${due.map(reviewCard).join("")}</div></section>`:`<p class="empty-message review-empty">${listening?"다른 복습 문제는 없어요.":items.length?"오늘 복습할 문제가 없어요.":saved?.count?"문제를 틀리면 아래에 따로 모아 둘게요.":"문제를 풀다가 틀리면 여기에 모아 둘게요."}</p>`) +
+      (due.length?`<section class="review-group" data-review-group="due"><h2>오늘 복습 <span>${number(due.length)}개</span></h2><div class="review-list">${due.map(reviewCard).join("")}</div></section>`:practice?"":`<p class="empty-message review-empty">${items.length?"오늘 복습할 문제가 없어요.":saved?.count?"문제를 틀리면 아래에 따로 모아 둘게요.":"문제를 풀다가 틀리면 여기에 모아 둘게요."}</p>`) +
       (scheduled.length?`<details class="review-scheduled" data-review-scheduled><summary><span>복습 예정 <small>${number(scheduled.length)}개</small></span>${icon("chevron")}</summary><div class="review-list">${scheduled.map(reviewCard).join("")}</div></details>`:"");
   }
   function seedProgress(vm) {
@@ -751,19 +756,16 @@ SOFTWARE.
       ${window.StudyMini?.collection(vm)||""}
     </details>`;
   }
-  function records(vm) {
+  function scoreHistory(vm) {
+    if(!vm.stats.answered)return "";
     const max = Math.max(1, ...vm.week.map((d) => d.count));
-    const rate = vm.stats.answered
-      ? Math.round((vm.stats.correct / vm.stats.answered) * 100)
-      : 0;
+    const rate=Math.round(vm.stats.correct / vm.stats.answered * 100);
     return (
-      heading("학습 기록") + growingSeed(vm) + notebook.summary(vm) +
       (vm.weakSkills?.length?`<details class="practice-menu" open><summary>${languageName(vm)} 시험에서 다시 풀 유형</summary><div class="practice-choices">${vm.weakSkills.map(g=>`<button class="practice-choice" type="button" data-skill="${esc(g.skill)}" data-owner="${esc(g.courseId)}" data-tier="${g.levelIndex}"><strong>${esc(g.skill)}</strong><small>${esc(g.courseName)} · ${esc(g.levelName)} · 다시 볼 문제 ${number(g.missed)}개${g.freshSets?` · 새 묶음 ${number(g.freshSets)}개`:""}</small></button>`).join("")}</div></details>`:"") +
-      `<section class="overall-record"><h2 class="record-scope">전체 학습</h2><div class="record-stats">${[
-        [vm.stats.sessions, "마친 학습", "회"],
+      `<section class="overall-record"><h2 class="record-scope">퀴즈 기록 <span class="scope-label">모든 언어</span></h2><div class="record-stats">${[
+        [vm.stats.sessions, "마친 퀴즈", "회"],
         [vm.stats.answered, "푼 문제", "개"],
         [rate, "정답 비율", "%"],
-        [vm.streak, "연속 학습", "일"],
       ]
         .map(
           ([n, label, unit]) =>
@@ -771,7 +773,17 @@ SOFTWARE.
         )
         .join(
           "",
-        )}</div></section><section class="chart-panel"><div class="section-title"><h2>최근 일주일 <span class="scope-label">전체</span></h2><span class="muted">푼 문제 수</span></div><div class="week-chart" role="img" aria-label="${esc(vm.week.map((d) => `${d.label} ${d.count}문제`).join(", "))}">${vm.week.map((d) => `<div class="chart-day"><span>${number(d.count)}</span><div class="bar-track"><i style="height:${d.count ? Math.max(4, (d.count / max) * 100) : 0}%"></i></div><small>${esc(d.label)}</small></div>`).join("")}</div>${!vm.stats.answered ? '<p class="chart-empty">아직 푼 문제가 없어요.</p>' : ""}</section><section class="mastery-panel"><div class="section-title"><h2>${languageName(vm)} 과정 진도</h2>${icon("leaf")}</div>${currentCourses(vm)
+        )}</div><p class="score-footnote">듣기 놀이와 엽서는 따로 기록해요.</p></section><section class="chart-panel"><div class="section-title"><h2>최근 일주일 <span class="scope-label">퀴즈</span></h2><span class="muted">푼 문제 수</span></div><div class="week-chart" role="img" aria-label="${esc(vm.week.map((d) => `${d.label} ${d.count}문제`).join(", "))}">${vm.week.map((d) => `<div class="chart-day"><span>${number(d.count)}</span><div class="bar-track"><i style="height:${d.count ? Math.max(4, (d.count / max) * 100) : 0}%"></i></div><small>${esc(d.label)}</small></div>`).join("")}</div></section>`
+    );
+  }
+  function records(vm) {
+    const journal=window.Listening?.journal(vm,icon,esc) || "";
+    const postcards=window.Postcards?.journal(vm,icon,esc) || "";
+    return (
+      heading("학습 기록",vm.streak?`<span class="record-streak">${number(vm.streak)}일 연속</span>`:"") +
+      `<div class="record-week">${growingSeed(vm)}${studyWeek(vm)}</div>` +
+      journal + postcards + notebook.summary(vm) + scoreHistory(vm) +
+      `<section class="mastery-panel"><div class="section-title"><h2>${languageName(vm)} 과정 진도</h2>${icon("leaf")}</div>${currentCourses(vm)
         .map(
           ({course,index:ci}) =>
             `<div class="mastery-course"><h3>${esc(course.name)}</h3>${course.levels
@@ -1064,6 +1076,8 @@ SOFTWARE.
     window.Postcards?.dispose();
     window.Listening?.dispose();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
+    const recorder=app.querySelector("malssi-recorder");
+    if(recorder)recorder.bindTurn?.(view==="quiz"?vm.profile.run:vm.profile.trips?.[vm.studyLang]);
     const answerInput=app.querySelector("#graded-input");
     if(answerInput && gradedDraft) answerInput.value=gradedDraft.text;
     if(vm.writable===false) showTemporaryProgress();
@@ -1172,12 +1186,12 @@ SOFTWARE.
     }
     app.onclick = function (event) {
       const listen=event.target.closest("[data-listen-start]");
-      if(listen && ["lobby","review","graded"].includes(view))
+      if(listen && ["lobby","review","graded","records"].includes(view))
         return window.Listening.open(listen,vm,actions,{icon,esc});
       const postcard=event.target.closest("[data-postcard],[data-post-review]");
-      if(postcard && view==="lobby") return window.Postcards.open(postcard,vm,actions,{icon,esc});
+      if(postcard && ["lobby","review","records"].includes(view)) return window.Postcards.open(postcard,vm,actions,{icon,esc});
       const dailySound=event.target.closest("[data-daily-sound]");
-      if(dailySound && view==="lobby" && window.SoundPairs.forLanguage(vm.studyLang))
+      if(dailySound && ["lobby","review","records"].includes(view) && window.SoundPairs.forLanguage(vm.studyLang))
         return window.SoundGuide.open(app,dailySound,actions,{icon,esc},vm.profile);
       const ipa=event.target.closest("[data-ipa-word]");
       if(ipa && app.contains(ipa))return window.SoundGuide.open(app,ipa,actions,{icon,esc});
@@ -1194,9 +1208,6 @@ SOFTWARE.
         const op = el.dataset.trip;
         const code = {ko:"ko-KR",en:"en-US",ja:"ja-JP"}[vm.studyLang];
         if (op === "say") {
-          const mic = app.querySelector("malssi-recorder");
-          if (mic?.recorder?.state === "recording") mic.stop();
-          mic?.player?.pause();
           actions.speak(el.dataset.voice,code,Number(el.dataset.rate));
           return;
         }

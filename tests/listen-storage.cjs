@@ -15,7 +15,7 @@ for (const name of ["english", "japanese", "conversation", "reading-lab", "words
   "core-ja", "korean", "topik", "recordings", "word-lexicon", "word-memory", "legacy",
   "graded-ko", "graded-en", "graded-ja", "graded-practice"])
   vm.runInContext(read(name), library, {filename: name + ".js"});
-for (const name of ["listening-scenes","listening-deck","counter"])
+for (const name of ["listening-scenes","listening-deck","counter-lines","counter"])
   vm.runInContext(read(name), library, {filename:name+".js"});
 const vocab = library.window.GradedVocab;
 const englishPhrases = JSON.parse(fs.readFileSync(path.join(__dirname, "../tools/data/listening-en.json"), "utf8"));
@@ -214,8 +214,19 @@ async function main() {
   for (const view of ["lobby", "graded", "review"]) {
     await bad.actions.go(view); assert.equal((await bad.save([row(ids[0])])).ok, true);
   }
-  assert.equal((await bad.actions.finishMini(bad.owner, "postcard", {lang: "en", index: 0, day: bad.day()})).ok, false,
-    "review permission belongs to listening only, preserving other mini contracts");
+  for(const [index,view] of ["review","records"].entries()){
+    await bad.actions.go(view);
+    assert.equal((await bad.save([row(ids[0])])).ok,true);
+    // The postcard album and today's scene are reachable from both screens.
+    const scene={lang:"en",index,day:bad.day(),misses:[]};
+    assert.equal((await bad.actions.finishMini(bad.owner,"postcard",scene)).ok,true);
+    const allowed=bad.snapshot();
+    assert.equal((await bad.actions.finishMini(clone(bad.owner),"postcard",scene)).ok,false);
+    assert.equal((await bad.actions.finishMini(bad.owner,"postcard",{...scene,lang:"ja"})).ok,false);
+    assert.equal((await bad.actions.finishMini(bad.owner,"cafe",{lesson:0})).ok,false,
+      "the separate English cafe lesson is still available only from its own entry points");
+    assert.deepEqual(bad.snapshot(),allowed);
+  }
 
   for (const locks of [true, false]) {
     const failure = fixture({locks}), beforeFailure = failure.snapshot();
@@ -641,7 +652,8 @@ async function counter(){
   for(const row of [null,[],{...saved,day:"2027-02-29"},{...saved,art:3},{...saved,ids:[4,4,1]},
     {...saved,ids:[0,1,9]},{...saved,picks:[]},{...saved,picks:[0,0,1,2]},
     {...saved,picks:[false]},{...saved,picks:[3]},{...saved,picks:[-2]},{...saved,read:1},
-    {...saved,read:true},{...saved,xp:100}]){
+    {...saved,read:true},{...saved,xp:100},{...saved,previous:null},{...saved,previous:[2,2,6]},
+    {...saved,previous:[2,5,8]},{...saved,previous:[2,5,9]},{...saved,previous:[2,5,6],xp:1}]){
     const bad=h.snapshot(); bad.profiles[0].counterDays={ja0:row};
     assert.equal((await store.cloud.restore(bad)).reason,"invalid");
     assert.deepEqual(store.snapshot(),clean);
@@ -666,6 +678,10 @@ async function counter(){
   assert.equal((await save(h,1)).ok,true);
   const later=h.owner.counterDays.ja0;
   assert.equal(later.art,1);
+  assert.deepEqual(clone(later.previous),saved.ids);
+  h.reload();
+  assert.equal((await save(h,2)).ok,true);
+  assert.deepEqual(clone(h.owner.counterDays.ja0.previous),saved.ids);
   assert.notEqual(later.day,saved.day);
   assert.deepEqual(clone(later.picks),[1]);
   const fresh=h.snapshot();

@@ -244,7 +244,7 @@ public final class Checks extends Instrumentation {
         press("[data-ear=order-pick][data-i='1']");
         until("document.querySelector('.counter-why')?.textContent.includes('じゃなくて')");
         press("[data-ear=order-next]");
-        play("[data-ear=order-play]", "'/orders/order-ja-16.mp3'");
+        play("[data-ear=order-play]", "'/orders/order-ja-18.mp3'");
         press("[data-ear=order-pick][data-i='2']");
         press("[data-ear=order-next]");
         String firstScore = "document.querySelector('.ear-cheer h2')?.textContent.includes('2개 중 1개')";
@@ -267,9 +267,58 @@ public final class Checks extends Instrumentation {
         press("[data-ear=order-next]");
         until(firstScore);
         until("document.querySelector('.counter-receipt strong')?.textContent==='다시 맞힘'");
+        press("[data-ear=order-text-retry]");
+        until("document.querySelectorAll('[data-ear=order-pick]:disabled').length===3");
+        play("[data-ear=order-play]", "'/orders/order-ja-15.mp3'");
+        press("[data-ear=order-pick][data-i='0']");
+        press("[data-ear=order-next]");
+        until(firstScore);
+        until("document.querySelectorAll('.counter-receipt strong')[1]?.textContent==='듣고 확인'");
         press("[data-ear=exit]");
+        press(".desk-links [data-go=records]");
+        until("document.querySelector('.sound-record [data-stage]')?.textContent.includes('2개 듣고 1개 정답')");
+        press(".sound-record [data-stage='1']");
+        until("document.querySelector('[data-ear=order-stage][aria-pressed=true]')?.dataset.i==='1'");
+        press("[data-ear=order-result]");
+        until(firstScore);
+        report("ANDROID_COUNTER_HISTORY_OK text retry, saved first score, stage reopened");
         report("ANDROID_COUNTER_OK separate tea and water, negative cue, wrong cup and transcript");
         report("ANDROID_COUNTER_PAIR_OK sound-only wrong answer, two complete clips, unchanged first score");
+    }
+
+    private void speakAfterListening() throws Exception {
+        // This is still the disposable test WebView. Never request OS microphone access.
+        press("[data-ear=menu]");
+        press("[data-ear=format][data-mode=pieces]");
+        press("[data-ear=scene][data-scene='0']");
+        String[][] lines = {{"すみません", "おちゃを", "ください"}, {"これは", "あまいですか"},
+                            {"では", "これを", "ひとつください"}};
+        for (int j = 0; j < lines.length; j++) {
+            play("[data-ear=play]", "'/listen/phrase-ja0-0" + j + ".mp3'");
+            for (String tile : lines[j]) {
+                int i = Integer.parseInt(read("Array.from(document.querySelectorAll('.ear-bank button'))" +
+                    ".findIndex(el=>el.textContent===" + JSONObject.quote(tile) + ")"));
+                if (i < 0) throw new AssertionError("Missing phrase tile");
+                press("[data-ear=tile][data-i='" + i + "']");
+            }
+            until("!!document.querySelector('[data-ear=check]:enabled')");
+            press("[data-ear=check]");
+            press("[data-ear=next]");
+        }
+        String score = "document.querySelector('.ear-cheer h2')?.textContent.includes('첫 답 2 / 3')";
+        until(score);
+        press(".ear-known>summary");
+        press(".ear-known .ear-result-row summary");
+        press("[data-ear=recite][data-i='1']");
+        until("document.querySelector('#ear-target')?.textContent===''");
+        play("[data-ear=recite-slow]", "'/listen/phrase-ja0-01.mp3'");
+        press("[data-ear=reveal-line]");
+        until("document.querySelector('#ear-target p')?.textContent==='これはあまいですか'");
+        press("[data-ear=back-line]");
+        until(score);
+        press("[data-ear=exit]");
+        until("document.querySelector('.sound-record [data-listen-start=pieces]')?.textContent.includes('3개 듣고 2개 정답')");
+        report("ANDROID_RECITE_OK three touch sentences, hidden answer, reveal and unchanged first score");
     }
 
     private void youngKorean() throws Exception {
@@ -330,6 +379,7 @@ public final class Checks extends Instrumentation {
             youngKorean();
             japaneseListening();
             cafeOrder();
+            speakAfterListening();
             visit("?lang=en#basics", ".alphabet-demo");
             for (String word : new String[]{"A", "apple"}) {
                 play(".alphabet-demo [data-sound='" + word + "']", "new URL(hangulAudio.clipFor('" + word + "','en')).pathname");

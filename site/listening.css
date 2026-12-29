@@ -26,6 +26,13 @@
   .round-apply .hear-compact{display:block;font-size:.92rem;word-break:keep-all}
 }
 .listen-due{margin:8px 0 20px;border-bottom:1px solid var(--line)}
+.page-review .listen-due{margin:0}
+.page-review .listen-due .counter-cover{width:58px}
+.page-review :is(.listen-due,[data-daily-sound]){padding-block:12px;word-break:keep-all}
+@media(max-width:375px){
+  .page-review .listen-due[data-stage] small{max-width:34%}
+  .page-review .listen-due .counter-cover{width:45px}
+}
 .listening{width:min(488px,95vw);height:min(710px,calc(100dvh - 44px));min-width:0}
 .listening [hidden]{display:none!important}
 .listening :is(button,summary){min-height:44px;min-width:0}
@@ -63,6 +70,29 @@
 .ear-sheet h3 small{color:var(--action);font-weight:750;font-size:.98rem;font-variant-numeric:tabular-nums}
 .ear-actions{flex:none;padding:8px clamp(16px,5vw,26px) max(12px,env(safe-area-inset-bottom));background:var(--paper);text-align:center}
 .ear-actions:empty{display:none}
+.sound-record{border-top:1px solid var(--line);padding:10px 0}
+.sound-record header,.sound-record button{display:flex;align-items:center;gap:10px}
+.sound-record header button{gap:5px;flex:none;margin-left:auto;font-weight:730;min-height:44px;padding:6px 0;color:var(--action)}
+.sound-record .icon{width:18px;height:18px;flex:none}
+.sound-record h2{margin:0;font-size:1.2rem;line-height:1.35;word-break:keep-all}
+.sound-record small{display:block;margin-top:3px;font-size:.9rem;color:var(--muted);font-weight:570}
+.sound-record ul{padding:0;margin:8px 0 0;list-style:none}
+.sound-record li{border-top:1px solid var(--line)}
+.sound-record li button{width:100%;text-align:left;min-height:62px;padding:10px 0}
+.sound-record li b{font-size:1.04rem;font-weight:770;word-break:keep-all}
+.sound-record li small{font-variant-numeric:tabular-nums;word-break:keep-all}
+.sound-record time{font-size:.89rem;color:var(--muted);margin-left:auto}
+.sound-record li .icon{color:var(--action)}
+.sound-record button:focus-visible b,.sound-record button:hover b{color:var(--action)}
+@media(max-width:360px){
+  .sound-record header,.sound-record button{gap:6px}
+  .sound-record header button{font-size:.91rem}
+  .sound-record .buddy{width:40px}
+}
+@media(min-width:840px){
+  .sound-record{padding-block:16px}
+  .sound-record ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}
+}
 .ear-actions .button+.button{margin-top:7px}
 .ear-text,.ear-replay button{display:inline-flex;gap:7px;align-items:center;justify-content:center;color:var(--action);font-size:.96rem;padding:6px 10px}
 .ear-hello,.ear-cheer{display:flex;align-items:center;gap:15px}
@@ -138,6 +168,8 @@
 .ear-dictate textarea{resize:none;line-height:1.5;font-size:1.18rem;letter-spacing:0;color:var(--ink);margin-top:12px;border-radius:10px}
 .ear-answer{font-size:1.35rem;font-weight:730;line-height:1.5;letter-spacing:0}
 .ear-gloss{font-size:1.08rem;font-weight:630}
+.listening .ear-kana{display:inline-block;max-width:100%;word-break:normal;line-break:strict;vertical-align:baseline}
+.listening .ear-kana:not(:last-child){margin-inline-end:.14em}
 .ear-reading{font-size:1rem;line-height:1.55;color:var(--muted)}
 .ear-diff{margin:0;display:grid;gap:10px;font-size:1.12rem;letter-spacing:0}
 .ear-diff dt,.ear-term div>small:first-child{display:block;font-size:.88rem;font-weight:650;color:var(--muted);margin-bottom:3px}
@@ -157,6 +189,28 @@
 .ear-sequence .ear-text b{font-weight:700}
 .ear-caption{grid-column:1/-1;padding:9px 12px;background:var(--wash);border-radius:10px;font-weight:690;letter-spacing:0;line-height:1.5}
 .ear-result-list{margin-top:10px}
+.ear-known{border-top:1px solid var(--line)}
+.ear-result-list .ear-known>summary{justify-content:space-between;gap:8px;font-size:.94rem;color:var(--action);min-height:48px}
+.ear-result-list .ear-known>summary .icon{width:18px}
+.ear-recite{text-align:center;max-width:35rem;margin:auto}
+.ear-recite>.buddy{width:clamp(56px,17vw,84px);margin-bottom:8px}
+.ear-recite .ear-prompt{font-size:1.12rem;line-height:1.5;font-weight:630;word-break:keep-all;overflow-wrap:anywhere;margin:11px 0}
+.ear-recite .ear-target:not(:empty){background:var(--wash);padding:13px;border-radius:10px;scroll-margin:10px}
+.ear-target p{font-size:1.3rem;overflow-wrap:anywhere;text-wrap:balance;line-height:1.5;font-weight:750;letter-spacing:0}
+.ear-target small{display:block;font-size:1rem;margin-top:4px;color:var(--muted);letter-spacing:0}
+.ear-recite malssi-recorder:not(:empty){margin:6px auto 0!important;max-width:22rem}
+.ear-recite malssi-recorder small{display:block;color:var(--muted);font-size:.91rem;line-height:1.4;margin:9px 0;word-break:keep-all}
+.ear-recite audio:not([hidden]){width:100%}
+.ear-sheet[data-screen=recite]{display:flex;flex-direction:column}
+.ear-sheet[data-screen=recite] .ear-replay{flex-wrap:nowrap;gap:2px}
+.ear-sheet[data-screen=recite] .ear-replay>button{min-width:44px}
+@media(max-height:620px){
+  .ear-recite>.buddy{width:43px;margin-bottom:2px}
+  .ear-recite .ear-prompt{margin:6px 0}
+  .ear-recite h2{font-size:1.17rem}
+  .ear-target p{font-size:1.1rem}
+}
+@media(max-height:450px){.ear-recite>.buddy{display:none}}
 .ear-result-row{display:flex;align-items:flex-start;border-top:1px solid var(--line)}
 .ear-result-row details{min-width:0;flex:1}
 .ear-result-row summary{min-height:48px;overflow-wrap:anywhere}
@@ -180,7 +234,7 @@
 .ear-result-list summary{display:flex;align-items:center;gap:10px;text-align:left;font-size:1.04rem;line-height:1.45;padding:12px 0;font-weight:720}
 .ear-result-list summary::-webkit-details-marker{display:none}
 .ear-result-list summary small{margin-left:auto;flex:none;color:var(--action);font-size:.88rem;font-weight:660}
-.ear-result-list details[open] summary .icon{transform:rotate(90deg)}
+.ear-result-list details[open]>summary .icon{transform:rotate(90deg)}
 .ear-result-list details[open]>*:not(summary){margin-bottom:9px}
 .ear-continue{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:10px 16px;color:var(--on-button);border-radius:12px;background:var(--button);width:100%}
 .ear-continue small{display:block;font-weight:570;font-size:.91rem}

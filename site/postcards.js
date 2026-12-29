@@ -39,6 +39,15 @@
       <i class="${cardClass(i)}" aria-hidden="true">${done?'<span class="postal-seal">완료</span>':""}</i><span>${shelf?(done?"엽서 다시 보기":"오늘의 엽서"):(done?"오늘 엽서 다시 보기":"오늘의 엽서 열기")}</span><small>${esc(label)}</small>
     </button>`;
   }
+  function journal(vm,icon,esc){
+    const book=collection(vm.profile,vm.studyLang);
+    const recent=Object.keys(book).sort((a,b)=>book[b].localeCompare(book[a]));
+    if(!recent.length)return "";
+    const i=Number(recent[0]);
+    return `<button type="button" class="album-record" data-postcard data-open-album aria-haspopup="dialog">
+      <i class="${cardClass(i)}" aria-hidden="true"></i><span>모은 엽서 ${recent.length} / ${cards.length}장
+      <small>${esc(names[vm.studyLang])} · ${esc(cards[i].title)}</small></span>${icon("chevron")}</button>`;
+  }
   function dispose(){session?.end(false);}
   function open(trigger,vm,actions,{icon,esc}){
     if(session || !trigger.isConnected)return;
@@ -73,7 +82,7 @@
       dialog.remove();
       if(!restore)return;
       if(changed || opened!==actions.today())actions.refreshMini();
-      const target=(fromReview && document.querySelector("[data-post-review]")) || document.querySelector("[data-postcard]");
+      const target=(fromReview && document.querySelector("[data-post-review]")) || document.querySelector("[data-postcard]") || document.querySelector("#main");
       target?.focus({preventScroll:true});
     }
     const active=session={end};
@@ -120,7 +129,7 @@
       album.hidden=!on;
       body.hidden=on;
       toggle.setAttribute("aria-expanded",String(on));
-      toggle.textContent=on?"돌아가기":`모은 엽서 ${size(p,lang)}/${cards.length}`;
+      toggle.textContent=on?(index===undefined?"오늘의 엽서":"돌아가기"):`모은 엽서 ${size(p,lang)}/${cards.length}`;
       if(!on)return;
       const book=collection(p,lang), today=daily(actions.today());
       album.innerHTML=`<h2 tabindex="-1">모은 엽서 ${size(p,lang)} / ${cards.length}</h2>
@@ -279,6 +288,7 @@
       body.querySelector("h2").focus({preventScroll:true});
     }
     function begin(){
+      if(trigger.hasAttribute("data-open-album"))return showAlbum(true);
       if(fromReview){
         recalls=dueCards(p,lang,actions.today()).slice(0,3);
         if(recalls.length){
@@ -366,6 +376,7 @@
       const data=btn.dataset;
       if("exit" in data)return end();
       if(updating)return;
+      if("album" in data && index===undefined)return start(daily(actions.today()));
       if("album" in data || "viewAlbum" in data)return showAlbum(album.hidden);
       if("scene" in data)return start(Number(data.scene));
       if(reviewing){
@@ -419,5 +430,5 @@
     }else begin();
   }
   window.addEventListener("pagehide",dispose);
-  window.Postcards=Object.freeze({invite,reviewInvite,open,dispose});
+  window.Postcards=Object.freeze({invite,journal,reviewInvite,open,dispose});
 })();
