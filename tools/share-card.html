@@ -3,11 +3,23 @@
 <meta charset="utf-8">
 <title>열매스터디 공유 카드 · 1200 × 630</title>
 <style>
-  body {margin:0;width:1200px;height:630px;background:#fff1d2;color:#183f2c;display:grid;justify-items:center;grid-template-rows:155px 475px}
-  h1 {margin:0;display:flex;gap:18px;align-items:center;font:900 92px/1 "Malgun Gothic",sans-serif;letter-spacing:-8px}
-  svg {width:90px;height:90px}
-  img {width:1200px;height:475px;object-fit:cover;object-position:50% 54%}
+  @font-face{font-family:SUIT;src:url("../site/fonts/SUIT-Variable.woff2") format("woff2");font-weight:100 900}
+  body{margin:0;width:1200px;height:630px;background:#fff;color:#10213d;
+    text-align:center;font-family:SUIT,sans-serif;overflow:hidden;position:relative}
+  body::before,body::after{content:"";position:absolute;width:100%;height:15px;left:0;
+    background:repeating-linear-gradient(118deg,#1849ab 0 38px,#fff 38px 68px,#ff712c 68px 106px,#fff 106px 136px)}
+  body::before{top:0}
+  body::after{bottom:0}
+  h1{margin:0;padding-top:53px;font-size:118px;font-weight:900;letter-spacing:-.063em;line-height:1.13}
+  p{margin:12px 0 0;font-size:46px;font-weight:730;letter-spacing:-.035em;color:#234fbe}
+  span{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 26px 10px;background:#ff712c}
+  .trip{position:absolute;bottom:44px;left:50%;width:438px;aspect-ratio:3/2;
+    background:url("../site/travelers.webp") no-repeat 0 0 / 200% 200%;transform:translateX(-47%)}
+  .ko{width:396px;bottom:54px;left:205px}
+  .en{background-position:100% 0}
+  .ja{width:395px;bottom:50px;left:971px;background-position:0 100%}
 </style>
-<h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M5 21c.5 -4.5 2.5 -8 7 -10M9 18c9 0 13-7 12-15-10 0-16 3-17 10q0 5 5 5"/></svg>열매스터디</h1>
-<img src="../site/trip.webp" alt="바닷가 마을에서 지도를 보는 열매">
+<h1>열매스터디</h1>
+<p>한글<span></span>영어<span></span>일본어</p>
+<div class="trip ko"></div><div class="trip en"></div><div class="trip ja"></div>
 </html>

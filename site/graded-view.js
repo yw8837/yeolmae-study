@@ -199,7 +199,7 @@
       const showRetry=retry && (!matched || r.recalled?.length);
       const youngScore=matched && !first?`${matched<r.size?"처음엔 ":""}그림으로 ${matched}개 찾았어요!`:first===r.size?`${first}개 다 맞혔어요!`:`처음에 ${first}개 맞혔어요`;
       panel=`<section class="graded-panel vocab-result${shortRound?" young-result":""}">
-        <div class="round-celebration">${shortRound?window.Harvest.fruit(true):portrait(index)}
+        <div class="round-celebration">${shortRound?'<span class="buddy buddy-cheer ripe" aria-hidden="true"></span>':portrait(index)}
           <div><h2 data-graded-focus tabindex="-1"${showRetry?' aria-describedby="round-retry"':""}>${shortRound?youngScore:score}</h2>
           ${matched && first?`<p>그림을 보고 ${matched}개 더 찾았어요.</p>`:""}
           ${showRetry?`<p id="round-retry">${retry}</p>`:""}${win}</div></div>
@@ -255,7 +255,7 @@
         const feedback=!r.correct?(comparison?"이 부분만 달라요.":typedMiss?"정답을 확인해요.":r.pos<r.size?"끝에 한 번 더 나와요.":"정답을 확인해요."): r.hint?"그림을 보고 찾았어요.":recovery?recovery.message:
           r.previousMisses?.includes(e.id)?"지난번엔 헷갈렸던 단어, 이번엔 맞혔어요!":
           streak>1?`${streak}개 연속으로 맞혔어요!`:"맞혔어요.";
-        contents=`<p role="status" class="graded-feedback" tabindex="-1" data-graded-focus>${r.correct?window.Harvest.fruit(true):""} ${feedback}</p>`+comparison+contrast+details(e,scene,recovery)+button((stepInfo.next===r.queue.length?"한 판 마치기":"다음으로")+(shortRound?icon(stepInfo.next===r.queue.length?"check":"arrow"):""),"next","primary");
+        contents=`<p role="status" class="graded-feedback" tabindex="-1" data-graded-focus><span class="buddy ${r.correct?"buddy-cheer ripe":"buddy-look"}" aria-hidden="true"></span> ${feedback}</p>`+comparison+contrast+details(e,scene,recovery)+button((stepInfo.next===r.queue.length?"한 판 마치기":"다음으로")+(shortRound?icon(stepInfo.next===r.queue.length?"check":"arrow"):""),"next","primary");
       }
       else {
         const mode=api.modeFor(p,lang,r,e), options=api.choices(p,lang,r,e,mode);

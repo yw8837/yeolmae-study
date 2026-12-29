@@ -10,14 +10,16 @@ from tempfile import NamedTemporaryFile
 import re
 from zipfile import ZipFile, ZIP_DEFLATED
 from eleven_audio import build_bindings, recording_bindings_source
+from build_postcard_audio import postcard_script
 
 root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 assets = ['index.html','privacy/index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-index.js','word-lexicon.js','word-memory.js','ipa-en.js','spelling.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
-assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
-assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "orchard.webp"])
-activities = ("picnic", "cafe", "signs", "mini")
+assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-share-v2.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
+illustrations = ["orchard.webp","travelers.webp","covers.webp","growth.webp","buddy.webp","postcards-1.webp","postcards-2.webp","postcards-3.webp"]
+assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "postcard-deck.js", "postcard-audio.js", *illustrations])
+activities = ("picnic", "cafe", "signs", "mini", "postcards")
 assets.extend(["vendor/ts-fsrs-6.0.1.js","vendor/ts-fsrs-LICENSE.txt"])
 assets.extend(["word-round.js", "word-pictures.js", "course-sounds.js", "word-sounds.js", "word-journey.js", "word-round.css",
                "sound-pairs.js", "sound-guide.js", "sound-guide.css"])
@@ -138,7 +140,7 @@ def dictionary_index():
 def outputs():
     # Cache the bank once, then serve its individual original clips from the worker.
     # Avoid individual install requests and main-thread parsing of the bank.
-    precache=[n for n in assets if not n.startswith(("jamo/","alphabet/","kana/")) and n not in ("study-share-v1.jpg","young-bank.js")]
+    precache=[n for n in assets if not n.startswith(("jamo/","alphabet/","kana/")) and n not in ("study-share-v1.jpg","study-share-v2.jpg","young-bank.js")]
     # The Japanese reading lesson has a full recording in addition to the letter buttons.
     precache.append("audio/foundation-ja.mp3")
     def checksum(name):
@@ -345,7 +347,9 @@ self.addEventListener('fetch', event => {
     media={p.stem:uri(p,'audio/mpeg') for p in (site/'audio').glob('*.mp3')}
     html=html.replace('<body>','<body><script>window.portableAudio='+json.dumps(media)+'</script>')
     html=html.replace('morning.webp',uri(site/'morning.webp','image/webp'))
-    html=html.replace('orchard.webp',uri(site/'orchard.webp','image/webp'))
+    html=html.replace('src="icon-192.png"','src="'+uri(site/'icon-192.png','image/png')+'"')
+    for art in illustrations:
+        html=html.replace(art,uri(site/art,'image/webp'))
     html=html.replace('trip.webp',uri(site/'trip.webp','image/webp'))
     for atlas in picture_atlases:
         html=html.replace(atlas,uri(site/atlas,'image/webp'))
@@ -366,7 +370,8 @@ for path in alphabet:
         target.parent.mkdir(exist_ok=True)
         target.write_bytes(path.read_bytes())
 for name,generate in (('letter-bank.js',letter_bank),('letter-sources.js',letter_sources),('young-bank.js',young_bank),
-                      ('graded-ko.js',korean_with_audio),('word-index.js',dictionary_index),('course-sounds.js',course_sounds)):
+                      ('graded-ko.js',korean_with_audio),('word-index.js',dictionary_index),('course-sounds.js',course_sounds),
+                      ('postcard-audio.js',postcard_script)):
     bank=site/name
     expected=generate()
     if args.check:
@@ -425,7 +430,11 @@ package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools').g
 package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용자-모집.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
 package_files.extend("site/"+name for name in word_voices)
 package_files.extend(["tools/data/word-voices.json","tools/data/course-voices.json","docs/단어장-설계조사.md"])
-package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs/ui-qa").glob("voca-*.png")))
+package_files.extend(["tools/share-card.html","tools/data/postcard-voices.json"])
+postcard_files=json.loads((root/"tools/data/postcard-voices.json").read_text("utf8"))["clips"]
+package_files.extend(sorted({clip["path"] for clip in postcard_files.values() if clip["kind"]=="generated"}))
+for pattern in ("voca-*.png","gallery-*.png"):
+    package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs/ui-qa").glob(pattern)))
 package_files.extend("tools/android-check/"+name for name in ("AndroidManifest.xml","Checks.java","Probe.java","build.py","observe.js","README.md"))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/"docs").glob("vocab-*.md")))
 package_files.extend(sorted(p.relative_to(root).as_posix() for p in (root/'tools/data/alphabet').glob('*.mp3')))

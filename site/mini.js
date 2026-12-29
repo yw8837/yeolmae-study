@@ -20,7 +20,8 @@
     const hint=picnic?(p.picnicDays?.includes(vm.today)?"오늘도 도시락 완성!":"바로 도시락 싸기"):
       window.Cafe.label(level,vm.today,p.cafePractice,p.cafeHistory);
     return '<button type="button" class="mini-invite" data-mini="'+(picnic?"picnic":"cafe")+'" aria-haspopup="dialog">'+
-      (picnic?window.Picnic.icon():cup)+'<span>'+name+'</span>'+(compact?"":'<small>'+esc(hint)+'</small>'+icon("chevron"))+'</button>';
+      (compact?(picnic?window.Picnic.icon():cup):'<i class="sleeve" aria-hidden="true"></i>')+
+      '<span>'+name+'</span>'+(compact?"":'<small>'+esc(hint)+'</small>')+'</button>';
   }
   function picnicCards(p,fromResult,today) {
     const api=window.GradedVocab, days=p.picnicDays || [];

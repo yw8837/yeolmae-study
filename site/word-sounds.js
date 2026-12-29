@@ -86,7 +86,7 @@
       actions.speak(text,languages[lang],.84,false,ended,failed,started);
     }
     const ipa=lang==="en" ? entry.ipa || window.Spelling?.pronunciation(entry.term,entry.meaning) : undefined;
-    const src=clip(text,lang,options.contrast,options.alternate,ipa);
+    const src=options.source || clip(text,lang,options.contrast,options.alternate,ipa);
     if(!src || !window.hangulAudio?.play(null,lang,text,{clip:src,started,ended,failed:device}))device();
   }
   // Wait for actual playback completion. Starting a different sound or

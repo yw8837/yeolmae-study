@@ -62,7 +62,7 @@
   function invite(level,day,records,icon,compact) {
     const {lesson,review,last,destination}=plan(level,day,records)[0];
     const hint=review?destination.place+"에서 복습":last?.day===day?"다시 여행하기":lesson.title;
-    return `<button type="button" class="mini-invite" data-mini="signs" aria-haspopup="dialog">${train}<span>표지판 여행</span>${compact?"":"<small>"+esc(hint)+"</small>"+icon("chevron")}</button>`;
+    return `<button type="button" class="mini-invite" data-mini="signs" aria-haspopup="dialog">${compact?train:'<i class="sleeve" aria-hidden="true"></i>'}<span>표지판 여행</span>${compact?"":"<small>"+esc(hint)+"</small>"}</button>`;
   }
   function shuffle() {
     const ids=[0,1,2];

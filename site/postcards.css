@@ -1,0 +1,167 @@
+/* Button boundaries follow the artwork, including the cat's ears and the whale's tail. */
+.activity-shelf [data-postcard] .postal-art{margin-bottom:12px}
+.journal-postcard .postal-art{grid-row:span 2;border-radius:7px}
+[data-postcard]{-webkit-tap-highlight-color:transparent}
+[data-postcard]:active .postal-art{opacity:.84}
+.postcards{width:min(510px,96vw);font-family:var(--ui);border-radius:16px;container-type:inline-size}
+.postcards .mini-bar{color:var(--ink)}
+.postcards [data-album]{width:auto;min-width:44px;margin-left:auto;min-height:44px;padding-inline:12px;color:var(--action);font-weight:720;font-size:.94rem}
+.postcards .mini-content{padding:18px 22px max(14px,env(safe-area-inset-bottom))}
+.postcards .mini-content[hidden]{display:none}
+.postcards :focus-visible:not(button){outline:0}
+.postal-line,.postal-result,.postal-list li,.postal-stamp,.postal-actions,.postal-marks,.postal-target,.postal-right{display:flex;align-items:center;gap:8px}
+.postal-line,.postal-grid small,.postal-audio,.postal-list small{color:var(--muted);font-size:.92rem;font-weight:600}
+.postal-line b{margin-right:auto;color:var(--ink);font-weight:750}
+.postal-marks{gap:4px}
+.postal-marks i,.postal-marks .icon{width:15px;height:15px;border-radius:50%}
+.postal-marks i{border:1.5px solid var(--rule)}
+.postal-marks .icon{padding:1px;background:var(--button);stroke:var(--on-button);stroke-width:3}
+.postal-question{margin-top:20px;display:flex;justify-content:center;gap:12px;min-height:82px;align-items:center}
+.postal-question .buddy{width:clamp(56px,21cqw,88px)}
+.postal-question:has(.postal-clue) .buddy{width:16%}
+.postal-question .postal-clue{text-align:left}
+.postal-target{min-width:0}
+.postal-target{flex-wrap:wrap;justify-content:center;font-size:clamp(1.6rem,8cqw,2.3rem);line-height:1.2;max-width:100%;gap:5px 10px}
+.postal-target small,.postal-target span{font-size:1.12rem;font-weight:620;color:var(--muted)}
+.postal-target b[lang=ja],.postal-target small[lang=ja],.postal-list [lang=ja]{letter-spacing:0}
+.postal-clue{font-size:clamp(1.13rem,4.7cqw,1.5rem);line-height:1.35;text-align:center;word-break:normal;letter-spacing:-.01em}
+.postal-sound{width:44px;height:44px;flex:none;padding:0;background:var(--soft);color:var(--action);border-radius:50%;display:grid;place-items:center}
+.postal-sound[data-speaking]{background:var(--button);color:var(--on-button)}
+.postal-sound .icon{width:22px;height:22px}
+.postal-feedback{min-height:32px;text-align:center;font-weight:630;margin:4px 0 14px;font-size:1rem}
+.postal-right{display:inline-flex;gap:4px;color:var(--action);font-weight:800}
+.postal-wrong{color:var(--ink)}
+.postal-wrong span,.postal-wrong small{margin-left:6px}
+.postal-art{isolation:isolate;position:relative;overflow:hidden;display:block;width:100%;aspect-ratio:3/2;border-radius:10px;background-color:var(--wash)}
+.postal-art::before{content:"";position:absolute;inset:-1px;z-index:-1;background:var(--sheet) var(--position,0 0)/200% 200% no-repeat}
+.sheet-0{--sheet:url("postcards-1.webp")}
+.sheet-1{--sheet:url("postcards-2.webp")}
+.sheet-2{--sheet:url("postcards-3.webp")}
+.print-1{--position:100% 0}
+.print-2{--position:0 100%}
+.print-3{--position:100% 100%}
+.postal-board,.post-frame{--left:.50;--right:.50}
+.scene-3{--left:.47;--right:.45}
+.scene-4{--left:.49}
+.scene-6{--left:.39;--right:.34}
+.scene-7{--left:.49;--right:.47}
+.scene-8{--left:.55;--right:.53}
+.scene-10{--left:.44;--right:.49}
+.post-spot{position:absolute;width:50%;padding:0;display:grid;place-items:center;border-radius:8px;min-height:44px;min-width:44px}
+.post-spot:disabled{opacity:1;cursor:default}
+.post-spot[data-spot="0"]{left:0;top:0;height:calc(100% * var(--left))}
+.post-spot[data-spot="1"]{right:0;top:0;height:calc(100% * var(--right))}
+.post-spot[data-spot="2"]{left:0;bottom:0;height:calc(100% * (1 - var(--left)))}
+.post-spot[data-spot="3"]{right:0;bottom:0;height:calc(100% * (1 - var(--right)))}
+.post-spot:is(:focus-visible,.found,.missed){outline:3px solid #fff;outline-offset:-5px;box-shadow:inset 0 0 0 7px #10213d}
+.post-spot .icon,.postal-grid .icon{position:absolute;right:9px;bottom:9px;padding:4px;color:#fff;border:2px solid white;background:#123986;border-radius:50%;stroke-width:3;width:34px;height:34px}
+.post-spot.missed{box-shadow:inset 0 0 0 6px rgb(55 70 93 / .64);outline:2px solid rgb(255 255 255 / .82);outline-offset:-4px}
+.post-spot.missed .icon{background:#af302c;width:30px;height:30px}
+.postal-board.text-mode{--left:.50;--right:.50}
+.text-mode::before{display:none}
+.text-mode button{font-size:1.22rem;font-weight:750;border:2px solid var(--paper);background:var(--wash)}
+.postal-actions{margin-top:14px;justify-content:center;gap:4px 18px;flex-wrap:wrap}
+.postal-actions button,.postal-more button,.postal-fail button{min-height:44px;font-size:1rem;font-weight:700}
+.postal-actions button:not(.primary),.postal-more button:not(.button),.postal-fail button{padding:6px 2px;color:var(--action)}
+.postal-actions .button{width:100%;min-height:48px}
+.postal-example{color:var(--muted);font-size:1rem;margin-top:10px;text-align:center;line-height:1.4;text-wrap:pretty}
+.postal-audio{margin-top:6px;font-size:.82rem;text-align:center}
+.postal-audio span:not(:empty){display:block;color:var(--accent);font-size:.94rem}
+.postal-result{justify-content:space-between;min-height:96px}
+.postal-result h2{font-size:clamp(1.26rem,5.6cqw,1.7rem)}
+.postal-result p{color:var(--muted);margin-top:6px}
+.postal-result .buddy{width:min(28%,106px);flex:none}
+.postal-stamp{width:100%;color:var(--ink);font-size:1rem;font-weight:720;margin:4px 0 8px;gap:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-align:left}
+.postal-stamp .postal-art{width:22%;flex:none;border-radius:6px}
+.postal-stamp small{display:flex;align-items:center;gap:2px;color:var(--action);font-size:.86rem;font-weight:650}
+.postal-stamp .icon{width:16px;height:16px}
+.postal-seal{display:grid;place-items:center;flex:none;transform:rotate(-12deg);margin-left:auto;width:46px;aspect-ratio:1;border-radius:50%;border:3px double currentColor;color:var(--accent);font-size:.95rem;font-weight:850;line-height:1;font-style:normal;letter-spacing:-.04em}
+.postal-art .postal-seal{position:absolute;bottom:5px;right:5px;background:white;color:#a82930;width:32px;font-size:.75rem}
+.postal-list{padding:0;list-style:none;margin:14px 0 0;border-block:1px solid var(--line)}
+.postal-list li{min-height:64px;padding:8px 0}
+.postal-list li+li{border-top:1px solid var(--line)}
+.postal-list li>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-right:auto}
+.postal-list li b{font-size:1.17rem}
+.postal-list li>small{flex:none}
+.postal-fail{color:var(--accent)}
+.postal-more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.postal-more .button{grid-column:1/-1;min-height:50px}
+#postcard-album p{color:var(--muted);margin-block:8px 18px}
+.postal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
+.postal-grid button{padding:0;text-align:left}
+.postal-grid b,.postal-grid small{display:block}
+.postal-grid b{margin-top:6px}
+.postal-grid .icon{right:5px;bottom:5px;width:26px;height:26px}
+.postal-return{display:flex;align-items:center;gap:12px;min-height:60px;width:100%;padding:10px 0;border-top:1px solid var(--line);font-size:1rem;text-align:left;font-weight:770;color:var(--ink)}
+.postal-return small{display:block;color:var(--muted);font-weight:590;font-size:.9rem}
+.postal-return .icon{margin-left:auto}
+.postal-return:hover{color:var(--action)}
+.postal-result .postal-tomorrow{font-size:.86rem;margin-top:4px;line-height:1.4}
+.post-pieces{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.post-pieces .post-spot{position:relative;width:100%;aspect-ratio:3/2;background:var(--wash);overflow:hidden}
+.post-pieces .post-spot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inherit}
+.post-frame{position:relative;display:block;overflow:hidden;width:min(100%,calc(50% / var(--slice)));aspect-ratio:.75 / var(--slice)}
+.post-frame .postal-art{position:absolute;width:200%;border-radius:0}
+.crop-0{--slice:var(--left)}
+.crop-1{--slice:var(--right)}
+.crop-2{--slice:calc(1 - var(--left))}
+.crop-3{--slice:calc(1 - var(--right))}
+.crop-0 .postal-art{left:0;top:0}
+.crop-1 .postal-art{right:0;top:0}
+.crop-2 .postal-art{left:0;bottom:0}
+.crop-3 .postal-art{right:0;bottom:0}
+@media(hover:hover){
+  .post-spot:not(:disabled):hover{background:rgb(255 255 255 / .18)}
+  .postal-grid button:hover b,.postal-more button:not(.button):hover,.postal-actions button:not(.button):hover{text-decoration:underline;text-underline-offset:5px}
+}
+@media(max-width:650px){
+  .activity-shelf [data-postcard] .postal-art{margin-bottom:9px;border-radius:7px}
+}
+@media(max-width:510px),(max-height:560px){
+  .postcards{width:100%;height:100dvh;max-height:100dvh;border-radius:0}
+  .postcards .mini-content{padding:14px 16px max(10px,env(safe-area-inset-bottom))}
+  .postcards .mini-content:not([hidden]){flex:1}
+  .postal-board{max-width:490px;margin-inline:auto}
+}
+@media(max-width:510px) and (min-height:701px){
+  .postcards #postcard-turn{padding-top:clamp(20px,4.2dvh,44px)}
+  .postal-question{margin:clamp(26px,5dvh,60px) 0 12px}
+  .postal-question .buddy{width:clamp(78px,25cqw,106px)}
+  .postal-question:has(.postal-clue) .buddy{width:20%}
+  .postal-feedback{margin-bottom:clamp(18px,3dvh,40px)}
+  .postal-actions{margin-top:clamp(18px,3dvh,32px)}
+  .postal-result{margin-bottom:14px}
+  .postal-more{margin-top:22px}
+}
+@media(max-width:360px),(max-height:650px){
+  .postcards .mini-content{padding:10px 12px max(8px,env(safe-area-inset-bottom))}
+  .postal-question{margin-top:4px;min-height:56px;gap:8px}
+  .postal-question .buddy{width:48px}
+  .postal-stamp{padding:5px 8px;gap:8px}
+  .postal-stamp .postal-seal{width:37px;font-size:.86rem}
+  .postal-stamp .postal-art{width:64px}
+  .postal-result .buddy{width:64px}
+  .postal-feedback{margin:2px 0 8px;font-size:.93rem;min-height:24px}
+  .postal-actions{gap:2px 12px;margin-top:8px}
+  .postal-actions button,.postal-more button{font-size:.94rem}
+  .postal-result{min-height:68px}
+  .postal-result p{font-size:.95rem}
+  .postal-result .postal-tomorrow{font-size:.8rem;line-height:1.35}
+  .postal-list{margin-top:6px}
+  .postal-list li{min-height:54px;padding:4px 0}
+  .postal-list li>small,.postal-grid small{font-size:.82rem}
+  .postal-list li b{font-size:1.05rem}
+  .postal-more{margin-top:8px;gap:5px}
+  .postal-more .button{min-height:45px}
+  .postal-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-height:510px) and (orientation:landscape){
+  #postcard-turn:has(.postal-board,.post-pieces){display:grid;grid-template-columns:1fr 49%;align-content:center;gap:4px 16px;min-height:250px}
+  #postcard-turn[hidden]{display:none}
+  .postal-board,.post-pieces{grid-area:1/2/6/3;align-self:center;max-width:calc((100dvh - 84px)*1.5)}
+  .postal-actions,.postal-example,.postal-audio,.postal-feedback{margin:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .post-spot.found .icon,.postal-stamp .postal-seal{animation:postmark .32s ease-out}
+  @keyframes postmark{0%{opacity:0;transform:scale(1.7) rotate(-15deg)}65%{opacity:1;transform:scale(.87) rotate(4deg)}}
+}

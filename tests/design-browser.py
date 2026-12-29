@@ -220,12 +220,43 @@ def japanese_round(browser, base):
         context.close()
 
 
+def reduced_motion(browser, base):
+    context = browser.new_context(viewport={"width": 320, "height": 568},
+                                  color_scheme="light", reduced_motion="no-preference", service_workers="block")
+    try:
+        page = context.new_page()
+        page.goto(base + "?lang=ko", wait_until="load", timeout=30000)
+        page.locator(".settings-link").click()
+        toggle = page.get_by_role("switch", name="움직임 줄이기")
+        touch_target(toggle)
+        expect(toggle).to_have_attribute("aria-checked", "false")
+        toggle.press("Space")
+        expect(toggle).to_have_attribute("aria-checked", "true")
+        assert page.evaluate("document.documentElement.hasAttribute('data-still')")
+        page.reload(wait_until="load")
+        expect(toggle).to_have_attribute("aria-checked", "true")
+        page.goto(base + "?lang=ja", wait_until="load")
+        page.locator("[data-postcard]").click()
+        expect(page.locator(".postal-question .buddy")).to_be_visible()
+        assert page.locator(".postal-question .buddy").evaluate("""el=>
+          getComputedStyle(el).animationDuration.split(',').every(d=>parseFloat(d)<=0.001)""")
+        page.keyboard.press("Escape")
+        page.locator(".settings-link").click()
+        toggle.press("Enter")
+        expect(toggle).to_have_attribute("aria-checked", "false")
+        assert page.evaluate("!document.documentElement.hasAttribute('data-still')")
+        no_overflow(page)
+    finally:
+        context.close()
+
+
 def main():
     failures = []
     expect.set_options(timeout=5000)
     with serving() as base, sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=BROWSER_CHANNEL, timeout=30000)
         try:
+            reduced_motion(browser, base)
             delayed_start(browser, base)
             audio_unavailable(browser, base)
             for width, height in VIEWPORTS:
@@ -244,7 +275,7 @@ def main():
         finally:
             browser.close()
     assert not failures, "\n\n".join(failures)
-    print("DESIGN_BROWSER_OK 24 isolated homes; growth path; bottom help; N1 five words; distinct audio targets; "
+    print("DESIGN_BROWSER_OK reduced motion on reload, 24 isolated homes; growth path; bottom help; N1 five words; distinct audio targets; "
           "answer-safe home return; shortened viewport input submission")
 
 

@@ -6,8 +6,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#faf9f4",
-  "theme_color": "#234c36",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "shortcuts": [
     {
       "name": "한글 이어서 공부하기",

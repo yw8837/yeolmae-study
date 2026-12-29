@@ -293,16 +293,7 @@
     const session=game.daily(vm.profile[game.slot],vm.today);
     const language=!session.done && !session.review?` lang="${game.lang}"`:"";
     return `<button type="button" class="mini-invite" data-daily-sound="${game.lang}" aria-haspopup="dialog">
-      <svg viewBox="0 0 52 52" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M7 32V23C7 1 45 1 45 23V32" stroke="#453b32" stroke-width="8"/>
-        <path d="M7 31V23C7 1 45 1 45 23V31" stroke="#7fb69c" stroke-width="4"/>
-        <g stroke="#453b32" stroke-width="2.3" fill="#179278">
-          <rect x="4" y="25" width="12" height="18" rx="5"/><rect x="36" y="25" width="12" height="18" rx="5"/>
-          <rect x="11" y="23" width="8" height="22" rx="3.5" fill="#ffb556"/><rect x="33" y="23" width="8" height="22" rx="3.5" fill="#ffb556"/>
-        </g>
-        <path d="M14 27V34M36 27V34" stroke="#ffe4ad" stroke-width="2"/>
-        <path d="M23 31V37M26 28V40M29 32V36" stroke="#e18023" stroke-width="1.7"/>
-      </svg><span>소리 맞히기</span><small${language}>${esc(session.text)}</small>${icon("chevron")}</button>`;
+      <i class="sleeve" aria-hidden="true"></i><span>소리 맞히기</span><small${language}>${esc(session.text)}</small></button>`;
   }
   window.SoundGuide=Object.freeze({open,invite});
 })();

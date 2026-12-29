@@ -170,7 +170,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
     const note=assemble && !correct && input?"달라진 철자를 확인해 보세요.":message;
     const next=mode==="browse"?"학습으로 돌아가기":feedback.session?.last?"한 판 결과":"다음 단어";
     return `<article class="word-exercise" data-word-feedback tabindex="-1">
-      <p class="word-feedback-status" role="status">${feedback.session?journey.status(note,feedback):note}</p>
+      <p class="word-feedback-status" role="status">${mode==="browse"?"":`<span class="buddy ${correct?"buddy-cheer":"buddy-look"}" aria-hidden="true"></span>`}${feedback.session?journey.status(note,feedback):note}</p>
       <div class="word-meaning">
         <div><div class="word-head"><h2 lang="${entry.lang}">${esc(entry.term)}</h2>
           ${button(icon("sound")+'<span class="sr-only">발음 듣기</span>',"hearWord","button word-listen")}</div>

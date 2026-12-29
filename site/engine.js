@@ -137,6 +137,20 @@
     value !== null && typeof value === "object" && !Array.isArray(value);
   const dateKey = (value) =>
     typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const validPostcardDay = value => {
+    if (!dateKey(value)) return false;
+    const parsed = new Date(value + "T00:00:00Z");
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === value;
+  };
+  // One last completion date per picture and language, never an unbounded play log.
+  const validPostcards = value => value === undefined || (plain(value) && Object.keys(value).length <= 3 &&
+    Object.entries(value).every(([lang,cards]) => languages.includes(lang) && plain(cards) &&
+      Object.keys(cards).length <= 12 && Object.entries(cards).every(([index,day]) =>
+        /^(?:[0-9]|1[01])$/.test(index) && validPostcardDay(day))));
+  const validPostcardRecall = value => value === undefined || (plain(value) && Object.keys(value).length <= 3 &&
+    Object.entries(value).every(([lang,spots]) => languages.includes(lang) && plain(spots) &&
+      Object.keys(spots).length <= 48 && Object.entries(spots).every(([spot,day]) =>
+        /^(?:[0-9]|[1-3][0-9]|4[0-7])$/.test(spot) && validPostcardDay(day))));
   const paperKey = (course,level,form) => course + ":" + level + ":" + form;
   const validPaperAttempt = a => plain(a) && dateKey(a.day) &&
     [a.score,a.answered,a.total].every(validCount) && a.answered > 0 && a.score <= a.answered && a.answered <= a.total;
@@ -280,6 +294,7 @@
         (p.kanaSoundDay!==undefined && (!window.SoundPairs?.forLanguage("ja").validSet(p.kanaSoundDay) || !dateKey(p.kanaSoundDay.day))) ||
         (p.picnicDays !== undefined && (!Array.isArray(p.picnicDays) || !p.picnicDays.every(dateKey) ||
           new Set(p.picnicDays).size !== p.picnicDays.length)) ||
+        !validPostcards(p.postcards) || !validPostcardRecall(p.postcardRecall) ||
         (p.cafePractice !== undefined && (!plain(p.cafePractice) || !dateKey(p.cafePractice.day) ||
           !validCount(p.cafePractice.lesson) || p.cafePractice.lesson >= 6 || Object.keys(p.cafePractice).length !== 2)) ||
         (p.cafeHistory !== undefined && !window.Cafe.valid(p.cafeHistory)) ||
@@ -1230,6 +1245,8 @@
   function hasProgress(p) {
     return Object.values(p.foundation || {}).some(groups=>groups.length) || p.answered > 0 || p.xp > 0 || !!Object.keys(p.cards).length ||
       !!p.picnicDays?.length || !!p.cafePractice || !!Object.keys(p.cafeHistory || {}).length || !!Object.keys(p.signTrips || {}).length ||
+      Object.values(p.postcards || {}).some(cards=>Object.keys(cards).length) ||
+      Object.values(p.postcardRecall || {}).some(spots=>Object.keys(spots).length) ||
       !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
       [p,...Object.values(p.languageStates || {})]
         .some(s => s.run || s.result || s.wordDraft?.text);
@@ -1435,10 +1452,19 @@
     finishMini: (owner,kind,data) => change(p => {
       if(p !== owner || !["lobby","graded"].includes(view)) return {ok:false};
       const day=date();
-      const {days,picnicDays,cafePractice,cafeHistory,signTrips}=p;
+      if(["postcard","postcardRecall"].includes(kind) && (!plain(data) || !languages.includes(data.lang) || data.lang!==p.studyLang ||
+        !Number.isInteger(data.index) || data.index<0 || data.index>=12 ||
+        !validPostcardDay(data.day) || data.day!==day)) return {ok:false};
+      if(kind==="postcard" && data.misses!==undefined && (!Array.isArray(data.misses) || data.misses.length>3 ||
+        new Set(data.misses).size!==data.misses.length ||
+        !Array.from(data.misses).every(spot=>Number.isInteger(spot) && spot>=0 && spot<4))) return {ok:false};
+      if(kind==="postcardRecall" && (!Number.isInteger(data.spot) || data.spot<0 || data.spot>=4 ||
+        typeof data.correct!=="boolean" || !validPostcardDay(data.due) || data.due>=day ||
+        p.postcardRecall?.[data.lang]?.[4*data.index+data.spot]!==data.due)) return {ok:false};
+      const {days,picnicDays,cafePractice,cafeHistory,signTrips,postcards,postcardRecall}=p;
       // Retry a failed write under the existing Web Lock only when the saved
       // profile is unchanged. A failed initial read never sets failedWriteBase.
-      if((kind==="signs" || kind==="cafe") && !writable && failedWriteBase && failedWriteBase===raw) {
+      if(["signs","cafe","postcard","postcardRecall"].includes(kind) && !writable && failedWriteBase && failedWriteBase===raw) {
         try { writable=localStorage.getItem(KEY)===failedWriteBase; } catch { /* still unavailable */ }
       }
       // Completing a scene counts as participation only. Keep recall scheduling and scores intact.
@@ -1458,6 +1484,21 @@
           p.cafePractice={day,lesson};
         }
         p.cafeHistory=history;
+      } else if(kind==="postcard") {
+        p.postcards={...postcards,[data.lang]:{...postcards?.[data.lang],[data.index]:day}};
+        if(data.misses?.length) {
+          const spots={...postcardRecall?.[data.lang]};
+          for(const spot of data.misses) spots[4*data.index+spot]=day;
+          p.postcardRecall={...postcardRecall,[data.lang]:spots};
+        }
+      } else if(kind==="postcardRecall") {
+        const spots={...postcardRecall[data.lang]}, next={...postcardRecall}, key=4*data.index+data.spot;
+        if(data.correct) delete spots[key];
+        else spots[key]=day;
+        if(Object.keys(spots).length) next[data.lang]=spots;
+        else delete next[data.lang];
+        if(Object.keys(next).length) p.postcardRecall=next;
+        else delete p.postcardRecall;
       } else if(kind==="signs" && p.studyLang==="ja") {
         const next=window.Signs.advance(signTrips,window.GradedVocab.levelFor(p,"ja"),day,data);
         if(!next) return {ok:false};
@@ -1474,8 +1515,12 @@
         else delete p.cafeHistory;
         if(signTrips) p.signTrips=signTrips;
         else delete p.signTrips;
+        if(postcards) p.postcards=postcards;
+        else delete p.postcards;
+        if(postcardRecall) p.postcardRecall=postcardRecall;
+        else delete p.postcardRecall;
       }};
-    },false).then(result=>({...result,earned:owner.picnicDays?.length || 0})),
+    },false).then(result=>({...result,earned:owner?.picnicDays?.length || 0})),
     stopYoungAudio,
     playPictureWord,
     matchesAnswer,

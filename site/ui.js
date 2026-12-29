@@ -158,8 +158,12 @@ SOFTWARE.
   }
   const bilingual = (vm, korean, english) => vm.course.id === "topik" ? `${english} · ${korean}` : korean;
   const examAvailable = (vm) => /toeic|toefl|jlpt|topik/i.test(vm.course.id);
-  let dark = false;
+  let dark = false, still = false;
+  function applyMotion(){
+    document.documentElement.toggleAttribute("data-still",still);
+  }
   try {
+    still=localStorage.getItem("yeolmae-still")==="yes";
     dark =
       localStorage.getItem("malssi-theme") === "dark" ||
       (!localStorage.getItem("malssi-theme") &&
@@ -168,9 +172,10 @@ SOFTWARE.
   function applyTheme() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     let meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? "#14251f" : "#f7f7f0";
+    if (meta) meta.content = dark ? "#0e1728" : "#ffffff";
   }
   applyTheme();
+  applyMotion();
 
   function notice(vm) {
     return `<div ${vm.writable===false?'':'role="status"'} aria-live="polite" class="notice">${esc(vm.notice||"")}</div>`;
@@ -196,7 +201,7 @@ SOFTWARE.
     }).join("");
     const settings = `<a class="settings-link" href="#settings" data-go="settings" ${view==="settings"?'aria-current="page"':''}>${icon("settings")}<span>내 설정</span></a>`;
     const theme = button(icon(dark?"sun":"moon"),"theme","icon-button",`aria-label="${dark?"밝은":"어두운"} 화면으로 전환"`);
-    const brand = `<a class="wordmark" href="${mainHref()}" data-go="lobby"${lobby?' aria-current="page"':""}>${icon("leaf")}열매스터디</a>`;
+    const brand = `<a class="wordmark" href="${mainHref()}" data-go="lobby"${lobby?' aria-current="page"':""}><img class="brand-fruit" src="icon-192.png" alt="" width="34" height="34">열매스터디</a>`;
     if (["lobby","pictures","account","plans"].includes(view)) {
       const account = lobby && location.protocol !== "file:"
         ? go("<study-account-label>로그인</study-account-label>","account","lobby-login") : "";
@@ -338,37 +343,9 @@ SOFTWARE.
   }
   function levelMenu(lang,level,flash=false) {
     return `<label class="desk-level">
-      <select id="${flash?"flash-level":"desk-level"}" aria-label="${flash?"단어 카드 단계":"오늘의 어휘 단계"}">
+      <select form="trial-round" id="${flash?"flash-level":"desk-level"}" aria-label="${flash?"단어 카드 단계":"오늘의 어휘 단계"}">
         ${window.GradedVocab.labels[lang].map((label,i)=>`<option value="${i}" ${i===level?"selected":""}>${esc(label)}</option>`).join("")}
       </select>${icon("chevron")}</label>`;
-  }
-  // A language bookmark, independent of the words in the active round.
-  function reader(lang) {
-    const glyph={ko:"가",en:"A",ja:"あ"}[lang];
-    return `<svg class="desk-reader" aria-hidden="true" viewBox="0 0 156 140" fill="none">
-      <ellipse cx="78" cy="129" rx="62" ry="5" fill="currentColor" opacity=".12"/>
-      <g fill="#513b27">
-        <path d="M53 113Q27 110 32 123Q35 132 60 125Z"/><path d="M101 115Q125 108 126 121Q125 131 96 126Z"/>
-      </g>
-      <path d="M77 29C111 22 139 49 137 80C135 110 112 122 82 122C44 124 17 111 18 77C19 46 46 25 77 29Z" fill="#ffab31"/>
-      <path d="M19 68C22 107 47 105 79 105S127 104 137 73C141 110 114 123 80 123S12 110 19 68" fill="#ef8422"/>
-      <g class="reader-sprout">
-        <path d="M79 33Q44 36 33 10Q64 3 79 33" fill="#519559"/>
-        <path d="M76 33Q97 -4 128 11Q113 39 76 33" fill="#17634a"/>
-        <path d="M79 34L58 22M79 34Q90 24 104 20" stroke="#144736" stroke-width="3" stroke-linecap="round"/>
-      </g>
-      <path d="M42 49l3 -2M35 58l2 -2M48 54l1 -1" stroke="#ffda7c" stroke-width="4" stroke-linecap="round"/>
-      <g fill="#402d22">
-        <ellipse cx="59" cy="64" rx="4" ry="6"/><ellipse cx="96" cy="64" rx="4" ry="6"/>
-        <path d="M71 69q6 8 13 0" fill="none" stroke="#402d22" stroke-width="3.4" stroke-linecap="round"/>
-      </g>
-      <g fill="#f47738"><ellipse cx="45" cy="73" rx="8" ry="4"/><ellipse cx="110" cy="73" rx="8" ry="4"/></g>
-      <path d="M35 77Q63 74 78 85Q94 74 120 77L116 113H43Z" fill="#fff9df" stroke="#a76028" stroke-width="2"/>
-      <path d="M30 82Q52 79 78 90Q100 80 126 82L116 121Q95 118 78 128Q61 119 40 121Z" fill="#13654d" stroke="#104b39" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M78 91V126M39 87Q53 86 72 94" stroke="#659e78" stroke-width="2" stroke-linecap="round"/>
-      <text x="101" y="111" text-anchor="middle" fill="#fff8da" font-size="24" font-weight="850" transform="rotate(-9 101 101)">${glyph}</text>
-      <path d="M30 87C13 87 16 110 34 106C49 103 43 86 30 87M124 88C140 86 141 108 123 106C109 105 110 90 124 88" fill="#ffb442" stroke="#bd601d" stroke-width="2.6"/>
-    </svg>`;
   }
   function deskLesson(vm,flash) {
     const p=vm.profile, lang=studyLanguage(vm), api=window.GradedVocab;
@@ -425,8 +402,15 @@ SOFTWARE.
     } else {
       meta=levelMenu(lang,level);
       const firstWords=lang==="ko" && level===0;
-      title=firstWords?"그림으로 낱말 3개":"오늘의 "+name+" 단어";
-      if(!run) hint=firstWords?"소리를 듣고 그림을 찾아요.":lang==="ja"?"읽는 법을 익히고 퀴즈를 풀어요.":"뜻을 익히고 퀴즈를 풀어요.";
+      title=firstWords?"무슨 그림일까?":lang==="en"?"오늘의 영어 단어":"오늘의 우리말";
+      if(!run){
+        if(firstWords)hint="듣고, 같은 그림을 찾아요.";
+        else if(lang==="ja"){
+          title=level===0?"첫 일본어 단어":"오늘의 일본어 단어";
+          hint="소리와 뜻을 익혀요.";
+        }else if(lang==="en")hint="듣고 뜻을 떠올려요.";
+        else hint="뜻을 익히고 맞혀 봐요.";
+      }
       if(graded) {
         const step=api.roundProgress(run);
         const teach=run.phase==="teach", total=teach?run.fresh.length:step.total;
@@ -449,14 +433,17 @@ SOFTWARE.
       }
       cta=`<button type="submit" class="button primary"><span aria-live="polite">${trialLabel(p,lang)}</span> ${icon("arrow")}</button>`;
     }
+    const picker=mode==="graded" || mode==="flash"?meta:"";
     const lesson=`<form id="trial-round" class="desk-lesson trial-entry">
-      <div class="orchard-cover"><div class="desk-subject"><div class="desk-meta">${meta}</div>
-      <h1 id="lobby-title">${title}</h1>${hint?`<p>${hint}</p>`:""}${progress}</div>
-      ${reader(lang)}</div>${cta}</form>`;
+      <div class="desk-subject">${picker?"":`<div class="desk-meta">${meta}</div>`}
+        <h1 id="lobby-title">${title}</h1>${hint?`<p>${hint}</p>`:""}${progress}${cta}
+      </div>
+      <div class="traveler travel-${lang}" aria-hidden="true"></div>
+    </form>`;
     const resume=mode!=="quiz" && vm.run ? button(esc(vm.course.name)+" 이어서 풀기 "+icon("chevron"),"resume","desk-line lobby-resume"):"";
     const quizHint=graded?trialLabel(p,lang):run?"결과 보기":"자동 채점";
     const gradedLink=mode==="graded"?"":go(icon("pencil")+"<b>단계별 어휘 퀴즈</b><small>"+quizHint+"</small>"+icon("chevron"),"graded","desk-line");
-    return {lesson,resume,gradedLink,mode,notebookStart};
+    return {lesson,picker,resume,gradedLink,mode,notebookStart};
   }
   function studyWeek(vm,editable=false) {
     const days=vm.week.filter(d=>d.studied).length;
@@ -469,7 +456,7 @@ SOFTWARE.
   }
   function lobby(vm) {
     const current=studyLanguage(vm), flash=window.Flash.info(vm.profile,current,vm.today);
-    const {lesson,resume,gradedLink,mode,notebookStart}=deskLesson(vm,flash);
+    const {lesson,picker,resume,gradedLink,mode,notebookStart}=deskLesson(vm,flash);
     const basics={ko:"자음과 모음",en:"알파벳",ja:"히라가나·가타카나"};
     const exams={ko:"국어 · TOPIK",en:"TOEIC · TOEFL",ja:"JLPT N5–N1"};
     const cardsDone=flash.run && flash.run.pos===flash.run.queue.length;
@@ -490,16 +477,23 @@ SOFTWARE.
     const review=flash.reviewed?go(icon("check")+"<b>표시한 단어 "+flash.reviewed+"개 복습 완료</b><span>복습 노트 "+icon("chevron")+"</span>","review","desk-review review-done"):
       flash.batch?go(window.Harvest.fruit(true)+"<b>다시 볼 단어 "+flash.batch+"개</b><span>복습하기 "+icon("chevron")+"</span>","marked","desk-review"):"";
     const scheduled=due?`<button type="button" class="desk-line" data-graded="due">${icon("repeat")}<b>단계별 어휘 복습</b><small>${number(due)}개 복습하기</small>${icon("chevron")}</button>`:"";
+    const activities=[
+      mode!=="words" && notebook.journey?.invite(notebookStart),
+      window.SoundGuide?.invite(vm,icon,esc),
+      window.StudyMini?.invite(vm,icon,esc)
+    ].filter(Boolean);
+    const onShelf=activities.length<3;
+    const postcard=window.Postcards?.invite(vm,esc,onShelf);
+    if(onShelf && postcard) activities.push(postcard);
     return `<section class="today-desk study-entry" aria-labelledby="lobby-title">
-      <div class="desk-tabs">${languageControl(vm)}</div>
+      <div class="desk-tabs">${languageControl(vm)}${picker}</div>
       <div class="desk-start">${lesson}${notice(vm)}${review}${resume}
-        ${mode==="words"?"":notebook.journey?.invite(notebookStart) || ""}
-        ${window.SoundGuide?.invite(vm,icon,esc) || ""}
-        ${window.StudyMini?.invite(vm,icon,esc)||""}</div>
+        ${activities.length?`<section class="activity-shelf" aria-label="한 판 더">${activities.join("")}</section>`:""}
+      </div>
       <aside class="desk-journal${vm.profile.days.length?"":" is-new"}" aria-label="나의 학습">
-        ${vm.profile.days.length?studyWeek(vm,true):""}
-        ${growingSeed(vm,true)}
-        ${vm.profile.days.length?"":studyWeek(vm,true)}
+        <div class="journal-goal">${growingSeed(vm,true)}${studyWeek(vm,true)}</div>
+        ${window.Postcards?.reviewInvite(vm,icon) || ""}
+        ${onShelf?"":postcard || ""}
         ${window.Harvest.basket?.(vm.profile,current) || ""}
         ${location.protocol!=="file:" && vm.profile.days.length?go("<span>내 진도 확인하고 보관하기</span>"+icon("chevron"),"account","desk-backup"):""}
       </aside>
@@ -509,7 +503,8 @@ SOFTWARE.
           ${icon("picture")}<b>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]}</b>${icon("chevron")}</a>
       </nav>${studyOptions(vm)}
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
-      <dt>첫 화면을 바꾸려면</dt><dd>최근 7일의 열매 옆 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
+      <dt>엽서로 놀려면</dt><dd>‘오늘의 엽서 열기’를 눌러요. 그림에서 세 가지를 찾으면 엽서에 도장이 찍혀요. 헷갈린 그림은 다음 날 자리가 바뀌어요. 소리를 듣고 다시 찾아보세요.</dd>
+      <dt>첫 화면을 바꾸려면</dt><dd>내 열매 옆의 목표나 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
       <dt>한 판씩 단어를 익히려면</dt><dd>단어장에서 문장에 맞는 단어를 직접 쓰거나 보기에서 골라요. 결과에서 헷갈린 것만 다시 풀거나, 소리를 듣고 뜻을 찾아보세요.</dd>
       <dt>비슷한 발음이 헷갈릴 때</dt><dd>영어나 일본어에서 ‘소리 맞히기’를 눌러요. 들린 단어를 고르면 두 소리를 이어서 들을 수 있어요. 영어는 발음기호와 입 모양, 일본어는 한 박 차이를 짚어 줘요. 답을 먼저 본 문제는 듣기 점수에서 빠져요.</dd>
       <dt>단어만 공부하려면</dt><dd>언어를 고르고 ‘단어 카드’를 누르세요. 뜻을 떠올린 다음 확인하고, 헷갈리면 ‘다시 볼래요’를 눌러요. 다섯 개씩 공부해요. 다음 묶음으로 넘어가도 헷갈린 단어는 남아요. 메인에는 하루에 세 개까지만 나와요. ‘먼저 떠올렸어요’나 유아 카드의 ‘알아요’를 누르면 목록에서 빠져요. 더 보고 싶을 땐 복습 노트를 열어 보세요.</dd>
@@ -716,7 +711,7 @@ SOFTWARE.
     const stages = [[0,"씨앗"],[1,"새싹"],[4,"두 잎"],[10,"꽃봉오리"],[20,"열매"]];
     const index = stages.findLastIndex(([start]) => days >= start);
     const next = stages[index + 1];
-    const portrait=i=>`<span class="seed-portrait seed-stage-${i}" aria-hidden="true"><i class="seed-head"><i class="seed-leaf"></i><i class="seed-face"></i></i></span>`;
+    const portrait=i=>`<span class="seed-portrait seed-stage-${i}" aria-hidden="true"><i class="seed-head"></i></span>`;
     return {days,stages,index,next,portrait};
   }
   function growingSeed(vm,showPath=false) {
@@ -822,7 +817,12 @@ SOFTWARE.
       ${button(icon("download")+"학습 기록 내보내기","export","button primary")}${upload}</div>
       <div role="status" data-export-status></div></section>`;
     return heading("내 설정") + (vm.writable===false?backup+account:account+backup) +
-      `<section class="settings-device" aria-label="앱 설치와 오프라인 상태"><div data-install-options data-install-state="${esc(installState())}">${installOptions()}</div><div class="offline-status" data-offline-status data-offline-state="${offlineState()}" tabindex="-1">${offlinePanel(offlineState())}</div></section>`;
+      `<section class="settings-motion" aria-label="화면 효과">
+        <button type="button" role="switch" aria-checked="${still}" data-action="still">
+          <span>움직임 줄이기</span><i aria-hidden="true"></i>
+        </button>
+        <p>이 기기에서 캐릭터와 버튼의 움직임을 줄여요.</p>
+      </section><section class="settings-device" aria-label="앱 설치와 오프라인 상태"><div data-install-options data-install-state="${esc(installState())}">${installOptions()}</div><div class="offline-status" data-offline-status data-offline-state="${offlineState()}" tabindex="-1">${offlinePanel(offlineState())}</div></section>`;
   }
   function papers(vm) {
     const courses = [...new Set(vm.papers.map(paper => paper.courseId))];
@@ -1038,6 +1038,7 @@ SOFTWARE.
     window.hangulAudio?.stop();
     actions.stopYoungAudio?.();
     window.StudyMini?.dispose();
+    window.Postcards?.dispose();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
     const answerInput=app.querySelector("#graded-input");
     if(answerInput && gradedDraft) answerInput.value=gradedDraft.text;
@@ -1146,6 +1147,8 @@ SOFTWARE.
       }
     }
     app.onclick = function (event) {
+      const postcard=event.target.closest("[data-postcard],[data-post-review]");
+      if(postcard && view==="lobby") return window.Postcards.open(postcard,vm,actions,{icon,esc});
       const dailySound=event.target.closest("[data-daily-sound]");
       if(dailySound && view==="lobby" && window.SoundPairs.forLanguage(vm.studyLang))
         return window.SoundGuide.open(app,dailySound,actions,{icon,esc},vm.profile);
@@ -1292,6 +1295,13 @@ SOFTWARE.
         if (act === "nextFlash") {
           advanceFlash=true;
           actions.go("flash");
+          return;
+        }
+        if (act==="still"){
+          still=!still;
+          try { localStorage.setItem("yeolmae-still",still?"yes":"no"); } catch {}
+          applyMotion();
+          el.setAttribute("aria-checked",String(still));
           return;
         }
         if (act === "theme") {

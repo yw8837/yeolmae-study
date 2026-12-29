@@ -4,10 +4,10 @@
   "use strict";
   function fruit(full) {
     return `<svg viewBox="0 0 48 50" aria-hidden="true" class="orchard-fruit ${full?"ripe":""}">
-      <path d="M24 16Q24 6 14 6Q15 12 24 16M24 16Q26 2 41 4Q40 14 24 16" fill="${full?"#56814b":"currentColor"}"/>
+      <path d="M24 16Q24 6 14 6Q15 12 24 16M24 16Q26 2 41 4Q40 14 24 16" fill="${full?"#153361":"currentColor"}"/>
       <path d="M24 15C12 12 4 20 5 31C6 43 15 47 25 46C37 47 43 40 43 29C43 20 35 12 24 15Z"
-        fill="${full?"#ffa737":"none"}" stroke="${full?"#be641e":"currentColor"}" stroke-width="1.8" ${full?"":'stroke-dasharray="3 3"'}/>
-      ${full?'<path d="M11 25Q12 21 16 20" fill="none" stroke="#ffdf8b" stroke-width="3" stroke-linecap="round"/><g fill="#58381c"><circle cx="18" cy="30" r="1.8"/><circle cx="31" cy="30" r="1.8"/><path d="M21 33Q24 38 28 33" stroke="#58381c" fill="none" stroke-width="1.5" stroke-linecap="round"/></g>':""}</svg>`;
+        fill="${full?"#ff8829":"none"}" stroke="${full?"#163260":"currentColor"}" stroke-width="1.8" ${full?"":'stroke-dasharray="3 3"'}/>
+      ${full?'<path d="M11 25Q12 21 16 20" fill="none" stroke="#ffdf8b" stroke-width="3" stroke-linecap="round"/><g fill="#10213d"><circle cx="18" cy="30" r="1.8"/><circle cx="31" cy="30" r="1.8"/><path d="M21 33Q24 38 28 33" stroke="#10213d" fill="none" stroke-width="1.5" stroke-linecap="round"/></g>':""}</svg>`;
   }
   // Share the whitelist with both games. Short reviews can use older studied
   // words, but must never fill their boards from unlearned catalog entries.

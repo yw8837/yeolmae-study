@@ -85,31 +85,8 @@
       const picked=window.MALSSI_WORDS.find(e=>e.term===f.input && e.level===f.entry.level && e.lang===f.entry.lang && e.type!=="dictionary");
       return `<p class="voca-other">내가 고른 <b lang="${f.entry.lang}">${esc(f.input)}</b>${picked?" · "+esc(picked.meaning):""}</p>`;
     }
-    function cart(){
-      // A hand-drawn handcart. The same fruit motif marks a completed turn.
-      return `<svg class="voca-cart" aria-hidden="true" viewBox="0 0 175 125" fill="none">
-        <ellipse cx="88" cy="111" rx="74" ry="7" fill="#6a905e" opacity=".19"/>
-        <g stroke="#625236" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M58 93L49 51L16 38" stroke-width="5"/>
-          <path d="M12 37L30 44" stroke="#296048" stroke-width="9"/>
-          <path d="M61 97H148"/><circle cx="72" cy="99" r="13" fill="#335e4e"/><circle cx="137" cy="99" r="13" fill="#335e4e"/>
-          <circle cx="72" cy="99" r="5" fill="#ffd595"/><circle cx="137" cy="99" r="5" fill="#ffd595"/>
-        </g>
-        <g class="voca-load">
-          <path d="M92 34Q65 35 65 13Q85 10 92 34M93 32Q102 9 127 15Q113 35 93 32" fill="#548745" stroke="#3e703c" stroke-width="2.6"/>
-          <path d="M101 32C131 27 141 48 131 69Q124 87 97 85Q66 87 60 62C53 37 76 27 94 32Z" fill="#ffaf35" stroke="#bf6523" stroke-width="2.8"/>
-          <path d="M71 46Q74 40 80 40" stroke="#ffe1a5" stroke-width="4" stroke-linecap="round"/>
-          <g fill="#543420"><circle cx="81" cy="53" r="3"/><circle cx="107" cy="53" r="3"/></g>
-          <path d="M88 58Q94 65 100 58" stroke="#543420" stroke-width="2.7" stroke-linecap="round"/>
-          <path d="M67 72Q50 66 48 50M122 70Q145 70 143 45" stroke="#c36d25" stroke-width="5" stroke-linecap="round"/>
-          <path d="M136 42L141 29M148 44L160 38M43 40L35 29" stroke="#e58d22" stroke-width="3.5" stroke-linecap="round"/>
-        </g>
-        <path d="M44 67H159L150 94H54Z" fill="#b77346" stroke="#7b4b2c" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="M44 68H160L157 77H47Z" fill="#edb779" stroke="#844d30" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="M57 85H147" stroke="#754e2e" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M66 69L70 93M138 69L135 93" stroke="#ffce88" stroke-width="6"/>
-        <path d="M26 102h17M20 93h15M11 84h25" stroke="#98ad71" stroke-width="3" stroke-linecap="round"/>
-      </svg>`;
+    function celebration(){
+      return '<div class="voca-cart traveler travel-win" aria-hidden="true"></div>';
     }
     const reportTitle=pin=>pin?"골라 둔 단어 1개 · 이번 판 결과":"이번 판 결과 · 복습할 단어 고르기";
     function pickLabel(pin){
@@ -151,7 +128,7 @@
       const again=remaining?retry(practice || !other ? primary : secondary):"";
       return `<section class="word-exercise voca-end" data-word-finish>
         <div class="voca-arrived"><div><p>${round.review?"복습":round.number+"판"} 완료 · 단어 ${rows.length}개</p><h2 tabindex="-1">${header}</h2>
-        <p>${rows.length===1 && !remaining && !tried?"이 단어는 복습할 때 다시 만나요.":note}</p></div>${cart()}</div>
+        <p>${rows.length===1 && !remaining && !tried?"이 단어는 복습할 때 다시 만나요.":note}</p></div>${celebration()}</div>
         <div class="voca-next">
           ${lead?act("listen",icon("sound")+"듣고 뜻 찾기","button primary"):""}${practice?again+other:other+again}
         </div>
@@ -212,17 +189,7 @@
     function invite(card) {
       if(!card)return "";
       return `<button type="button" data-notebook-link="${card.op}" class="mini-invite voca-invite">
-        <svg viewBox="0 0 52 52" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
-          <g transform="rotate(-7 26 26)" stroke="#573e26" stroke-width="2.3">
-            <path d="M14 6H42V47H13Q7 47 7 41V12Q7 6 14 6Z" fill="#c76b35"/>
-            <path d="M13 38H41V46H13C6 46 6 38 13 38Z" fill="#fff3c8"/>
-            <path d="M7 41V12Q7 6 14 6H42V37H14Q7 37 7 41Z" fill="#ffbd54"/>
-            <path d="M13 9V34" stroke="#cf7933"/>
-            <rect x="18" y="12" width="19" height="13" rx="2" fill="#fffae5" stroke-width="1.6"/>
-            <path d="M22 16H33M22 21H28" stroke-width="1.6"/>
-            <path d="M31 41V50L34.5 47L38 50V41" fill="#208262"/>
-          </g>
-        </svg><span>${esc(card.title)}</span><small>${esc(card.note)}</small>${icon("chevron")}</button>`;
+        <i class="sleeve" aria-hidden="true"></i><span>${esc(card.title)}</span><small>${esc(card.note)}</small></button>`;
     }
 
     function play(actions,e,fail) {
@@ -357,7 +324,7 @@
         game.innerHTML=`<section class="voca-arrived">
           <div><p>${first?"첫 시도 "+first.wins+" / "+pool.length+"개 정답":"듣고 뜻 찾기 완료"}</p>
           <h2 tabindex="-1">${first?(wins?"다시 풀어 "+wins+"개를 맞혔어요":"다시 들어 봤어요"):deck.length+"개 중 "+wins+"개를 맞혔어요"}</h2>
-          <p>${withText===scores.length?"모두 글자를 보고 풀었어요. 듣기 기록에는 넣지 않아요.":withText?"소리만 듣고 "+byEar+"개 · 글자를 보고 "+(wins-byEar)+"개":missed.length?"헷갈린 소리를 다시 들어 보세요.":"소리만으로 모두 찾았어요."}</p></div>${cart()}</section>
+          <p>${withText===scores.length?"모두 글자를 보고 풀었어요. 듣기 기록에는 넣지 않아요.":withText?"소리만 듣고 "+byEar+"개 · 글자를 보고 "+(wins-byEar)+"개":missed.length?"헷갈린 소리를 다시 들어 보세요.":"소리만으로 모두 찾았어요."}</p></div>${celebration()}</section>
           <p role="status"></p>
           <div class="voca-review-audio">${missed.map(({entry})=>`<button type="button" data-sound-missed>
             ${icon("sound")}<b lang="${entry.lang}">${title(entry)}</b>${entry.reading && entry.reading!==entry.term?`<span lang="ja">${esc(entry.reading)}</span>`:window.Spelling?.ipa(entry.term,entry.lang,false,entry.meaning) || ""}<span>${esc(entry.meaning)}</span>
