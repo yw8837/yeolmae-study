@@ -92,6 +92,9 @@
   const normalize = value => String(value ?? "").normalize("NFKC").trim()
     .replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(/[.!?。！？]+$/u, "").toLowerCase();
   const kana = value => value.replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+  function otherReading(entry) {
+    return window.JapaneseAnswers?.others(entry)[0] || "";
+  }
   function matches(entry, input) {
     if (!entry || !text(entry.term) || !["en", "ja","ko"].includes(entry.lang)) return false;
     const answer = normalize(input);
@@ -102,7 +105,9 @@
         kana(answer) === kana(normalize(candidate))))) return true;
     if (entry.lang !== "ja" || !text(entry.reading)) return false;
     const reading = normalize(entry.reading);
-    return /^[ぁ-ゖァ-ヶー・ ]+$/u.test(reading) && kana(answer) === kana(reading);
+    const inputKana = kana(answer);
+    return /^[ぁ-ゖァ-ヶー・ ]+$/u.test(reading) &&
+      (inputKana === kana(reading) || inputKana === otherReading(entry));
   }
   function event(m, r, kind, now) {
     m.sequence++;
@@ -306,5 +311,5 @@
     }
     return {correct, answer, accepted: true};
   }
-  window.WordMemory = Object.freeze({valid, next, teach, submit, stats, matches, noteExposure, dueEntry});
+  window.WordMemory = Object.freeze({valid, next, teach, submit, stats, matches, otherReading, noteExposure, dueEntry});
 })();

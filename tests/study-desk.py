@@ -49,13 +49,23 @@ def verify(url):
             select=p.locator(".flash-head select")
             count=select.locator("option").count()
             for i in range(count):
+                expect(select).to_be_enabled()
                 select.select_option(str(i))
+                expect(select).to_be_enabled()
+                expect(select).to_have_value(str(i))
                 assert p.locator(".flash-sheet h2").inner_text()
+                # An already selected first card has no saved override yet.
+                assert profile()["gradedVocab"]["levels"].get(lang,0)==i,(lang,i)
                 assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
             select.select_option("0")
+            expect(select).to_be_enabled()
         expect(p.locator(".flash-progress")).to_contain_text("6–10")
         after=profile()
-        for key in ["xp","cards","gradedVocab","result"]:
+        # All three selectors were deliberately reset to the first level.
+        # Flipping and rating flashcards must not add quiz results or points.
+        assert "gradedVocab" not in before
+        assert after["gradedVocab"]=={"version":1,"levels":{"ko":0,"en":0,"ja":0},"cards":{},"runs":{}}
+        for key in ["xp","cards","result","answered","correct"]:
             assert after.get(key)==before.get(key),key
         # A formerly exhausted stop setting must remain untouched and never block learning.
         legacy=p.evaluate("""() => {

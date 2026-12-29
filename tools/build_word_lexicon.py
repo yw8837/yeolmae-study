@@ -120,7 +120,13 @@ def main():
         "node", "-e", "global.window={MALSSI_WORDS:[]};require('./site/core-en.js');require('./site/core-ja.js');process.stdout.write(JSON.stringify(window.MALSSI_WORDS))"
     ], cwd=ROOT, encoding="utf-8")
     additional = json.loads(additional_json)
-    assert len(additional) == 220
+    assert Counter(w["lang"] for w in additional) == {"en": 120, "ja": 180}
+    # These dictionary senses shipped before the later N2/N1 sentence cards.
+    # A synonym can appear in a new sentence without retiring the existing
+    # dictionary entry, its accepted spellings, or the learner's review ID.
+    prior_aliases = {"05084201-n": "隔たり", "05149325-n": "趣旨",
+                     "05820620-n": "実例", "05821486-n": "実例", "06282651-n": "言葉遣い"}
+    retained = {}
     authored = original + additional
     original_terms = {lang: {word["term"] for word in authored if word["lang"] == lang} for lang in ("en", "ja")}
     rows = []
@@ -172,7 +178,9 @@ def main():
             else:
                 aliases = [w for w in aliases if len(w) < 18 and re.fullmatch(r"[一-龯ぁ-ゖァ-ヺー々〆ヵヶ]+", w)]
             aliases = list(dict.fromkeys(aliases))
-            if any(w in original_terms[lang] for w in aliases):
+            overlap = original_terms[lang].intersection(aliases)
+            preserve = lang == "ja" and synset in prior_aliases and overlap == {prior_aliases[synset]}
+            if overlap and not preserve:
                 exclusions[f"{lang}:authored-deck overlap"] += 1
                 continue
             # A cue containing an accepted answer would become a copying exercise.
@@ -185,6 +193,9 @@ def main():
                 continue
             preferred = PREFERRED_JA.get(synset) if lang == "ja" else PREFERRED_EN.get(synset)
             term = preferred if preferred in candidates else candidates[0]
+            if preserve:
+                assert term not in original_terms[lang], f"Review a duplicated headword: {term}"
+                retained[synset] = prior_aliases[synset]
             used.add(term)
             aliases = [term] + [w for w in aliases if w != term]
             suffix = hashlib.sha256(term.encode("utf-8")).hexdigest()[:8]
@@ -193,6 +204,7 @@ def main():
                          " · ".join(glosses[:3]), definition, synset[-1], synset, aliases])
 
     counts = {lang: sum(row[1] == lang for row in rows) for lang in ("en", "ja")}
+    assert retained == prior_aliases, "Existing Japanese review cards changed, check profile compatibility"
     assert counts["en"] >= 2000 and counts["ja"] >= 1000
     assert len(rows) + len(authored) < 10000, "Keep the entire learnable catalog inside the memory schema limit"
     cc_path = CACHE / "CC-BY-SA-3.0.txt"
@@ -217,6 +229,8 @@ def main():
 합성으로 채우지 않음, 짧은 비순환 풀이만 선정, 중복 표제어/기존 자료 겹침 제외,
 일부 일본어 표시 표기 선택. 시험 등급/빈도/CEFR/JLPT 난도는 부여하지 않았습니다.
 원천의 동의·이형 표기는 같은 뜻 항목 안에서만 정답으로 허용합니다.
+기존 일본어 사전 항목 다섯 개는 이후 추가한 예문 단어와 일부 동의어가 겹칩니다.
+대표 표제어와 복습용 식별자는 유지합니다. 해당 표기는 SOURCE-MANIFEST.json에 기록했습니다.
 원천 표기와 풀이의 모든 항목을 전문가가 새로 교열한 자료는 아닙니다.
 이번 릴리스는 최초 후보에서 언어별 24개씩 총 48개를 고정 간격으로 표본 검토했고,
 의미가 어긋나거나 원문 번역이 손상된 10개 synset을 제외했습니다. 비속한 한국어,
@@ -287,6 +301,8 @@ window.MALSSI_WORDS = Object.freeze([...(window.MALSSI_WORDS || []),...entries])
         "selection": {"englishDefinitionCharacters": [25, 80], "japaneseDefinitionCharacters": [10, 50],
                       "noProficiencyAssigned": True, "authoredEntriesPreserved": 280, "additionalAuthored": len(additional),
                       "authoredEntriesSha256": hashlib.sha256(original_json.encode("utf-8")).hexdigest(),
+                      "additionalAuthoredSha256": hashlib.sha256(additional_json.encode("utf-8")).hexdigest(),
+                      "retainedJapaneseAliases": retained,
                       "exclusions": dict(exclusions), "preferredJapaneseDisplayForms": PREFERRED_JA,
                       "preferredEnglishDisplayForms": PREFERRED_EN,
                       "semanticExclusions": AUDIT_EXCLUDE,"japaneseSemanticExclusions": AUDIT_EXCLUDE_JA},

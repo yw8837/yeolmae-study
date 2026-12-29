@@ -267,8 +267,16 @@
     const before=r.queue.slice(r.size,r.pos).filter(id=>r.quietMatches?.includes(id)).length;
     return {pos:r.pos-before,total:r.queue.length-(r.quietMatches?.length || 0),next};
   }
-  function advance(p,lang) {
+  // A result is available only once every initial answer is on record.
+  // Early closure skips the optional practice queue without changing due dates.
+  function canFinish(p,lang) {
     const r=current(p,lang);
+    return r?.phase==="feedback" && r.pos===r.size-1 && r.missed.length>0 &&
+      !(lang==="ko" && levelFor(p,lang)===0);
+  }
+  function advance(p,lang,{resultsOnly=false}={}) {
+    const r=current(p,lang);
+    if(resultsOnly && !canFinish(p,lang))return false;
     if (r?.phase==="teach") {
       if (++r.taught===r.fresh.length) r.phase="ask";
     } else if (r?.phase==="feedback") {
@@ -276,7 +284,7 @@
       delete r.chosen;
       delete r.retryInput;
       delete r.writing;
-      r.pos=roundProgress(r).next;
+      r.pos=resultsOnly?r.queue.length:roundProgress(r).next;
       r.phase=r.pos===r.queue.length ? "done" : "ask";
       return r.phase==="done";
     }
@@ -356,7 +364,7 @@
     const mode=promptMode(p,lang,r,e);
     // A small restored vocabulary may contain only synonyms. Ask for a
     // written answer, preferably in context, without adding unseen words.
-    if(r.choiceVersion===1 && (mode==="meaning" || mode==="term") && !choices(p,lang,r,e,mode).length)
+    if((mode==="meaning" || mode==="term") && !choices(p,lang,r,e,mode).length)
       return cloze(e,lang)?"context":usableDefinition(e,lang)?"definition":"term";
     return mode;
   }
@@ -394,6 +402,7 @@
   }
   function choices(p,lang,r,e,mode) {
     const separate=lang==="en" && r.choiceVersion===1;
+    const sounds=mode==="reading" ? new Set([e.reading,...otherReadings(e)].map(hira)) : null;
     const rows=bands.get(e.band), options=[e], labelsSeen=new Set([optionValue(e,mode)]), meanings=new Set(separate?meaningParts(e):[e.meaning]);
     // Seeded traversal keeps choices stable after a page reload.
     let random=(r.seed ^ Math.imul(r.pos+1,2654435761))>>>0;
@@ -415,6 +424,11 @@
         const display=optionValue(item,mode);
         const senses=separate?meaningParts(item):[item.meaning];
         if (!display || labelsSeen.has(display) || (!scene && senses.some(sense=>meanings.has(sense))) || item.term===e.term) continue;
+        if(sounds){
+          const forms=[item.reading,...otherReadings(item)].map(hira);
+          if(forms.some(k=>sounds.has(k))) continue;
+          forms.forEach(k=>sounds.add(k));
+        }
         labelsSeen.add(display); senses.forEach(sense=>meanings.add(sense)); options.push(item);
       }
     }
@@ -424,13 +438,18 @@
       addFrom(r.queue.slice(0,r.size).map(id=>cards.get(id)));
       if(options.length<count) addFrom(rows,true);
     } else addFrom(rows);
-    if(separate && options.length===1) return [];
+    if(mode!=="picture" && options.length===1) return [];
     for(let i=options.length-1;i>0;i--){const j=pick(i+1);[options[i],options[j]]=[options[j],options[i]];}
     return options;
   }
+  function otherReadings(e) {
+    return window.JapaneseAnswers?.others(e) || [];
+  }
   function accepts(e,lang,mode,value) {
-    return mode==="reading" ? hira(value)===hira(e.reading) : normalize(value)===normalize(e.term) ||
-      (lang==="ja" && !!e.reading && hira(value)===hira(e.reading));
+    if(mode!=="reading" && normalize(value)===normalize(e.term)) return true;
+    if(lang!=="ja" || !e.reading) return false;
+    const input=hira(value);
+    return input===hira(e.reading) || otherReadings(e).some(r=>input===hira(r));
   }
   function matchReadingScript(text,sample) {
     if(/^[ァ-ヺー]+$/u.test(sample)) return text.replace(/[ぁ-ゖ]/gu,c=>String.fromCharCode(c.charCodeAt(0)+96));
@@ -470,7 +489,7 @@
       if(!e || x.pick===null || (x.pick && other?.band!==e.band)) return [];
       // An older result can still refer to a definition we no longer ask from.
       const mode=readingMiss(e,x)?"reading":x.mode==="definition" && !usableDefinition(e,lang)?"term":x.mode;
-      const prompt={picture:"듣고 그림을 골라요",meaning:e.term,reading:e.term,context:cloze(e,lang) && contextCue(e)+"\n"+cloze(e,lang),
+      const prompt={picture:"듣고 그림을 골라요",meaning:e.term,reading:e.term+"\n"+e.meaning,context:cloze(e,lang) && contextCue(e)+"\n"+cloze(e,lang),
         definition:e.definition,term:e.meaning}[mode];
       const answer=optionValue(e,mode);
       if(!answer || !prompt) return [];
@@ -489,7 +508,7 @@
         optionPictures:picture && window.Picnic?new Map(pictures.map(o=>[o.picture,window.Picnic.picture(o)])):null,
         voice:picture || mode==="meaning" ? e.reading || e.term : "",
         accept:value=>accepts(e,lang,mode,value),
-        explain:[picture || hints?"":mode==="reading"?e.meaning:e.reading,e.example,e.translation].filter(Boolean).join("\n")}];
+        explain:[x.typed && lang==="ja"?window.JapaneseAnswers?.contrast(e,x.typed)?.text:"",picture || hints?"":mode==="reading"?e.meaning:e.reading,e.example,e.translation].filter(Boolean).join("\n")}];
     });
   }
   function assess(p,lang,value,typed,now) {
@@ -561,6 +580,6 @@
     if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,
-    valid,harvestProgress,speech,spelling,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,
+    valid,harvestProgress,speech,spelling,otherReadings,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

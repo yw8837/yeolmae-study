@@ -390,7 +390,7 @@
               Number.isInteger(s.levelIndex) && !!byCourse.get(s.courseId).levels[s.levelIndex] &&
               validateRun(s.run) && (!s.run || s.run.queue.every(id => courseLang(bank.get(id).course.id) === lang)) &&
               validResult(s.result) && Number.isInteger(s.wordLevel) && !!wordLevels[lang][s.wordLevel] &&
-              validWordDraft(s.wordDraft) &&
+              (s.pickedWordLevel===undefined || s.pickedWordLevel===true) && validWordDraft(s.wordDraft) &&
               (s.conversationLevel === undefined || (Number.isInteger(s.conversationLevel) &&
                 (lang === "ko" ? s.conversationLevel === 0 : !!byCourse.get(conversationId(lang))?.levels[s.conversationLevel])));
           }))) ||
@@ -428,9 +428,36 @@
     p.languageStates[p.studyLang] = {
       courseId:p.courseId, levelIndex:p.levelIndex, run:p.run, result:p.result,
       wordLevel:p.wordPrefs?.level ?? 0, wordDraft:p.wordDraft || null,
+      ...(p.languageStates[p.studyLang]?.pickedWordLevel?{pickedWordLevel:true}:{}),
       conversationLevel:isConversation(p.courseId) ? p.levelIndex :
         (p.languageStates[p.studyLang].conversationLevel ?? 0),
     };
+  }
+  // The sentence notebook is shorter than the graded vocabulary bank.
+  // These are starting topics, not equivalent test scores or CEFR levels.
+  const openingTopics={
+    ko:[0,1,2,3,4,5,6, 1,2,3],
+    en:[0,1,2,3,3,4,5, 0,1,2,3,4,5],
+    ja:[0,1,2,3,4, 0,1,2,3,4]
+  };
+  function selectStudyLevel(p,lang,level) {
+    const api=window.GradedVocab;
+    const previous=openingTopics[lang]?.[api.levelFor(p,lang)];
+    api.select(p,lang,level);
+    const target=openingTopics[lang]?.[level], state=p.languageStates?.[lang];
+    // Keep manual choices, dictionary lookup, drafts and every existing
+    // round independent. Do not move an old notebook to an easier deck.
+    if(!state || api.levelFor(p,lang)!==level || !Number.isInteger(target) ||
+        !wordLevels[lang][target] || p.wordPrefs?.lang!==lang || state.pickedWordLevel ||
+        p.wordDraft || p.wordPrefs.level===target ||
+        (p.wordPrefs.level!==0 && p.wordPrefs.level!==previous) ||
+        Object.keys(p.wordRounds || {}).some(key=>key.startsWith(lang)))return;
+    if(p.wordMemory?.records?.length) {
+      const seen=new Set(p.wordMemory.records.map(r=>r.id));
+      if(words.some(entry=>entry.lang===lang && seen.has(entry.id)))return;
+    }
+    p.wordPrefs={lang,level:target};
+    state.wordLevel=target;
   }
   function restoreLanguage(p, lang) {
     const s = p.languageStates[lang];
@@ -1773,10 +1800,10 @@
       }
       // A level picked on the home screen also sets the listening material.
       // Keep every saved card set and each unfinished quiz under its own band.
-      window.GradedVocab.select(p,p.studyLang,level);
+      selectStudyLevel(p,p.studyLang,level);
     },!listener),
     openGraded: level => change(p => {
-      window.GradedVocab.select(p,p.studyLang,level);
+      selectStudyLevel(p,p.studyLang,level);
       go("graded");
     }),
     flashSeen: (lang,term,flashCards,ownerId,receipt) => {
@@ -1806,7 +1833,7 @@
           // Flipping, rating or resuming an old card must not change the level
           // deliberately chosen in listening. Only a change of the select does.
           if(!term && view==="flash" && next!==p.flashCards?.[lang]?.level)
-            window.GradedVocab.select(p,lang,next);
+            selectStudyLevel(p,lang,next);
           p.flashCards=JSON.parse(JSON.stringify(flashCards));
         }
         const day=intent?.day || date();
@@ -1890,11 +1917,13 @@
       if(action==="hint") api.pictureHint(p,lang);
       if(action==="auto") {api.toggleSpeech(p);window.speechSynthesis?.cancel();}
       if(action==="level") {
-        api.select(p,lang,Number(value));
+        selectStudyLevel(p,lang,Number(value));
         if(lang==="ko" && api.levelFor(p,lang)===0) api.loadYoungAudio();
       }
       if(action==="start") api.start(p,lang,Date.now());
-      if(action==="next" && api.advance(p,lang)) {p.sessions++;p.xp+=5;}
+      if((action==="next" || action==="results") && api.advance(p,lang,{resultsOnly:action==="results"})) {
+        p.sessions++; p.xp+=5;
+      }
       if(action==="answer" || action==="type") {
         const result=api.assess(p,lang,value,action==="type",Date.now());
         if(result?.first) {
@@ -1903,7 +1932,7 @@
           if(!p.days.includes(key)) p.days.push(key);
         }
       }
-      if(["start","next","answer","type","level","hint","writing"].includes(action)) gradedExposure(p);
+      if(["start","next","results","answer","type","level","hint","writing"].includes(action)) gradedExposure(p);
       if(lang==="ko" && api.levelFor(p,lang)===0 && p.gradedVocab?.readAloud!==false) {
         const r=api.current(p,lang);
         if(r && r.phase!=="done") {
@@ -1997,7 +2026,7 @@
     enterLanguage: (lang, destination) => change(p => {
       if (!languages.includes(lang)) return;
       switchStudy(p,lang);
-      const screens=["flash","basics","graded","trip","papers","courses","words","picturecards"];
+      const screens=["flash","basics","graded","trip","papers","courses","words","picturecards","review","records"];
       go(lang==="ko" && destination==="pictures" ? "pictures":screens.includes(destination)?destination:"home");
     }),
     wordDraft: saveWordDraft,
@@ -2061,6 +2090,7 @@
         p.wordPrefs = {lang, level};
         p.languageStates[lang].wordLevel = level;
         if(due)window.WordRound?.command(p,date(),"review");
+        else p.languageStates[lang].pickedWordLevel=true;
       }
       go("words");
     }),
@@ -2069,6 +2099,7 @@
           !Number.isInteger(level) || !wordLevels[lang][level]) return;
       switchStudy(p,lang);
       p.wordPrefs = {lang, level};
+      p.languageStates[lang].pickedWordLevel=true;
       window.speechSynthesis?.cancel();
       window.hangulAudio?.stop();
       wordFeedback = null;
@@ -2173,6 +2204,26 @@
       youngWord = null;
       window.speechSynthesis?.cancel();
     }),
+    readKana: button=>{
+      const p=learner(), api=window.JapaneseAnswers;
+      if(!api || p.studyLang!=="ja" || !button?.isConnected)return;
+      let e, typed;
+      if(view==="graded"){
+        const r=window.GradedVocab.current(p,"ja");
+        if(r?.phase!=="feedback")return;
+        e=window.GradedVocab.entryFor(r);
+        if(!r.correct)typed=r.pos<r.size?r.errors?.[e.id]?.typed:r.retryInput;
+      }else if(view==="words" && wordFeedback?.owner===p.id && wordFeedback.entry?.lang==="ja"){
+        e=wordFeedback.entry;
+        if(!wordFeedback.correct && !wordFeedback.picked)typed=wordFeedback.input;
+      }
+      if(!e)return;
+      const index=Number(button.dataset.readingIndex);
+      if(!Number.isInteger(index) || index<0)return;
+      const text=api.sounds(e,api.contrast(e,typed))[index];
+      if(!text || text!==button.querySelector("[lang=ja]")?.textContent)return;
+      return window.WordSounds.play(actions,{lang:"ja",term:e.term,reading:text},{button});
+    },
     hearExample: () => actions.hearWord(true),
     hearWord: (sentence=false) => {
       if (view !== "words") return;

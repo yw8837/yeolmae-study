@@ -12,11 +12,12 @@ for(const file of ["english","japanese","conversation","words","word-deck","core
 }
 const S=window.SoundPairs, audio=window.WordSounds;
 window.hangulAudio={clipFor(word,lang){
-  return lang==="en" && Object.hasOwn(window.letterSources.en,word)?
-    new URL(window.letterSources.en[word],location.href).href:null;
+  const bank=window.letterSources[lang];
+  return bank && Object.hasOwn(bank,word)?new URL(bank[word],location.href).href:null;
 }};
 const course=require("../tools/data/course-voices.json").clips;
 const clips=require("../tools/data/word-voices.json").clips;
+const extra=require("../tools/data/graded-ja-voices.json");
 const dir=join(__dirname,"../site/voices"), ids=new Set();
 function verify(id,entry,contrast=false,alternate=false){
   const spoken=entry.reading || entry.term;
@@ -86,7 +87,10 @@ for(const pair of J.pairs){
       verify(word.clip,word,true);
     }
     verify("echo-"+word.key,word,true,true);
-    assert.ok(!audio.clip(word.term,"ja")?.includes("/voices/kana-"));
+    if(Object.hasOwn(extra.reuse,word.term)){
+      assert.equal(word.clip,extra.reuse[word.term]);
+      assert.equal(audio.clip(word.term,"ja"),audio.clip(word.term,"ja",true));
+    }else assert.ok(!audio.clip(word.term,"ja")?.includes("/voices/kana-"));
     assert.notEqual((course[word.clip] || clips[word.clip]).sha256,clips["echo-"+word.key].sha256);
   }
   const group=J.deal(pair);
@@ -165,6 +169,30 @@ for(const [id,clip] of Object.entries(course)){
   assert.equal(createHash("sha256").update(data).digest("hex"),clip.sha256,id);
   assert.ok(clip.ms>350 && clip.ms<4000 && data.length>2000,id);
 }
+const byKana={...extra.reuse};
+assert.deepEqual(extra.reuse,{"みな":"kana-22","みんな":"kana-23","じゅう":"kana-12"});
+for(const [id,row] of Object.entries(extra.clips)){
+  assert.ok(!ids.has(id) && /^read-ja-[0-9]{3}$/.test(id));
+  assert.equal(row.lang,"ja");
+  assert.equal(row.listening,"checked");
+  assert.ok(!Object.hasOwn(byKana,row.spoken));
+  byKana[row.spoken]=id;
+  const data=readFileSync(join(dir,id+".mp3"));
+  assert.equal(createHash("sha256").update(data).digest("hex"),row.sha256,id);
+  assert.ok(row.ms>350 && row.ms<4000 && data.length>2000,id);
+  ids.add(id);
+}
+assert.deepEqual(window.StudyReadingSounds,byKana);
+assert.equal(Object.keys(byKana).length,137);
+assert.equal(new Set(Object.values({...clips,...course,...extra.clips}).map(x=>x.sha256)).size,5875);
+for(const [kana,id] of Object.entries(byKana)){
+  assert.equal(audio.clip(kana,"ja"),"https://study.example/voices/"+id+".mp3");
+  for(const lang of ["en","ko"])assert.equal(audio.clip(kana,lang),null);
+}
+for(const [text,hex] of [["し","3057"],["く","304f"]]){
+  assert.equal(audio.clip(text,"ja"),"https://study.example/kana/"+hex+".mp3");
+}
+assert.equal(audio.clip("__proto__","ja"),null);
 assert.equal(audio.clip("book","en",false,false,"incorrect ipa"),null);
 assert.equal(audio.clip("ten","en",false,false,"incorrect ipa"),null);
 assert.equal(audio.clip("かぜ","ko"),null);

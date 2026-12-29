@@ -286,6 +286,7 @@ def verify(browser, base, path):
     expect(f("#word-answer")).to_have_attribute("data-id","deck-ja-n1-01")
     submit("けいい")
     expect(f(".word-head h2")).to_have_text("経緯")
+    expect(f("[data-word-feedback] .jp-audio")).to_have_text(["けいい","いきさつ"])
     expect(f(".word-feedback-status")).to_contain_text("정답")
     tap("[data-lang=ko]")
     expect(f(".young-start")).to_be_visible()

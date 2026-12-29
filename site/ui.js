@@ -219,7 +219,7 @@ SOFTWARE.
       const label=api.labels[lang][level]+(lang==="ko" && level===0 && round.phase==="done"?" · 보호자용":"");
       return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
         <header class="masthead round-mast"><div>
-          <a class="wordmark" href="${mainHref()}" data-go="lobby" aria-label="열매스터디 메인으로 돌아가기">${icon("arrow")} 메인</a>
+          <a class="wordmark" href="${mainHref()}" data-go="lobby" aria-label="메인 화면으로 돌아가기">${icon("arrow")} 메인</a>
           <details class="round-settings">
             <summary aria-label="학습 언어와 단계 변경, ${languageName(vm)} ${esc(label)}">${lang==="ko"?"한글":languageName(vm)} · ${esc(label)} ${icon("chevron")}</summary>
             <div>${languageControl(vm)}</div>
@@ -372,6 +372,13 @@ SOFTWARE.
     const name={ko:"한글",en:"영어",ja:"일본어"}[lang];
     const meter=(pos,total)=>`<progress aria-label="이번 묶음 진행도" max="${total}" value="${pos}"></progress>`;
     const notebookStart=window.WordRound?.invitation(p,vm.today,Date.now());
+    if(notebookStart && lang==="ja" && p.wordPrefs.level<5 && (level || p.wordPrefs.level)){
+      const grade="N"+(5-p.wordPrefs.level);
+      const note=notebookStart.op==="preview"?"읽고 가리기":notebookStart.note;
+      notebookStart.note=grade+" · "+note;
+    }
+    if(notebookStart?.op==="preview" && lang==="ko" && level>=api.coreLevels.ko)
+      notebookStart.note="한국어로 쓰기";
     const modes={
       words:!!notebookStart, quiz:!!vm.run, flash:!!flash.run, graded, basics:!!p.foundation?.[lang]?.length,
       trip:trip && !["done","intro"].includes(trip.phase)
@@ -426,11 +433,10 @@ SOFTWARE.
         else if(lang==="ko" && level>=api.coreLevels.ko){
           title='<span lang="en">Learn Korean</span>';
           hint='<span lang="en">'+["Beginner","Intermediate","Advanced"][level-api.coreLevels.ko]+' · English hints</span>';
-        }else if(lang==="ja"){
-          title=level===0?"첫 일본어 단어":"오늘의 일본어 단어";
-          hint="소리와 뜻을 익혀요.";
-        }else if(lang==="en")hint="듣고 뜻을 떠올려요.";
-        else hint="뜻을 익히고 맞혀 봐요.";
+        }else{
+          if(lang==="ja")title=level===0?"첫 일본어 단어":"오늘의 일본어 단어";
+          hint="먼저 익히고 퀴즈 한 판";
+        }
       }
       if(graded) {
         const step=api.roundProgress(run);
@@ -475,6 +481,48 @@ SOFTWARE.
         `<button type="button" data-action="studyOptions" aria-label="${progress}, 내 공부 설정" aria-description="최근 7일 중 ${days}일 공부, 목표 주 ${goal}일">${progress} ${icon("pencil")}</button>`:
         `<small>${days>=goal?"주 "+goal+"일 목표 달성":days+"일 공부 · 목표 "+goal+"일"}</small>`}</header>
       <div>${vm.week.map((day,i)=>`<span role="img" aria-label="${day.label}요일${i===6?" 오늘":""} ${day.studied?"학습 완료":"학습 전"}">${window.Harvest.fruit(day.studied)}${i===6?"오늘":day.label}</span>`).join("")}</div></section>`;
+  }
+  function studyHelp(lang,basics,notebookStart) {
+    const first={
+      ko:"ㄱ을 누르면 ‘기역’만 들려요. 비슷한 글자는 한 줄씩 들어 보세요.",
+      en:"A와 apple은 따로 들을 수 있어요. 아는 글자는 건너뛰고 배울 줄을 골라요.",
+      ja:"あ부터 한 줄씩 들어 보세요. 히라가나와 가타카나 중 배울 글자를 고를 수 있어요."
+    };
+    const link=(view,title)=>`<a class="guide-link" href="?lang=${lang}#${view}" data-enter-language="${lang}" data-entry-view="${view}">${title} ${icon("arrow")}</a>`;
+    const listen=(to,title)=>`<button type="button" class="guide-link" data-listen-start="${to}" aria-haspopup="dialog"${to==="counter"?' data-stage="0"':""}>${title} ${icon("arrow")}</button>`;
+    const notebookLink=notebookStart?.op==="preview"
+      ? `<button type="button" class="guide-link" data-action="studyExample">예문 먼저 읽기 ${icon("arrow")}</button>`
+      : link("words","단어장");
+    const topic=(title,body,items)=>`<details class="guide-topic" name="study-help">
+      <summary>${title}</summary><p>${body}</p><div>${items}</div></details>`;
+    return `<details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary>
+      <div class="guide-start">
+        <h2>글자부터 배울까요?</h2><p>${first[lang]}</p>
+        ${link("basics",basics[lang]+" 열기")}
+      </div>
+      ${topic("단어만 외우고 싶어요",
+        "카드 앞면에서 뜻을 떠올린 뒤 뒤집어 보세요. ‘다시 볼래요’를 누르면 공부방에서 세 장씩 복습할 수 있어요. "+
+        (lang==="ko" && !notebookStart?"첫 단계 단어장에선 소리를 듣고 그림을 찾아요.":"단어장에서는 예문 속 단어를 가리고 직접 써 봐요."),
+        link("flash","단어 카드")+notebookLink)}
+      ${topic("단계를 바꿔도 진도가 남나요?",
+        "공부방에서 단계를 바꿔도 보던 카드는 남아요. 듣기와 단계별 어휘는 같이 바뀌어요. 단어장을 처음 열면 그 단계에 맞춘 예문으로 시작해요. 단어장에서 따로 고른 단계나 쓰던 답은 그대로예요.",
+        link("graded","단계별 어휘"))}
+      ${topic("소리가 빠르거나 안 들려요",
+        "‘천천히’를 눌러 보세요. ‘내용 맞히기’에서는 번호를 눌러 한 문장만 다시 들을 수 있어요. 소리를 못 들을 때는 자동 재생을 끄고 그림이나 글로 풀어도 돼요. 그 문제는 듣기 점수에서 빼요.",
+        listen("guide","듣기 목록"))}
+      ${topic("틀린 것만 다시 풀고 싶어요",
+        "어휘 결과에서 ‘내 답과 정답 비교’를 열어요. 듣기 결과에선 틀린 것만 다시 들어요. 다시 맞혀도 첫 점수는 그대로예요. 책갈피를 꽂은 문장은 내일 듣기 목록 맨 위에 나와요.",
+        link("review","복습 노트"))}
+      ${topic("그림으로 놀고 싶어요",
+        "‘오늘의 엽서’에서는 숨은 물건 세 개를 찾아 도장을 모아요. 귤 카페에서는 주문을 듣고 음료를 눌러요. 헷갈렸다면 그림을 가리고 두 소리만 비교해 보세요.",
+        link(lang==="ko"?"pictures":"picturecards","그림 낱말")+listen("counter","귤 카페"))}
+      ${topic("회화나 시험은 어디서 시작해요?",
+        "회화에서 장면을 고르고 예문 속 낱말을 바꿔 말해 보세요. 내 목소리를 녹음해 예시와 비교할 수 있어요. 시험은 과정에서 목표와 단계를 골라 연습해요.",
+        link("trip","회화")+link("courses","시험 준비"))}
+      ${topic("내 기록과 목표는 어디에 있나요?",
+        "공부방에서 주간 목표 옆의 연필을 누르세요. 먼저 볼 활동을 고르고 일주일에 며칠 공부할지 정해요. 이 기기에는 진도가 자동으로 남아요. 다른 기기로 옮기려면 내 계정에서 직접 저장하세요.",
+        link("records","기록 보기"))}
+    </details>`;
   }
   function lobby(vm) {
     const current=studyLanguage(vm), flash=window.Flash.info(vm.profile,current,vm.today);
@@ -524,25 +572,7 @@ SOFTWARE.
         <a class="desk-line picture-entry" href="?lang=${current}#${picture}" data-enter-language="${current}" data-entry-view="${picture}">
           ${icon("picture")}<b>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]}</b>${icon("chevron")}</a>
       </nav>${studyOptions(vm)}
-      <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
-      <dt>듣고 풀려면</dt><dd>‘듣고 풀기’ 맨 위에서 단계를 고르세요. 단계별 어휘도 함께 바뀌고, 보던 카드는 그대로 남아요. 단어의 뜻을 찾거나 문장을 완성해 보세요. ‘내용 맞히기’에서는 세 문장을 듣고 한 문제를 풀어요. 번호를 누르면 그 문장만 다시 들어요. 잘 안 들리면 ‘천천히’를 켜세요.</dd>
-      <dt>듣기에서 한 문장만 다시 풀려면</dt><dd>‘내용 맞히기’ 결과에서 ‘이 문장만 연습하기’를 누르세요. ‘한 문장씩’ 결과에서 문장을 펼치면 예문을 가리고 말해 볼 수 있어요. 책갈피로는 문장을 하나 고를 수 있어요. 다음 날 같은 단계의 ‘듣고 풀기’를 열면 맨 위에 나와요.</dd>
-      <dt>카페에서 주문을 받으려면</dt><dd>‘듣고 풀기’에서 ‘귤 카페에서 주문 받기’를 골라요. 세 잔을 내고 나면 헷갈린 두 음료를 소리만 듣고 구별할 수 있어요. 처음 점수는 그대로예요.</dd>
-      <dt>지난번에 들은 내용을 보려면</dt><dd>‘기록’에서 듣기 활동을 눌러 보세요. 오늘 받다 만 주문을 이어서 듣거나 모은 엽서를 펼칠 수 있어요.</dd>
-      <dt>소리를 내기 어려울 때</dt><dd>듣기 목록 위에서 ‘자동 재생’을 꺼요. 그림 힌트나 글, 대본을 본 문제는 듣기 점수에서 빠져요. 단어와 문장, 주문은 결과에서 틀린 것부터 다시 듣고, 도움받은 것도 따로 연습할 수 있어요.</dd>
-      <dt>원하는 글자를 고르려면</dt><dd>‘글자·발음’이나 첫 화면의 ‘배우기’에서 글자표를 열고 ‘전체 글자 보기’를 눌러요. 배우고 싶은 줄만 고를 수 있어요. 이미 마친 묶음도 다시 들을 수 있어요.</dd>
-      <dt>엽서로 놀려면</dt><dd>‘오늘의 엽서’를 눌러요. 그림에서 세 가지를 찾으면 엽서에 도장이 찍혀요. 헷갈린 그림은 다음 날 자리가 바뀌어요. 소리를 듣고 다시 찾아보세요.</dd>
-      <dt>첫 화면을 바꾸려면</dt><dd>내 열매 옆의 목표나 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
-      <dt>한 판씩 단어를 익히려면</dt><dd>단어장에서 문장에 맞는 단어를 직접 쓰거나 보기에서 골라요. 결과에서 헷갈린 것만 다시 풀거나, 소리를 듣고 뜻을 찾아보세요.</dd>
-      <dt>비슷한 발음이 헷갈릴 때</dt><dd>영어나 일본어에서 ‘소리 맞히기’를 눌러요. 들린 단어를 고르면 두 소리를 이어서 들을 수 있어요. 영어는 발음기호와 입 모양, 일본어는 한 박 차이를 짚어 줘요. 답을 먼저 본 문제는 듣기 점수에서 빠져요.</dd>
-      <dt>단어만 공부하려면</dt><dd>언어를 고르고 ‘단어 카드’를 누르세요. 뜻을 떠올린 다음 확인하고, 헷갈리면 ‘다시 볼래요’를 눌러요. 다섯 개씩 공부해요. 다음 묶음으로 넘어가도 헷갈린 단어는 남아요. 메인에는 하루에 세 개까지만 나와요. ‘먼저 떠올렸어요’나 유아 카드의 ‘알아요’를 누르면 목록에서 빠져요. 더 보고 싶을 땐 복습 노트를 열어 보세요.</dd>
-      <dt>열매를 따려면</dt><dd>단계별 어휘 한 판을 마치고 ‘열매 따기’를 눌러 보세요. 방금 배운 낱말과 그림이나 뜻을 짝지어 봐요. 몇 번을 해도 처음 점수는 그대로예요.</dd>
-      <dt>틀린 것만 다시 풀려면</dt><dd>어휘 한 판을 마치면 ‘내 답과 정답 비교’를 펼쳐 보세요. 처음 틀린 답을 확인하고 원하는 문제만 다시 풀 수 있어요. ‘잘 모르겠어요’를 고른 단어는 ‘이번 판 단어’에 있어요. 첫 점수와 다음 복습 시간은 그대로예요.</dd>
-      <dt>아이와 그림으로 시작하려면</dt><dd>한글 탭에서 ‘한글 그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
-      <dt>글자부터 배울 때</dt><dd>언어를 고르고 ‘글자·발음’을 누르세요. 예시를 듣고 글자 한 묶음씩 따라 해 보세요.</dd>
-      <dt>회화 연습은 어떻게 하나요?</dt><dd><figure class="entry-still"><img src="trip.webp" alt="" width="2172" height="724"></figure>‘회화’에서 여행지를 골라 보세요. 예문을 듣고 낱말을 바꿔 말한 다음, 직접 녹음해 들어 볼 수 있어요.</dd>
-      <dt>시험을 준비할 때</dt><dd>공부방에서 ‘시험 준비’를 누르거나 ‘과정’ 탭에서 원하는 단계를 고르세요. 일본어는 JLPT 급수를 고른 뒤 그 급수의 어휘나 실전 연습을 열 수 있어요.</dd>
-      </dl></details></section>`;
+      ${studyHelp(current,basics,notebookStart)}</section>`;
   }
   function home(vm) {
     const {lang,example,next,done,total}=foundation(vm);
@@ -1084,6 +1114,7 @@ SOFTWARE.
     if(recorder)recorder.bindTurn?.(view==="quiz"?vm.profile.run:vm.profile.trips?.[vm.studyLang]);
     const answerInput=app.querySelector("#graded-input");
     if(answerInput && gradedDraft) answerInput.value=gradedDraft.text;
+    window.KanaInput?.mount(app,actions);
     if(vm.writable===false) showTemporaryProgress();
     if(view==="pictures" || view==="basics") {
       app.querySelector("picture-words")?.bindAudio(actions.playPictureWord,actions.stopYoungAudio);
@@ -1136,6 +1167,23 @@ SOFTWARE.
         const local=window.createCorrectionSheet({esc,icon,speak:actions.speak,lang:vm.studyLang});
         panel.insertAdjacentHTML("beforeend",local.sheet(items));
         local.bind(panel);
+      };
+    });
+    // The help index is the last item on the page. When opened just
+    // above the tab bar, show the answer and its link without moving focus.
+    if(view==="lobby")app.querySelectorAll(".lobby-help,.guide-topic").forEach(panel=>{
+      panel.ontoggle=()=>{
+        if(!panel.open || !panel.isConnected)return;
+        const box=panel.getBoundingClientRect();
+        const bottom=(panel.querySelector(".guide-start") || panel).getBoundingClientRect().bottom;
+        const nav=app.querySelector(".desk-links");
+        const limit=nav && getComputedStyle(nav).position==="fixed" ? nav.getBoundingClientRect().top : innerHeight;
+        // Keep the question in place when possible. A fixed tab bar covers
+        // the end of the viewport even if the browser reports it in view.
+        if(box.top<0 || bottom>limit-4){
+          const shift=box.top>=0 && panel.classList.contains("guide-topic")?Math.min(box.top-4,bottom-limit+8):box.top;
+          window.scrollBy({top:shift,behavior:"instant"});
+        }
       };
     });
     const reveal=app.querySelector(".trip-reveal");
@@ -1205,7 +1253,7 @@ SOFTWARE.
         return;
       }
       const el = event.target.closest(
-        "[data-trip],[data-graded],[data-picture-choice],[data-picture-direction],[data-course-begin],[data-course-jump],[data-reading-stage],[data-reading-level-start],[data-production],[data-paper],[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-kana],[data-kana-back],[data-open-words],[data-lookup]",
+        "[data-trip],[data-graded],[data-picture-choice],[data-picture-direction],[data-course-begin],[data-course-jump],[data-reading-stage],[data-reading-level-start],[data-production],[data-paper],[data-enter-language],[data-start-path],[data-finish-letters],[data-recording],[data-lab],[data-branch],[data-skill],[data-scenario],[data-exam-path],[data-go],[data-action],[data-course],[data-begin-answer],[data-answer],[data-lang],[data-unknown],[data-open-words],[data-lookup]",
       );
       if (!el || !app.contains(el)) return;
       if (el.hasAttribute("data-trip")) {
@@ -1299,26 +1347,6 @@ SOFTWARE.
         actions.openWords(el.dataset.openWords,el.hasAttribute("data-word-tier") ? Number(el.dataset.wordTier) : undefined);
       } else if (el.hasAttribute("data-lang")) {
         if (el.dataset.lang !== studyLanguage(vm)) {focusLanguage=el.dataset.lang;actions.switchLanguage(el.dataset.lang);}
-      } else if (el.hasAttribute("data-kana") || el.hasAttribute("data-kana-back")) {
-        const input=document.getElementById("word-input");
-        let start=input.selectionStart ?? input.value.length;
-        let end=input.selectionEnd ?? start;
-        const value=input.value;
-        const insidePair=pos=>pos>0 && pos<value.length && /[\uD800-\uDBFF]/.test(value[pos-1]) && /[\uDC00-\uDFFF]/.test(value[pos]);
-        if (insidePair(start)) start--;
-        if (insidePair(end)) end++;
-        const erase=el.hasAttribute("data-kana-back");
-        if (erase && start===end && start>0) {
-          if (typeof Intl.Segmenter==="function") {
-            const segments=Array.from(new Intl.Segmenter("ja",{granularity:"grapheme"}).segment(value.slice(0,start)));
-            start=segments.at(-1)?.index ?? start;
-          } else start-=Array.from(value.slice(0,start)).at(-1)?.length || 1;
-        }
-        const text=erase?"":el.dataset.kana;
-        if (input.maxLength<0 || value.length-(end-start)+text.length<=input.maxLength) input.setRangeText(text,start,end,"end");
-        actions.wordDraft(input.value);
-        const touch=event.pointerType==="touch" || event.sourceCapabilities?.firesTouchEvents || (!event.pointerType && window.matchMedia("(pointer: coarse)").matches);
-        if (event.detail>0 && !touch) input.focus({preventScroll:true});
       } else if (el.hasAttribute("data-unknown")) actions.answerWord("",el.dataset.unknown);
       else if (el.hasAttribute("data-begin-answer"))
         actions.beginAnswer(Number(el.dataset.beginAnswer));
@@ -1328,6 +1356,11 @@ SOFTWARE.
         actions.answer(Number(el.dataset.answer));
       else {
         const act = el.dataset.action;
+        if (act === "readKana") return actions.readKana(el);
+        if (act === "studyExample") {
+          actions.visitNotebook("preview");
+          return;
+        }
         if (act === "studyOptions") {
           const dialog=app.querySelector(".plan-dialog");
           dialog.querySelector("[data-options-close]").onclick=()=>dialog.close();
@@ -1383,17 +1416,6 @@ SOFTWARE.
             ? "다운로드 목록에서 진도 파일을 확인하세요."
             : "저장 실패. 창을 닫지 말고 다시 시도해 주세요.";
         }
-        else if (act === "convertRomaji") {
-          const input = document.getElementById("word-input");
-          const original = input.value;
-          const kana = original.replace(/[a-z]+(?:'[a-z]+)*/gi, part => window.wanakana.toHiragana(part));
-          Promise.resolve(actions.wordDraft(kana)).then(saved => {
-            if (!saved || !input.isConnected || input.value !== original) return;
-            input.value = kana;
-            el.hidden = !/[a-z]/i.test(kana);
-            input.focus();
-          });
-        }
         else if (act === "finishPictures") {
           const game = el.closest("picture-words");
           if (game?.finished) actions.finishPictures(game.round.map(word => word.id));
@@ -1430,8 +1452,6 @@ SOFTWARE.
     app.oninput = function (event) {
       if(event.target.id==="graded-input" && gradedDraft) gradedDraft.text=event.target.value;
       if (event.target.id === "word-input") {
-        const convert = app.querySelector('[data-action="convertRomaji"]');
-        if (convert) convert.hidden = !/[a-z]/i.test(event.target.value);
         actions.wordDraft(event.target.value);
       }
       if (event.target.id === "word-search") {
@@ -1444,9 +1464,6 @@ SOFTWARE.
         actions.draft(event.target.value);
     };
     app.onchange = function (event) {
-      if (event.target.hasAttribute("data-kana-layout")) {
-        for (const panel of event.target.closest(".kana-keys").querySelectorAll("[data-kana-panel]")) panel.hidden=panel.dataset.kanaPanel!==event.target.value;
-      }
       if (event.target.id === "import-data" && event.target.files[0])
         actions.importData(event.target.files[0]);
       if (event.target.id === "trip-choice")

@@ -190,7 +190,7 @@ anomaly|이례적인 값|One unusually large reading stood out as an ___.
 arbitrary|자의적인|The cutoff seems ___ because no rationale is given for choosing it.
 attenuate|약화시키다|Several layers of fabric can ___ the sound.
 caveat|단서 조항|The offer came with one ___ concerning delivery times.
-circumstantial|정황에 근거한|The case rests on ___ evidence rather than a direct observation.
+circumstantial|정황에 근거한|The jury heard only ___ evidence.
 concede|인정하다|Even the critics ___ that the repair was effective.
 confound|혼동을 일으키다|Age differences could ___ the comparison between the groups.
 contingent|조건에 달린|Approval is ___ on an independent inspection.

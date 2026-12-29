@@ -422,7 +422,7 @@
       return {title:"단어장 복습",note:"지난번 단어 기억나요?",op:"review",cta:"배운 단어 복습하기"};
     }
     if(!previous && current?.mode==="learn" && !p.wordDraft?.text){
-      return {title:"문장 속 단어",note:"예문 빈칸에 써 보기",op:"preview",cta:"첫 단어 익히기"};
+      return {title:"문장 속 단어",note:"예문 읽고 가려 쓰기",op:"preview",cta:"첫 단어 익히기"};
     }
     return {title:"문장 속 단어",note:"빈칸에 직접 쓰기",op:"open",cta:"단어장 열기"};
   }

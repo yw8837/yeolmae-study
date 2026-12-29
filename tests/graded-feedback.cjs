@@ -4,6 +4,7 @@ global.window=global;
 const languages=["ko","en","ja"];
 for(const lang of languages) for(const prefix of ["graded-","graded-ref-","recall-"]) require("../site/"+prefix+lang);
 require("../site/picnic");
+require("../site/ja-answers");
 require("../site/graded-practice");
 require("../site/scene-play");
 require("../site/graded-view");
@@ -254,7 +255,7 @@ const view={esc:String,go:blank,icon:blank,number:String};
   const resultView={...view,seedProgress:()=>({days:1,stages:[[1,"새싹"]],index:0,portrait:blank}),sheet:blank};
   const originalNow=Date.now;
   Date.now=()=>now;
-  let resultCases=0;
+  let resultCases=0, optionalResults=0;
   for(const lang of languages){
     for(const level of api.labels[lang].keys()){
       if(lang==="ko" && level===0) continue; // Separate child picture flow.
@@ -270,6 +271,28 @@ const view={esc:String,go:blank,icon:blank,number:String};
         while(r.phase==="teach") api.advance(p,lang);
         for(let i=0;i<size;i++){
           api.assess(p,lang,i<missed?"":api.entryFor(r).id,false,now);
+          if(!regained){
+            const canEnd=i===size-1 && missed>0;
+            assert.equal(api.canFinish(p,lang),canEnd);
+            const page=renderGradedVocab({profile:p,studyLang:lang,week:[]},resultView);
+            assert.equal(page.includes('data-graded="results"'),canEnd);
+            const saved=structuredClone(p);
+            assert.equal(api.advance(saved,lang,{resultsOnly:true}),canEnd);
+            if(!canEnd)assert.deepEqual(saved,p);
+            else {
+              assert.ok(page.includes(`${missed}개 다시 풀기`));
+              assert.equal(api.current(saved,lang).phase,"done");
+              assert.ok(api.valid(saved.gradedVocab));
+              const finished=renderGradedVocab({profile:saved,studyLang:lang,week:[]},resultView);
+              assert.ok(finished.includes(`첫 시도 ${size-missed} / ${size}개 정답`));
+              assert.doesNotMatch(finished,/다시 푼|다시 맞혔어요|다시 풀어 |data-graded="results"/);
+              assert.deepEqual(saved.gradedVocab.cards,p.gradedVocab.cards);
+              assert.deepEqual(saved.gradedVocab.memory,p.gradedVocab.memory);
+              assert.deepEqual(api.current(saved,lang).errors,r.errors);
+              assert.equal(api.advance(saved,lang,{resultsOnly:true}),false);
+              optionalResults++;
+            }
+          }
           api.advance(p,lang);
         }
         const firstCards=structuredClone(p.gradedVocab.cards);
@@ -368,5 +391,5 @@ const view={esc:String,go:blank,icon:blank,number:String};
     assert.equal(api.current(next,"ja").fresh.length,fresh);
   }
   Date.now=originalNow;
-  console.log("GRADED_FEEDBACK_OK",JSON.stringify({levelCount,sceneCases,retryTypes,resultCases,splitSchedule:true,singleDue:true,legacy:true}));
+  console.log("GRADED_FEEDBACK_OK",JSON.stringify({levelCount,sceneCases,retryTypes,resultCases,optionalResults,splitSchedule:true,singleDue:true,legacy:true}));
 })().catch(error=>{console.error(error);process.exitCode=1;});

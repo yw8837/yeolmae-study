@@ -42,6 +42,11 @@
     }
     const row=index().get(key);
     if(row && (!ipa || row.ipa===ipa))return file(row.id);
+    if(lang==="ja"){
+      const bank=window.StudyReadingSounds;
+      if(bank && own(bank,text))return file(bank[text]);
+      if(text==="し" || text==="く")return window.hangulAudio?.clipFor?.(text,lang) || null;
+    }
     if(lang==="en" && (!ipa || window.Spelling?.pronunciation(text)===ipa)){
       return window.hangulAudio?.clipFor?.(text,lang) || null;
     }
@@ -58,8 +63,9 @@
   function play(actions,entry,options={}){
     const {lang}=entry, text=entry.reading || entry.term;
     if(!text || !languages[lang])return;
+    if(options.button && playing?.button===options.button && options.button.hasAttribute("aria-busy"))return;
     stop();
-    const job=playing={};
+    const job=playing={button:options.button};
     const started=()=>{
       if(job!==playing)return;
       clearTimeout(job.timer);
@@ -87,7 +93,7 @@
     }
     const ipa=lang==="en" ? entry.ipa || window.Spelling?.pronunciation(entry.term,entry.meaning) : undefined;
     const src=options.source || clip(text,lang,options.contrast,options.alternate,ipa);
-    if(!src || !window.hangulAudio?.play(null,lang,text,{clip:src,rate:options.slow ? .76 : 1,started,ended,failed:device}))device();
+    if(!src || !window.hangulAudio?.play(options.button || null,lang,text,{clip:src,rate:options.slow ? .76 : 1,started,ended,failed:device}))device();
   }
   // Wait for actual playback completion. Starting a different sound or
   // closing the dialog also cancels the gap between the two examples.

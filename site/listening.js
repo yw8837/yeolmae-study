@@ -3,7 +3,7 @@
   "use strict";
   const deck=window.ListeningDeck, vocab=window.GradedVocab;
   const names={ko:"한글",en:"영어",ja:"일본어"};
-  const keyOf=trigger=>trigger.dataset.listenStart;
+  const keyOf=trigger=>trigger.dataset.listenStart==="guide"?"shelf":trigger.dataset.listenStart;
   const amount=(p,lang,level,day,phrase)=>deck.pending(p,lang,level,phrase,day).length;
   const showMeaning=e=>e.band?.startsWith("ko") && Number(e.band.slice(2))>=7 && e.gloss?e.gloss:e.meaning;
   const voicePath=id=>window.portablePhraseSounds?.[id] || new URL("listen/"+id+".mp3",location.href).href;
@@ -61,8 +61,8 @@
       const last=deck.record(p,lang,level,false).last;
       const listened=last?.day===today && batch.every(e=>last.ids.includes(e.id));
       const title=listened?"문장으로 듣기":young?"귀로 듣고 그림 찾기":`방금 배운 ${batch.length}개 듣고 풀기`;
-      return `<button type="button" class="hear-after" aria-label="${esc(title)}" data-listen-start="${listened?"next":"round"}" aria-haspopup="dialog">
-        <span class="buddy buddy-listen" aria-hidden="true"></span><span><b>${title}</b><span class="hear-compact" aria-hidden="true">${listened?"문장 듣기":young?"그림 찾기":`${batch.length}개 듣고 풀기`}</span>
+      return `<button type="button" class="hear-after" data-listen-start="${listened?"next":"round"}" aria-haspopup="dialog">
+        <span class="buddy buddy-listen" aria-hidden="true"></span><span><b>${title}</b><span class="hear-compact">${listened?"문장 듣기":young?"그림 찾기":`${batch.length}개 듣고 풀기`}</span>
         <small>${listened?esc(next.title)+" · 3문장":young?"무슨 소리가 들릴까요?":"글자를 가리고 뜻을 찾아요"}</small></span>${icon("arrow")}</button>`;
     }
     if(where==="review"){

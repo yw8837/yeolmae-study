@@ -32,7 +32,8 @@
       const n=again?(feedback?.session?.position || round.retryDone):round.rows.length;
       const mode=again?"다시 도전":task.mode==="check"?"7일 확인":task.pinned?"내가 고른 단어":task.returning?"지난 단어":
         task.mode==="practice"?"복습":round.number+"판";
-      return `<div class="voca-ribbon"><strong>${mode}<span>${Math.min(count,n+(feedback?0:1))} / ${count}</span></strong>${dots(count,n)}</div>`;
+      const phase=task.studying?mode+" · 먼저 익히기":mode;
+      return `<div class="voca-ribbon"><strong>${phase}<span>${Math.min(count,n+(feedback?0:1))} / ${count}</span></strong>${dots(count,n)}</div>`;
     }
     function letterHint(task) {
       if(!task.round || task.withHelp || (!task.canReveal && !task.prefix))return "";
@@ -56,9 +57,6 @@
       const jp=e.reading && e.reading!==e.term?`<span lang="ja">${esc(e.reading)}</span> · `:"";
       const example=e.gap.split("___").map(esc).join(`<mark>${title(e)}</mark>`);
       return `<article class="word-exercise voca-study" data-word-study>
-        <div class="voca-study-top"><strong>먼저 익히기</strong>
-          <button type="button" role="switch" aria-checked="${task.preview}" data-word-round="remember">다음 단어도 먼저 보기<i></i></button>
-        </div>
         <div class="word-meaning">
           <div><div class="word-head"><h2 lang="${e.lang}">${title(e)}</h2>
           <button type="button" data-preview-voice class="button word-listen" aria-label="단어 발음 듣기">${icon("sound")}</button></div>
@@ -72,6 +70,7 @@
         </div>
         <div class="word-actions">${act("cover","가리고 쓰기 "+icon("arrow"),"button primary")}
           ${task.canPick?act("hint","보기로 풀기"):""}</div>
+        <button type="button" class="voca-remember" role="switch" aria-checked="${task.preview}" data-word-round="remember">다음 단어도 먼저 보기<i></i></button>
         <small class="voca-audio-note" data-voice-status aria-live="polite">먼저 본 단어는 따로 기록해요. <span>AI 합성 음성</span></small>
       </article>`;
     }
@@ -162,7 +161,7 @@
       if(task.withHelp)return "빈칸에 맞는 단어를 골라요.";
       if(task.mode==="check")return "처음 보는 문장을 완성해 보세요.";
       if(task.prefix)return task.entry.lang==="ja"?"읽는 법을 힌트로 써 보세요.":"이 글자로 시작해요.";
-      if(task.studied)return "방금 익힌 단어를 써 봐요.";
+      if(task.studied)return "방금 본 단어를 빈칸에 써요.";
       if(task.heard)return "소리를 듣고 직접 써 봐요.";
       if(task.assisted)return "보기를 가렸어요. 써 볼까요?";
       return task.entry.lang==="ja"?"히라가나로 써도 돼요.":"빈칸에 들어갈 "+labels[task.entry.lang]+" 단어는?";

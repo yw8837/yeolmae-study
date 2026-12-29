@@ -3,6 +3,9 @@ const assert=require("node:assert/strict");
 global.window=global;
 for(const lang of ["en","ja"]) for(const prefix of ["graded-","graded-ref-","recall-"]) require("../site/"+prefix+lang);
 require("../site/corrections");
+require("../site/ja-answers");
+global.wanakana=require("../site/vendor/wanakana-5.3.1.min");
+require("../site/kana-input");
 require("../site/graded-practice");
 require("../site/scene-play");
 require("../site/graded-view");
@@ -22,8 +25,124 @@ function toRetry({p,r},lang) {
   api.advance(p,lang);
   while(r.pos<r.size) {api.assess(p,lang,api.entryFor(r).id,false,now); api.advance(p,lang);}
 }
+function japaneseVariants() {
+  const hira=value=>api.matchReadingScript(value,"あ");
+  const kata=value=>api.matchReadingScript(value,"ア");
+  const due=(e,box=1)=>{
+    const p={};
+    api.select(p,"ja",Number(e.band.slice(2)));
+    p.gradedVocab.cards[e.id]=[box,now-1];
+    api.start(p,"ja",now,true);
+    const r=api.current(p,"ja");
+    assert.equal(api.entryFor(r),e);
+    return {p,r};
+  };
+  for(const [s,k] of [
+    ["nippOn","にっぽん"],["Ｔｓｕｉｔａｃｈｉ","ついたち"],["水をnomu","水をのむ"],
+    ["kin'you","きんよう"],["go-ru","ごーる"],["きkoえる","きこえる"],["チカラ","チカラ"]
+  ])assert.equal(KanaInput.convert(s),k);
+  const audible=new Set();
+  let senses=0, accepted=0, prompts=0;
+  for(let level=0;level<api.labels.ja.length;level++){
+    const cards=api.deck("ja",level);
+    for(const e of cards){
+      if(!e.reading || e.term===e.reading)continue;
+      prompts++;
+      assert.ok(e.meaning && !/[ぁ-ゖァ-ヺ]/u.test(e.meaning),e.term+" no kana in the reading prompt");
+      const alt=JapaneseAnswers.others(e);
+      if(!alt.length)continue;
+      senses++;
+      for(const spoken of JapaneseAnswers.sounds(e))audible.add(spoken);
+      assert.equal(JapaneseAnswers.others({...e,reading:"?"}).length,0);
+      assert.equal(JapaneseAnswers.others({...e,id:"ja/?"}).length,0);
+      for(const a of alt){
+        accepted++;
+        for(const input of new Set([hira(a),kata(a)])){
+          const {p,r}=due(e);
+          assert.equal(api.modeFor(p,"ja",r,e),"reading");
+          const prompt=render(p,"ja");
+          assert.ok(prompt.includes(esc(e.meaning)),e.term+" sense should accompany the reading task");
+          assert.ok(!prompt.includes(esc(a)) || e.term.includes(a),e.term+" no alternative hinted");
+          assert.equal(api.choices(p,"ja",r,e,"reading").length,0,e.term+" no trivial single option");
+          assert.equal(api.assess(p,"ja",input,true,now).correct,true,e.term+" "+input);
+          assert.ok(render(p,"ja").includes(a));
+          assert.equal(r.missed.length,0);
+          assert.ok(api.valid(p.gradedVocab));
+        }
+        const {p}=due(e,0);
+        assert.ok(api.assess(p,"ja",a,true,now).correct,e.term+" valid reading in written vocabulary");
+      }
+    }
+  }
+  assert.deepEqual([senses,accepted],[73,77]);
+  for(const [term,other] of [
+      ["一日","いちにち"],
+      ["一月","ひとつき"],
+      ["何時","いつ"],
+      ["分","ぶん"],
+      ["十","じゅう"],
+      ["月","がつ"],
+      ["空","から"],
+      ["辛い","つらい"],
+      ["角","つの"],
+      ["市場","いちば"],
+      ["人事","ひとごと"],
+      ["分別","ぶんべつ"],
+      ["経緯","たてよこ"],
+      ["金","きん"],
+      ["目下","もっか"],
+      ["表","ひょう"],
+      ["仮名","かな"],
+      ["金星","きんぼし"],
+      ["大勢","おおぜい"]]) {
+    const e=api.getEntry("ja/"+term);
+    const {p,r}=due(e);
+    const clue=render(p,"ja");
+    assert.ok(clue.includes(e.meaning));
+    assert.ok(!clue.includes("reading-contrast"));
+    assert.equal(api.assess(p,"ja",kata(other),true,now).correct,false,term);
+    const comparison=JapaneseAnswers.contrast(e,kata(other));
+    const sounds=JapaneseAnswers.sounds(e,comparison);
+    assert.equal(sounds.at(-1),other);
+    for(const spoken of sounds)audible.add(spoken);
+    const explanation=render(p,"ja");
+    assert.equal(explanation.split('class="jp-audio"').length-1,sounds.length);
+    assert.ok(explanation.includes("reading-contrast") && explanation.includes(other),term+" explain the other meaning");
+    const interval=[...p.gradedVocab.cards[e.id]];
+    const row=api.corrections(p,"ja",r)[0];
+    assert.ok(row.prompt.includes(e.meaning) && row.accept(e.reading) && !row.accept(other),term+" correction");
+    api.advance(p,"ja");
+    assert.equal(api.assess(p,"ja",e.reading,true,now).correct,true,term);
+    assert.deepEqual(p.gradedVocab.cards[e.id],interval,term+" preserve first answer");
+    assert.equal(r.missed.length,1);
+  }
+  const bank=require("../tools/data/graded-ja-voices.json");
+  const linked=new Set([...Object.keys(bank.reuse),...Object.values(bank.clips).map(c=>c.spoken)]);
+  const known=new Set(["く","し"]);
+  for(const name of ["word","course"]){
+    for(const [id,c] of Object.entries(require("../tools/data/"+name+"-voices.json").clips)){
+      if(c.lang==="ja" && !/^(?:echo|kana)-/.test(id))known.add(c.spoken);
+    }
+  }
+  assert.equal(audible.size,185);
+  assert.deepEqual(new Set([...audible].filter(s=>!known.has(s))),linked);
+  for(const [a,b] of [["零","ゼロ"],["空地","空き地"]]){
+    const e=api.getEntry("ja/"+a);
+    const {p,r}=due(e);
+    r.queue.push("ja/"+b);
+    r.size++;
+    assert.equal(api.choices(p,"ja",r,e,"reading").length,0);
+  }
+  const e=api.getEntry("ja/経緯");
+  const {p,r}=due(e);
+  assert.equal(api.assess(p,"ja","イキサ",true,now).correct,false);
+  assert.ok(api.corrections(p,"ja",r)[0].accept("イキサツ"));
+  assert.ok(!render(p,"ja").includes("reading-contrast"));
+  console.log("READING_VARIANTS_OK",prompts,"prompts",senses,"senses",accepted,"alternate readings, 19 contrasts");
+}
 (async()=>{
   await Promise.all([api.load("en"),api.load("ja")]);
+  japaneseVariants();
   const kana=firstMiss("ja",4,"しゅじ"), initial=structuredClone(kana.p.gradedVocab.cards[kana.e.id]);
   let html=render(kana.p,"ja");
   assert.match(html,/이 부분만 달라요/);

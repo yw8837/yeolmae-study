@@ -50,7 +50,13 @@ def check_loss(ctx,base,out,mode):
     expect(loc(".temporary-progress")).to_be_visible()
     expect(loc(".flash-sheet h2")).to_have_text("趣旨")
     expect(loc(".flash-head select")).to_have_value("4")
-    assert page.evaluate(SNAPSHOT+".flashCards.ja.level")==4
+    selected=page.evaluate(SNAPSHOT)
+    assert selected["flashCards"]["ja"]["level"]==4
+    # Selecting a level in cards also sets the listening level. Storage
+    # loss must allow this choice in memory, without awarding any answers.
+    assert "gradedVocab" not in first
+    assert selected["gradedVocab"]=={"version":1,"levels":{"ja":4},"cards":{},"runs":{}}
+    assert page.evaluate("stored()===before")
     assert page.evaluate("readCount")<4
     if mode=="missing":
         visible(page,".temporary-progress button,.flash-buttons>button")
@@ -75,7 +81,9 @@ def check_loss(ctx,base,out,mode):
     assert page.evaluate("stored()===before")
     assert not page.evaluate('sessionStorage.getItem("malssi-flash-pending")')
     current=page.evaluate(SNAPSHOT)
-    assert all(current.get(k)==first.get(k) for k in ['xp','correct','answered','cards','gradedVocab'])
+    for k in ("xp","correct","answered","cards"):
+        assert current.get(k)==selected.get(k)==first.get(k), (mode,k)
+    assert current["gradedVocab"]==selected["gradedVocab"], mode
     assert not page.evaluate("async()=>await studyCloudLocal.useAccount('a'.repeat(64))")
     assert page.evaluate("stored()===before")
     if mode=="missing":

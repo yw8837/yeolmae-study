@@ -378,6 +378,31 @@ public final class Checks extends Instrumentation {
         report("ANDROID_WORD_LISTEN_OK five heard words in a new order and five distinct next words");
     }
 
+    private void n1Readings() throws Exception {
+        // The HTML select is a native popup in WebView. Set only the topic,
+        // then type the entire answer on the site's own phone keyboard.
+        read("(()=>{const e=document.querySelector('#word-level');"
+            + "e.value='4';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+        until("document.querySelector('#word-answer')?.dataset.id==='deck-ja-n1-01'");
+        press("[data-kana-open]");
+        String partial = "";
+        for (String letter : new String[]{"い", "き", "さ", "つ"}) {
+            press("[data-kana='" + letter + "']");
+            partial += letter;
+            until("document.querySelector('#word-input').value===" + JSONObject.quote(partial)
+                + " && document.querySelector('.kana-board output')?.textContent===" + JSONObject.quote(partial));
+        }
+        press("[data-kana-close]");
+        until("!document.querySelector('.kana-board')");
+        press("#word-answer [type=submit]");
+        until("document.querySelector('.word-head h2')?.textContent==='経緯'"
+            + " && document.querySelector('.word-feedback-status')?.textContent.includes('정답')"
+            + " && Array.from(document.querySelectorAll('.jp-audio'),e=>e.textContent.trim()).join(',')==='けいい,いきさつ'");
+        play(".jp-audio[data-reading-index='0']", "'/voices/deck-ja-n1-01.mp3'");
+        play(".jp-audio[data-reading-index='1']", "'/voices/read-ja-023.mp3'");
+        report("ANDROID_N1_READINGS_OK two readings after kana input");
+    }
+
     private void youngKorean() throws Exception {
         visit("?lang=ko", "#trial-round .primary");
         until("document.querySelector('#desk-level')?.value==='0'");
@@ -476,6 +501,7 @@ public final class Checks extends Instrumentation {
             report("ANDROID_WORD_ROUND_AND_IPA_OK");
             visit("?lang=ja#words", "[data-word-voice]");
             play("[data-word-voice]", "'/voices/deck-ja-n5-01.mp3'");
+            n1Readings();
             result.putString("result", "ANDROID_STUDY_OK");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable failure) {

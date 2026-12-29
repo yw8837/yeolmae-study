@@ -111,11 +111,26 @@ def verify(base):
             assert page.url==base
             shelves = page.locator(".desk-tabs [data-lang]")
             assert shelves.evaluate_all("els => els.map(e=>e.dataset.lang)") == ["ko","en","ja"]
-            assert page.locator(".entry-still img").evaluate("img => img.complete && img.naturalWidth > 0")
+            # The trip banner now belongs to the speaking route. Check the
+            # actual hero on this screen, including the crop for each language.
+            art=page.locator("#trial-round .traveler")
+            expect(art).to_be_in_viewport()
+            crops=set()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert shelves.last.bounding_box()["y"] + shelves.last.bounding_box()["height"] <= height
             for lang in ("ko", "en", "ja"):
-                choose_language(page,lang,enter=True)
+                choose_language(page,lang)
+                expect(page.locator(f"#trial-round .travel-{lang}")).to_be_visible()
+                crop=art.evaluate("""async el=>{
+                    const style=getComputedStyle(el);
+                    const img=new Image();
+                    img.src=style.backgroundImage.slice(5,-2);
+                    await img.decode();
+                    return [img.naturalWidth,img.naturalHeight,style.backgroundPosition];
+                }""")
+                assert crop[0]>=600 and crop[1]>=400 and crop[2] not in crops, (lang,crop)
+                crops.add(crop[2])
+                page.locator(".desk-room").click()
                 expect(page.locator(f".page-home.page-lang-{lang}")).to_be_visible()
                 page.locator(".wordmark").click()
                 expect(page.locator(".page-lobby")).to_be_visible()

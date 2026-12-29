@@ -160,7 +160,10 @@ def check(browser, url):
     page.locator('[data-action=nextWord]').tap()
     page.locator('[data-word-round=letter]').tap()
     expect(page.locator(".voca-help [role=status]")).to_be_visible()
-    page.locator("#word-input").fill("ほ")
+    page.locator("[data-kana-open]").tap()
+    page.locator('[data-kana="ほ"]').tap()
+    expect(page.locator(".kana-board output")).to_have_text("ほ")
+    page.locator("[data-kana-close]").tap()
     wait_until(page,notebook+".wordDraft?.text==='ほ'")
     partial = page.evaluate(notebook)
     assert partial["wordRounds"]["ja0"]["rows"][0]["first"]=="seen"

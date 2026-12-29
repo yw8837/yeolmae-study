@@ -124,7 +124,7 @@ respond|The emergency team must ___ quickly to changes in the weather.|금요일
 submit|Applicants should ___ a portfolio along with the completed form.|정오 전에 양식을 제출해야 한다.|지원자는 작성한 신청서와 함께 포트폴리오를 제출해야 해요.
 allocate|The timetable must ___ enough time for questions after each talk.|이사회는 자금의 절반을 수리에 할당할 것이다.|각 발표가 끝난 뒤 질문할 시간을 충분히 배정해 일정을 짜야 합니다.
 anticipate|We ___ a busy summer and have hired extra guides.|운영자들은 수요가 그렇게 갑자기 증가할 줄 예상하지 못했다.|여름에 손님이 많을 것으로 예상해 안내원을 추가로 고용했습니다.
-apparent|The hiker's ___ calm hid the fear he felt on the unstable bridge.|자료를 바로잡자 겉으로 보이던 개선이 사라졌다.|불안정한 다리 위에서 등산객은 두려웠지만 겉으로는 침착해 보였습니다.
+apparent|The hiker's ___ calm hid the fear he felt on the unstable bridge.|자료를 바로잡자 개선된 것처럼 보이던 효과가 사라졌다.|불안정한 다리 위에서 등산객은 두려웠지만 겉으로는 침착해 보였습니다.
 attribute|Researchers ___ the drop in illness to cleaner drinking water.|일부 주민은 소음의 원인을 새 다리에 돌린다.|연구진은 더 깨끗한 식수 덕분에 발병률이 낮아졌다고 봅니다.
 bias|Blinding reviewers to authors' names can reduce evaluation ___.|자원자만 모집하면 선택 편향이 생길 수 있다.|심사자가 저자의 이름을 알 수 없게 하면 평가의 편향을 줄일 수 있습니다.
 coherent|Her notes became a ___ argument only after she clarified the main claim.|편집자는 조각난 내용을 연결해 일관성 있는 이야기로 만들었다.|그녀가 핵심 주장을 명확히 하고 나서야 메모들이 하나의 일관된 논증으로 정리됐습니다.
@@ -152,18 +152,18 @@ revise|The author agreed to ___ the conclusion after reviewers identified an err
 sample|Only a small ___ of the stored grain was tested for contamination.|연구진은 50가구의 무작위 표본을 뽑았다.|저장된 곡물에서 소량의 표본만 채취해 오염 여부를 검사했습니다.
 sustain|Ticket sales alone cannot ___ the orchestra's year-round activities.|그 얕은 토양은 그렇게 큰 나무를 지탱할 수 없다.|입장권 판매 수입만으로는 오케스트라가 일 년 내내 활동을 이어 갈 수 없습니다.
 verify|Please ___ the account number before authorizing the payment.|다른 연구팀이 측정값을 독립적으로 검증할 것이다.|결제를 승인하기 전에 계좌번호를 확인해 주세요.
-ambiguous|The pronoun is ___ because it could refer to either person in the sentence.|어느 날짜든 마감일일 수 있어서 그 표현은 둘 이상으로 해석된다.|이 대명사는 문장 속 두 사람 중 누구를 가리키는지 모호합니다.
+ambiguous|The pronoun is ___ because it could refer to either person in the sentence.|두 날짜 중 어느 쪽이 마감일인지 문구가 모호하다.|이 대명사는 문장 속 두 사람 중 누구를 가리키는지 모호합니다.
 anomaly|In a ledger of monthly payments, the single negative amount was an ___ that required investigation.|유난히 큰 측정값 하나가 이례적인 값으로 두드러졌다.|월별 지급 장부에서 유일하게 금액이 음수로 적힌 한 건은 조사가 필요한 이례적인 사례였습니다.
 arbitrary|An ___ rule excludes every fifth applicant without considering qualifications.|선택 이유가 제시되지 않아 그 기준값은 자의적으로 보인다.|지원자의 자격을 따지지 않고 다섯 번째 지원자마다 탈락시키는 자의적인 규칙이 있습니다.
 attenuate|Dense vegetation can ___ traffic noise before it reaches the houses.|여러 겹의 천은 소리를 약화시킬 수 있다.|울창한 수풀은 도로에서 주택까지 전달되는 교통 소음을 줄여 줄 수 있습니다.
 caveat|One important ___ is that the forecast assumes stable fuel prices.|그 제안에는 배송 시각에 관한 단서 조항이 하나 붙어 있었다.|이 예측이 연료 가격의 안정을 전제로 한다는 점에 특히 유의해야 합니다.
-circumstantial|The broken lock provided ___ evidence of forced entry, though nobody saw it happen.|그 사건은 직접 관찰이 아닌 정황 증거에 근거한다.|아무도 그 장면을 보지는 못했지만, 부서진 자물쇠가 강제 침입을 뒷받침하는 정황 증거가 됐습니다.
+circumstantial|The broken lock provided ___ evidence of forced entry, though nobody saw it happen.|배심원들이 들은 건 정황 증거뿐이었다.|아무도 그 장면을 보지는 못했지만, 부서진 자물쇠가 강제 침입을 뒷받침하는 정황 증거가 됐습니다.
 concede|The negotiators ___ that their initial timetable was unrealistic.|비판자들조차 그 수리가 효과적이었다고 인정한다.|협상단은 처음 세운 일정이 비현실적이었다고 인정합니다.
 confound|Differences in prior training may ___ attempts to compare the two teaching methods.|연령 차이 때문에 두 집단의 비교에 혼동이 생길 수 있다.|사전 훈련의 차이 때문에 두 교수법을 비교한 결과가 왜곡될 수 있습니다.
 contingent|The loan remains ___ on proof of a regular income.|승인은 독립적인 검사를 받는다는 조건에 달려 있다.|대출을 받으려면 여전히 정기적인 소득을 증명해야 합니다.
 converge|As new observations accumulate, the rival forecasts begin to ___.|표본 크기가 커질수록 두 추정치는 수렴한다.|새로운 관측 자료가 쌓이면서 서로 달랐던 예측들이 점차 수렴하기 시작합니다.
 corroborate|Security camera records may ___ the driver's description of the collision.|날짜가 적힌 영수증들이 목격자의 진술을 뒷받침한다.|보안 카메라 영상이 충돌 상황에 대한 운전자의 설명을 뒷받침할 수도 있습니다.
-defensible|The committee considered its decision ___ because it was supported by clear criteria and a public record.|근거가 제한된 상황에서는 단일 수치보다 범위를 제시하는 편이 더 타당하다.|위원회는 명확한 기준과 공개 기록이 뒷받침하므로 그 결정이 충분히 타당하다고 판단했습니다.
+defensible|The committee considered its decision ___ because it was supported by clear criteria and a public record.|근거가 적을 땐 한 수치보다 범위가 더 타당하다.|위원회는 명확한 기준과 공개 기록이 뒷받침하므로 그 결정이 충분히 타당하다고 판단했습니다.
 delimit|The opening paragraph should ___ the scope of the inquiry rather than promise to answer every question.|협약은 옛 강바닥을 이용해 조사 구역의 경계를 정한다.|첫 문단에서는 모든 질문에 답하겠다고 약속하기보다 조사의 범위를 명확히 정해야 합니다.
 discrete|The instrument records individual pulses as ___ events, not a continuous signal.|그 다이얼에는 중간 위치가 없는 여섯 개의 개별 설정이 있다.|이 장비는 펄스를 하나의 연속된 신호로 묶지 않고 각각 독립된 사건으로 기록합니다.
 disparity|A marked ___ in travel times separates urban and rural patients.|통합 평균은 지역 간의 큰 격차를 감춘다.|도시 환자와 농촌 환자의 이동 시간에는 뚜렷한 격차가 있습니다.
@@ -174,8 +174,8 @@ extrapolate|We cannot safely ___ from two small villages to the whole country.|�
 feasible|A floating bridge is not ___ here because the river current is too strong.|그 제안이 기술적으로 실행 가능한지 판단해야 한다.|이곳은 강물의 흐름이 너무 빨라 물에 띄우는 다리를 설치하기 어렵습니다.
 implicit|The apology contained an ___ admission of responsibility, though none was stated directly.|그 계산은 수요에 대한 암묵적인 가정에 의존한다.|직접 밝히지는 않았지만 그 사과에는 책임을 인정한다는 뜻이 담겨 있었습니다.
 inherent|The design aims to reduce the risks ___ in handling high-pressure gas.|모든 측정에는 어느 정도의 불확실성이 본래 내재한다.|이 설계는 고압 가스를 다룰 때 본래 따르는 위험을 줄이는 것을 목표로 합니다.
-negligible|Only two responses were missing, a ___ fraction of the full dataset.|그 변화는 기기의 오차 범위에 비하면 무시할 만했다.|누락된 응답은 두 건뿐이라 전체 자료에서 차지하는 비중은 무시해도 될 정도였습니다.
-plausible|A power interruption is a ___ cause of the failure, but other causes remain possible.|저자는 그럴듯한 설명을 내놓지만 직접적인 근거는 제시하지 않는다.|정전은 고장의 원인으로 충분히 생각해 볼 만하지만 다른 원인도 가능합니다.
+negligible|Only two responses were missing, a ___ fraction of the full dataset.|기기의 오차 범위에 비하면 무시해도 될 변화였다.|누락된 응답은 두 건뿐이라 전체 자료에서 차지하는 비중은 무시해도 될 정도였습니다.
+plausible|A power interruption is a ___ cause of the failure, but other causes remain possible.|저자의 설명은 그럴듯하지만 직접적인 증거는 없다.|정전은 고장의 원인으로 충분히 생각해 볼 만하지만 다른 원인도 가능합니다.
 preclude|A conflict of interest would ___ her appointment to the review panel.|좁은 출입구 때문에 폭이 넓은 운반차를 사용할 수 없을 것이다.|이해관계가 충돌하면 그녀를 심사위원으로 임명할 수 없습니다.
 reconcile|The analyst tried to ___ the survey results with the contradictory sales records.|겉보기에 서로 모순되는 두 진술을 조화시킬 수 있을까요?|분석가는 설문 결과와 그에 상충하는 판매 기록을 함께 설명할 방법을 찾으려 했습니다.
 replicate|A simulator can ___ the conditions of a winter storm without exposing trainees to real danger.|두 번째 연구소는 최초 실험을 재현하려 했다.|모의 훈련 장치는 훈련생을 실제 위험에 노출하지 않고도 겨울 폭풍의 상황을 재현할 수 있습니다.

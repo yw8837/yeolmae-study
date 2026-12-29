@@ -60,20 +60,6 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       ${stats.dictionarySeen?`<p>공개사전: ${number(stats.dictionarySeen)}개를 담았고, 같은 뜻풀이로 7일 뒤 확인한 ${number(stats.dictionaryTested)}개 중 ${number(stats.dictionaryRecalled)}개에서 등록 표기를 떠올렸어요.</p>`:""}
       <dl class="word-measure-counts"><div><dt>만난 항목</dt><dd>${number(stats.seen)}개</dd></div><div><dt>확인 전</dt><dd>${number(stats.seen-stats.tested)}개</dd></div></dl><p class="muted">마지막 노출 후 7일 이상 · 예문 자료는 새 문장, 공개사전은 같은 뜻풀이의 첫 답을 따로 셉니다.</p></details>`;
   }
-  function kanaKeys() {
-    const layouts = [
-      ["basic","기본 글자","あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもや ゆ よらりるれろわ   をん"],
-      ["voiced","탁음·반탁음","がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽゔ"],
-      ["small","작은 글자·장음","ぁぃぅぇぉゃ ゅ ょっー"]
-    ];
-    const options = layouts.map(([id,label])=>`<option value="${id}">${label}</option>`).join("");
-    const panels = layouts.map(([id,label,letters]) => {
-      const keys = Array.from(letters, ch => ch === " " ? '<span aria-hidden="true"></span>' :
-        `<button type="button" lang="ja" data-kana="${ch}">${ch}</button>`).join("");
-      return `<div class="kana-pad" data-kana-panel="${id}" role="group" aria-label="${label}"${id==="basic"?"":" hidden"}>${keys}</div>`;
-    }).join("");
-    return `<details class="kana-keys"><summary>히라가나 자판</summary><select data-kana-layout aria-label="자판 글자 종류">${options}</select><button type="button" class="kana-delete" data-kana-back>한 글자 지우기</button>${panels}</details>`;
-  }
   function youngPicture(term) {
     const description=window.MalssiYoungWords[term]?.description || "낱말 그림";
     return '<span class="picture-tile tile-'+esc(term)+'" role="img" aria-label="'+esc(description)+'"></span>';
@@ -149,7 +135,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       ${task.withHelp?journey.options(task):`<form id="word-answer" data-id="${esc(entry.id)}">
         ${dictionary || task.young?`<label for="word-input">${dictionary?(japanese?"등록된 일본어 표기":"표제어 또는 동의어"):"우리말 낱말"}를 써 보세요.</label>`:""}
         ${task.round?'<div class="voca-field">':""}<input id="word-input" name="answer" lang="${entry.lang}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="120" value="${esc(draft)}" required>${task.round?journey.letterHint(task)+"</div>":""}
-        ${japanese ? `<button type="button" class="button quiet" data-action="convertRomaji" ${/[a-z]/i.test(draft) ? "" : "hidden"}>로마자를 히라가나로 바꾸기</button>${kanaKeys()}` : ""}
+        ${japanese ? window.KanaInput.controls("word-input") : ""}
         <div class="word-actions"><button class="button primary" type="submit">답 확인</button><button class="button quiet" type="button" data-unknown="${esc(entry.id)}">${task.young?"모르겠어요":"모르겠어요 · 답 보기"}</button></div>
       </form>`}
       ${task.round && (mode==="learn" || mode==="again")?'<small class="voice-credit">AI 합성 음성</small>':""}
@@ -159,6 +145,10 @@ window.wordViews = function ({esc, icon, button, go, number}) {
   function answer(feedback) {
     if(feedback.young)return youngAnswer(feedback);
     const {entry,mode,correct,input} = feedback;
+    const sense=entry.lang==="ja" && !correct && !feedback.picked ? window.JapaneseAnswers?.contrast(entry,input) : null;
+    const pronunciations=entry.lang==="ja"?window.JapaneseAnswers?.controls(entry,sense,esc,icon):"";
+    const primary=entry.reading && entry.reading!==entry.term && !pronunciations?
+      `<span lang="ja">${esc(entry.reading)}</span> · `:"";
     const illustration=pictureFor(entry);
     const message = mode === "browse" ? "다시 보기" : `${mode==="learn"?"첫 시도 · ":mode==="check"?"7일 확인 · ":""}${correct?"정답":input?"오답":"답을 봤어요. 정답 수는 그대로예요."}`;
     const dictionary=entry.type==="dictionary";
@@ -173,9 +163,9 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       <p class="word-feedback-status" role="status">${mode==="browse"?"":`<span class="buddy ${correct?"buddy-cheer":"buddy-look"}" aria-hidden="true"></span>`}${feedback.session?journey.status(note,feedback):note}</p>
       <div class="word-meaning">
         <div><div class="word-head"><h2 lang="${entry.lang}">${esc(entry.term)}</h2>
-          ${button(icon("sound")+'<span class="sr-only">발음 듣기</span>',"hearWord","button word-listen")}</div>
+          ${pronunciations?"":button(icon("sound")+'<span class="sr-only">발음 듣기</span>',"hearWord","button word-listen")}</div>
           ${window.Spelling?.ipa(entry.term,entry.lang,true,entry.meaning) || ""}
-          <p class="word-gloss">${entry.reading && entry.reading !== entry.term ? `<span lang="ja">${esc(entry.reading)}</span> · ` : ""}${esc(entry.meaning)}</p></div>
+          ${pronunciations || ""}${sense?"":`<p class="word-gloss">${primary}${esc(entry.meaning)}</p>`}</div>
         ${illustration}
       </div>
       <div class="word-context"><div><blockquote lang="${entry.lang}">${assemble?window.Spelling.highlight(model,entry.term,esc):esc(model)}</blockquote>
@@ -183,7 +173,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
         ${button(icon("sound")+'<span class="sr-only">'+(dictionary?"풀이 듣기":"예문 듣기")+'</span>',"hearExample","button word-listen")}
       </div>
       ${dictionary?`${mode==="check"?'<p class="word-caption">7일 뒤 같은 뜻풀이로 확인했어요.</p>':""}<details class="word-original"><summary>등록된 표제어·동의 표기 ${number(entry.answers.length)}개</summary><p lang="${entry.lang}">${entry.answers.map(esc).join(" · ")}</p><p>이 항목에 실린 표기 중 하나를 쓰면 정답이에요.</p></details>` : ""}
-      ${feedback.picked?journey.prior(feedback):!correct && input ? assemble ? window.Spelling.contrast(input,entry.term,esc) : `<p class="muted word-caption">내가 쓴 답 · ${esc(input)}</p>` : ""}
+      ${sense?"":feedback.picked?journey.prior(feedback):!correct && input ? assemble ? window.Spelling.contrast(input,entry.term,esc) : `<p class="muted word-caption">내가 쓴 답 · ${esc(input)}</p>` : ""}
       ${assemble?'<div class="assemble-slot"></div>':""}
       <div class="word-actions">${assemble?'<button type="button" data-assemble class="button '+(correct?'secondary':'primary')+'">가리고 조립하기</button>':""}${button(next+" "+icon("arrow"),"nextWord",assemble&&!correct?"button secondary":"button primary")}${feedback.session?"":go("여기서 마치기","records","button quiet")}</div>
       ${original}
@@ -266,7 +256,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
     const jumps=`<nav class="word-jumps" aria-label="다른 연습">
       ${go("단어 카드","flash")}${go("단계별 퀴즈","graded")}</nav>`;
     const header=`<header class="word-title"><h1>단어장</h1>${jumps}</header>`;
-    const options=levels.map((v,i)=>`<option value="${i}" ${i===level?"selected":""}>${v.includes("확장 사전")?esc(v):i+1+" · "+esc(v)}</option>`).join("");
+    const options=levels.map((v,i)=>`<option value="${i}" ${i===level?"selected":""}>${v.includes("확장 사전")?esc(v):(lang==="ja"?"N"+(5-i):i+1)+" · "+esc(v)}</option>`).join("");
     const selector=`<div class="word-level"><label class="sr-only" for="word-level">새 단어 자료</label>
       <select id="word-level" data-lang-code="${lang}">${options}</select>
       ${lang==="ja"?go("한자 읽기","kanji"):total && !round?`<span>${number(total)}항목</span>`:""}</div>`;

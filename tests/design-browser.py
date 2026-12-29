@@ -100,11 +100,36 @@ def home(browser, base, width, height, lang, scheme):
         expect(growth.locator('[aria-current="step"]')).to_contain_text("씨앗")
         expect(growth.locator("li").last).to_contain_text("20일")
         growth.locator("summary").click()
-        last = page.locator(".lobby-help summary")
+        last = page.locator(".lobby-help > summary")
         last.scroll_into_view_if_needed()
         fully_exposed(page, last)
         last.click()
-        expect(page.locator(".lobby-help dd").last).to_be_visible()
+        first_link=page.locator(".guide-start .guide-link")
+        expect(first_link).to_be_in_viewport(ratio=0.95)
+        fully_exposed(page, first_link)
+        topics=page.locator(".guide-topic")
+        expect(topics).to_have_count(7)
+        for control in topics.locator("summary").all():
+            touch_target(control)
+        info=topics.nth(2)
+        info.locator("summary").click()
+        expect(info.locator("p")).to_contain_text("천천히")
+        fully_exposed(page, info.locator(".guide-link"))
+        no_overflow(page)
+        # With the summary near the bottom its links can be inside the
+        # viewport but underneath the fixed home bar. Check both hit targets.
+        info.locator("summary").click()
+        travel = topics.nth(5)
+        travel.locator("summary").evaluate("""s=>{
+          window.scrollBy({top:s.getBoundingClientRect().top-innerHeight+200,behavior:"instant"});
+        }""")
+        travel.locator("summary").click()
+        expect(travel.locator("p")).to_be_visible()
+        for link in travel.locator(".guide-link").all():
+            fully_exposed(page, link)
+        topics.last.locator("summary").press("Enter")
+        expect(topics.last.locator("p")).to_be_visible()
+        fully_exposed(page, topics.last.locator(".guide-link"))
         no_overflow(page)
         if scheme == "dark":
             expect(page.locator("html")).to_have_attribute("data-theme", "dark")
@@ -273,6 +298,76 @@ def reduced_motion(browser, base):
         context.close()
 
 
+def notebook_examples(browser, base):
+    """Use the real notebook view with each lesson entry in a blank context."""
+    context=browser.new_context(viewport=dict(width=320,height=568), is_mobile=True, has_touch=True,
+                                reduced_motion="reduce", service_workers="block", locale="ko-KR")
+    try:
+        page=context.new_page()
+        errors=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        # Capture only the render function and the actual view data it received.
+        # No QA API, test content, or synthetic history goes into the app.
+        page.add_init_script("""Object.defineProperty(window,'wordViews',{
+          configurable:true, set(create){
+            Object.defineProperty(window,'wordViews',{value:options=>{
+              const views=create(options), render=views.page;
+              views.page=vm=>{
+                const state=vm.wordPage;
+                window.cardPreview=e=>{
+                  const task={entry:e,mode:"learn",round:true,studying:true,preview:true,canPick:true};
+                  return render({...vm,wordPage:{...state,level:e.level,task,
+                    round:{task,number:1,size:5,rows:[]}}});
+                };
+                return render(vm);
+              };
+              return views;
+            }});
+          }
+        });""")
+        for lang,expected in [("en",300),("ja",280),("ko",48)]:
+            page.goto(f"{base}?lang={lang}#words",timeout=60000)
+            select=page.locator("#word-level")
+            expect(select).to_have_attribute("data-lang-code",lang)
+            if lang=="ko":
+                select.select_option("1")
+            expect(page.locator(".voca-page")).to_be_visible()
+            page.evaluate("document.fonts.ready")
+            page.evaluate("window.scrollTo(0,0)")
+            metrics=page.evaluate("""lang=>{
+              const nav=document.querySelector(".mobile-nav"), area=document.querySelector(".voca-page");
+              const tool=document.createElement("template"), issues=[], blocked=[];
+              let count=0, margin=Infinity;
+              for(const entry of MALSSI_WORDS){
+                if(entry.lang!==lang || entry.type==="dictionary" || (lang==="ko" && !entry.level))continue;
+                tool.innerHTML=cardPreview(entry);
+                area.replaceChildren(...tool.content.querySelector(".voca-page").children);
+                const controls=area.querySelectorAll("[data-word-round=cover],[data-word-round=hint]");
+                const bar=nav.getBoundingClientRect().top;
+                if(controls.length!==2 || document.documentElement.scrollWidth>innerWidth+1)
+                  issues.push([entry.id,"controls or overflow"]);
+                for(const el of controls){
+                  const r=el.getBoundingClientRect();
+                  margin=Math.min(margin,bar-r.bottom);
+                  if(r.width<44 || r.height<44 || r.x<0 || r.right>innerWidth+1)
+                    issues.push([entry.id,"target",r.width,r.height]);
+                  if(r.top<0 || r.bottom>bar+1 ||
+                     !el.contains(document.elementFromPoint(r.x+r.width/2,r.bottom-3)))
+                    blocked.push([entry.id,Math.round(bar-r.bottom)]);
+                }
+                count++;
+              }
+              return {count,issues,blocked,margin};
+            }""",lang)
+            print("WORD_LAYOUT",lang,metrics["count"],"320x568","clearance",round(metrics["margin"],1),
+                  "blocked",len(metrics["blocked"]),metrics["blocked"][:3],flush=True)
+            assert not errors,errors
+            assert metrics["count"]==expected and not metrics["issues"], (lang,metrics["issues"][:4])
+            assert not metrics["blocked"],(lang,metrics["blocked"][:4])
+    finally:
+        context.close()
+
+
 def main():
     failures = []
     expect.set_options(timeout=5000)
@@ -282,6 +377,7 @@ def main():
             reduced_motion(browser, base)
             delayed_start(browser, base)
             audio_unavailable(browser, base)
+            notebook_examples(browser, base)
             for width, height in VIEWPORTS:
                 for lang in ("ko", "en", "ja"):
                     for scheme in ("light", "dark"):

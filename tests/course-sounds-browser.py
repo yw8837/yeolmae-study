@@ -1,6 +1,6 @@
 """Play the same isolated words from actual study screens using no personal browser state."""
 import sys
-from browser import ROOT, BROWSER_CHANNEL, sync_playwright, serving, expect, wait_until, choose_language
+from browser import ROOT, BROWSER_CHANNEL, sync_playwright, serving, expect, wait_until, choose_language, show_reading_contrast
 
 # Record which built-in player reached its end, never a lone TTS callback.
 RECORD = """() => {
@@ -111,10 +111,94 @@ def verify(browser, base, lang):
         ctx.close()
 
 
+def verify_readings(browser, url, notebook):
+    ctx=browser.new_context(viewport={"width":320,"height":568},has_touch=True,is_mobile=True,
+                            reduced_motion="reduce",service_workers="block")
+    try:
+        if url.startswith("file:"):
+            ctx.set_offline(True)
+        page=ctx.new_page()
+        page.set_default_timeout(15000)
+        page.set_default_navigation_timeout(60000)
+        errors=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        f=page.locator
+        state="studyCloudLocal.snapshot().profiles[0]"
+        if notebook:
+            page.goto(url+"?lang=ja")
+            f("#desk-level").select_option("4")
+            expect(f("#desk-level")).to_have_value("4")
+            f(".voca-invite").tap()
+            expect(f("[data-word-study] h2")).to_have_text("経緯")
+            f("[data-word-round=cover]").tap()
+            f("#word-input").fill("イキサツ")
+            f("#word-answer [type=submit]").tap()
+            expect(f("[data-word-feedback] .jp-audio")).to_have_text(["けいい","いきさつ"])
+            score=state+".wordRounds.ja4.rows[0].first"
+            expected=["deck-ja-n1-01","read-ja-023"]
+        else:
+            show_reading_contrast(page,url)
+            expect(f(".wordmark")).to_have_accessible_name("메인 화면으로 돌아가기")
+            score=state+".gradedVocab.cards['ja/一日']"
+            expected=["core-ja0-010","read-ja-112"]
+        before=page.evaluate(score)
+        page.evaluate(RECORD)
+        buttons=f(".jp-audio")
+        for i,key in enumerate(expected):
+            button=buttons.nth(i)
+            assert button.bounding_box()["height"]>=44
+            button.tap()
+            wait_until(page,"i=>plays.length===i+1 && plays[i].player.ended && !plays[i].player.error",arg=i)
+            assert page.evaluate("plays.at(-1).id")==key
+            expect(button).not_to_have_attribute("aria-busy","true")
+        # Pressing the other label should silence the first voice immediately.
+        buttons.first.tap()
+        wait_until(page,"plays.length===3")
+        buttons.last.tap()
+        wait_until(page,"plays.length===4 && plays.at(-1).player.ended")
+        assert page.evaluate("plays[2].player.paused && plays[3].id===plays[1].id")
+        assert page.evaluate(score)==before
+        if not notebook:
+            expect(f("[data-graded=next]")).to_have_text("1개 다시 풀기")
+            results=f("[data-graded=results]")
+            expect(results).to_have_text("결과만 보기")
+            assert results.bounding_box()["height"]>=44
+            def totals():
+                return page.evaluate("(()=>{const p="+state+";return [p.sessions,p.xp,p.answered,p.correct]})()")
+            actions=totals()
+            results.tap()
+            expect(f(".vocab-result h2")).to_contain_text("첫 시도 0 / 1개 정답")
+            expect(f(".vocab-result")).not_to_contain_text("다시 맞혔어요")
+            session,xp,answered,correct=actions
+            def verify_result():
+                assert page.evaluate(score)==before
+                assert totals()==[
+                    session+1,xp+5,answered,correct]
+            verify_result()
+            # Voice controls need the same label as the current visible
+            # button, including the shortened text used on a small phone.
+            for w,h in [(320,568),(1280,768)]:
+                page.set_viewport_size({"width":w,"height":h})
+                invitation=f(".hear-after")
+                expect(invitation).to_be_visible()
+                label=" ".join(invitation.inner_text().split())
+                assert "1개 듣고 풀기" in label
+                expect(invitation).to_have_accessible_name(label)
+            page.reload()
+            expect(f(".vocab-result h2")).to_contain_text("첫 시도 0 / 1개 정답")
+            verify_result()
+        assert not errors,errors
+        print("READING_AUDIO_OK",expected,flush=True)
+    finally:
+        ctx.close()
+
+
 if __name__=="__main__":
     with serving() as url,sync_playwright() as pw:
         b=pw.chromium.launch(channel=BROWSER_CHANNEL)
         for code in ("en","ja"):
             verify(b,sys.argv[1] if len(sys.argv)>1 else url,code)
+        for notebook in (False,True):
+            verify_readings(b,sys.argv[1] if len(sys.argv)>1 else url,notebook)
         b.close()
     print("COURSE_SOUNDS_OK first lesson, audio from IPA and cards, hidden clues, 7 viewports, dark")

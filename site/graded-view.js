@@ -101,7 +101,7 @@
       return reading?{message,reading:correct,hint:api.readingMarkHint(e,original)}:{message,term:correct};
     }
     const artwork=card=>window.Picnic?.picture(card) || esc(card.picture);
-    function details(e,scene=null,recovery=null) {
+    function details(e,scene=null,recovery=null,sense=null) {
       const young=lang==="ko" && level===0;
       const illustration=!young && window.WordPictures?.courseArt(e,esc);
       const picture=young ?
@@ -115,7 +115,9 @@
         ${button(icon("sound")+"전체 듣기","sound","word-listen")}
         ${letters.length>1?button(icon("sound")+"한 글자씩 듣기","split","syllable-listen"):""}
       </div>${r.phase==="teach"?'<span role="status" data-young-status></span>':""}` : speak();
-      const phonetic=e.reading && e.reading!==e.term?`<p lang="ja" class="graded-reading${recovery?.reading?" recovered-reading":""}">${recovery?.reading || esc(e.reading)}</p>`:"";
+      const buttons=lang==="ja" && r.phase==="feedback" ? window.JapaneseAnswers?.controls(e,sense,esc,icon) : "";
+      const phonetic=buttons?`<div class="graded-reading">${buttons}</div>`:
+        e.reading && e.reading!==e.term?`<p lang="ja" class="graded-reading${recovery?.reading?" recovered-reading":""}">${recovery?.reading || esc(e.reading)}</p>`:"";
       const exampleText=scene?window.ScenePlay.fill(scene,lang).text:e.example;
       const translation=scene?(recovery?.hint || scene.why):e.translation;
       const meaning=scene?.after && recovery && lang!=="ko"?
@@ -129,7 +131,7 @@
         <p>${esc(e.meaning.slice(split+3))}</p><p lang="${lang}">${esc(e.definition)}</p></details>`:"";
       const definition=e.definition && !dictionary?`<p class="graded-example graded-definition-note" lang="${lang}">${esc(e.definition)}</p>`:"";
       return `<div class="graded-definition${young?" young-definition":illustration?" with-course-art":""}">${illustration || picture}
-        <div class="graded-term"><h2 tabindex="-1"${r.phase==="teach"?" data-graded-focus":""}${e.id==="en/I"?' class="graded-capital-i"':""} lang="${lang}">${title}</h2>${sounds}</div>${phonetic}${window.Spelling?.ipa(e.term,lang,true,e.meaning) || ""}<p class="graded-meaning">${esc(brief)}</p>
+        <div class="graded-term"><h2 tabindex="-1"${r.phase==="teach"?" data-graded-focus":""}${e.id==="en/I"?' class="graded-capital-i"':""} lang="${lang}">${title}</h2>${buttons?"":sounds}</div>${phonetic}${window.Spelling?.ipa(e.term,lang,true,e.meaning) || ""}${sense?"":`<p class="graded-meaning">${esc(brief)}</p>`}
         ${e.gloss?`<p lang="en" class="graded-reading">${esc(e.gloss)}</p>`:""}</div>${definition}${example}${dictionary}`;
     }
     const heading=r?'<h1 class="round-title">단계별 어휘</h1>':`<div class="page-heading"><h1>단계별 어휘</h1>${go("단어장","words")}</div>`;
@@ -254,11 +256,26 @@
         if(r.pos<r.size) for(let j=r.pos;j>=0 && !r.missed.includes(r.queue[j]);j--) streak++;
         const comparison=inputFeedback(p,r,e,lang,esc);
         const typedMiss=r.pos<r.size?r.errors?.[e.id]?.typed:r.retryInput;
+        const sense=lang==="ja" && !r.correct && typedMiss ? window.JapaneseAnswers?.contrast(e,typedMiss) : null;
         const recovery=r.correct && !r.hint && r.pos>=r.size?retryFeedback(e,scene):null;
-        const feedback=!r.correct?(comparison?"이 부분만 달라요.":typedMiss?"정답을 확인해요.":r.pos<r.size?"끝에 한 번 더 나와요.":"정답을 확인해요."): r.hint?"그림을 보고 찾았어요.":recovery?recovery.message:
-          r.previousMisses?.includes(e.id)?"지난번엔 헷갈렸던 단어, 이번엔 맞혔어요!":
-          streak>1?`${streak}개 연속으로 맞혔어요!`:"맞혔어요.";
-        contents=`<p role="status" class="graded-feedback" tabindex="-1" data-graded-focus><span class="buddy ${r.correct?"buddy-cheer ripe":"buddy-look"}" aria-hidden="true"></span> ${feedback}</p>`+comparison+contrast+details(e,scene,recovery)+button((stepInfo.next===r.queue.length?"한 판 마치기":"다음으로")+(shortRound?icon(stepInfo.next===r.queue.length?"check":"arrow"):""),"next","primary");
+        let feedback;
+        if(!r.correct){
+          if(sense)feedback="뜻에 따라 읽기가 달라요.";
+          else if(comparison)feedback="이 부분만 달라요.";
+          else if(typedMiss || r.pos>=r.size)feedback="정답을 확인해요.";
+          else feedback=shortRound?"끝에 한 번 더 나와요.":"한 번 더 풀 수 있어요.";
+        }else if(r.hint)feedback="그림을 보고 찾았어요.";
+        else if(recovery)feedback=recovery.message;
+        else if(r.previousMisses?.includes(e.id))feedback="지난번엔 헷갈렸던 단어, 이번엔 맞혔어요!";
+        else feedback=streak>1?`${streak}개 연속으로 맞혔어요!`:"맞혔어요.";
+        const ready=api.canFinish(p,lang);
+        const last=stepInfo.next===r.queue.length;
+        let next=last?"한 판 마치기":"다음으로";
+        if(ready)next=(r.missed.length===r.size?"":"놓친 ")+r.missed.length+"개 다시 풀기";
+        const action=button(next+(shortRound?icon(last?"check":"arrow"):""),"next","primary");
+        const finish=ready?button("결과만 보기","results","graded-results"):"";
+        contents=`<p role="status" class="graded-feedback" tabindex="-1" data-graded-focus><span class="buddy ${r.correct?"buddy-cheer ripe":"buddy-look"}" aria-hidden="true"></span> ${feedback}</p>`+
+          (sense?"":comparison)+contrast+details(e,scene,recovery,sense)+action+finish;
       }
       else {
         const mode=api.modeFor(p,lang,r,e), options=api.choices(p,lang,r,e,mode);
@@ -274,10 +291,11 @@
         const switchMode=canWrite && options.length?button(writing?icon("book")+" 보기에서 고르기":icon("pencil")+" 직접 입력하기","writing","graded-write",String(!writing)):"";
         const answerInput=writing?`<form id="graded-answer"><label for="graded-input">${mode==="reading"?"히라가나 또는 가타카나로 입력":"단어 입력"}</label>
             <input id="graded-input" name="answer" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" required>
-            <button class="button secondary">답 확인</button></form>`:"";
+            <button class="button secondary">답 확인</button></form>`+
+            (lang==="ja" ? window.KanaInput?.controls("graded-input") || "" : ""):"";
         const line=scene && window.ScenePlay.fill(scene,lang);
         const reading=scene && mode==="reading";
-        const cue=scene?(reading?"":scene.cue):mode==="context"?api.contextCue(e):"";
+        const cue=scene?(reading?"":scene.cue):mode==="reading"?e.meaning:mode==="context"?api.contextCue(e):"";
         const task=reading?"밑줄 친 말은 어떻게 읽을까요?":scene?"빈칸에 들어갈 말은?":prompt;
         const gap=reading?`<strong class="retry-word">${esc(e.term)}</strong>`:'<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>';
         const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(scene?`<div class="graded-clue retry-line" lang="${lang}">${esc(line.before)}${gap}${esc(line.after)}</div>`:`<div class="graded-clue${mode==="picture"?" young-question":""}">${clue}</div>`);

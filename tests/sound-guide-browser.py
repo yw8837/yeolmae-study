@@ -91,7 +91,7 @@ def verify(browser, base):
         assert not page.evaluate("performance.getEntriesByType('resource').some(v=>v.name.includes('/voices/'))")
         if portable:
             count=page.evaluate(DECODE)
-            assert count==5741,count
+            assert count==5875,count
             print("OFFLINE_WORD_AUDIO_OK",count,"decoded with Web Audio")
         page.evaluate(OBSERVE)
         expect(find(".ipa-key")).to_have_count(0)

@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict");
 global.window={MALSSI_COURSES:[]};
-for(const name of ["words","word-deck","core-en","core-ja","word-lexicon","word-memory"])
+for(const name of ["words","word-deck","core-en","core-ja","word-lexicon","ja-answers","word-memory"])
   require("../site/"+name+".js");
 const words=window.MALSSI_WORDS, core=words.filter(e=>e.type!=="dictionary");
 assert.equal(core.length,580);
@@ -49,6 +49,26 @@ for(const lang of ["en","ja"]) {
 }
 // Preserve every previously shipped Japanese core ID, reading, sense and context.
 const crypto=require("node:crypto");
+const {selection}=require("../site/vocab-licenses/SOURCE-MANIFEST.json");
+const issued=core.slice(selection.authoredEntriesPreserved);
+const digest=rows=>crypto.createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+assert.equal(issued.length,selection.additionalAuthored);
+assert.equal(digest(issued),selection.additionalAuthoredSha256,"Rebuild the dictionary after editing the extra sentences");
+// Preserve every published dictionary sense and accepted spelling. The five
+// overlaps are synonyms only. A lesson and a dictionary headword remain distinct.
+assert.equal(digest(window.MALSSI_LEXICON),"cd11bd17ae03a945cd7b648737f89224268a0627a4939f8afe3b939418b0b3f2");
+const terms=new Set(core.map(e=>e.lang+"|"+normalize(e.term)));
+const shared={};
+for(const item of window.MALSSI_LEXICON){
+  const same=item.answers.filter(a=>terms.has(item.lang+"|"+normalize(a)));
+  if(!same.length)continue;
+  assert.equal(item.lang,"ja");
+  assert.equal(same.length,1);
+  assert.notEqual(same[0],item.term);
+  shared[item.synset]=same[0];
+}
+assert.equal(Object.keys(shared).length,5);
+assert.deepEqual(shared,selection.retainedJapaneseAliases);
 const originalJapanese=core.filter(e=>e.id.startsWith("core-ja-")&&Number(e.id.match(/-(\d+)$/)[1])<=(e.level>=3?30:20));
 assert.equal(crypto.createHash("sha256").update(JSON.stringify(originalJapanese)).digest("hex"),"77e41e2e1e28a6fcb7bc82e312c121813a5c910a9ae679902bc678f5341ce711");
 const advanced=core.filter(e=>e.id.startsWith("core-ja-")&&e.level>=3&&Number(e.id.match(/-(\d+)$/)[1])>30);
@@ -61,6 +81,28 @@ for(const word of advanced) {
   assert.equal(window.WordMemory.matches(word,word.reading.slice(0,-1)),false,word.id+" incomplete reading rejected");
   assert.ok(/[가-힣]/.test(word.probeTranslation),word.id+" separate recall translation");
   assert.notEqual(word.translation,word.probeTranslation,word.id+" two different contexts");
+}
+// All five readings work in both the initial sentence and the delayed check.
+const alternatives={"行く":"ゆく","経緯":"いきさつ","免れる":"まぬかれる","行き違い":"ゆきちがい","共存":"きょうそん"};
+const byTerm=term=>core.find(e=>e.lang==="ja" && e.term===term);
+const memory=window.WordMemory;
+assert.equal(words.filter(e=>memory.otherReading(e)).length,Object.keys(alternatives).length);
+for(const [term,alt] of Object.entries(alternatives)){
+  const word=byTerm(term);
+  assert.ok(word && word.gap.includes("___") && word.probe.includes("___"),term);
+  assert.equal(memory.otherReading(word),alt);
+  for(const input of [term,word.reading,katakana(word.reading),alt,katakana(alt)])
+    assert.ok(memory.matches(word,input),term+" "+input);
+  for(const input of [alt.slice(0,-1),"이키사츠",""])
+    assert.equal(memory.matches(word,input),false,term+" incomplete or transliterated");
+  for(const change of [{id:"foreign"},{term:"別"},{reading:"べつ"},{lang:"en"}])
+    assert.equal(memory.matches({...word,...change},alt),false,term+" accepted outside reviewed entry");
+}
+for(const [term,alt] of [["経緯","たてよこ"],["経緯","たてぬき"],["利益","りやく"],["理由","わけ"],
+                         ["認める","したためる"],["案内","あない"],["支える","つかえる"]]){
+  const word=byTerm(term);
+  assert.ok(word,term);
+  assert.equal(memory.matches(word,alt),false,term+" unrelated reading "+alt);
 }
 // Full completed sentences independently anchor dictionary forms and complements.
 const anchors={

@@ -121,6 +121,63 @@ def choose_language(page, lang, *, enter=False):
     if enter:
         page.locator(".desk-room").click()
 
+def show_reading_contrast(p, url, on_keyboard=None):
+    """Set a single Japanese card due in a new anonymous test profile."""
+    p.goto(url+"?lang=ja")
+    f=p.locator
+    expect(f("#desk-level")).to_be_enabled()
+    p.evaluate("""async ()=>{
+      const db=studyCloudLocal.snapshot(), profile=db.profiles[0], g=GradedVocab;
+      if(db.profiles.length!==1 || profile.studyLang!=="ja" || studyCloudLocal.ownerKey())
+        throw Error("Expected a fresh anonymous profile");
+      await g.load("ja");
+      const entry=g.getEntry("ja/一日");
+      g.select(profile,"ja",+entry.band.slice(2));
+      profile.gradedVocab.cards[entry.id]=[1, Date.now()-1000];
+      if(!(await studyCloudLocal.restore(db)).ok)throw Error("Cannot stage reading exercise");
+    }""")
+    p.reload()
+    f(".quick-study [data-graded=due]").tap()
+    expect(f(".graded-panel .graded-clue")).to_have_text("一日")
+    expect(f(".graded-panel")).not_to_contain_text("ついたち")
+    field=f("#graded-input")
+    expect(f(".kana-pad")).to_have_count(0)
+    field.fill("tsuitachi")
+    f('[data-action="convertRomaji"]').tap()
+    expect(field).to_have_value("ついたち")
+    expect(f(".graded-feedback")).to_have_count(0)
+    field.fill("")
+    f("[data-kana-open]").tap()
+    expect(f("dialog.kana-board[open]")).to_be_visible()
+    expect(f("#kana-prompt")).to_contain_text("一日")
+    expect(f("[data-kana-send]")).to_be_disabled()
+    # Every model reading and accepted variant must be enterable without
+    # installing another mobile keyboard. Katakana has a hiragana equivalent.
+    count,missing=p.evaluate("""async ()=>{
+      const keys=new Set(Array.from(document.querySelectorAll(".kana-pad [data-kana]"),b=>b.dataset.kana));
+      const g=GradedVocab, missing=new Set();
+      await g.load("ja");
+      const words=g.labels.ja.flatMap((_,i)=>g.deck("ja",i));
+      for(const e of words){
+        for(const sound of [e.reading,...JapaneseAnswers.others(e)]){
+          for(const c of g.matchReadingScript(sound||"","あ"))
+            if(!keys.has(c))missing.add(c);
+        }
+      }
+      return [words.length,[...missing]];
+    }""")
+    assert count==11581 and not missing,(count,missing)
+    for i,c in enumerate("いちにち"):
+        f(f'[data-kana="{c}"]').tap()
+        expect(field).to_have_value("いちにち"[:i+1])
+    expect(f(".kana-board output")).to_have_text("いちにち")
+    if on_keyboard:
+        on_keyboard(p)
+    f("[data-kana-send]").tap()
+    expect(f("dialog.kana-board")).to_have_count(0)
+    expect(f(".reading-contrast .jp-audio")).to_have_text(["ついたち","いちにち"])
+
+
 def main():
     with serving() as base, sync_playwright() as pw:
         browser=pw.chromium.launch(channel=BROWSER_CHANNEL)
