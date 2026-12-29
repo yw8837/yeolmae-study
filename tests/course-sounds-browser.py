@@ -158,7 +158,37 @@ def verify_readings(browser, url, notebook):
         wait_until(page,"plays.length===4 && plays.at(-1).player.ended")
         assert page.evaluate("plays[2].player.paused && plays[3].id===plays[1].id")
         assert page.evaluate(score)==before
-        if not notebook:
+
+        def hear_sentence(selector, key):
+            control=f(selector)
+            count=page.evaluate("plays.length")
+            control.tap()
+            wait_until(page,"i=>plays.length===i+1 && plays[i].player.ended && !plays[i].player.error",arg=count)
+            assert page.evaluate("plays.at(-1).id")==key
+            assert page.evaluate(score)==before
+
+        if notebook:
+            expect(f(".jp-allowed")).to_have_text("두 읽기 모두 정답")
+            expect(f("[data-reading-usage]")).to_have_count(0)
+            # A control can be inside the viewport yet underneath the bottom bar.
+            for selector in (".voca-finish-link", "[data-action=nextWord]"):
+                control=f("[data-word-feedback] .word-actions "+selector)
+                expect(control).to_be_in_viewport(ratio=1)
+                assert control.evaluate("""el=>{
+                    const r=el.getBoundingClientRect(), x=r.x+r.width/2;
+                    return r.height>=44 && r.width>=44 &&
+                        [r.top+2,r.bottom-2].every(y=>el.contains(document.elementFromPoint(x,y)));
+                }"""),selector
+            hear_sentence("[data-action=hearExample]","usage-ja-048")
+        else:
+            expect(f(".graded-feedback")).to_contain_text("달력")
+            expect(f(".jp-usage summary")).to_have_text("내 답은 언제 쓸까요?")
+            expect(f("[data-reading-usage]")).to_be_hidden()
+            f(".jp-usage summary").tap()
+            expect(f(".jp-usage")).to_contain_text("이사하는 데 하루 걸렸어요.")
+            hear_sentence("[data-reading-usage]","usage-ja-003")
+            f(".jp-usage summary").tap()
+            hear_sentence("[data-graded=example]","usage-ja-000")
             expect(f("[data-graded=next]")).to_have_text("1개 다시 풀기")
             results=f("[data-graded=results]")
             expect(results).to_have_text("결과만 보기")

@@ -95,6 +95,15 @@
     const src=options.source || clip(text,lang,options.contrast,options.alternate,ipa);
     if(!src || !window.hangulAudio?.play(options.button || null,lang,text,{clip:src,rate:options.slow ? .76 : 1,started,ended,failed:device}))device();
   }
+  // A sentence can contain a kanji with several readings. Resolve the exact
+  // reviewed sentence for both the file and its device-speech fallback.
+  function example(actions,text,button) {
+    const clips=window.StudyReadingScenes?.clips;
+    if(!clips || typeof text!=="string" || !own(clips,text))return false;
+    const [id,reading]=clips[text];
+    play(actions,{lang:"ja",term:text,reading},{source:file(id),button});
+    return true;
+  }
   // Wait for actual playback completion. Starting a different sound or
   // closing the dialog also cancels the gap between the two examples.
   function compare(actions,entries,options={}){
@@ -117,5 +126,5 @@
     }
     play({speak},{...entry,lang},optional?{failed:()=>{}}:{});
   }
-  window.WordSounds=Object.freeze({play,clip,stop,compare,exercise});
+  window.WordSounds=Object.freeze({play,clip,stop,compare,exercise,example});
 })();

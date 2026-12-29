@@ -169,6 +169,10 @@ public final class Checks extends Instrumentation {
     }
 
     private double play(String selector, String paths) throws Exception {
+        return play(selector, paths, 0.3, 5.0);
+    }
+
+    private double play(String selector, String paths, double minSeconds, double maxSeconds) throws Exception {
         int n = Integer.parseInt(read("qaPlayback.count()"));
         press(selector);
         step = "audio " + paths;
@@ -176,7 +180,7 @@ public final class Checks extends Instrumentation {
         until(playback);
         JSONObject ended = new JSONObject(read(playback));
         double seconds = ended.getDouble("seconds");
-        if (!(seconds > 0.3 && seconds < 5)) throw new AssertionError("Audio duration");
+        if (!(seconds > minSeconds && seconds < maxSeconds)) throw new AssertionError("Audio duration");
         report("audio " + ended.getString("path") + " via " + ended.getString("route") + " ended " + seconds);
         return seconds;
     }
@@ -400,7 +404,9 @@ public final class Checks extends Instrumentation {
             + " && Array.from(document.querySelectorAll('.jp-audio'),e=>e.textContent.trim()).join(',')==='けいい,いきさつ'");
         play(".jp-audio[data-reading-index='0']", "'/voices/deck-ja-n1-01.mp3'");
         play(".jp-audio[data-reading-index='1']", "'/voices/read-ja-023.mp3'");
-        report("ANDROID_N1_READINGS_OK two readings after kana input");
+        until("document.querySelector('.jp-allowed')?.textContent==='두 읽기 모두 정답'");
+        play("[data-word-feedback] [data-action=hearExample]", "'/voices/usage-ja-048.mp3'", 3.0, 9.0);
+        report("ANDROID_N1_READINGS_OK two readings and an example after kana input");
     }
 
     private void youngKorean() throws Exception {

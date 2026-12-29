@@ -15,6 +15,7 @@
 | 아이와 소리 듣고 그림 찾기 | [한글](https://study.studioyeolmae.com/?lang=ko)에서 **유아 → 듣고 풀기 → 듣고 그림 찾기**를 여세요. 그림을 눌러 이름을 익혀요. 다음엔 순서를 바꿔 소리만 들려줘요. |
 | 글자부터 익히기 | [한글 자모](https://study.studioyeolmae.com/?lang=ko#basics) · [알파벳](https://study.studioyeolmae.com/?lang=en#basics) · [히라가나와 가타카나](https://study.studioyeolmae.com/?lang=ja#basics)에서 한 줄씩 들어요. A와 apple은 따로 누를 수 있어요. |
 | 단어 외우기 | [영어 단어장](https://study.studioyeolmae.com/?lang=en#words)에서 그림, 예문, 발음기호를 보고 가려서 써 보세요. 뜻을 직접 확인하려면 **단어 카드**를 여세요. |
+| 일본어 한자 읽기 | **단계별 어휘**에서 一日을 달력의 ‘1일’과 ‘하루 동안’ 중 어느 뜻으로 읽을지 헷갈렸다면 [내 답은 언제 쓸까요?](docs/ui-qa/gallery-other-reading.png)를 열어 보세요. 두 예문을 듣고 [다른 문장](docs/ui-qa/gallery-reading-retry.png)으로 다시 풀 수 있어요. |
 | 일본어 주문 듣기 | [일본어](https://study.studioyeolmae.com/?lang=ja)에서 **듣고 풀기 → 귤 카페에서 주문 받기 → 주문 변경**을 누르세요. 손님이 처음에 고른 음료와 마지막에 고른 음료가 달라요. |
 | 듣다가 놓친 한마디 찾기 | **듣고 풀기 → 내용 맞히기**에서 세 문장을 들은 뒤, 헷갈린 문장의 번호를 눌러 다시 듣거나 [한 문장만](docs/ui-qa/gallery-focus.png) 받아쓰세요. |
 | 시험이나 회화 준비하기 | [과정](https://study.studioyeolmae.com/#courses)에서 시험과 단계를 골라 보세요. [일본어 회화](https://study.studioyeolmae.com/?lang=ja#trip)에서는 예문을 가리고 내 말로 답할 수 있어요. |

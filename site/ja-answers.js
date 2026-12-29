@@ -91,7 +91,7 @@
   // The second reading belongs to a different sense. Only show it as a
   // contrast after the learner has submitted it, never as a correct option.
   const contrasts = new Map([
-    ["一日", ["ついたち", "いちにち", "매월 1일", "하루 동안"]],
+    ["一日", ["ついたち", "いちにち", "달력의 1일", "주로 하루 동안"]],
     ["一月", ["いちがつ", "ひとつき", "1월", "한 달 동안"]],
     ["何時", ["なんじ", "いつ", "몇 시", "언제"]],
     ["分", ["ふん", "ぶん", "시간 단위인 분", "몫, 분량"]],
@@ -120,6 +120,28 @@
       return row.others;
     return none;
   }
+  function alternatives(e) {
+    const count=others(e).length;
+    return count===1?"두 읽기 모두 정답":count===2?"세 읽기 모두 정답":"";
+  }
+  function cue(e,translation="") {
+    const hint=translation || e.meaning;
+    if(!graded(e))return hint;
+    // Ask for the conventional calendar form explicitly. The dictionary
+    // also lists ichinichi for the first day in less common usage.
+    if(e.term==="一日" && e.reading==="ついたち")return hint+" · 달력에서 가장 흔한 읽기";
+    if(e.term==="十" && e.reading==="とお")return hint+" · 일본 고유어";
+    if(!translation && e.term==="分" && e.reading==="ふん")return hint+" · 5분을 말할 때";
+    return hint;
+  }
+  function example(e,role) {
+    const row=contrasts.get(e.term);
+    if(!row || row[0]!==e.reading || !(graded(e) || others(e).length))return null;
+    const line=window.StudyReadingScenes?.byTerm[e.term]?.[role];
+    if(!line || !line.text?.includes(e.term))return null;
+    const allowed=role==="other"?[row[1]]:[row[0],...others(e)];
+    return allowed.includes(line.reading)?line:null;
+  }
   function contrast(e,answer) {
     const row=contrasts.get(e.term);
     if(!row || row[0]!==e.reading || !(graded(e) || others(e).length) || !answer) return null;
@@ -127,7 +149,8 @@
       c=>String.fromCharCode(c.charCodeAt(0)-96));
     if(kana!==row[1]) return null;
     const [sound,entered,meaning,other]=row;
-    return {entered,meaning,other,text:`${sound} · ${meaning}\n${entered} · ${other}`};
+    const exampleLine=example(e,"other");
+    return {entered,meaning,other,example:exampleLine,text:`${sound} · ${meaning}\n${entered} · ${other}`};
   }
   function sounds(e,comparison) {
     const also=others(e);
@@ -142,12 +165,19 @@
     const button=(text,i)=>`<button type="button" data-action="readKana" data-reading-index="${i}"
       class="jp-audio" aria-label="${esc(text)} 듣기">${icon("sound")}<span lang="ja">${esc(text)}</span></button>`;
     if(!comparison)return `<div class="jp-play" role="group" aria-label="${esc(e.term)} 읽기">${words.map(button).join("")}</div>`;
+    const entry=comparison.example;
+    const extra=entry?`<details class="jp-usage"><summary>내 답은 언제 쓸까요?</summary>
+      <div><p lang="ja">${esc(entry.text)}</p><button type="button" data-action="readKana" data-reading-usage
+        aria-label="내 답이 쓰인 예문 듣기">${icon("sound")}</button><p>${esc(entry.ko)}</p></div>
+    </details>`:"";
+    const target=alternatives(e) || "이 문제의 답";
     return `<div class="reading-contrast" role="group" aria-label="뜻에 따른 읽기">
       <div><div class="jp-play">${words.slice(0,-1).map(button).join("")}</div>
-        <div><small>이 문제</small>${esc(comparison.meaning)}</div></div>
+        <div><small>${target}</small>${esc(comparison.meaning)}</div></div>
       <div><div class="jp-play">${button(comparison.entered,words.length-1)}</div>
-        <div><small>내가 쓴 읽기</small>${esc(comparison.other)}</div></div>
+        <div><small>내 답</small>${esc(comparison.other)}</div></div>
+      ${extra}
     </div>`;
   }
-  window.JapaneseAnswers=Object.freeze({others,contrast,sounds,controls});
+  window.JapaneseAnswers=Object.freeze({others,alternatives,cue,example,contrast,sounds,controls});
 })();

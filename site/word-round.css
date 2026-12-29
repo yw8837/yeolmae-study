@@ -69,6 +69,13 @@
 .voca-page .voca-finish-link{display:flex;justify-content:center;align-items:center;width:fit-content;font-size:.95rem;min-height:44px;margin:12px auto;color:var(--muted);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--edge)}
 .voca-page .word-exercise[data-word-feedback] .word-actions .button{flex:1}
 .voca-page .word-exercise[data-word-feedback] .word-actions{max-width:580px}
+.voca-page .word-actions .voca-finish-link{margin:0;padding-inline:6px;flex-shrink:0}
+.voca-page .word-actions .voca-finish-link+[data-action=nextWord]{min-width:8em}
+.voca-page .word-actions .voca-finish-link+[data-assemble] {min-width:6em}
+.voca-page .word-actions [data-assemble]+[data-action=nextWord]{min-width:7.4em}
+@media(max-width:380px){
+ .voca-page .word-exercise[data-word-feedback]:has([data-assemble]) .word-actions .button{gap:5px;padding-inline:5px}
+}
 .voca-page [data-word-feedback] .word-actions + .word-original{margin:8px 0 0}
 .voca-page .word-actions .primary,.voca-next .primary{box-shadow:0 2px 0 color-mix(in srgb,var(--button),#000 30%)}
 .voca-page .word-actions .primary:active,.voca-next .primary:active,.voca-reveal:active{transform:translateY(2px);box-shadow:none}

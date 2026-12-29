@@ -108,7 +108,14 @@ def verify(browser, base, path):
     next_word()
     submit("brd")
     expect(results.locator(".spell-contrast strong").last).to_have_text("ea")
-    assert f("[data-action=nextWord]").bounding_box()["y"]+44<=f(".voca-finish-link").bounding_box()["y"]
+    # Each control must have its own 44px target above the fixed tab bar,
+    # including when the explanation wraps. Check both edges and the centre.
+    controls=results.locator(".word-actions").locator("a,button")
+    expect(controls).to_have_count(3)
+    assert controls.evaluate_all("""buttons=>buttons.every(button=>{
+        const r=button.getBoundingClientRect(), pos=[r.top+2, r.top+r.height/2, r.bottom-2];
+        return r.width>=44 && r.height>=44 && pos.every(y=>button.contains(document.elementFromPoint(r.x+r.width/2,y)));
+    })""")
     save("contrast")
     next_word()
     submit("milk")

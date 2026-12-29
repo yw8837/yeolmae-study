@@ -1153,6 +1153,8 @@ picture-words .picture-next button { min-height:52px }
 .graded-term {display:flex;align-items:center;justify-content:center;gap:14px}
 .graded-definition .graded-term h2 {font-size:clamp(2.6rem,10vw,3.8rem);margin:0;line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.04em}
 .graded-reading {color:var(--muted);margin:8px 0 0;font-size:1.05rem}
+.jp-allowed {font:650 .875rem/1.45 var(--ui);color:var(--action);word-break:keep-all}
+.graded-term:has(.jp-allowed) {flex-wrap:wrap;row-gap:4px}
 .jp-play {display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
 .jp-play .jp-audio {
   display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;
@@ -1171,6 +1173,16 @@ picture-words .picture-next button { min-height:52px }
 .reading-contrast>div:first-child small {color:var(--action)}
 .reading-contrast .jp-play {margin:0;justify-content:flex-start}
 .reading-contrast .jp-audio {flex:1 0 auto}
+.jp-usage{border-top:1px solid var(--line)}
+.jp-usage summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:44px;list-style:none;color:var(--action);font-size:.92rem}
+.jp-usage summary::-webkit-details-marker{display:none}
+.jp-usage summary::after{content:"+";font-size:1.15rem}
+.jp-usage[open] summary::after{content:"−"}
+.jp-usage>div{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:2px 8px;padding-bottom:10px}
+.jp-usage p{margin:0;line-height:1.55;overflow-wrap:anywhere}
+.jp-usage p:last-child{grid-column:1/-1;color:var(--muted);font-size:.93rem;font-weight:500}
+.jp-usage button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--action);background:var(--wash)}
+.jp-usage button:is(.playing,:active){color:var(--on-button);background:var(--button)}
 @media(max-width:360px){
   .jp-play .jp-audio {padding-inline:7px;gap:4px}
   .reading-contrast>div {gap:8px}

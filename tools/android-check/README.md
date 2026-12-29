@@ -49,7 +49,7 @@ if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
     -not ($report -match 'ANDROID_WORD_LISTEN_OK') -or
     -not ($report -match 'ANDROID_N1_READINGS_OK') -or
     -not ($report -match 'ANDROID_EXACT_CORRECTION_OK') -or
-    @($report -match 'via (media|buffer) ended').Count -ne 41 -or
+    @($report -match 'via (media|buffer) ended').Count -ne 42 -or
     $report -notcontains 'INSTRUMENTATION_RESULT: result=ANDROID_STUDY_OK' -or
     $report -notcontains 'INSTRUMENTATION_CODE: -1') {
     throw "The test did not complete"
@@ -62,4 +62,4 @@ if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
 
 일본어 이야기의 정답 근거를 눌러 그 문장만 다시 들을 수 있어야 한다. 이어 귤 카페에서 차 이름을 누른 뒤 주문 변경을 고른다. 자동 재생을 끈 상태에서 먼저 답을 누를 수 없고, 물만 달라는 주문에 우유를 고르면 두 잔에 다른 표시가 나와야 한다. 물만 따로 듣고 두 번째 주문을 대본으로 풀어 해설을 확인한다. 세 번째 주문은 듣고 맞힌다. 오답 재도전에서 주문과 두 음료를 그림 없이 듣고 맞혀도 처음 점수가 유지돼야 한다. 무작위인 음료 순서는 실제 재생된 파일로 확인한다. 글로 푼 주문을 다시 듣고 ‘기록’에서 같은 단계를 열어도 첫 점수는 같다. 이어 일본어 세 문장을 조각으로 완성하고 하나는 일부러 틀린다. 첫 문장의 `おちゃを`와 `おみずを`에서 `ちゃ`와 `みず`만 표시되고 `すみません、おみずをください。`가 문장부호와 함께 보이면 `ANDROID_EXACT_CORRECTION_OK`가 남는다. 처음 맞힌 문장을 골라 ‘가리고 말하기’에서 천천히 듣고 예문만 확인한다. 마이크는 사용하지 않는다. 일본어 ‘듣고 뜻 찾기’에서는 미리 본 단어 다섯 개와 실제 재생 순서가 다른지 확인한다. 끝까지 재생된 소리의 파일에 해당하는 뜻을 누르고, 첫 답 5개가 모두 정답으로 남는지 확인한다. ‘다른 단어 듣기’에서 처음 다섯 단어가 다시 나오면 실패로 처리한다.
 
-일본어 단어장에서는 단계 선택값을 N1으로 지정한다. 화면에 있는 히라가나 자판을 터치해 いきさつ를 입력하고 나서 정답 여부를 확인한다. 経緯의 두 발음 けいい와 いきさつ를 따로 눌러 녹음 두 개가 끝까지 재생되면 `ANDROID_N1_READINGS_OK`가 남는다. 개별 재생 41회와 연속 재생 2회가 끝나야 한다. 순서와 간격은 `ANDROID_YOUNG_KO_OK` 행에 따로 기록한다. 성공 시 마지막 결과는 `ANDROID_STUDY_OK`다. 좌표 터치, 가로 넘침, 음원 주소와 재생 종료, 가나 보통·느린 재생 길이, 단어 힌트와 발음 비교를 확인한다. 재생 종료는 기기의 스피커 출력이나 사람의 청취 만족도를 보장하지 않는다. 갤럭시 실물, 삼성 인터넷, Chrome 앱과 WebView의 차이는 별도 검토 대상이다.
+일본어 단어장에서는 단계 선택값을 N1으로 지정한다. 화면에 있는 히라가나 자판을 터치해 いきさつ를 입력하고 나서 정답 여부를 확인한다. 経緯의 ‘두 읽기 모두 정답’ 표시를 확인하고, けいい와 いきさつ 그리고 예문을 따로 눌러 세 녹음 모두 끝까지 재생되면 `ANDROID_N1_READINGS_OK`가 남는다. 개별 재생 42회와 연속 재생 2회가 끝나야 한다. 순서와 간격은 `ANDROID_YOUNG_KO_OK` 행에 따로 기록한다. 성공 시 마지막 결과는 `ANDROID_STUDY_OK`다. 좌표 터치, 가로 넘침, 음원 주소와 재생 종료, 가나 보통·느린 재생 길이, 단어 힌트와 발음 비교를 확인한다. 재생 종료는 기기의 스피커 출력이나 사람의 청취 만족도를 보장하지 않는다. 갤럭시 실물, 삼성 인터넷, Chrome 앱과 WebView의 차이는 별도 검토 대상이다.

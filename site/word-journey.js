@@ -360,7 +360,8 @@
           const note=app.querySelector("[data-voice-status]");
           const failed=()=>{if(note?.isConnected)note.textContent="소리를 재생하지 못했어요. 기기 음량과 음성 설정을 확인해 주세요.";};
           term.onclick=()=>play(actions,e,failed);
-          app.querySelector("[data-preview-sentence]").onclick=()=>{
+          app.querySelector("[data-preview-sentence]").onclick=event=>{
+            if(e.lang==="ja" && window.WordSounds.example(actions,e.example,event.currentTarget))return;
             window.WordSounds.stop();
             actions.speak(e.example,{en:"en-US",ja:"ja-JP",ko:"ko-KR"}[e.lang],.84,false,undefined,failed);
           };

@@ -32,7 +32,7 @@ def fully_exposed(page, locator):
         if nav.is_visible() and nav.evaluate("el=>getComputedStyle(el).position==='fixed'"):
             bottom = min(bottom, nav.bounding_box()["y"])
     assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= viewport["width"] + 1, bounds
-    assert bounds["y"] >= 0 and bounds["y"] + bounds["height"] <= bottom + 1, (bounds, bottom)
+    assert bounds["y"] >= 0 and bounds["y"] + bounds["height"] <= bottom + 1, (locator.inner_text(), bounds, bottom)
     assert locator.evaluate("""el => {
       const r=el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
@@ -314,7 +314,13 @@ def notebook_examples(browser, base):
               const views=create(options), render=views.page;
               views.page=vm=>{
                 const state=vm.wordPage;
-                window.cardPreview=e=>{
+                window.focusExercise=views.focusExercise;
+                window.cardPreview=(e,mode)=>{
+                  if(mode==="feedback"){
+                    const feedback={entry:e,mode:"learn",correct:true,input:e.term,session:{mark:"studied",position:1,size:5}};
+                    return render({...vm,wordPage:{...state,level:e.level,task:null,feedback,
+                      round:{number:1,size:5,rows:[{}]}}});
+                  }
                   const task={entry:e,mode:"learn",round:true,studying:true,preview:true,canPick:true};
                   return render({...vm,wordPage:{...state,level:e.level,task,
                     round:{task,number:1,size:5,rows:[]}}});
@@ -334,36 +340,40 @@ def notebook_examples(browser, base):
             expect(page.locator(".voca-page")).to_be_visible()
             page.evaluate("document.fonts.ready")
             page.evaluate("window.scrollTo(0,0)")
-            metrics=page.evaluate("""lang=>{
-              const nav=document.querySelector(".mobile-nav"), area=document.querySelector(".voca-page");
-              const tool=document.createElement("template"), issues=[], blocked=[];
-              let count=0, margin=Infinity;
-              for(const entry of MALSSI_WORDS){
-                if(entry.lang!==lang || entry.type==="dictionary" || (lang==="ko" && !entry.level))continue;
-                tool.innerHTML=cardPreview(entry);
-                area.replaceChildren(...tool.content.querySelector(".voca-page").children);
-                const controls=area.querySelectorAll("[data-word-round=cover],[data-word-round=hint]");
-                const bar=nav.getBoundingClientRect().top;
-                if(controls.length!==2 || document.documentElement.scrollWidth>innerWidth+1)
-                  issues.push([entry.id,"controls or overflow"]);
-                for(const el of controls){
-                  const r=el.getBoundingClientRect();
-                  margin=Math.min(margin,bar-r.bottom);
-                  if(r.width<44 || r.height<44 || r.x<0 || r.right>innerWidth+1)
-                    issues.push([entry.id,"target",r.width,r.height]);
-                  if(r.top<0 || r.bottom>bar+1 ||
-                     !el.contains(document.elementFromPoint(r.x+r.width/2,r.bottom-3)))
-                    blocked.push([entry.id,Math.round(bar-r.bottom)]);
-                }
-                count++;
-              }
-              return {count,issues,blocked,margin};
-            }""",lang)
-            print("WORD_LAYOUT",lang,metrics["count"],"320x568","clearance",round(metrics["margin"],1),
-                  "blocked",len(metrics["blocked"]),metrics["blocked"][:3],flush=True)
-            assert not errors,errors
-            assert metrics["count"]==expected and not metrics["issues"], (lang,metrics["issues"][:4])
-            assert not metrics["blocked"],(lang,metrics["blocked"][:4])
+            for mode in ("study","feedback"):
+                metrics=page.evaluate("""({lang,mode})=>{
+                  const nav=document.querySelector(".mobile-nav"), area=document.querySelector(".voca-page");
+                  const tool=document.createElement("template"), issues=[], blocked=[];
+                  const selectors=mode==="study"?"[data-word-round=cover],[data-word-round=hint]":".word-actions :is(a,button)";
+                  let count=0, margin=Infinity;
+                  for(const entry of MALSSI_WORDS){
+                    if(entry.lang!==lang || entry.type==="dictionary" || (lang==="ko" && !entry.level))continue;
+                    tool.innerHTML=cardPreview(entry,mode);
+                    area.replaceChildren(...tool.content.querySelector(".voca-page").children);
+                    if(mode==="feedback")focusExercise(document.getElementById("app"));
+                    const controls=area.querySelectorAll(selectors);
+                    const bar=nav.getBoundingClientRect().top;
+                    const expected=mode==="feedback" && Spelling.canPlay(entry)?3:2;
+                    if(controls.length!==expected || document.documentElement.scrollWidth>innerWidth+1)
+                      issues.push([entry.id,"controls or overflow"]);
+                    for(const el of controls){
+                      const r=el.getBoundingClientRect(), x=r.x+r.width/2;
+                      margin=Math.min(margin,bar-r.bottom);
+                      if(r.width<44 || r.height<44 || r.x<0 || r.right>innerWidth+1)
+                        issues.push([entry.id,"target",r.width,r.height]);
+                      if(r.top<0 || r.bottom>bar+1 ||
+                         ![r.top+3,r.bottom-3].every(y=>el.contains(document.elementFromPoint(x,y))))
+                        blocked.push([entry.id,Math.round(bar-r.bottom)]);
+                    }
+                    count++;
+                  }
+                  return {count,issues,blocked,margin};
+                }""",{"lang":lang,"mode":mode})
+                print("WORD_LAYOUT",lang,mode,metrics["count"],"320x568","clearance",round(metrics["margin"],1),
+                      "blocked",len(metrics["blocked"]),metrics["blocked"][:3],flush=True)
+                assert not errors,errors
+                assert metrics["count"]==expected and not metrics["issues"], (lang,metrics["issues"][:4])
+                assert not metrics["blocked"],(lang,metrics["blocked"][:4])
     finally:
         context.close()
 

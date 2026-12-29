@@ -1881,7 +1881,7 @@
         }
       }
     },
-    gradedSound: (op,value) => {
+    gradedSound: (op,value,button) => {
       if(view!=="graded") return;
       const p=learner(), api=window.GradedVocab, text=api.speech(p,p.studyLang,op==="example");
       if(op==="recap-sound" && p.studyLang==="ko" && api.levelFor(p,"ko")===0) {
@@ -1904,6 +1904,7 @@
         return window.WordSounds.play(actions,{...entry,lang:p.studyLang});
       }
       if(text) {
+        if(op==="example" && p.studyLang==="ja" && window.WordSounds.example(actions,text,button))return;
         window.WordSounds.stop();
         actions.speak(text,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
       }
@@ -2218,14 +2219,21 @@
         if(!wordFeedback.correct && !wordFeedback.picked)typed=wordFeedback.input;
       }
       if(!e)return;
+      const comparison=api.contrast(e,typed);
+      if(button.hasAttribute("data-reading-usage")){
+        const sample=comparison?.example;
+        const section=button.closest(".jp-usage[open]");
+        if(!sample || sample.text!==section?.querySelector("[lang=ja]")?.textContent)return;
+        return window.WordSounds.example(actions,sample.text,button);
+      }
       const index=Number(button.dataset.readingIndex);
       if(!Number.isInteger(index) || index<0)return;
-      const text=api.sounds(e,api.contrast(e,typed))[index];
+      const text=api.sounds(e,comparison)[index];
       if(!text || text!==button.querySelector("[lang=ja]")?.textContent)return;
       return window.WordSounds.play(actions,{lang:"ja",term:e.term,reading:text},{button});
     },
-    hearExample: () => actions.hearWord(true),
-    hearWord: (sentence=false) => {
+    hearExample: button => actions.hearWord(true,button),
+    hearWord: (sentence=false,button=null) => {
       if (view !== "words") return;
       if (!wordFeedback && shownWord?.young && shownWord.assisted) {
         const asked = shownWord;
@@ -2245,12 +2253,13 @@
           return {ok:true,speech:sentence?entry.example:youngSpeech(entry)};
         })).then(result=>{if(result?.ok)actions.speak(result.speech,"ko-KR");return result;});
       }
-      window.WordSounds?.stop();
       if(!sentence && window.WordRound?.entry(entry.id) && window.WordSounds){
         return window.WordSounds.play(actions,entry);
       }
       const example = entry.type === "dictionary" ? entry.definition :
         wordFeedback.mode === "check" ? entry.probe.replace("___", entry.term) : entry.example;
+      if(sentence && entry.lang==="ja" && window.WordSounds?.example(actions,example,button))return;
+      window.WordSounds?.stop();
       actions.speak(sentence?example:entry.reading || entry.term,
         entry.lang === "ko" ? "ko-KR" : entry.lang === "ja" ? "ja-JP" : "en-US",sentence ? 0.92 : 0.84);
     },

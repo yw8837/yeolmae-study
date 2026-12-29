@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../site'),read=name=>fs.readFileSync(path.join(root,name+'.js'),'utf8');
 const host={window:{MALSSI_COURSES:[]}};vm.createContext(host);
-for(const name of ['words','word-deck','core-en','core-ja','japanese','foundations','word-pictures'])vm.runInContext(read(name),host,{filename:name+'.js'});
+for(const name of ['words','word-deck','core-en','core-ja','japanese','foundations','word-pictures','kana-input','ja-answers'])vm.runInContext(read(name),host,{filename:name+'.js'});
 vm.runInContext(read('word-view'),host);
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const view=host.window.wordViews({esc:escape,icon:()=>'',number:String,button:(text,action)=>`<button data-action="${action}">${text}</button>`,go:text=>text});
@@ -19,7 +19,9 @@ const expected={
 for(const [id,tile] of Object.entries(expected)){
   const entry=host.window.MALSSI_WORDS.find(e=>e.id===id);assert.ok(entry,id+' exists');
   for(const mode of ['learn','practice','check']){
-    assert.ok(!render(entry,'task',{mode}).includes('picture-tile'),id+' no picture before productive recall');
+    const prompt=render(entry,'task',{mode});
+    assert.ok(!prompt.includes('picture-tile'),id+' no picture before productive recall');
+    assert.equal(prompt.includes('data-kana-open'),entry.lang==='ja',id+' kana input on Japanese prompts');
     const feedback=render(entry,'feedback',{mode,correct:false,input:'',young:false});
     assert.ok(feedback.includes('tile-'+tile)&&feedback.includes('role="img"')&&feedback.includes('aria-label='),id+' illustrated accessible answer');
   }

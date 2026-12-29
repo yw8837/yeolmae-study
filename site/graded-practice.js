@@ -489,7 +489,7 @@
       if(!e || x.pick===null || (x.pick && other?.band!==e.band)) return [];
       // An older result can still refer to a definition we no longer ask from.
       const mode=readingMiss(e,x)?"reading":x.mode==="definition" && !usableDefinition(e,lang)?"term":x.mode;
-      const prompt={picture:"듣고 그림을 골라요",meaning:e.term,reading:e.term+"\n"+e.meaning,context:cloze(e,lang) && contextCue(e)+"\n"+cloze(e,lang),
+      const prompt={picture:"듣고 그림을 골라요",meaning:e.term,reading:e.term+"\n"+(window.JapaneseAnswers?.cue(e) || e.meaning),context:cloze(e,lang) && contextCue(e)+"\n"+cloze(e,lang),
         definition:e.definition,term:e.meaning}[mode];
       const answer=optionValue(e,mode);
       if(!answer || !prompt) return [];
@@ -550,13 +550,23 @@
     r.correct=correct; r.phase="feedback";
     return {correct:independent, first:r.pos<r.size};
   }
+  // Choose an example from the original run, not the current clock or its
+  // updated score. The prompt, feedback and audio must agree after a reload.
+  function readingExample(r,e) {
+    if(!e.band.startsWith("ja"))return null;
+    const role=r.format===2 && r.pos>=r.size && readingMiss(e,r.errors?.[e.id])?"retry":
+      r.format===2 && r.previousMisses?.includes(e.id)?"review":"example";
+    return window.JapaneseAnswers?.example(e,role) || null;
+  }
   function speech(p,lang,example=false) {
     const r=current(p,lang);
     if(!r || r.phase==="done") return "";
     const e=entryFor(r);
     if(r.phase==="ask") return ["picture","meaning"].includes(modeFor(p,lang,r,e)) ? (e.reading || e.term) : "";
     const scene=example && retryScene(lang,r,e);
-    return scene ? window.ScenePlay.fill(scene,lang).text : example ? e.example || "" : lang==="ja" ? e.reading || e.term : e.term;
+    if(scene)return window.ScenePlay.fill(scene,lang).text;
+    if(example)return readingExample(r,e)?.text || e.example || "";
+    return lang==="ja" ? e.reading || e.term : e.term;
   }
   function writing(r,word) {
     const retry=r.format===2 && r.pos>=r.size;
@@ -580,6 +590,6 @@
     if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
     valid,harvestProgress,speech,spelling,otherReadings,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

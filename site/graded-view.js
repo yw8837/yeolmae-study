@@ -118,8 +118,10 @@
       const buttons=lang==="ja" && r.phase==="feedback" ? window.JapaneseAnswers?.controls(e,sense,esc,icon) : "";
       const phonetic=buttons?`<div class="graded-reading">${buttons}</div>`:
         e.reading && e.reading!==e.term?`<p lang="ja" class="graded-reading${recovery?.reading?" recovered-reading":""}">${recovery?.reading || esc(e.reading)}</p>`:"";
-      const exampleText=scene?window.ScenePlay.fill(scene,lang).text:e.example;
-      const translation=scene?(recovery?.hint || scene.why):e.translation;
+      const context=scene?null:api.readingExample(r,e);
+      const exampleText=scene?window.ScenePlay.fill(scene,lang).text:context?.text || e.example;
+      const translation=scene?(recovery?.hint || scene.why):context?.ko || e.translation;
+      const count=buttons && !sense?window.JapaneseAnswers.alternatives(e):"";
       const meaning=scene?.after && recovery && lang!=="ko"?
         `<p class="scene-outcome">${esc(scene.after)}</p>`:"";
       const example=exampleText?`<div class="graded-example${scene?" scene-reason":""}"><div class="graded-example-head"><span>${scene?"다른 문장으로 익히기":"예문"}</span>${speak(true)}</div><p lang="${lang}">${highlighted(exampleText,e.term)}</p>${meaning}${translation && translation!==exampleText?`<p>${esc(translation)}</p>`:""}</div>`:"";
@@ -131,7 +133,7 @@
         <p>${esc(e.meaning.slice(split+3))}</p><p lang="${lang}">${esc(e.definition)}</p></details>`:"";
       const definition=e.definition && !dictionary?`<p class="graded-example graded-definition-note" lang="${lang}">${esc(e.definition)}</p>`:"";
       return `<div class="graded-definition${young?" young-definition":illustration?" with-course-art":""}">${illustration || picture}
-        <div class="graded-term"><h2 tabindex="-1"${r.phase==="teach"?" data-graded-focus":""}${e.id==="en/I"?' class="graded-capital-i"':""} lang="${lang}">${title}</h2>${buttons?"":sounds}</div>${phonetic}${window.Spelling?.ipa(e.term,lang,true,e.meaning) || ""}${sense?"":`<p class="graded-meaning">${esc(brief)}</p>`}
+        <div class="graded-term"><h2 tabindex="-1"${r.phase==="teach"?" data-graded-focus":""}${e.id==="en/I"?' class="graded-capital-i"':""} lang="${lang}">${title}</h2>${count?`<small class="jp-allowed">${count}</small>`:""}${buttons?"":sounds}</div>${phonetic}${window.Spelling?.ipa(e.term,lang,true,e.meaning) || ""}${sense?"":`<p class="graded-meaning">${esc(brief)}</p>`}
         ${e.gloss?`<p lang="en" class="graded-reading">${esc(e.gloss)}</p>`:""}</div>${definition}${example}${dictionary}`;
     }
     const heading=r?'<h1 class="round-title">단계별 어휘</h1>':`<div class="page-heading"><h1>단계별 어휘</h1>${go("단어장","words")}</div>`;
@@ -227,8 +229,10 @@
     } else {
       const e=api.entryFor(r), scene=api.retryScene(lang,r,e);
       const stepInfo=api.roundProgress(r);
+      const retryReading=r.format===2 && r.pos>=r.size && lang==="ja" && !scene &&
+        api.modeFor(p,lang,r,e)==="reading" && api.readingExample(r,e);
       const step=r.phase==="teach"?`새 단어 ${r.taught+1} / ${r.fresh.length}`:
-        r.pos>=r.size?`${scene?"새 문장으로 재도전":"재도전"} · ${stepInfo.pos-r.size+1} / ${stepInfo.total-r.size}`:`떠올리기 ${r.pos+1} / ${r.size}`;
+        r.pos>=r.size?`${scene||retryReading?"새 문장으로 재도전":"재도전"} · ${stepInfo.pos-r.size+1} / ${stepInfo.total-r.size}`:`떠올리기 ${r.pos+1} / ${r.size}`;
       const teaching=r.phase==="teach";
       // The retry counter and its fruit track the same subset. Keep the
       // picture round's full trail so children can still see guided matches.
@@ -260,7 +264,7 @@
         const recovery=r.correct && !r.hint && r.pos>=r.size?retryFeedback(e,scene):null;
         let feedback;
         if(!r.correct){
-          if(sense)feedback="뜻에 따라 읽기가 달라요.";
+          if(sense)feedback=e.term==="一日"?"달력에선 보통 이렇게 읽어요.":"뜻에 따라 읽기가 달라요.";
           else if(comparison)feedback="이 부분만 달라요.";
           else if(typedMiss || r.pos>=r.size)feedback="정답을 확인해요.";
           else feedback=shortRound?"끝에 한 번 더 나와요.":"한 번 더 풀 수 있어요.";
@@ -293,12 +297,16 @@
             <input id="graded-input" name="answer" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" required>
             <button class="button secondary">답 확인</button></form>`+
             (lang==="ja" ? window.KanaInput?.controls("graded-input") || "" : ""):"";
-        const line=scene && window.ScenePlay.fill(scene,lang);
-        const reading=scene && mode==="reading";
-        const cue=scene?(reading?"":scene.cue):mode==="reading"?e.meaning:mode==="context"?api.contextCue(e):"";
+        const context=retryReading || (mode==="reading" && !scene && r.previousMisses?.includes(e.id)?
+          api.readingExample(r,e):null);
+        const line=scene?window.ScenePlay.fill(scene,lang):null;
+        const reading=(line || context) && mode==="reading";
+        const meaning=mode==="reading"?(window.JapaneseAnswers?.cue(e,context?.ko) || e.meaning):"";
+        const cue=scene?(reading?"":scene.cue):meaning || (mode==="context"?api.contextCue(e):"");
         const task=reading?"밑줄 친 말은 어떻게 읽을까요?":scene?"빈칸에 들어갈 말은?":prompt;
         const gap=reading?`<strong class="retry-word">${esc(e.term)}</strong>`:'<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>';
-        const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(scene?`<div class="graded-clue retry-line" lang="${lang}">${esc(line.before)}${gap}${esc(line.after)}</div>`:`<div class="graded-clue${mode==="picture"?" young-question":""}">${clue}</div>`);
+        const parts=context?context.text.split(e.term):line?[line.before,line.after]:null;
+        const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(parts?`<div class="graded-clue retry-line" lang="${lang}">${esc(parts[0])}${gap}${esc(parts[1])}</div>`:`<div class="graded-clue${mode==="picture"?" young-question":""}">${clue}</div>`);
         const answers=writing?answerInput:`<div class="graded-options${mode==="picture" && options.length===3?" picture-trio":""}">${options.map((item,index)=>{
           const picture=mode==="picture";
           const value=picture?artwork(item):esc(line && !reading?line.show(item.term):api.optionValue(item,mode));
@@ -307,8 +315,8 @@
         }).join("")}</div>`;
         const skip=button("잘 모르겠어요","answer","graded-skip");
         const retry=r.format===2 && r.pos>=r.size;
-        const retryNote=retry && !writing && !scene && mode!=="picture"?`<p class="retry-cue">${mode==="reading"?"읽기를 보기에서 한 번 더 골라요.":"배운 단어와 뜻을 보기에서 한 번 더 골라요."}</p>`:"";
-        contents=`<h2 class="graded-prompt${scene?" retry-prompt":""}" data-graded-focus tabindex="-1">${task}</h2>${retryNote}${question}`+
+        const retryNote=retry && !writing && !scene && !context && mode!=="picture"?`<p class="retry-cue">${mode==="reading"?"읽기를 보기에서 한 번 더 골라요.":"배운 단어와 뜻을 보기에서 한 번 더 골라요."}</p>`:"";
+        contents=`<h2 class="graded-prompt${scene||context?" retry-prompt":""}" data-graded-focus tabindex="-1">${task}</h2>${retryNote}${question}`+
           answers+`<div class="retry-tools">${switchMode}${skip}</div>`;
       }
       panel=`<section class="graded-panel graded-phase-${r.phase}">${tag}${contents}</section>`;

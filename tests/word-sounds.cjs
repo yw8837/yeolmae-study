@@ -201,6 +201,38 @@ assert.equal(audio.clip("きのう","ja"),"https://study.example/voices/core-ja0
 assert.equal(audio.clip("めがね","ja"),"https://study.example/voices/core-ja0-158.mp3");
 assert.equal(audio.clip("がんきょう","ja"),null);
 assert.equal(audio.clip("book","__proto__"),null);
+const usage=require("../tools/data/reading-sentences.json");
+const spokenLines=require("../tools/data/reading-voices.json").clips;
+assert.equal(usage.length,85);
+assert.equal(Object.keys(window.StudyReadingScenes.byTerm).length,19);
+const sentences=new Map();
+for(const {id,term,role,text,ko,prompt,reading} of usage){
+  const take=spokenLines[id];
+  assert.ok(!ids.has(id) && !sentences.has(text));
+  assert.ok(take && take.listening==="checked" && take.lang==="ja");
+  assert.ok(take.ms>=600 && take.ms<=12500 && take.spoken===text);
+  assert.ok(prompt.includes(reading) && (take.prompt||prompt).includes(reading) && text.split(term).length===2);
+  assert.deepEqual(window.StudyReadingScenes.clips[text],[id,prompt]);
+  const data=readFileSync(join(dir,id+".mp3"));
+  assert.equal(createHash("sha256").update(data).digest("hex"),take.sha256,id);
+  ids.add(id);
+  if(role!=="probe" && role!=="notebook"){
+    const sample=window.StudyReadingScenes.byTerm[term][role];
+    assert.deepEqual(sample,{text,ko,reading});
+  }
+  sentences.set(text,{ko,reading});
+}
+assert.equal(new Set(Object.values({...clips,...course,...extra.clips,...spokenLines}).map(x=>x.sha256)).size,ids.size);
+assert.equal(Object.keys(window.StudyReadingScenes.clips).length,sentences.size);
+assert.equal(audio.example({},"__proto__"),false);
+const workbook=window.MALSSI_WORDS.filter(e=>e.lang==="ja" && window.WordRound.entry(e.id) &&
+  ["行く","経緯","免れる","行き違い","共存"].includes(e.term));
+assert.equal(workbook.length,5);
+for(const e of workbook){
+  assert.deepEqual(sentences.get(e.example),{ko:e.translation,reading:e.reading});
+  assert.deepEqual(sentences.get(e.probe.replace("___",e.term)),{ko:e.probeTranslation,reading:e.reading});
+}
+console.log("JAPANESE_EXAMPLES_OK",sentences.size,"recordings, 19 context sets, 5 workbook pairs");
 assert.deepEqual(new Set(readdirSync(dir)),new Set(Array.from(ids,id=>id+".mp3")));
 assert.equal(audio.clip("not-from-the-course","en",true),null);
 assert.equal(audio.clip("../unrecognized","en",true),null);

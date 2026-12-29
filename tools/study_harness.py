@@ -86,6 +86,7 @@ def standard_checks(suite):
                          [PY, "tests/course-sounds-browser.py", PORTABLE], ["node", "tests/word-sounds.cjs"], [PY, "tests/sound-guide-browser.py"],
                          [PY, "tests/sound-guide-browser.py", PORTABLE], ["node", "tests/word-round.cjs"], [PY, "tests/word-journey-browser.py"],
                          [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tests/delayed-sentence.py"],
+                         [PY, "tests/reading-examples.py"],
                          [PY, "tools/check_profile_recall.py"]])
         commands.extend([["node", "tests/sign-posts.cjs"], [PY,"tests/signs-browser.py"], [PY,"tests/review-timing-browser.py"]])
         commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/offline-update.py"], [PY, "tests/offline-update.py", "--interrupted"], [PY, "tests/temporary-cards.py"], [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/letter-loading.py"], [PY, "tests/first-load.py"], [PY, "tests/dictionary-entry.py"], [PY, "tests/starter-cards.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"],

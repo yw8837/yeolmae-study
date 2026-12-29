@@ -4,6 +4,7 @@ global.window=global;
 for(const lang of ["en","ja"]) for(const prefix of ["graded-","graded-ref-","recall-"]) require("../site/"+prefix+lang);
 require("../site/corrections");
 require("../site/ja-answers");
+require("../site/course-sounds");
 global.wanakana=require("../site/vendor/wanakana-5.3.1.min");
 require("../site/kana-input");
 require("../site/graded-practice");
@@ -65,7 +66,10 @@ function japaneseVariants() {
           assert.ok(!prompt.includes(esc(a)) || e.term.includes(a),e.term+" no alternative hinted");
           assert.equal(api.choices(p,"ja",r,e,"reading").length,0,e.term+" no trivial single option");
           assert.equal(api.assess(p,"ja",input,true,now).correct,true,e.term+" "+input);
-          assert.ok(render(p,"ja").includes(a));
+          const answer=render(p,"ja");
+          assert.ok(answer.includes(a));
+          assert.ok(!prompt.includes("읽기 모두 정답"));
+          assert.ok(answer.includes(alt.length===1?"두 읽기 모두 정답":"세 읽기 모두 정답"),e.term);
           assert.equal(r.missed.length,0);
           assert.ok(api.valid(p.gradedVocab));
         }
@@ -100,6 +104,14 @@ function japaneseVariants() {
     const clue=render(p,"ja");
     assert.ok(clue.includes(e.meaning));
     assert.ok(!clue.includes("reading-contrast"));
+    const uses=StudyReadingScenes.byTerm[term];
+    assert.deepEqual(new Set(Object.keys(uses)),new Set(["example","retry","review","other"]));
+    if(term==="一日")assert.ok(clue.includes("달력에서 가장 흔한 읽기"));
+    if(term==="分")assert.ok(clue.includes("5분을 말할 때"));
+    for(const {text} of Object.values(uses))assert.ok(!clue.includes(text));
+    assert.equal(uses.example.reading,e.reading);
+    if(e.example)assert.equal(uses.example.text,e.example,term);
+    assert.equal(uses.other.reading,other);
     assert.equal(api.assess(p,"ja",kata(other),true,now).correct,false,term);
     const comparison=JapaneseAnswers.contrast(e,kata(other));
     const sounds=JapaneseAnswers.sounds(e,comparison);
@@ -108,13 +120,43 @@ function japaneseVariants() {
     const explanation=render(p,"ja");
     assert.equal(explanation.split('class="jp-audio"').length-1,sounds.length);
     assert.ok(explanation.includes("reading-contrast") && explanation.includes(other),term+" explain the other meaning");
+    assert.ok(explanation.includes(uses.other.text) && explanation.includes("내 답은 언제 쓸까요?"),term);
+    assert.equal(api.speech(p,"ja",true),uses.example.text);
     const interval=[...p.gradedVocab.cards[e.id]];
     const row=api.corrections(p,"ja",r)[0];
     assert.ok(row.prompt.includes(e.meaning) && row.accept(e.reading) && !row.accept(other),term+" correction");
+    function checkScene(profile,role){
+      const view=render(profile,"ja"), phrase=uses[role];
+      assert.ok(view.includes(phrase.ko),term+" "+role);
+      if(role==="retry")assert.ok(view.includes("새 문장으로 재도전"),term);
+      if(term==="一日")assert.ok(view.includes("달력에서 가장 흔한 읽기"));
+      if(term==="十")assert.ok(view.includes("일본 고유어"));
+      if(term==="分")assert.ok(!view.includes("5분을 말할 때"));
+      const parts=phrase.text.split(term);
+      assert.ok(view.includes(parts.join('<strong class="retry-word">'+term+'</strong>')),term);
+      assert.ok(!view.includes("data-reading-usage") && !view.includes("data-reading-index"));
+      assert.equal(api.speech(profile,"ja",true),"");
+      assert.ok(!view.includes(uses.other.text));
+    }
     api.advance(p,"ja");
+    checkScene(p,"retry");
+    const retry=structuredClone(p);
+    assert.ok(api.valid(retry.gradedVocab));
+    checkScene(retry,"retry");
     assert.equal(api.assess(p,"ja",e.reading,true,now).correct,true,term);
+    assert.equal(api.speech(p,"ja",true),uses.retry.text);
+    assert.ok(!render(p,"ja").includes(uses.other.text));
     assert.deepEqual(p.gradedVocab.cards[e.id],interval,term+" preserve first answer");
     assert.equal(r.missed.length,1);
+    api.advance(p,"ja");
+    assert.equal(r.phase,"done");
+    const at=interval[1]+1;
+    api.start(p,"ja",at,true);
+    assert.equal(api.current(p,"ja").phase,"ask");
+    checkScene(p,"review");
+    assert.ok(api.assess(p,"ja",e.reading,true,at).correct);
+    assert.equal(api.speech(p,"ja",true),uses.review.text);
+    assert.ok(!p.gradedVocab.readingReviews?.[e.id]);
   }
   const bank=require("../tools/data/graded-ja-voices.json");
   const linked=new Set([...Object.keys(bank.reuse),...Object.values(bank.clips).map(c=>c.spoken)]);
@@ -138,7 +180,7 @@ function japaneseVariants() {
   assert.equal(api.assess(p,"ja","イキサ",true,now).correct,false);
   assert.ok(api.corrections(p,"ja",r)[0].accept("イキサツ"));
   assert.ok(!render(p,"ja").includes("reading-contrast"));
-  console.log("READING_VARIANTS_OK",prompts,"prompts",senses,"senses",accepted,"alternate readings, 19 contrasts");
+  console.log("READING_VARIANTS_OK",prompts,"prompts",senses,"senses",accepted,"alternate readings, 19 contrasts with retry and due-date examples");
 }
 (async()=>{
   await Promise.all([api.load("en"),api.load("ja")]);

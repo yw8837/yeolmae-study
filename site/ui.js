@@ -1169,23 +1169,26 @@ SOFTWARE.
         local.bind(panel);
       };
     });
-    // The help index is the last item on the page. When opened just
-    // above the tab bar, show the answer and its link without moving focus.
-    if(view==="lobby")app.querySelectorAll(".lobby-help,.guide-topic").forEach(panel=>{
-      panel.ontoggle=()=>{
-        if(!panel.open || !panel.isConnected)return;
-        const box=panel.getBoundingClientRect();
-        const bottom=(panel.querySelector(".guide-start") || panel).getBoundingClientRect().bottom;
-        const nav=app.querySelector(".desk-links");
-        const limit=nav && getComputedStyle(nav).position==="fixed" ? nav.getBoundingClientRect().top : innerHeight;
-        // Keep the question in place when possible. A fixed tab bar covers
-        // the end of the viewport even if the browser reports it in view.
-        if(box.top<0 || bottom>limit-4){
-          const shift=box.top>=0 && panel.classList.contains("guide-topic")?Math.min(box.top-4,bottom-limit+8):box.top;
-          window.scrollBy({top:shift,behavior:"instant"});
+    // Native details queues its toggle event. Position an opened answer on
+    // the open attribute change so the first frame is tappable above the bar.
+    const help=view==="lobby" && app.querySelector(".lobby-help");
+    if(help){
+      const observer=new MutationObserver(changes=>{
+        if(!help.isConnected || !help.open)return;
+        for(const {target:panel} of changes){
+          if(!panel.open)continue;
+          const box=panel.getBoundingClientRect();
+          const bottom=(panel===help?help.querySelector(".guide-start"):panel).getBoundingClientRect().bottom;
+          const nav=app.querySelector(".desk-links");
+          const limit=nav && getComputedStyle(nav).position==="fixed" ? nav.getBoundingClientRect().top : innerHeight;
+          if(box.top<0 || bottom>limit-4){
+            const shift=box.top>=0 && panel!==help?Math.min(box.top-4,bottom-limit+8):box.top;
+            window.scrollBy({top:shift,behavior:"instant"});
+          }
         }
-      };
-    });
+      });
+      observer.observe(help,{subtree:true,attributes:true,attributeFilter:["open"]});
+    }
     const reveal=app.querySelector(".trip-reveal");
     if(view==="trip" && reveal) reveal.ontoggle=()=>{
       if(reveal.open && reveal.isConnected) reveal.scrollIntoView({block:"nearest"});
@@ -1288,7 +1291,7 @@ SOFTWARE.
           });
         }
         else if(op==="retry") {window.GradedVocab.retry(vm.studyLang);actions.refreshGraded();}
-        else if(["sound","example","syllable","split","recap-sound"].includes(op)) actions.gradedSound(op,el.dataset.value);
+        else if(["sound","example","syllable","split","recap-sound"].includes(op)) actions.gradedSound(op,el.dataset.value,el);
         else actions.gradedAction(op,el.dataset.value);
       } else if (el.hasAttribute("data-picture-choice")) {
         actions.pictureChoice(Number(el.dataset.pictureChoice));
@@ -1357,6 +1360,7 @@ SOFTWARE.
       else {
         const act = el.dataset.action;
         if (act === "readKana") return actions.readKana(el);
+        if (act === "hearExample") return actions.hearExample(el);
         if (act === "studyExample") {
           actions.visitNotebook("preview");
           return;
@@ -1535,27 +1539,7 @@ SOFTWARE.
       if (feedback) {feedback.focus({preventScroll:true});feedback.scrollIntoView({block:"start",behavior:"instant"});}
       else document.getElementById("main").focus({ preventScroll: true });
     } else if (view === "words") {
-      const target = app.querySelector("[data-word-feedback], .word-exercise h2");
-      if (target) {
-        target.tabIndex = -1;
-        target.focus({preventScroll:true});
-        // A lookup or an on-screen keyboard may have scrolled the previous task away.
-        const task=app.querySelector(".voca-page, .word-exercise");
-        const top=task.getBoundingClientRect().top;
-        const head=app.querySelector(".masthead")?.getBoundingClientRect().bottom || 0;
-        const notebook=task.classList.contains("voca-page");
-        const next=notebook && target.matches("[data-word-feedback]") && target.querySelector('[data-action="nextWord"]');
-        if(next && innerWidth<=600 && innerHeight<=740){
-          // Make room for the answer before the fixed navigation. A long
-          // sentence keeps its opening line, even when it needs scrolling.
-          const bar=app.querySelector(".mobile-nav");
-          const limit=bar?.offsetHeight?bar.getBoundingClientRect().top:innerHeight;
-          const need=scrollY+next.getBoundingClientRect().bottom+10>limit;
-          const offset=need?Math.max(0,scrollY+top-head-5):0;
-          window.scrollTo({top:offset,behavior:"instant"});
-        } else if((notebook && scrollY>0) || top<head || top>window.innerHeight-100)
-          window.scrollTo({top:0,behavior:"instant"});
-      }
+      notebook.focusExercise(app);
     } else if (view === "quiz" && (position !== lastPosition || previousFeedbackFocus)) {
       const target = app.querySelector(
         vm.run && vm.run.grade ? ".answer-feedback" : ".question-card h1",

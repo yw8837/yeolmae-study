@@ -136,6 +136,16 @@ def capture_contrast(browser, url):
         p.evaluate("document.fonts.ready")
         assert not fail and p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),fail
         p.screenshot(path=DEST/"contrast-ja-390-light.png", animations="disabled")
+        summary=p.locator(".jp-usage summary")
+        # Use a pointer so a transient Android tap highlight is not captured.
+        summary.click()
+        expect(p.locator(".jp-usage[open]")).to_contain_text("이사하는 데 하루 걸렸어요.")
+        p.screenshot(path=DEST/"contrast-example-ja-390-light.png", animations="disabled")
+        summary.tap()
+        p.locator("[data-graded=next]").tap()
+        expect(p.locator(".retry-line")).to_contain_text("店は毎月一日に休みます。")
+        assert not fail and p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),fail
+        p.screenshot(path=DEST/"contrast-retry-ja-390-light.png", animations="disabled")
         print("GALLERY_CONTRAST_OK",flush=True)
     finally:
         ctx.close()

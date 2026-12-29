@@ -147,6 +147,7 @@ window.wordViews = function ({esc, icon, button, go, number}) {
     const {entry,mode,correct,input} = feedback;
     const sense=entry.lang==="ja" && !correct && !feedback.picked ? window.JapaneseAnswers?.contrast(entry,input) : null;
     const pronunciations=entry.lang==="ja"?window.JapaneseAnswers?.controls(entry,sense,esc,icon):"";
+    const count=pronunciations && !sense?window.JapaneseAnswers.alternatives(entry):"";
     const primary=entry.reading && entry.reading!==entry.term && !pronunciations?
       `<span lang="ja">${esc(entry.reading)}</span> · `:"";
     const illustration=pictureFor(entry);
@@ -159,11 +160,12 @@ window.wordViews = function ({esc, icon, button, go, number}) {
     const model = dictionary?entry.definition:mode === "check" ? entry.probe.replace("___", entry.term) : entry.example;
     const note=assemble && !correct && input?"달라진 철자를 확인해 보세요.":message;
     const next=mode==="browse"?"학습으로 돌아가기":feedback.session?.last?"한 판 결과":"다음 단어";
+    const finish=feedback.session?go(assemble?"마치기":"여기서 마치기","lobby","text-link voca-finish-link"):"";
     return `<article class="word-exercise" data-word-feedback tabindex="-1">
       <p class="word-feedback-status" role="status">${mode==="browse"?"":`<span class="buddy ${correct?"buddy-cheer":"buddy-look"}" aria-hidden="true"></span>`}${feedback.session?journey.status(note,feedback):note}</p>
       <div class="word-meaning">
         <div><div class="word-head"><h2 lang="${entry.lang}">${esc(entry.term)}</h2>
-          ${pronunciations?"":button(icon("sound")+'<span class="sr-only">발음 듣기</span>',"hearWord","button word-listen")}</div>
+          ${count?`<small class="jp-allowed">${count}</small>`:""}${pronunciations?"":button(icon("sound")+'<span class="sr-only">발음 듣기</span>',"hearWord","button word-listen")}</div>
           ${window.Spelling?.ipa(entry.term,entry.lang,true,entry.meaning) || ""}
           ${pronunciations || ""}${sense?"":`<p class="word-gloss">${primary}${esc(entry.meaning)}</p>`}</div>
         ${illustration}
@@ -175,9 +177,12 @@ window.wordViews = function ({esc, icon, button, go, number}) {
       ${dictionary?`${mode==="check"?'<p class="word-caption">7일 뒤 같은 뜻풀이로 확인했어요.</p>':""}<details class="word-original"><summary>등록된 표제어·동의 표기 ${number(entry.answers.length)}개</summary><p lang="${entry.lang}">${entry.answers.map(esc).join(" · ")}</p><p>이 항목에 실린 표기 중 하나를 쓰면 정답이에요.</p></details>` : ""}
       ${sense?"":feedback.picked?journey.prior(feedback):!correct && input ? assemble ? window.Spelling.contrast(input,entry.term,esc) : `<p class="muted word-caption">내가 쓴 답 · ${esc(input)}</p>` : ""}
       ${assemble?'<div class="assemble-slot"></div>':""}
-      <div class="word-actions">${assemble?'<button type="button" data-assemble class="button '+(correct?'secondary':'primary')+'">가리고 조립하기</button>':""}${button(next+" "+icon("arrow"),"nextWord",assemble&&!correct?"button secondary":"button primary")}${feedback.session?"":go("여기서 마치기","records","button quiet")}</div>
+      <div class="word-actions">
+        ${finish}${assemble?`<button type="button" data-assemble class="button ${correct?"secondary":"primary"}">철자 조립</button>`:""}
+        ${button(next+" "+icon("arrow"),"nextWord",assemble&&!correct?"button secondary":"button primary")}
+        ${feedback.session?"":go("여기서 마치기","records","button quiet")}
+      </div>
       ${original}
-      ${feedback.session?go("여기서 마치기","lobby","text-link voca-finish-link"):""}
       ${window.WordRound?.entry(entry.id)?'<p class="voca-audio-note" data-voice-status aria-live="polite">AI 합성 음성</p>':""}</article>`;
   }
   function lookup(entries,lang) {
@@ -289,5 +294,27 @@ window.wordViews = function ({esc, icon, button, go, number}) {
   function dueLinks(vm) {
     return vm.wordStats.map((s,i) => s.due && (["en","ja","ko"][i])===(vm.studyLang || "en") ? `<button type="button" class="word-due-link" data-open-words="${["en","ja","ko"][i]}">${["영어","일본어","국어"][i]} 단어 ${number(s.due)}개 복습하기 ${icon("arrow")}</button>` : "").join("");
   }
-  return {page, summary, dueLinks, bindDictionary, journey};
+  // Returning from a keyboard or a lookup can leave the task off screen.
+  // On small phones the level picker can scroll out, but keep the first
+  // line of the answer and its progress visible above a long explanation.
+  function focusExercise(app) {
+    const target=app.querySelector("[data-word-feedback], .word-exercise h2");
+    if(!target)return;
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    const task=app.querySelector(".voca-page, .word-exercise");
+    const top=task.getBoundingClientRect().top;
+    const head=app.querySelector(".masthead")?.getBoundingClientRect().bottom || 0;
+    const active=task.classList.contains("voca-page");
+    const actions=active && target.matches("[data-word-feedback]") && target.querySelector(".word-actions");
+    if(actions && innerWidth<=600){
+      const bar=app.querySelector(".mobile-nav");
+      const limit=bar?.offsetHeight?bar.getBoundingClientRect().top:innerHeight;
+      const crowded=scrollY+actions.getBoundingClientRect().bottom+8>limit;
+      const offset=crowded?Math.max(0,scrollY+top-head-5):0;
+      window.scrollTo({top:offset,behavior:"instant"});
+    } else if((active && scrollY>0) || top<head || top>innerHeight-100)
+      window.scrollTo({top:0,behavior:"instant"});
+  }
+  return {page, summary, dueLinks, bindDictionary, journey, focusExercise};
 };
