@@ -12,10 +12,10 @@ START = datetime(2026, 12, 15, 3, tzinfo=timezone.utc)
 OBSERVE = """window.hearEnded=[];window.hearPlaying=[];
 const oldPlay=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){
-  const uri=this.src;
+  const uri=window.lastHeardSource=this.src;
   const info=()=>({file:uri.startsWith('data:')?Object.keys(window.portablePhraseSounds || {}).find(
     id=>window.portablePhraseSounds[id]===uri)||"inline":new URL(uri).pathname.split('/').pop().split('.')[0],
-    speed:this.playbackRate, pitch:this.preservesPitch});
+    speed:this.playbackRate, pitch:this.preservesPitch, sample:uri===window.expectedSample});
   this.addEventListener("playing",()=>hearPlaying.push(info()),{once:true});
   this.addEventListener("ended",()=>hearEnded.push(info()),{once:true});
   return oldPlay.call(this);
@@ -126,6 +126,28 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         expect(f(".ear-glance button")).to_have_count(3 if lang=="ko" else 5)
         geometry()
         snap("preview")
+        preview=f(".ear-glance strong").all_text_contents()
+        planned=page.evaluate("""([p,lang])=>ListeningDeck.wordBatch(p,lang,0,"words","2026-12-15").batch.map(e=>e.term)""",
+                              [profile(),lang])
+        assert preview==planned
+        if full:
+            # The cards stay in teaching order. Only the next listening prompts move.
+            # Compare each displayed word with the media file that really ended.
+            for index,term in enumerate(preview):
+                target=page.evaluate("""([lang,term])=>{
+                  const word=GradedVocab.deck(lang,0).find(e=>e.term===term);
+                  const ipa=lang==="en"?Spelling.pronunciation(term,word.meaning):undefined;
+                  window.expectedSample=lang==="ko"?(window.youngClips?.[term] || window.youngStarterClips?.[term]):
+                    WordSounds.clip(word.reading || term,lang,false,false,ipa);
+                  return Boolean(expectedSample);
+                }""",[lang,term])
+                assert target,(lang,term)
+                op("sample").nth(index).tap()
+                wait_until(page,"n=>hearEnded.length>n",arg=index)
+                assert page.evaluate("hearEnded.at(-1).sample"),(lang,term)
+            assert page.evaluate("hearPlaying.length===hearEnded.length") and len(preview)==len(planned)
+            page.evaluate("()=>{hearEnded.length=hearPlaying.length=0;delete window.expectedSample}")
+            print("LISTEN_PREVIEW_OK",lang,len(planned),"samples match the displayed words",flush=True)
         tap("ask")
         expect(op("choice")).to_have_count(3)
         expect(op("check")).to_be_disabled()
@@ -461,8 +483,20 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
       return {label:lang==="ko"?term:e.meaning,id:e.id};
     })""",[lang,terms])
 
-    def choose(i, miss=False):
+    asked=[]
+    def choose(wanted=None, miss=False):
         expect(op("choice")).to_have_count(3)
+        # Solve from the actual audio source. The on-screen teaching order
+        # must no longer be sufficient to pass.
+        i=page.evaluate("""([lang,terms])=>terms.findIndex(term=>{
+          const word=GradedVocab.deck(lang,0).find(e=>e.term===term);
+          const ipa=lang==="en"?Spelling.pronunciation(term,word.meaning):undefined;
+          const src=lang==="ko"?(window.youngClips?.[term] || window.youngStarterClips?.[term]):
+            WordSounds.clip(word.reading || term,lang,false,false,ipa);
+          return src && src===window.lastHeardSource;
+        })""",[lang,terms])
+        assert i>=0 and (wanted is None or i==wanted),(lang,terms,i,wanted)
+        asked.append(i)
         choices=op("choice").evaluate_all("els=>els.map(e=>e.getAttribute('aria-label')||e.textContent.trim())")
         assert len(set(choices))==3, choices
         correct=choices.index(keys[i]["label"])
@@ -476,20 +510,23 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
         tap("next")
         return correct
 
-    first=choose(0, True)
-    for index in range(1,size):
-        choose(index)
+    first=choose(miss=True)
+    missed=asked[0]
+    for _ in range(1,size):
+        choose()
+    assert sorted(asked)==list(range(size)) and asked!=sorted(asked)
+    print("LISTEN_RECALL_ORDER_OK",lang,size,"sound questions differ from lesson",flush=True)
     score=f"{size-1} / {size}"
     done(score)
     snap("word-result")
     record=profile()["listenPractice"][band]
     assert record["last"]["ids"]==[key["id"] for key in keys]
     assert record["last"]["hits"]==size-1 and record["last"]["heard"]==size
-    assert record["serial"]==1 and list(record["pending"])==[keys[0]["id"]]
+    assert record["serial"]==1 and list(record["pending"])==[keys[missed]["id"]]
     assert profile().get("gradedVocab")==before.get("gradedVocab")
     tap("retry")
     expect(f(".ear-position")).to_contain_text("1 / 1")
-    assert choose(0)!=first
+    assert choose(missed)!=first
     done(score)
     expect(f(".ear-result-list")).to_contain_text("다시 맞힘")
     expect(op("retry")).to_have_count(0)
@@ -509,14 +546,27 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
     page.reload(wait_until="domcontentloaded",timeout=60000)
     home()
     expect(op("word-review")).to_contain_text("단어 1개")
+    tap("words")
+    expect(f(".ear-glance strong")).to_have_count(size)
+    next_words=f(".ear-glance strong").all_text_contents()
+    assert set(terms).isdisjoint(next_words), (terms,next_words)
+    tap("menu")
+    expect(op("word-review")).to_contain_text("단어 1개")
+    assert profile()["listenPractice"][band]==record
     tap("word-review")
     expect(f(".ear-position")).to_contain_text("1 / 1")
-    choose(0)
+    choose(missed)
     done("1 / 1")
     later=profile()["listenPractice"][band]
-    assert later["serial"]==2 and not later["pending"] and later["last"]["ids"]==[keys[0]["id"]]
+    assert later["serial"]==2 and not later["pending"] and later["last"]["ids"]==[keys[missed]["id"]]
     assert later["last"]["day"]!=record["last"]["day"]
-    tap("exit")
+    assert profile()["listenResume"][band]==record["last"]["ids"][-1]
+    tap("more")
+    expect(f(".ear-glance strong")).to_have_count(size)
+    assert f(".ear-glance strong").all_text_contents()==next_words
+    closed()
+    page.reload(wait_until="domcontentloaded",timeout=60000)
+    expect(f(".page-lobby")).to_be_visible()
     f('.desk-links [data-go="records"]').tap()
     summary=f('.sound-record [data-listen-start="words"]')
     expect(summary).to_contain_text("듣고 그림 찾기" if young else "듣고 뜻 찾기")
@@ -526,6 +576,8 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
     snap("history")
     summary.tap()
     expect(op("sample")).to_have_count(size)
+    assert f(".ear-glance strong").all_text_contents()==next_words
+    print("WORD_RESUME_OK",band,"new preview preserved across one-word review, reload and records",flush=True)
     closed()
     assert profile()["listenPractice"][band]==later
     f('.wordmark[data-go="lobby"]').tap()

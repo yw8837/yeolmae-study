@@ -327,6 +327,57 @@ public final class Checks extends Instrumentation {
         report("ANDROID_RECITE_OK three touch sentences, hidden answer, reveal and unchanged first score");
     }
 
+    private void wordListening() throws Exception {
+        // Solve from the clip that actually ended, never the preview position.
+        visit("?lang=ja", "[data-listen-start='shelf']");
+        press("[data-listen-start='shelf']");
+        until("document.querySelector('.ear-level select')?.value==='0'");
+        until("document.querySelector('.ear-level select').offsetHeight>=44");
+        until("document.querySelector('[data-ear=auto]')?.getAttribute('aria-checked')==='false'");
+        press("[data-ear=words]");
+        String cards = "Array.from(document.querySelectorAll('.ear-glance strong'),e=>e.textContent)";
+        until(cards + ".length===5");
+        JSONArray lesson = new JSONArray(read(cards + ".map(term=>{"
+            + "const e=GradedVocab.deck('ja',0).find(d=>d.term===term);"
+            + "return {term,gloss:e.meaning,path:new URL(WordSounds.clip(e.reading||term,'ja')).pathname};})"));
+        JSONArray paths = new JSONArray(), terms = new JSONArray();
+        for (int i=0; i<5; i++) {
+            JSONObject item=lesson.getJSONObject(i);
+            paths.put(item.getString("path"));
+            terms.put(item.getString("term"));
+        }
+        String choices = paths.toString();
+        boolean different=false;
+        boolean[] visited=new boolean[5];
+        press("[data-ear=ask]");
+        for (int i=0; i<5; i++) {
+            until("document.querySelectorAll('[data-ear=choice]').length===3");
+            until("document.querySelector('[data-ear=check]').disabled");
+            int begin=Integer.parseInt(read("qaPlayback.count()"));
+            play("[data-ear=play]", choices.substring(1,choices.length()-1));
+            int key=Integer.parseInt(read(choices+".indexOf(qaPlayback.result("+begin+","+choices+").path)"));
+            if (key<0 || key>=5 || visited[key]) throw new AssertionError("Unexpected repeated word");
+            visited[key]=true;
+            different |= key != i;
+            JSONObject item=lesson.getJSONObject(key);
+            int at=Integer.parseInt(read("Array.from(document.querySelectorAll('[data-ear=choice]'))"
+                + ".findIndex(e=>e.textContent.trim()==="+JSONObject.quote(item.getString("gloss"))+")"));
+            if (at<0) throw new AssertionError("Missing meaning of heard word");
+            press("[data-ear=choice][data-i='" + at + "']");
+            until("!!document.querySelector('[data-ear=check]:enabled')");
+            press("[data-ear=check]");
+            until("document.querySelector('.ear-term strong')?.textContent==="+JSONObject.quote(item.getString("term")));
+            until("!!document.querySelector('[data-ear=next]:enabled')");
+            press("[data-ear=next]");
+        }
+        if (!different) throw new AssertionError("Question order reproduced preview order");
+        until("document.querySelector('.ear-cheer h2')?.textContent.includes('첫 답 5 / 5')");
+        press("[data-ear=more]");
+        until(cards + ".length===5 && " + cards + ".every(t=>!"+terms+".includes(t))");
+        press("[data-ear=exit]");
+        report("ANDROID_WORD_LISTEN_OK five heard words in a new order and five distinct next words");
+    }
+
     private void youngKorean() throws Exception {
         visit("?lang=ko", "#trial-round .primary");
         until("document.querySelector('#desk-level')?.value==='0'");
@@ -386,6 +437,7 @@ public final class Checks extends Instrumentation {
             japaneseListening();
             cafeOrder();
             speakAfterListening();
+            wordListening();
             visit("?lang=en#basics", ".alphabet-demo");
             for (String word : new String[]{"A", "apple"}) {
                 play(".alphabet-demo [data-sound='" + word + "']", "new URL(hangulAudio.clipFor('" + word + "','en')).pathname");

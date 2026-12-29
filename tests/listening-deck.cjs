@@ -190,6 +190,58 @@ function exerciseLines(lang,level,unique){
   assert.equal(game.sentence(lang,level,"phrase-ja0-33"),null);
   assert.equal(game.sentence(lang,level,"toString"),null);
 }
+// A learner with just one completed vocabulary set must be able to keep
+// listening, through the menu or the result screen, without an A/B loop.
+function rotation(lang,level,all,size){
+  const band=lang+level;
+  const seed=all.slice(0,size).map(e=>e.id);
+  const group=all.slice(0,size);
+  for(const source of [()=>0,()=>0.99999,random]){
+    const test=game.recallOrder(group,source);
+    assert.notDeepEqual(test,group);
+    assert.deepEqual(new Set(test),new Set(group));
+    assert.deepEqual(group.map(e=>e.id),seed,"the preview order changed");
+  }
+  const p={};
+  api.select(p,lang,level);
+  p.gradedVocab.runs[band]={phase:"done",queue:seed,missed:[],size};
+  for(const mode of ["words","more"]){
+    const seen=new Set();
+    let prev=[];
+    p.listenPractice={};
+    for(let i=0;i<=Math.ceil(all.length/size);i++){
+      const from=mode==="more" && prev.length?prev:[];
+      const result=game.wordBatch(p,lang,level,i?mode:"words",day,from);
+      const ids=result.batch.map(e=>e.id);
+      assert.equal(ids.length,size,band);
+      assert.equal(new Set(ids).size,size);
+      assert(!ids.some(id=>prev.includes(id)),band+" repeated its previous set in "+mode);
+      for(const id of ids){
+        if(seen.size<all.length)assert(!seen.has(id),band+" repeated too soon: "+id);
+        seen.add(id);
+      }
+      p.listenPractice[band]={serial:i+1,last:{day,ids,hits:size,heard:size},pending:{}};
+      prev=ids;
+    }
+    assert.equal(seen.size,all.length,band);
+  }
+  // Yesterday's miss is checked by ear. Today's miss is not due yet.
+  // Neither may be revealed on a free-play preview or used as a distractor.
+  const blocked=[seed[0],seed[1]];
+  p.listenPractice[band]={serial:1,last:{day:before,ids:seed,hits:size-2,heard:size},
+    pending:{[seed[0]]:before,[seed[1]]:day}};
+  const hold=all.slice(size,size+2).map(e=>e.id);
+  p.gradedVocab.paused={[band]:{queue:hold}};
+  const snapshot=JSON.stringify(p);
+  for(const mode of ["words","more"]){
+    const {batch,available}=game.wordBatch(p,lang,level,mode,day);
+    assert.equal(batch.length,size);
+    assert(available.concat(batch).every(e=>![...blocked,...hold].includes(e.id)),band);
+  }
+  const retry=game.wordBatch(p,lang,level,"review",day);
+  assert.deepEqual(retry.batch.map(e=>e.id),[blocked[0]]);
+  assert.equal(snapshot,JSON.stringify(p));
+}
 async function main(){
   let bands=0, total=0;
   const unique=new Set();
@@ -202,6 +254,7 @@ async function main(){
       const shelf=game.shelf(lang,level);
       assert.equal(shelf.situations,{ko:[2,3,4,5,6,8,9],en:[2,3,4,5,6,8,9,10,11,12],ja:[2,3,4,7,8,9]}[lang].includes(level),band);
       assert.equal(shelf.meaningFirst,{ko:[0,4,5,6,9],en:[4,5,6,10,11,12],ja:[2,3,4,7,8,9]}[lang].includes(level),band);
+      rotation(lang,level,all,api.batchSize(p,lang));
       const first=game.wordBatch(p,lang,level,"words",day);
       assert(first.batch.length===api.batchSize(p,lang));
       assert.deepEqual(first.batch,all.slice(0,first.batch.length));
@@ -238,6 +291,7 @@ async function main(){
     }
   }
   assert.equal(bands,33);
+  console.log("LISTEN_ROTATION_OK",bands,"levels, full cycles from menu and result, pending words hidden");
   assert.equal(unique.size,264);
   const here=api.getEntry("en/here"),hear=api.getEntry("en/hear");
   assert(here && hear);

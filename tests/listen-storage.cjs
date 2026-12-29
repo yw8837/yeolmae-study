@@ -87,10 +87,67 @@ function fixture({locks = true, failRead = false, loaded = true, sentences = tru
 const row = (id, answer = "hit") => ({id, answer});
 const otherProgress = profile => { const result = clone(profile); delete result.days; delete result.listenPractice; return result; };
 
+// Finishing yesterday's one-word review must not replace the position
+// of an entire five-word lesson. This has to survive a closed tab and backup.
+async function reviewPosition(ids) {
+  const h=fixture(), game=library.window.ListeningDeck;
+  const first=ids.slice(0,5), second=ids.slice(5,10);
+  const current=owner=>Array.from(game.wordBatch(owner,"en",0,"words",h.day()).batch,e=>e.id);
+  assert.equal((await h.save(first.map((id,i)=>row(id,i<2?"miss":"hit")))).ok,true);
+  const initial=h.snapshot();
+  h.advance(1);
+  assert.deepEqual(current(h.owner),second);
+  const review={keepPlace:true};
+  assert.equal((await h.save([row(first[0])],review)).ok,true);
+  assert.deepEqual(current(h.owner),second,"a one-item review reset the word bank");
+  h.reload();
+  assert.deepEqual(current(h.owner),second);
+  assert.equal((await h.save([row(first[1])],review)).ok,true);
+  assert.deepEqual(current(h.owner),second,"a second review reset the word bank");
+  const saved=h.snapshot();
+  assert.equal(saved.profiles[0].listenResume.en0,first.at(-1));
+  assert.deepEqual(saved.profiles[0].listenPractice.en0.last.ids,[first[1]]);
+  const restored=fixture({loaded:false});
+  assert.equal((await restored.cloud.restore(saved)).ok,true);
+  assert.deepEqual(current(restored.owner),second);
+  const copy=fixture();
+  assert.equal((await copy.cloud.restore(saved)).ok,true);
+  assert.deepEqual(current(copy.owner),second);
+  assert.equal((await copy.save(second.map(id=>row(id)))).ok,true);
+  assert.equal(copy.owner.listenResume,undefined);
+  assert.deepEqual(current(copy.owner),ids.slice(10,15));
+  // A pinned location cannot refer to another band, a phrase, or no record.
+  for(const value of [null,[],{en0:"en/missing"},{en0:1},{en0:first},
+    {en0:vocab.deck("en",1)[0].id},{ko0:vocab.deck("ko",0)[0].id},
+    {"phrases-en0":"phrase-en0-01"}]){
+    const invalid=clone(saved);
+    invalid.profiles[0].listenResume=value;
+    assert.equal((await h.cloud.restore(invalid)).reason,"invalid");
+    assert.deepEqual(h.snapshot(),saved);
+  }
+  for(const locks of [true,false]){
+    const f=fixture({locks});
+    assert.equal((await f.cloud.restore(initial)).ok,true);
+    f.advance(1);
+    const before=f.snapshot();
+    f.control.failWrite=true;
+    assert.equal((await f.save([row(first[0])],review)).reason,"storage");
+    assert.deepEqual(f.snapshot(),before);
+    f.control.failWrite=false;
+    assert.equal((await f.save([row(first[0])],review)).ok,true);
+    const midway=f.snapshot();
+    f.control.failWrite=true;
+    assert.equal((await f.save(second.map(id=>row(id)))).reason,"storage");
+    assert.deepEqual(f.snapshot(),midway);
+  }
+  console.log("LISTEN_POSITION_OK first miss, second review, reload, backup, bad band, rollback");
+}
+
 async function main() {
   for (const lang of ["ko", "en", "ja"]) await vocab.loadCore(lang);
   const ids = Array.from(vocab.deck("en", 0), entry => entry.id);
   assert.ok(ids.length >= 40, "queue-cap tests need an actual 40-word band");
+  await reviewPosition(ids);
   const h = fixture();
   assert.equal(h.cloud.hasProgress(), false);
   await h.actions.startPath("english", 0, "lesson"); await h.actions.go("lobby");
@@ -203,7 +260,7 @@ async function main() {
     [row("en/unknown")], [row(vocab.deck("ja", 0)[0].id)], [row(vocab.deck("en", 1)[0].id)]]) {
     assert.equal((await bad.save(rows)).ok, false); assert.deepEqual(bad.snapshot(), untouched);
   }
-  for (const override of [{lang: "ja"}, {lang: "fr"}, {level: 1}, {level: -1}, {level: "0"}, {level: 0.5},
+  for (const override of [{keepPlace:1},{keepPlace:"yes"},{lang: "ja"}, {lang: "fr"}, {level: 1}, {level: -1}, {level: "0"}, {level: 0.5},
     {day: "2026-12-28"}, {day: "2026-02-30"}, {day: "2026-12-30"}, {day: null},
     {serial: 1}, {serial: -1}, {serial: 0.5}, {serial: "0"}, {serial: null}]) {
     assert.equal((await bad.save([row(ids[0])], override)).ok, false); assert.deepEqual(bad.snapshot(), untouched);
@@ -692,4 +749,52 @@ async function counter(){
   console.log("COUNTER_STORAGE_OK 9 slots, saved transcript, resume, first score, retry, quota rollback, malformed/legacy data, two devices");
 }
 
-main().then(phrases).then(comprehension).then(bookmarks).then(counter).catch(error => { console.error(error); process.exitCode = 1; });
+// Try every possible first mistake in the real curriculum. The very next
+// lesson should be identical before and after a review and a full reload.
+async function allWordReviews(){
+  const game=library.window.ListeningDeck;
+  let count=0, levels=0, cases=0;
+  for(const lang of ["ko","en","ja"]){
+    const name="graded-ref-"+lang;
+    vm.runInContext(read(name),library,{filename:name+".js"});
+    await vocab.load(lang);
+    for(let level=0;level<vocab.labels[lang].length;level++){
+      const band=lang+level, all=vocab.deck(lang,level);
+      levels++;
+      const probe=fixture();
+      await probe.tier(lang,level);
+      const size=vocab.batchSize(probe.owner,lang);
+      const expected=Array.from(all.slice(size,2*size),e=>e.id);
+      const first=Array.from(all.slice(0,size),e=>e.id);
+      for(const missed of first){
+        const p=fixture();
+        await p.tier(lang,level);
+        assert.equal((await p.save(first.map(id=>row(id,id===missed?"miss":"hit")))).ok,true,band);
+        p.advance(1);
+        const next=mode=>Array.from(game.wordBatch(p.owner,lang,level,mode,p.day()).batch,e=>e.id);
+        assert.deepEqual(next("words"),expected,band);
+        const due=next("review");
+        assert.deepEqual(due,[missed]);
+        assert.equal((await p.save([row(missed)],{keepPlace:true})).ok,true);
+        p.reload();
+        assert.deepEqual(next("review"),[],band);
+        for(const mode of ["words","more"]){
+          assert.deepEqual(next(mode),expected,[band,missed].join(" "));
+          count++;
+        }
+        assert.equal((await p.save(expected.map(id=>row(id)))).ok,true,band);
+        p.reload();
+        assert.equal(p.owner.listenResume,undefined);
+        assert.deepEqual(next("words"),Array.from(all.slice(2*size,3*size),e=>e.id));
+        cases++;
+      }
+    }
+  }
+  assert.equal(levels,33);
+  assert.equal(cases,163);
+  assert.equal(count,cases*2);
+  console.log("AFTER_REVIEW_CONTINUITY_OK",levels,"levels,",cases,"possible first misses,",count,"continuations");
+}
+
+main().then(phrases).then(comprehension).then(bookmarks).then(counter)
+  .then(allWordReviews).catch(error => { console.error(error); process.exitCode = 1; });

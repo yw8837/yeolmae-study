@@ -431,7 +431,7 @@ for path,value in outputs().items():
         target.writelines(text_blocks(value))
     pending.replace(path)
 archive=root/'열매스터디-배포.zip'
-package_files=['site/'+n for n in assets+['sw.js','_headers','_redirects']]+['wrangler.jsonc','README.md','docs/배포.md','docs/학습설계.md','docs/이용권과첫학습.md']
+package_files=['site/'+n for n in assets+['sw.js','_headers','_redirects']]+['wrangler.jsonc','README.md','docs/사용법.md','docs/배포.md','docs/학습설계.md','docs/이용권과첫학습.md']
 # Ship the reproducible sources and checks (including tests/young-audio.py) alongside the deployable site.
 package_files += [path.relative_to(root).as_posix() for folder in ('tools','tests')
                   for path in sorted((root/folder).iterdir()) if path.suffix in ('.py','.cjs','.mjs','.js','.capnp')]

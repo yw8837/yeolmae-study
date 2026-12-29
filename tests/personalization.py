@@ -48,6 +48,14 @@ def verify(browser, url):
     wait_until(page,"studyCloudLocal.snapshot().profiles[0].flashCards.ja?.level===4")
     page.reload()
     expect(page.locator("#flash-level")).to_have_value("4")
+    # The level the learner just picked must also drive the listening shelf.
+    # Opening a different listening level must never discard unfinished cards.
+    listen='[data-listen-start="shelf"]'
+    picker=page.get_by_role("combobox",name="듣기와 어휘 단계")
+    tap(listen)
+    expect(picker).to_have_value("4")
+    expect(page.locator('[data-ear="story"]').first).to_contain_text("계획을 다시 살필 때")
+    tap('[data-ear="exit"]')
     for width,height in [(320,568),(360,800),(390,844),(768,1024),(1280,800)]:
         page.set_viewport_size(dict(width=width,height=height))
         rect=page.locator("#trial-round .primary").bounding_box()
@@ -64,6 +72,52 @@ def verify(browser, url):
     wait_until(page,"studyCloudLocal.snapshot().profiles[0].flashCards.ja['4'].pos===1")
     expected=page.locator(".flash-sheet h2").inner_text()
     home()
+    cards=profile()["flashCards"]["ja"]
+    tap(listen)
+    expect(picker).to_have_value("4")
+    for index in (0,9,1):
+        picker.select_option(str(index))
+        wait_until(page,"i=>studyCloudLocal.snapshot().profiles[0].gradedVocab.levels.ja===i",arg=index)
+        expect(picker).to_be_enabled()
+        expect(picker).to_be_focused()
+        if index==0:
+            expect(page.locator('[data-ear="scene"]').first).to_contain_text("잠깐 들른 곳")
+        if index==9:
+            expect(page.locator('[data-ear="story"]').first).to_contain_text("계획을 다시 살필 때")
+        assert profile()["flashCards"]["ja"]==cards
+    tap('[data-ear="exit"]')
+    expect(page.locator("#flash-level")).to_have_value("4")
+    expect(page.locator(listen)).to_contain_text("N4 초급")
+    page.reload()
+    tap(listen)
+    expect(picker).to_have_value("1")
+    tap('[data-ear="exit"]')
+    tap("#trial-round .primary")
+    expect(page.locator(".flash-sheet h2")).to_have_text(expected)
+    home()
+    assert profile()["gradedVocab"]["levels"]["ja"]==1
+    # The in-card control is a separate way of making an explicit choice.
+    # Opening an old card alone did not switch listening back to N1.
+    tap("#trial-round .primary")
+    flash_level=page.get_by_role("combobox",name="단어 단계",exact=True)
+    for index in (2,4):
+        expect(flash_level).to_be_enabled()
+        flash_level.select_option(str(index))
+        wait_until(page,"""i=>{
+          const p=studyCloudLocal.snapshot().profiles[0];
+          return p.flashCards.ja.level===i && p.gradedVocab.levels.ja===i
+        }""",arg=index)
+        expect(flash_level).to_be_enabled()
+        if index==4:
+            expect(page.locator(".flash-sheet h2")).to_have_text(expected)
+        home()
+        tap(listen)
+        expect(picker).to_have_value(str(index))
+        tap('[data-ear="exit"]')
+        if index!=4:
+            tap("#trial-round .primary")
+    assert profile()["flashCards"]["ja"]["4"]==cards["4"]
+    print("LISTEN_LEVEL_OK pinned N1, shelf and in-card change, independent card resume",flush=True)
     choose_language(page,"ko")
     expect(page.locator(".picture-entry")).to_contain_text("한글")
     expect(page.locator("#desk-level")).to_be_visible()

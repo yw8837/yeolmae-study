@@ -206,6 +206,11 @@
   const validListenPins=value=>value===undefined || (plain(value) &&
     Object.entries(value).every(([key,pin])=>listenBand(key)?.phrases && plain(pin) &&
       Object.keys(pin).length===2 && validPostcardDay(pin.day) && validListenId(pin.id,key)));
+  // An intervening review changes the latest score but must not rewind the
+  // next lesson. Only hold the last word id, only while resuming a detour.
+  const validListenResume = (value,practice) => value===undefined || (plain(value) &&
+    Object.entries(value).every(([band,id])=>listenBand(band)?.phrases===false &&
+      Object.hasOwn(practice || {},band) && validListenId(id,band)));
   const validListenPractice = value => value === undefined || (plain(value) &&
     Object.entries(value).every(([band,record]) => listenBand(band) && plain(record) &&
       Object.keys(record).length===3+Number(listenBand(band).phrases && record.solved!==undefined) &&
@@ -364,7 +369,8 @@
         (p.picnicDays !== undefined && (!Array.isArray(p.picnicDays) || !p.picnicDays.every(dateKey) ||
           new Set(p.picnicDays).size !== p.picnicDays.length)) ||
         !validPostcards(p.postcards) || !validPostcardRecall(p.postcardRecall) || !validCounter(p.counterDays) ||
-        !validListenPractice(p.listenPractice) || !validListenPins(p.listenPins) || !validStoryChecks(p.storyChecks) || !validStoryHints(p.storyHints) ||
+        !validListenPractice(p.listenPractice) || !validListenResume(p.listenResume,p.listenPractice) ||
+        !validListenPins(p.listenPins) || !validStoryChecks(p.storyChecks) || !validStoryHints(p.storyHints) ||
         (p.cafePractice !== undefined && (!plain(p.cafePractice) || !dateKey(p.cafePractice.day) ||
           !validCount(p.cafePractice.lesson) || p.cafePractice.lesson >= 6 || Object.keys(p.cafePractice).length !== 2)) ||
         (p.cafeHistory !== undefined && !window.Cafe.valid(p.cafeHistory)) ||
@@ -1545,6 +1551,7 @@
           !validPostcardDay(data.day) || data.day!==day || !validCount(data.serial) || data.serial>=Number.MAX_SAFE_INTEGER ||
           !Array.isArray(data.rows) || data.rows.length<1 || data.rows.length>5) return {ok:false};
         const phrases=data.rows.some(row=>typeof row?.id==="string" && row.id.startsWith("phrase-"));
+        if(data.keepPlace!==undefined && (phrases || typeof data.keepPlace!=="boolean"))return {ok:false};
         listenKey=(phrases?"phrases-":"")+data.lang+data.level;
         if((p.listenPractice?.[listenKey]?.serial || 0)!==data.serial || data.rows.length>(phrases?3:5) ||
           !Array.from(data.rows).every(row=>plain(row) && typeof row.id==="string" &&
@@ -1562,7 +1569,7 @@
       if(kind==="postcardRecall" && (!Number.isInteger(data.spot) || data.spot<0 || data.spot>=4 ||
         typeof data.correct!=="boolean" || !validPostcardDay(data.due) || data.due>=day ||
         p.postcardRecall?.[data.lang]?.[4*data.index+data.spot]!==data.due)) return {ok:false};
-      const {days,picnicDays,cafePractice,cafeHistory,signTrips,postcards,postcardRecall,listenPractice,listenPins,storyChecks,storyHints}=p;
+      const {days,picnicDays,cafePractice,cafeHistory,signTrips,postcards,postcardRecall,listenPractice,listenResume,listenPins,storyChecks,storyHints}=p;
       // Retry a failed write under the existing Web Lock only when the saved
       // profile is unchanged. A failed initial read never sets failedWriteBase.
       if(["signs","cafe","postcard","postcardRecall","listen","listen-pin","story","story-help","counter"].includes(kind) && !writable && failedWriteBase && failedWriteBase===raw) {
@@ -1628,6 +1635,15 @@
       } else if(kind==="listen") {
         const band=listenKey, pending={...listenPractice?.[band]?.pending};
         const phrases=band.startsWith("phrases-"), solved=new Set(listenPractice?.[band]?.solved || []);
+        if(!phrases){
+          const resume=listenResume?.[band] || listenPractice?.[band]?.last.ids.at(-1);
+          if(data.keepPlace && resume)p.listenResume={...listenResume,[band]:resume};
+          else if(listenResume?.[band]){
+            p.listenResume={...listenResume};
+            delete p.listenResume[band];
+            if(!Object.keys(p.listenResume).length)delete p.listenResume;
+          }
+        }
         const pin=listenPins?.[band];
         if(pin && pin.day<day && data.rows.some(row=>row.id===pin.id && row.answer!=="read")){
           p.listenPins={...listenPins};
@@ -1707,6 +1723,8 @@
         else delete p.storyChecks;
         if(listenPins) p.listenPins=listenPins;
         else delete p.listenPins;
+        if(listenResume) p.listenResume=listenResume;
+        else delete p.listenResume;
         if(listenPractice) p.listenPractice=listenPractice;
         else delete p.listenPractice;
       }};
@@ -1745,14 +1763,18 @@
       p.gradedVocab.practiceDays=days;
       (p.startModes ??= {})[lang]=preference;
     }),
-    deskLevel: (level,flash=false) => change(p=>{
+    deskLevel: (level,flash=false,listener=null) => change(p=>{
       if(view!=="lobby" || !Number.isInteger(level) || !window.GradedVocab.labels[p.studyLang][level]) return;
+      if(listener && (p!==listener.owner || !listener.active()))return;
       if(flash) {
         const state=((p.flashCards ??= {})[p.studyLang] ??= {});
         state.level=level;
         state.last="flash";
-      } else window.GradedVocab.select(p,p.studyLang,level);
-    }),
+      }
+      // A level picked on the home screen also sets the listening material.
+      // Keep every saved card set and each unfinished quiz under its own band.
+      window.GradedVocab.select(p,p.studyLang,level);
+    },!listener),
     openGraded: level => change(p => {
       window.GradedVocab.select(p,p.studyLang,level);
       go("graded");
@@ -1779,7 +1801,14 @@
       if(flashCards || matches.length || !owner.days.includes(date())) return Promise.resolve(change(p=>{
         if(p!==owner || raw!==base || p.studyLang!==lang ||
             (intent && (raw!==intent.base || (db.owner || "")!==intent.owner))) return;
-        if(flashCards && window.Flash?.valid(flashCards)) p.flashCards=JSON.parse(JSON.stringify(flashCards));
+        if(flashCards && window.Flash?.valid(flashCards)){
+          const next=flashCards[lang]?.level;
+          // Flipping, rating or resuming an old card must not change the level
+          // deliberately chosen in listening. Only a change of the select does.
+          if(!term && view==="flash" && next!==p.flashCards?.[lang]?.level)
+            window.GradedVocab.select(p,lang,next);
+          p.flashCards=JSON.parse(JSON.stringify(flashCards));
+        }
         const day=intent?.day || date();
         if(term && !p.days.includes(day)) p.days.push(day);
         for(const entry of matches) memory.noteExposure(p,entry.id,intent?.at || Date.now());

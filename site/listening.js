@@ -46,7 +46,7 @@
       <button type="button" data-listen-start="shelf" aria-haspopup="dialog">듣고 풀기 ${icon("arrow")}</button></header>
       <ul>${entries.join("")}</ul></section>`;
   }
-  function invite(vm,icon,esc,where){
+  function invite(vm,icon,esc,where,cardLevel=null){
     const {profile:p,studyLang:lang,today}=vm, level=vocab.levelFor(p,lang);
     const words=amount(p,lang,level,today,false), phrases=amount(p,lang,level,today,true);
     const checks=deck.stories(p,lang,level,today);
@@ -78,22 +78,24 @@
     const suggestion=cafe?window.DrinkCounter?.recommend(p,lang,today).title || (young?"그림 · 주문 받기":"단어 · 주문 받기"):
       meaningFirst?"내용 맞히기":"상황별 문장";
     const hint=pick?"내가 고른 문장":due?"놓친 소리 "+due+"개":checks.list.some(s=>s.alternate && s.variant===2)?"달라진 내용 듣기":checks.list.some(s=>s.alternate)?"다른 질문 듣기":suggestion;
+    const separate=cardLevel!==null && cardLevel!==level;
+    const prefix=separate?esc(vocab.labels[lang][level])+" · ":"";
     return `<button type="button" class="mini-invite" data-listen-start="shelf" aria-haspopup="dialog">
-      <i class="sleeve" aria-hidden="true"></i><span>듣고 풀기</span><small>${hint}</small></button>`;
+      <i class="sleeve" aria-hidden="true"></i><span>듣고 풀기</span><small>${prefix}${hint}</small></button>`;
   }
   let current;
   function dispose(){current?.close(false);}
-  function open(trigger,vm,actions,{esc,icon}){
+  function open(trigger,vm,actions,{esc,icon,levelOptions}){
     if(current || !trigger.isConnected)return;
-    const {profile:p,studyLang:lang}=vm, level=vocab.levelFor(p,lang);
-    const young=lang==="ko" && !level, guestKorean=lang==="ko" && level>=7;
+    const {profile:p,studyLang:lang}=vm;
+    let level,label,young,guestKorean,situations,meaningFirst,meaning;
     // A quiet train ride can span several rounds. Never enable the speaker
     // in another tab or overwrite the profile's vocabulary preference here.
     const quietKey="yeolmae-listening-quiet";
     let automatic=p.gradedVocab?.readAloud!==false;
     try{if(sessionStorage.getItem(quietKey)==="1")automatic=false;}catch{ /* dialog only */ }
     const started=actions.today(), start=keyOf(trigger);
-    const label=vocab.labels[lang][level];
+    const editable=start==="shelf" && !!levelOptions;
     const dialog=document.createElement("dialog");
     dialog.className="mini-dialog listening";
     dialog.setAttribute("aria-labelledby","ear-title");
@@ -143,10 +145,17 @@
     let view="", changed=false, closed=false, busy=false, generation=0, voice=0;
     let run, turn, showKana=false, typeMode=false;
     let voiceTimeout, pauseTimer, playlist, story;
-    const followUp=deck.stories(p,lang,level,started);
-    const {situations,meaningFirst}=deck.shelf(lang,level);
-    let meaning=start==="story" || start==="shelf" && (meaningFirst || (!followUp.due.length && followUp.list.some(s=>s.alternate)
-      && !amount(p,lang,level,started,false) && !amount(p,lang,level,started,true)));
+    function useLevel(day){
+      level=vocab.levelFor(p,lang);
+      label=vocab.labels[lang][level];
+      young=lang==="ko" && !level;
+      guestKorean=lang==="ko" && level>=vocab.coreLevels.ko;
+      ({situations,meaningFirst}=deck.shelf(lang,level));
+      const followUp=deck.stories(p,lang,level,day);
+      meaning=start==="story" || start==="shelf" && (meaningFirst || (!followUp.due.length && followUp.list.some(s=>s.alternate)
+        && !amount(p,lang,level,day,false) && !amount(p,lang,level,day,true)));
+    }
+    useLevel(started);
     const storySlots=new Map();
     function endSequence(){
       clearTimeout(pauseTimer);
@@ -232,8 +241,9 @@
       const cafe=counter?lessonLine("counter","귤 카페에서 주문 받기",counter.title || "손님 말을 듣고 음료를 골라요","",
         '<span aria-hidden="true" class="counter-cover"></span>'):"";
       const ongoingOrder=window.DrinkCounter?.review(p,lang,day);
-    const wordTitle=young?"듣고 그림 찾기":"듣고 뜻 찾기";
-      const wordHelp=wrecent?`지난번 ${wrecent.heard}개 중 ${wrecent.hits}개 정답`:young?"그림 세 장으로 시작해요":"단어를 먼저 볼 수 있어요";
+      const wordTitle=young?"듣고 그림 찾기":"듣고 뜻 찾기";
+      const wordHelp=wrecent?`지난번 ${wrecent.hits} / ${wrecent.heard}개 정답 · ${young?"다른 그림":"다른 단어"} 듣기`:
+        young?"그림 세 장으로 시작해요":"단어를 먼저 볼 수 있어요";
       const renderStory=s=>{
         const heard=s.attempt?.pick===0;
         const desc=s.helped?"오늘은 대본으로 연습":s.alternate?(s.variant===2?"달라진 내용 듣기":"다른 질문으로 듣기"):heard?"내용을 맞혔어요":s.due?"다시 들어 봐요":s.attempt?"내일 한 번 더":
@@ -250,8 +260,10 @@
       const progress=meaning?stories.list.filter(s=>s.attempt?.pick===0).length:readout.solved?.length || 0;
       const format=(id,text)=>button("format",text,"",`data-mode="${id}" aria-pressed="${meaning===(id==="story")}"`);
       const vocabLine=lessonLine("words",wordTitle,wordHelp,"",icon("sound"));
-    sheet.innerHTML=`<div class="ear-hello">${buddy("listen")}
-        <div><p>${esc(label)}</p><h2 tabindex="-1">${situations?"어떤 상황을 들을까요?":"어떤 소리를 들을까요?"}</h2></div></div>
+      const picker=editable?`<label class="ear-level"><select aria-label="듣기와 어휘 단계">
+        ${levelOptions(lang,level)}</select>${icon("chevron")}</label>`:`<p>${esc(label)}</p>`;
+      sheet.innerHTML=`<div class="ear-hello">${buddy("listen")}
+        <div>${picker}<h2 tabindex="-1">${situations?"어떤 상황을 들을까요?":"어떤 소리를 들을까요?"}</h2></div></div>
         ${saved}${due}${!situations || ongoingOrder?cafe:""}${situations?"":vocabLine}
         <section class="ear-story"><h3>상황 듣기 <small>${progress} / ${meaning?"3개":"9문장"}</small></h3>
         <div class="ear-format" role="group" aria-label="듣기 방법">
@@ -330,7 +342,12 @@
     }
     function begin(items,{phrases=false,mode="words",available=[]}={}){
       if(!items.length)return menu();
-      run={items,phrases,mode,available,serial:data(phrases).serial || 0,day:actions.today(),
+      // A learner can predict 一, 二, 三 without listening. Keep the order of
+      // the lesson separate from the order of the sound-only questions.
+      const plan=!phrases && mode!=="focus"?items:null;
+      run={items:plan?deck.recallOrder(plan):items,plan,phrases,mode,available,
+        keepPlace:!!plan && (mode==="review" || mode==="round"),
+        serial:data(phrases).serial || 0,day:actions.today(),
         pos:0,first:[],fixed:new Set(),retry:false,orders:new Map(),saved:false};
       turn=null;
     }
@@ -385,7 +402,7 @@
       return `<span lang="${guestKorean?"en":"ko"}">${esc(showMeaning(item))}</span>`;
     }
     async function words(mode){
-      const previous=run && !run.phrases?run.first.map(x=>x.item.id):[];
+      const previous=run?.keepPlace?[]:run?.plan?.map(item=>item.id) || [];
       reset("loading");
       const job=generation;
       sheet.innerHTML=`<h2 tabindex="-1">단어를 불러오고 있어요.</h2>`;
@@ -414,8 +431,8 @@
     function preview(){
       reset("preview");
       sheet.innerHTML=`<h2 tabindex="-1">먼저 들어 볼까요?</h2>
-        <p class="ear-fine">${young?"그림을 누르면 소리가 나요.":"다음엔 글자를 가리고 소리만 들려드려요."}</p>
-        <div class="ear-glance">${run.items.map((item,i)=>`<button type="button" data-ear="sample" data-i="${i}">
+        <p class="ear-fine">${young?"그림을 눌러 봐요. 다음엔 순서가 바뀌어요.":"단어를 눌러 들어 보세요. 다음엔 순서를 바꾸고 글자를 가려요."}</p>
+        <div class="ear-glance">${run.plan.map((item,i)=>`<button type="button" data-ear="sample" data-i="${i}">
         ${young?artwork(item):""}<span>${term(item)}${young?"":wordMeaning(item)}</span>${icon("sound")}</button>`).join("")}</div>${status()}`;
       bottom.innerHTML=main("ask",young?"그림 찾기 시작":"가리고 듣기 "+icon("arrow"));
       focus();
@@ -681,8 +698,7 @@
       }else bottom.innerHTML=main("next",run.pos===run.items.length-1?"결과 보기":"다음 "+icon("arrow"));
       focus();
     }
-    const pinKey="phrases-"+lang+level;
-    const savedLine=()=>p.listenPins?.[pinKey]?.id;
+    const savedLine=()=>p.listenPins?.["phrases-"+lang+level]?.id;
     function pinLine(row){
       const selected=savedLine()===row.item.id;
       const title=esc(row.item.display || row.item.term);
@@ -827,7 +843,13 @@
       if(busy || run.saved || !run.first.some(x=>x.answer!=="read"))return;
       busy=true;
       const batch=run;
+      // The saved list is used to resume the bank. The result screen keeps
+      // the actual order in which the learner heard and answered the words.
       const rows=run.first.map(({item,answer})=>({id:item.id,answer}));
+      if(run.plan){
+        const ids=run.plan.map(item=>item.id);
+        rows.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+      }
       const next=q('[data-ear="next"]');
       if(next)next.disabled=true;
       if(resave){
@@ -835,7 +857,8 @@
         bottom.innerHTML=`<p role="status">듣기 기록을 남기고 있어요.</p>`;
       }
       try{
-        const response=await actions.finishMini(p,"listen",{lang,level,serial:batch.serial,day:batch.day,rows});
+        const response=await actions.finishMini(p,"listen",{lang,level,serial:batch.serial,day:batch.day,rows,
+          ...(batch.keepPlace?{keepPlace:true}:{})});
         batch.saved=!!response?.ok;
         if(batch.saved)changed=true;
       }catch{
@@ -866,6 +889,36 @@
       if(event.target.id==="ear-input" && view==="question"){
         turn.text=event.target.value;
         checkEnabled();
+      }
+    });
+    dialog.addEventListener("change",async event=>{
+      const picker=event.target;
+      if(!editable || view!=="menu" || busy || !picker.matches(".ear-level select"))return;
+      const next=Number(picker.value);
+      if(next===level)return;
+      busy=true;
+      picker.disabled=true;
+      sheet.setAttribute("aria-busy","true");
+      const active=()=>!closed && picker.isConnected && p.studyLang===lang;
+      try{
+        await actions.deskLevel(next,false,{owner:p,active});
+        if(!active())return;
+        if(vocab.levelFor(p,lang)===next){
+          changed=true;
+          useLevel(actions.today());
+          menu();
+          q(".ear-level select")?.focus({preventScroll:true});
+        }else{
+          picker.value=String(level);
+          const note=document.createElement("p");
+          note.setAttribute("role","alert");
+          note.textContent="단계를 바꾸지 못했어요. 다시 골라 주세요.";
+          sheet.querySelector(".ear-hello").after(note);
+        }
+      }finally{
+        busy=false;
+        picker.disabled=false;
+        sheet.removeAttribute("aria-busy");
       }
     });
     dialog.addEventListener("keydown",event=>{
@@ -910,7 +963,7 @@
       if(view==="result" && op==="recite")return recite(i);
       if(op==="scene")return beginScene(Number(btn.dataset.scene));
       if(op==="next-scene")return beginScene(view==="result"?deck.episodes(p,lang,level,run.scene).next.scene:undefined);
-      if(op==="sample")return listen(run.items[i],btn);
+      if(op==="sample" && view==="preview")return listen(run.plan[i],btn);
       if(op==="ask")return ask();
       if(op==="again")return listen(run.first[i].item,btn);
       if(view==="result" && op==="sequence")return sequence(btn);

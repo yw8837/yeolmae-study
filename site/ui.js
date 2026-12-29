@@ -342,7 +342,7 @@ SOFTWARE.
         <button class="button primary" type="submit">저장하기</button>
       </form></dialog>`;
   }
-  function levelMenu(lang,level,flash=false) {
+  function levelOptions(lang,level) {
     const {labels,coreLevels}=window.GradedVocab, split=coreLevels[lang];
     const headings={
       ko:["한글과 국어","Learn Korean · 영어 풀이"],
@@ -357,9 +357,12 @@ SOFTWARE.
     }
     const choices=labels[lang].map(option);
     const groups=[choices.slice(0,split),choices.slice(split)];
+    return groups.map((items,n)=>items.length?`<optgroup label="${headings[n]}">${items.join("")}</optgroup>`:"").join("");
+  }
+  function levelMenu(lang,level,flash=false) {
     return `<label class="desk-level">
       <select form="trial-round" id="${flash?"flash-level":"desk-level"}" aria-label="${flash?"단어 카드 단계":"오늘의 어휘 단계"}">
-        ${groups.map((items,n)=>items.length?`<optgroup label="${headings[n]}">${items.join("")}</optgroup>`:"").join("")}
+        ${levelOptions(lang,level)}
       </select>${icon("chevron")}</label>`;
   }
   function deskLesson(vm,flash) {
@@ -498,7 +501,7 @@ SOFTWARE.
     const scheduled=due?`<button type="button" class="desk-line" data-graded="due">${icon("repeat")}<b>단계별 어휘 복습</b><small>${number(due)}개 복습하기</small>${icon("chevron")}</button>`:"";
     const activities=[
       mode!=="words" && notebook.journey?.invite(notebookStart),
-      window.Listening?.invite(vm,icon,esc,"shelf"),
+      window.Listening?.invite(vm,icon,esc,"shelf",mode==="flash"?flash.level:null),
       window.StudyMini?.invite(vm,icon,esc)
     ].filter(Boolean);
     const onShelf=activities.length<3;
@@ -522,7 +525,7 @@ SOFTWARE.
           ${icon("picture")}<b>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]}</b>${icon("chevron")}</a>
       </nav>${studyOptions(vm)}
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
-      <dt>듣고 풀려면</dt><dd>‘듣고 풀기’에서 단어의 뜻을 찾거나 문장을 완성해 보세요. ‘내용 맞히기’에서는 세 문장을 듣고 한 문제를 풀어요. 번호를 누르면 그 문장만 다시 들어요. 잘 안 들리면 ‘천천히’를 켜세요.</dd>
+      <dt>듣고 풀려면</dt><dd>‘듣고 풀기’ 맨 위에서 단계를 고르세요. 단계별 어휘도 함께 바뀌고, 보던 카드는 그대로 남아요. 단어의 뜻을 찾거나 문장을 완성해 보세요. ‘내용 맞히기’에서는 세 문장을 듣고 한 문제를 풀어요. 번호를 누르면 그 문장만 다시 들어요. 잘 안 들리면 ‘천천히’를 켜세요.</dd>
       <dt>듣기에서 한 문장만 다시 풀려면</dt><dd>‘내용 맞히기’ 결과에서 ‘이 문장만 연습하기’를 누르세요. ‘한 문장씩’ 결과에서 문장을 펼치면 예문을 가리고 말해 볼 수 있어요. 책갈피로는 문장을 하나 고를 수 있어요. 다음 날 같은 단계의 ‘듣고 풀기’를 열면 맨 위에 나와요.</dd>
       <dt>카페에서 주문을 받으려면</dt><dd>‘듣고 풀기’에서 ‘귤 카페에서 주문 받기’를 골라요. 세 잔을 내고 나면 헷갈린 두 음료를 소리만 듣고 구별할 수 있어요. 처음 점수는 그대로예요.</dd>
       <dt>지난번에 들은 내용을 보려면</dt><dd>‘기록’에서 듣기 활동을 눌러 보세요. 오늘 받다 만 주문을 이어서 듣거나 모은 엽서를 펼칠 수 있어요.</dd>
@@ -538,7 +541,7 @@ SOFTWARE.
       <dt>아이와 그림으로 시작하려면</dt><dd>한글 탭에서 ‘한글 그림 낱말 놀이’를 열고 스피커를 누르세요. 들은 낱말과 같은 그림을 고르면 돼요.</dd>
       <dt>글자부터 배울 때</dt><dd>언어를 고르고 ‘글자·발음’을 누르세요. 예시를 듣고 글자 한 묶음씩 따라 해 보세요.</dd>
       <dt>회화 연습은 어떻게 하나요?</dt><dd><figure class="entry-still"><img src="trip.webp" alt="" width="2172" height="724"></figure>‘회화’에서 여행지를 골라 보세요. 예문을 듣고 낱말을 바꿔 말한 다음, 직접 녹음해 들어 볼 수 있어요.</dd>
-      <dt>시험을 준비할 때</dt><dd>공부방에서 ‘과정 바꾸기’를 누르고 원하는 단계를 고르세요. 일본어는 JLPT 급수를 고른 뒤 그 급수의 어휘나 실전 연습을 열 수 있어요.</dd>
+      <dt>시험을 준비할 때</dt><dd>공부방에서 ‘시험 준비’를 누르거나 ‘과정’ 탭에서 원하는 단계를 고르세요. 일본어는 JLPT 급수를 고른 뒤 그 급수의 어휘나 실전 연습을 열 수 있어요.</dd>
       </dl></details></section>`;
   }
   function home(vm) {
@@ -1188,7 +1191,7 @@ SOFTWARE.
     app.onclick = function (event) {
       const listen=event.target.closest("[data-listen-start]");
       if(listen && ["lobby","review","graded","records"].includes(view))
-        return window.Listening.open(listen,vm,actions,{icon,esc});
+        return window.Listening.open(listen,vm,actions,{icon,esc,levelOptions:view==="lobby"?levelOptions:null});
       const postcard=event.target.closest("[data-postcard],[data-post-review]");
       if(postcard && ["lobby","review","records"].includes(view)) return window.Postcards.open(postcard,vm,actions,{icon,esc});
       const dailySound=event.target.closest("[data-daily-sound]");

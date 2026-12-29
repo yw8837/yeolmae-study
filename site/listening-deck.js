@@ -131,6 +131,11 @@
     }
     return out;
   }
+  function recallOrder(items,random=Math.random){
+    const order=shuffled(items,random);
+    if(order.length>1 && order.every((item,i)=>item===items[i]))order.push(order.shift());
+    return order;
+  }
   // Exclude plausible homophones conservatively. A meaning cannot be
   // distinguished by spelling when the only prompt is a voice.
   function soundKey(e){
@@ -171,25 +176,36 @@
   }
   function wordBatch(profile,lang,level,mode,day,previous=[]){
     const band=lang+level, api=vocab(), deck=api.deck(lang,level) || [], size=api.batchSize(profile,lang);
-    const last=record(profile,lang,level,false).last?.ids || [];
+    const history=record(profile,lang,level,false);
     const excluded=reserved(profile,lang,level);
+    const preview=mode!=="review" && mode!=="round";
+    // The menu shows the spellings and meanings before the first question.
+    // A pending word belongs in the separate, sound-first review instead.
+    if(preview)for(const id of Object.keys(history.pending || {}))excluded.add(id);
     const available=deck.filter(e=>!excluded.has(e.id));
-    const done=finished(profile,lang).filter(e=>!excluded.has(e.id)), seen=profile.gradedVocab?.cards || {};
-    const due=toWords(pending(profile,lang,level,false,day)).filter(e=>e.band===band);
-    const ready=available.filter(e=>seen[e.id]).sort((a,b)=>seen[a.id][1]-seen[b.id][1]);
-    const recent=previous.length?previous:last;
-    const other=e=>!recent.includes(e.id);
     let batch;
-    if(mode==="review") batch=due;
-    else if(mode==="round") batch=done;
-    else {
-      const pool=unique([...done,...ready]);
-      if(mode==="more" || !pool.length){
-        // Rotate through the graded bank, including on days without a formal round.
-        const start=Math.max(0,...recent.map(id=>available.findIndex(e=>e.id===id)+1));
-        const more=available.slice(start).concat(available.slice(0,start));
-        batch=unique([...(mode==="more"?[]:due),...pool.filter(other),...more.filter(other),...pool,...more]);
-      }else batch=unique([...due,...pool.filter(other),...pool]);
+    if(mode==="review"){
+      batch=toWords(pending(profile,lang,level,false,day)).filter(e=>e.band===band);
+    }else if(mode==="round"){
+      batch=finished(profile,lang).filter(e=>!excluded.has(e.id));
+    }else{
+      const recent=previous.length?previous:history.last?.ids || [];
+      if(!recent.length){
+        const seen=profile.gradedVocab?.cards || {};
+        const known=available.filter(e=>seen[e.id]).sort((a,b)=>seen[a.id][1]-seen[b.id][1]);
+        const done=finished(profile,lang).filter(e=>!excluded.has(e.id));
+        batch=unique([...done,...known,...available]);
+      }else{
+        // Continue after the final word, even if the last set crossed the end
+        // of this level. Re-inserting a small learned pool here loops A/B/A/B.
+        // A review can contain only the first word of yesterday's lesson.
+        // Resume after the lesson, still leaving the just-heard word out.
+        const end=previous.length?previous.at(-1):profile.listenResume?.[band] || recent.at(-1);
+        const start=deck.findIndex(e=>e.id===end)+1;
+        const rotated=deck.slice(start).concat(deck.slice(0,start));
+        batch=rotated.filter(e=>!excluded.has(e.id) && !recent.includes(e.id));
+        if(batch.length<size)batch.push(...available.filter(e=>recent.includes(e.id)));
+      }
     }
     return {batch:batch.slice(0,size),available};
   }
@@ -364,6 +380,6 @@
     }
     return diff;
   }
-  window.ListeningDeck=Object.freeze({shelf,sentence,episodes,stories,record,recent,picked,pending,wordBatch,wordChoices,
+  window.ListeningDeck=Object.freeze({shelf,sentence,episodes,stories,record,recent,picked,pending,wordBatch,wordChoices,recallOrder,
     tiles,difference,tileDiff,typedDiff,corrections,marksAfter,shuffled,join,finished,accepts});
 })();
