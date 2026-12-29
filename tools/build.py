@@ -503,6 +503,9 @@ package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어
 package_files.extend([
     '.github/workflows/study-checks.yml','docs/공개학습자료-검토.md','docs/홍보물.md','docs/홍보문구.md',
     'tools/promo/kit.py','tools/promo/verify.py','tools/promo/listen.py','tools/promo/order.py',
+    'tools/promo/capture.py','tools/promo/first_week.py','tools/promo/first-week.html',
+    'tools/promo/film.py','tools/promo/score.py','tools/promo/poster.py',
+    'marketing/first-week/cafe.png','marketing/first-week/postcard.png',
     'marketing/index.html','marketing/공유주소.csv','marketing/홍보문구.txt',
     'marketing/cover.png','marketing/poster-a4.png','marketing/poster-a4.pdf',
     'marketing/listening/README.md','marketing/listening/order-cafe.png','marketing/first-week/첫주게시안.md','marketing/first-week/복사용.txt',

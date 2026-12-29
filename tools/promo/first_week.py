@@ -1,7 +1,7 @@
 """Export first-week layouts and bundle the post drafts with local media."""
 from pathlib import Path
+from shutil import copyfile
 from zipfile import ZipFile, ZIP_DEFLATED
-from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 KIT = ROOT / "marketing" / "first-week"
@@ -9,14 +9,19 @@ PREVIEW = ROOT / "output" / "promo"
 
 
 def render():
+    from playwright.sync_api import sync_playwright
     KIT.mkdir(parents=True, exist_ok=True)
     PREVIEW.mkdir(parents=True, exist_ok=True)
+    for scene in ("cafe", "postcard"):
+        copyfile(PREVIEW / "captures" / (scene + ".png"), KIT / (scene + ".png"))
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width": 1080, "height": 1920})
         page.goto(Path(__file__).with_name("first-week.html").as_uri())
         page.evaluate("document.fonts.ready")
         assert page.locator("article").count() == 6
+        assert page.locator("header img").count() == 6
+        page.evaluate("Promise.all([...document.images].map(el=>el.decode()))")
         for panel in page.locator("article").all():
             name = panel.get_attribute("id")
             assert panel.evaluate("""el => el.scrollWidth===1080 && el.scrollHeight===el.clientHeight &&
@@ -34,7 +39,7 @@ def render():
 def bundle():
     extras = [ROOT / "marketing" / (stem + ext) for stem in ("review-24", "sounds-8")
               for ext in (".mp4", ".srt")]
-    extras.extend(ROOT / "docs" / "ui-qa" / f"scene-{name}.png" for name in ("ko0-ask", "ja4-ask"))
+    extras.extend(KIT / f"{name}.png" for name in ("cafe", "postcard"))
     assets = [KIT / f"feed-{i}.png" for i in range(1,5)] + [KIT / f"story-{i}.png" for i in (1,2)]
     sources = assets + extras + [KIT / "첫주게시안.md", KIT / "복사용.txt"]
     archive = ROOT / "output" / "열매스터디-첫주-스레드-인스타.zip"

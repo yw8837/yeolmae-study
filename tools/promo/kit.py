@@ -64,8 +64,14 @@ def main():
             copyfile(IN/file,KIT/file)
         assert (KIT/file).stat().st_size>80,file
     files.extend(['listening/README.md','listening/order-cafe.png','first-week/첫주게시안.md','first-week/복사용.txt'])
-    files.extend(f'first-week/feed-{i}.png' for i in range(1,5))
-    files.extend(f'first-week/story-{i}.png' for i in range(1,3))
+    week_assets = [
+        ('cafe','일본어로 물, 차, 우유 이름 듣기'), ('postcard','그림에서 별 찾기'),
+        ('story-1','다음 날 투표'), ('story-2','투표 정답'),
+        ('feed-1','도서관 모금 안내문'), ('feed-2','입체 초대장'), ('feed-3','모금의 취지'), ('feed-4','재미를 더한 초대장'),
+    ]
+    files.extend('first-week/'+name+'.png' for name,_ in week_assets)
+    week=''.join(f'<a href="first-week/{name}.png" download><img src="first-week/{name}.png" alt="{desc}"><small>{desc}</small></a>'
+                 for name,desc in week_assets)
     copy=(ROOT/'docs/홍보문구.md').read_text('utf-8')
     sections=[part.strip().split('\n\n',1) for part in copy.split('\n## ')[1:]]
     (KIT/'홍보문구.txt').write_text('\n\n\n'.join('【'+k+'】\n'+v for k,v in sections),encoding='utf-8-sig',newline='\n')
@@ -92,19 +98,24 @@ header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:16px}header{paddin
 h1,h2,h3{letter-spacing:-.05em;line-height:1.3}h1{font-size:clamp(36px,5vw,62px);margin:54px 0 8px}h2{margin:59px 0 17px;font-size:30px}h3{font-size:20px;margin:8px 0}small{font-size:14px;color:#51607b}p{margin:5px 0 20px;color:#3e506d}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 18px}video,img{width:100%;display:block;border-radius:10px;margin-bottom:11px;box-shadow:0 1px 7px #10213e12}video{aspect-ratio:9/16;background:#eaf2ff}.grid a{font-size:15px;font-weight:700}article p{font-size:15px;min-height:3.3em}details{border-top:1px solid #c9d3e4}summary{cursor:pointer;padding:15px 2px;font-weight:bold}
 details div{margin-bottom:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 10px;max-width:720px;word-break:normal}button{font:inherit;color:white;background:#13264b;border:0;cursor:pointer;border-radius:8px;min-height:46px;padding:8px 22px}button:hover{background:#1745be}.print{display:grid;grid-template-columns:180px 1fr;gap:24px;align-items:center;margin:38px 0}li{margin:12px 0}footer{padding-top:20px;border-top:1px solid #c9d3e4}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #f57616;outline-offset:3px}
+.week a:nth-child(-n+4) img{aspect-ratio:9/16;object-fit:contain}
 .videos{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 22px}
 nav a,.videos a{display:inline-flex;min-height:44px;align-items:center}
 :focus-visible{outline:3px solid #184bc6;outline-offset:4px}
 @media(max-width:880px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}body{padding-inline:18px}}@media(max-width:540px){.videos{grid-template-columns:1fr}.videos video{max-width:315px;margin:0 auto 10px}.print{grid-template-columns:1fr}.print img{width:200px}h2{margin-top:38px}article p{min-height:0}}
 </style>
-<header><strong>열매스터디</strong><nav><a href="#films">영상</a><a href="#print">이미지</a><a href="#copy">게시 문구</a><a href="#links">공유 주소</a></nav></header>
+<header><strong>열매스터디</strong><nav><a href="#films">영상</a><a href="#print">이미지</a><a href="#week">첫 주</a><a href="#copy">게시 문구</a><a href="#links">공유 주소</a></nav></header>
 <main><h1>귤 카페에 첫 손님이 왔어요</h1><p>일본어로 주문을 들어 보세요. 첫 영상에서 두 표현을 비교할 수 있어요. <a href="#copy">게시 문구와 정답 댓글</a>을 따로 복사할 수 있어요.</p>
 <h2 id="films">세로 영상</h2><p>1080 × 1920 · MP4 · 30fps　화면에 안내가 들어 있습니다. SRT는 별도로 자막을 등록할 때 사용하세요.</p>
 <div class="grid videos">VIDEOS</div>
 <p><a href="listening/order-cafe.png" download>귤 카페 그림 저장</a>　투표 사진으로 올리고 ‘물 / 차 / 우유’ 중 하나를 고르게 해 보세요.</p>
 <h2 id="print">넘겨 보는 사진 네 장</h2><p>사진을 눌러 저장한 뒤 순서대로 올리세요. <a href="cover.png" download>세로 영상 표지</a></p>
 <div class="grid">GALLERY</div>
-<section class="print"><a href="poster-a4.pdf"><img src="poster-a4.png" alt="오늘 만난 단어, 내일 다시 만나요. QR 포스터"></a><div><h3>교실과 게시판용 포스터</h3><p>A4 세로, 실제 크기 100%로 인쇄하세요. QR 코드는 열매스터디 메인을 엽니다.</p><a href="poster-a4.pdf">인쇄용 PDF 열기</a>　<a href="poster-a4.png" download>이미지 저장</a></div></section>
+<section class="print"><a href="poster-a4.pdf"><img src="poster-a4.png" alt="어느 잔을 건넬까요? 귤 카페 주문과 QR 포스터"></a><div><h3>교실과 게시판용 포스터</h3><p>A4 세로, 실제 크기 100%로 인쇄하세요. QR을 비추면 메인이 열립니다. 일본어를 고른 뒤 듣고 풀기에서 귤 카페를 찾으세요.</p><a href="poster-a4.pdf">인쇄용 PDF 열기</a>　<a href="poster-a4.png" download>이미지 저장</a></div></section>
+<h2 id="week">첫 주에 올릴 사진</h2>
+<p>스레드에 귤 카페와 별 찾기 화면을 함께 올려 보세요. 피드에는 일본어 문제 두 장과 풀이 두 장을 순서대로 올려요. 다음 날 스토리에는 같은 단어를 새 문장에서 물어보세요.</p>
+<p><a href="first-week/복사용.txt" download>첫 주 원고 저장</a>　<a href="first-week/첫주게시안.md" download>요일별 게시안과 사진 설명</a></p>
+<div class="grid week">WEEK_ASSETS</div>
 <h2 id="copy">게시 문구</h2><p>제목을 펼쳐 문구를 복사하세요. 프로필을 언급한 문구는 아래 주소를 먼저 연결한 뒤 사용하세요. <a href="홍보문구.txt" download>전체 문구 저장</a></p>
 COPY
 <h2 id="links">공유 주소</h2><p>쇼츠는 채널 프로필, 릴스는 프로필, 스토리는 링크 스티커에 넣으세요. <a href="공유주소.csv" download>주소표 저장</a></p>
@@ -128,12 +139,18 @@ for(const btn of document.querySelectorAll('button')){
     }
   });
 }
-</script></html>'''.replace('VIDEOS',videos).replace('GALLERY',gallery).replace('COPY',copy_blocks).replace('LINKS',links)
+</script></html>'''.replace('WEEK_ASSETS',week).replace('VIDEOS',videos).replace('GALLERY',gallery).replace('COPY',copy_blocks).replace('LINKS',links)
     (KIT/'index.html').write_text(page,encoding='utf-8',newline='\n')
     files.append('index.html')
     with ZipFile(ROOT/'output/열매스터디-홍보키트.zip','w',ZIP_DEFLATED) as bundle:
         for file in files:
             bundle.write(KIT/file,file)
+    # Both archives use these exact exports, including the latest movie masters.
+    if __package__:
+        from .first_week import bundle as bundle_week
+    else:
+        from first_week import bundle as bundle_week
+    bundle_week()
     print('LAUNCH_KIT_OK',len(files),'files',len(sections),'texts',len(LINKS),'links')
 
 if __name__=='__main__':

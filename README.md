@@ -24,7 +24,8 @@
 “차 한 잔이요. 아, 우유로 바꿀게요.” 어느 잔을 건넬까요? [한글](https://study.studioyeolmae.com/?lang=ko)·[영어](https://study.studioyeolmae.com/?lang=en)·[일본어](https://study.studioyeolmae.com/?lang=ja)에서 모두 해 볼 수 있어요.
 
 - **첫 주문**에서는 손님의 말을 듣고 그림 속 잔을 눌러요. [주문 변경](docs/ui-qa/gallery-switch.png)에서는 마음을 바꾸는 말까지 들어야 해요. **두 사람**에서는 친구와 구분해 말하는 사람이 마실 음료를 찾아요.
-- [틀린 뒤에는](docs/ui-qa/gallery-order-wrong.png) 내 답과 정답을 따로 눌러 소리를 비교해 보세요. 세 잔을 다 내면 [내가 틀린 주문만](docs/ui-qa/gallery-order-report.png) 다시 들을 수 있어요. **글로 풀기**를 쓴 주문은 첫 듣기 점수에서 빼요.
+- [틀린 뒤에는](docs/ui-qa/gallery-order-wrong.png) 내 답과 정답을 따로 눌러 소리를 비교해 보세요. 세 잔을 다 내면 [내가 틀린 주문만](docs/ui-qa/gallery-order-report.png) 다시 들을 수 있어요. **글로 풀기**를 쓴 주문은 듣기 점수에서 빼요.
+- 다시 풀 땐 [그림 없이 두 소리](docs/ui-qa/gallery-order-sounds.png)를 비교해 보세요. **모두 듣기**를 누르면 손님 주문, 1번, 2번이 차례로 들려요. 주문에 맞는 번호를 고르면 돼요. 몇 번이든 다시 들을 수 있고 첫 점수는 그대로예요. 그림이 필요하면 **그림으로 풀기**를 누르세요.
 - 같은 날 하다 멈추면 남은 주문부터 이어서 풀어요. [다음 날](docs/ui-qa/gallery-order-return.png)에는 음료 자리가 바뀌어요. 어제 헷갈린 음료를 다른 말로 주문해도 알아들을 수 있는지 들어 보세요.
 
 ### 세 문장으로 상황을 맞혀 보세요
@@ -56,6 +57,8 @@
 ## 소개 영상과 공유
 
 [18초 귤 카페 · 일본어로 주문 듣기](marketing/listening/order-ja.mp4) · [12초 일본어 듣기 · 미용실일까, 병원일까?](marketing/listening/listen-ja.mp4) · [12초 영어 듣기 · fool일까, full일까?](marketing/listening/listen-en.mp4) · [자막과 게시용 원고](marketing/listening/README.md)
+
+[첫 주 게시안](marketing/first-week/첫주게시안.md) · [귤 카페 사진](marketing/first-week/cafe.png) · [한글 엽서 사진](marketing/first-week/postcard.png) · [홍보 자료 모아 보기](marketing/index.html)
 
 [24초 복습 시연](marketing/review-24.mp4) · [8초 영어 듣기](marketing/sounds-8.mp4) · [게시용 문구](docs/홍보문구.md) · [인쇄용 포스터](marketing/poster-a4.pdf) · [채널별 링크와 제작 안내](docs/홍보물.md)
 

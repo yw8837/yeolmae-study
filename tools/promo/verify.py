@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from zipfile import ZipFile
+from urllib.parse import parse_qsl, urlsplit
 from kit import KIT, ROOT, BASE, LINKS, VIDEOS, link
 sys.path.insert(0,str(ROOT/'tests'))
 from browser import BROWSER_CHANNEL, sync_playwright, expect, serving, wait_until
@@ -16,6 +17,7 @@ def files():
         for name in archive.namelist(): assert archive.read(name)==(KIT/name).read_bytes()
         expected={'poster-a4.pdf','poster-a4.png','cover.png','index.html','공유주소.csv','홍보문구.txt',
                   'first-week/첫주게시안.md','first-week/복사용.txt','listening/README.md','listening/order-cafe.png'}
+        expected.update({'first-week/cafe.png','first-week/postcard.png'})
         expected.update(f'{stem}.{ext}' for stem,*_ in VIDEOS for ext in ('mp4','srt'))
         for pattern,n in [('swipe',4),('first-week/feed',4),('first-week/story',2)]:
             expected.update(f'{pattern}-{i}.png' for i in range(1,n+1))
@@ -47,6 +49,9 @@ def offline_kit(b):
     # Check the images and each video explicitly rather than blocking on a media load event.
     p.evaluate("Promise.all([...document.images].map(img=>img.decode()))")
     print("KIT_IMAGES_MS",round(p.evaluate("performance.now()")),flush=True)
+    assert p.locator('.week a[download] img').count()==8
+    assert p.locator(".week img").evaluate_all("""els=>els.every((img,i)=>
+      img.naturalWidth===(i<2?1170:1080) && img.naturalHeight===(i<2?2532:i<4?1920:1350))""")
     for w in (320,360,768,1280):
         p.set_viewport_size(dict(width=w,height=820))
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
@@ -93,6 +98,37 @@ def campaign(browser,base):
         expect(p.locator(selector).first).to_be_visible()
         assert len(visits)==n+1,label
         print('LINK_OK',label,p.url,flush=True)
+    week=(KIT/'first-week/복사용.txt').read_text('utf-8-sig')
+    urls=re.findall(r'https://\S+',week)
+    # First-week posts also exercise in-app destinations outside the public
+    # link selector. Do not transmit test visits to production.
+    checks=[
+        ('launch', '.page-lobby #trial-round .primary'),
+        ('jlpt', '.page-lang-ja #graded-level'),
+        ('jlpt', '.page-lang-ja #graded-level'),
+        ('hangul', '.desk-tabs [data-lang=ko][aria-pressed=true]'),
+        ('launch', '.page-lobby #trial-round .primary'),
+        ('basics-en', '.page-basics.page-lang-en .alphabet-demo'),
+    ]
+    assert len(urls)==len(checks),urls
+    for url,(campaign_name,selector) in zip(urls,checks):
+        assert url.startswith(BASE+'?')
+        expected={k.removeprefix('utm_'):v for k,v in parse_qsl(urlsplit(url).query) if k.startswith('utm_')}
+        assert set(expected)=={'source','medium','campaign','content'}
+        assert expected['campaign']==campaign_name
+        n=len(visits)
+        with p.expect_request('**/api/campaign-visit',timeout=30000):
+            p.goto(base+url.removeprefix(BASE))
+        expect(p.locator(selector).first).to_be_visible()
+        assert visits[n:]==[expected] and 'utm_' not in p.url, (url,visits[n:])
+        if campaign_name=='hangul':
+            expect(p.locator('[data-postcard]')).to_be_visible()
+        if campaign_name=='jlpt':
+            expect(p.locator('#graded-level option[value="4"]')).to_contain_text("N1")
+        p.reload()
+        expect(p.locator(selector).first).to_be_visible()
+        assert len(visits)==n+1,url
+    print(f'FIRST_WEEK_ROUTES_OK {len(urls)} posts, one visit each, none on reload',flush=True)
     p.context.close()
 
 def landing(b,base):
