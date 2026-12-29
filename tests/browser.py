@@ -20,6 +20,10 @@ KEY = 'malssi-garden-v2'
 class StudyServer(ThreadingHTTPServer):
     """Keep QA on its own port even if another local app is already listening."""
     allow_reuse_address = False
+    # HTTP/1.0 opens fresh connections for the page's parallel styles and scripts.
+    # Keep pending connections in the kernel until the test runner can accept them.
+    request_queue_size = 64
+
     def server_bind(self):
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)

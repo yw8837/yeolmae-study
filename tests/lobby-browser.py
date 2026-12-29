@@ -1,24 +1,61 @@
 """Exercise the public front door, language deep links, and saved practice."""
 import sys
+from time import monotonic
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from browser import choose_language, BROWSER_CHANNEL, serving
 
 
+def check_recovery(browser, base):
+    """Lose the first engine request. The retry must reopen the chosen lesson."""
+    page = browser.new_page(viewport={"width": 320, "height": 568}, service_workers="block")
+    pending, failed, engine_status = {}, [], []
+    started = monotonic()
+    stage = "first navigation"
+
+    def requested(request):
+        pending[request] = urlsplit(request.url).path.rsplit("/", 1)[-1] or "/"
+
+    def lost(request):
+        failed.append((pending.pop(request, None), request.failure))
+
+    def responded(response):
+        if urlsplit(response.url).path.endswith("/engine.js"):
+            engine_status.append(response.status)
+
+    page.on("request", requested)
+    page.on("requestfinished", lambda request: pending.pop(request, None))
+    page.on("requestfailed", lost)
+    page.on("response", responded)
+    page.route("**/engine.js", lambda route: route.abort("connectionfailed"), times=1)
+    try:
+        page.goto(base+"?lang=ja#home", wait_until="load", timeout=30_000)
+        stage = "recovery message"
+        expect(page.locator("#opening-message")).to_contain_text("열지 못했어요")
+        expect(page.locator("#opening-retry")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert [name for name, _ in failed].count("engine.js") == 1 and not engine_status
+        stage = "retry"
+        page.locator("#opening-retry").click()
+        expect(page.locator(".page-home.page-lang-ja")).to_be_visible()
+        expect(page.locator("#opening-message")).to_have_count(0)
+        assert engine_status == [200], engine_status
+        assert urlsplit(page.url).fragment == "home"
+        print("OPENING_RECOVERED engine.js blocked once, HTTP 200, Japanese lesson")
+    except Exception:
+        print("OPENING_FAILURE", stage, round(monotonic()-started, 2),
+              "pending", list(pending.values())[:15], "failed", failed[:10],
+              "engine", engine_status, flush=True)
+        raise
+    finally:
+        page.context.close()
+
+
 def verify(base):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
-        # A stalled first visit must be recoverable before the learning engine loads.
-        cold = browser.new_page(viewport={"width": 320, "height": 568}, service_workers="block")
-        cold.route("**/engine.js", lambda route: route.abort("connectionfailed"), times=1)
-        cold.goto(base+"?lang=ja#home")
-        expect(cold.locator("#opening-message")).to_contain_text("열지 못했어요")
-        expect(cold.locator("#opening-retry")).to_be_visible()
-        assert cold.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        cold.locator("#opening-retry").click()
-        expect(cold.locator(".page-home.page-lang-ja")).to_be_visible()
-        expect(cold.locator("#opening-message")).to_have_count(0)
-        cold.context.close()
+        check_recovery(browser, base)
         # Independent top-level visits must land on the same screen in one load,
         # irrespective of fragments, a saved scroll position or an existing profile.
         entry = browser.new_page(viewport={"width": 360, "height": 640}, service_workers="block")

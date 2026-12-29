@@ -466,11 +466,12 @@ SOFTWARE.
   function studyWeek(vm,editable=false) {
     const days=vm.week.filter(d=>d.studied).length;
     const goal=vm.profile.gradedVocab?.practiceDays || 3;
+    const progress=days>=goal?"목표 달성":"목표 "+days+" / "+goal+"일";
     return `<section class="study-week" aria-label="최근 7일 학습">
       <header><h2>최근 7일의 열매</h2>${editable?
-        `<button type="button" data-action="studyOptions" aria-label="내 공부 설정, 최근 7일 중 ${days}일 공부, 목표 주 ${goal}일">${days>=goal?"목표 달성":"목표 "+days+" / "+goal+"일"} ${icon("pencil")}</button>`:
+        `<button type="button" data-action="studyOptions" aria-label="${progress}, 내 공부 설정" aria-description="최근 7일 중 ${days}일 공부, 목표 주 ${goal}일">${progress} ${icon("pencil")}</button>`:
         `<small>${days>=goal?"주 "+goal+"일 목표 달성":days+"일 공부 · 목표 "+goal+"일"}</small>`}</header>
-      <div>${vm.week.map((day,i)=>`<span aria-label="${day.label}요일${i===6?" 오늘":""} ${day.studied?"학습 완료":"학습 전"}">${window.Harvest.fruit(day.studied)}${i===6?"오늘":day.label}</span>`).join("")}</div></section>`;
+      <div>${vm.week.map((day,i)=>`<span role="img" aria-label="${day.label}요일${i===6?" 오늘":""} ${day.studied?"학습 완료":"학습 전"}">${window.Harvest.fruit(day.studied)}${i===6?"오늘":day.label}</span>`).join("")}</div></section>`;
   }
   function lobby(vm) {
     const current=studyLanguage(vm), flash=window.Flash.info(vm.profile,current,vm.today);

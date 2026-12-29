@@ -13,7 +13,7 @@
     let selected, assisted=false, slow=false, playing=null, pause=0;
     let done=false, busy=false, closed=false, state="";
     const transcript=(item,i)=>`<li>
-      ${button("story-line",icon("sound")+`<span>${i+1}</span>`,"",`data-i="${i}" aria-label="${i+1}번 문장 듣기"`)}
+      ${button("story-line",icon("sound")+`<span>${i+1}번</span>`,"",`data-i="${i}" aria-label="${i+1}번 문장 듣기"`)}
       <span lang="${lang}">${written(item)}
       <small lang="${label}">${esc(item.gloss)}</small></span></li>`;
     const script=()=>`<ol class="meaning-lines">${lines.map(transcript).join("")}</ol>`;
@@ -31,7 +31,7 @@
             ${button("story-play",icon("sound")+"<b>모두 듣기</b>","ear-all",'aria-pressed="false"')}
             ${button("story-tempo","천천히","ear-tempo",'aria-pressed="false"')}
           </div>
-          <div class="meaning-track">${lines.map((line,i)=>button("story-part",icon("sound")+(i+1),"",
+          <div class="meaning-track">${lines.map((line,i)=>button("story-part",icon("sound")+`${i+1}번`,"",
             `data-i="${i}" aria-label="${i+1}번 문장만 듣기"`)).join("")}</div>
           ${status()}
         </section>

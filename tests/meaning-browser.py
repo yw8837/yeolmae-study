@@ -110,6 +110,10 @@ def verify(browser, url, lang, width, height, dest, extended=False):
         tap("story")
         present()
         position=choose(False)
+        for i in range(3):
+            part=op("story-part").nth(i)
+            expect(part).to_have_text(f"{i+1}번")
+            expect(part).to_have_accessible_name(f"{i+1}번 문장만 듣기")
         tap("story-tempo")
         expect(op("story-tempo")).to_have_attribute("aria-pressed","true")
         op("story-part").nth(1).tap()

@@ -60,6 +60,9 @@ def home(browser, base, width, height, lang, scheme):
         page.set_default_timeout(7000)
         page.goto(f"{base}?lang={lang}#lobby", wait_until="load", timeout=30000)
         expect(page.locator(".desk-tabs")).to_be_visible()
+        week = page.locator('button[data-action="studyOptions"]')
+        expect(week).to_have_accessible_name("목표 0 / 3일, 내 공부 설정")
+        expect(week).to_contain_text("목표 0 / 3일")
         fully_exposed(page, page.locator("#trial-round .primary"))
         fully_exposed(page, page.locator("#desk-level"))
         assert page.locator("#desk-level").bounding_box()["width"] >= 96

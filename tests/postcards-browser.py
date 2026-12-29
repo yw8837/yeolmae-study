@@ -108,6 +108,8 @@ def check(browser, url, lang, scheme, width, height, exhaustive):
     tap("[data-postcard]")
     index = board()
     assert "scene-"+str(index) in initial
+    expect(f(".postal-marks")).to_have_role("img")
+    expect(f(".postal-marks")).to_have_accessible_name("3개 중 0개 찾음")
     geometry()
     expect(f(".post-spot")).to_have_count(4)
     expect(f("dialog.postcards")).to_have_accessible_name({"ko":"한글", "ja":"일본어", "en":"영어"}[lang]+" 엽서")

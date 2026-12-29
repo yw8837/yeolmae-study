@@ -118,8 +118,10 @@
         const teach=mode==="sample";
         const mark=mode!=="served"?"":cup===drink(round[at])?"correct":cup===selected?"incorrect":"";
         const badge=mark?`<i aria-hidden="true">${icon(mark==="correct"?"check":"close")}</i>`:"";
-        const text=mode==="pick"?"고르기":(mark==="correct"?"정답, ":mark?"내가 고른 음료, ":"")+"이름 듣기";
         const body=badge+`<b>${mode==="pick"?"":icon("sound")}${label(cup,teach)}</b>`;
+        // Keep both the written name and its reading in the sample's accessible name.
+        if(teach)return button("order-sample",body+'<span class="sr-only"> 이름 듣기</span>',"counter-cup",attr(i));
+        const text=mode==="pick"?"고르기":(mark==="correct"?"정답, ":mark?"내가 고른 음료, ":"")+"이름 듣기";
         return button("order-"+mode,body,"counter-cup "+mark,`${attr(i)} aria-label="${esc(names[cup].term)} ${text}"${mode==="pick"?" disabled":""}`);
       }).join("");
       return `<div class="counter-table" data-art="${art}" role="group" aria-label="음료 세 가지">

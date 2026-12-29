@@ -142,6 +142,11 @@ def verify(browser, url, lang, w, h, dest, more):
             art(0)
         if lang!="ko":
             expect(f(".counter-cup b small")).to_have_count(3)
+        for sample in op("order-sample").all():
+            # Voice control should recognize the spelling and reading printed on the cup.
+            terms=sample.locator("b>span, b>small").all_text_contents()
+            name=r"\s*".join(re.escape(text) for text in [*terms,"이름 듣기"])
+            expect(sample).to_have_accessible_name(re.compile("^"+name+"$"))
         snap("intro")
         point(2,"sample")
         heard(rows[2]["sound"])

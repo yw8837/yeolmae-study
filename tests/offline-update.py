@@ -189,19 +189,32 @@ def verify(ctx,engine,url,server=None):
             panel(page,out,"previous")
             check_cache(page,CACHE,["./style.css",CLIP])
             assert not page.evaluate("""async()=>!!await (await caches.open('malssi-test-1')).match('./style.css')""")
+            retry=page.get_by_role("button",name="새 자료 다시 받기")
             if engine=="chromium":
                 # Check a manual retry while the browser itself reports no network.
                 ctx.set_offline(True)
                 page.evaluate("""()=>{window.retryStates=[];window.addEventListener('studyofflinechange',()=>{
                   window.retryStates.push(StudyOffline.state());
                 });}""")
-                page.get_by_role("button",name="새 자료 다시 받기").tap()
-                wait_until(page,"window.retryStates.includes('previous')",timeout=40)
+                retry.tap()
+                wait_until(page,"window.retryStates.at(-1)==='previous'",timeout=40)
                 assert "ready" not in page.evaluate("window.retryStates")
                 ctx.set_offline(False)
-            server.stale=False
-            page.get_by_role("button",name="새 자료 다시 받기").tap()
+                wait_until(page,"navigator.onLine")
+            # Browsers may schedule a second, independent install on reconnect.
+            # Serve stale bytes until the actual touch so that a background update
+            # cannot win the race and legitimately remove the retry button.
+            page.expose_function("publishStudyFixture",lambda:setattr(server,"stale",False))
+            page.evaluate("""()=>document.addEventListener("click",event=>{
+              if(event.isTrusted && event.target.closest('[data-action="retryOffline"]')){
+                window.publishStudyFixture();
+              }
+            },{capture:true,once:true})""")
+            retry.tap()
             panel(page,out,"waiting")
+            assert not server.stale
+            expect(retry).to_have_count(0)
+            print("RETRY_AFTER_STALE_OK",engine,"previous → trusted tap → waiting")
             assert play.evaluate("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting")
             expect(play.locator('.picnic-caption')).to_contain_text("2 / 3")
             snapshot(play,out,"playing")

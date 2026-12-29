@@ -23,7 +23,7 @@
 .meaning-script{text-align:left}
 .meaning-lines{list-style:none;margin:0;padding:0}
 .meaning-lines li{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
-.meaning-lines button{flex:none;width:52px;gap:2px;font-size:.94rem}
+.meaning-lines button{flex:none;min-width:64px;gap:3px;font-size:.94rem;white-space:nowrap}
 .meaning-lines button[data-speaking]{box-shadow:inset 0 -3px 0 #ff852d}
 .meaning-lines li>span{font-weight:675;letter-spacing:0;text-wrap:pretty}
 .meaning-lines small{display:block;color:var(--muted);font-weight:520;font-size:.92rem;margin:3px 0}

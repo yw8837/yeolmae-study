@@ -192,7 +192,7 @@
       const easier=sentence?'<button type="button" data-hint>낱말 힌트</button>':"";
       body.innerHTML=`<div class="postal-line"><b>${practice?"다시 찾기":esc(card.title)}</b>
         <span>${pos+1} / ${queue.length}</span>
-        <span class="postal-marks" aria-label="${count}개 찾음">${queue.map((_,k)=>k<count?icon("check"):"<i></i>").join("")}</span>
+        <span class="postal-marks" role="img" aria-label="${queue.length}개 중 ${count}개 찾음">${queue.map((_,k)=>k<count?icon("check"):"<i></i>").join("")}</span>
       </div>
       <div class="postal-question" tabindex="-1">
         <span class="buddy buddy-${pose}" aria-hidden="true"></span>${head}
