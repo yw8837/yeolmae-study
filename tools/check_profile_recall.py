@@ -48,6 +48,9 @@ def collect_hearing_and_postcard(page):
         f("[data-ear=check]").tap()
         f("[data-ear=next]").tap()
     expect(f(".ear-cheer h2")).to_contain_text("2 / 3")
+    pin = f("[data-ear=pin]").first
+    pin.tap()
+    expect(pin).to_have_attribute("aria-pressed", "true")
     page.keyboard.press("Escape")
     f("[data-listen-start=shelf]").tap()
     f("[data-ear=format][data-mode=story]").tap()
@@ -60,6 +63,15 @@ def collect_hearing_and_postcard(page):
     expect(f("[data-ear=story-submit]")).to_be_enabled(timeout=32000)
     f("[data-ear=story-submit]").tap()
     expect(f(".meaning-evidence")).to_be_visible()
+    page.keyboard.press("Escape")
+    f("[data-listen-start=shelf]").tap()
+    f("[data-ear=counter]").tap()
+    f("[data-ear=order-start]").tap()
+    expect(f("[data-ear=order-pick]").first).to_be_enabled(timeout=20000)
+    f("[data-ear=order-pick]").first.tap()
+    f("[data-ear=order-next]").tap()
+    f("[data-ear=order-read]").tap()
+    expect(f(".counter-line")).to_be_visible()
     page.keyboard.press("Escape")
     f("[data-postcard]").tap()
     for index in range(3):
@@ -79,8 +91,11 @@ def collect_hearing_and_postcard(page):
     page.keyboard.press("Escape")
     profile = page.evaluate("studyCloudLocal.snapshot().profiles[0]")
     assert profile["listenPractice"]["phrases-ja0"]["last"]["hits"] == 2
+    assert profile["listenPins"]["phrases-ja0"]["id"] == "phrase-ja0-00"
     assert profile["storyChecks"]["ja0-0"]["pick"] == 1
     assert profile["storyChecks"]["ja0-0"]["slot"] == labels.index(answers[0])
+    assert profile["counterDays"]["ja0"]["picks"] == [0]
+    assert profile["counterDays"]["ja0"]["read"]
     assert len(profile["postcardRecall"]["ja"]) == 1
     assert len(profile["postcards"]["ja"]) == 1
 
@@ -167,8 +182,18 @@ def check(browser, url):
     expect(page.locator(".word-basket b")).to_have_text("5개")
     assert page.evaluate(data) == saved
     restored = page.evaluate(notebook)
-    for name in ("wordRounds","wordDraft","wordMemory","wordPrefs","listenPractice","storyChecks","postcards","postcardRecall"):
+    for name in ("wordRounds","wordDraft","wordMemory","wordPrefs","listenPractice","listenPins","storyChecks","counterDays","postcards","postcardRecall"):
         assert restored[name] == partial[name], name
+    page.locator("[data-listen-start=shelf]").tap()
+    page.locator("[data-ear=counter]").tap()
+    expect(page.locator("[data-ear=order-start]")).to_contain_text("2번째")
+    page.locator("[data-ear=order-start]").tap()
+    expect(page.locator(".counter-line")).to_have_text("お水をください。")
+    page.locator("[data-ear=order-pick]").first.tap()
+    expect(page.locator("[data-ear=order-next]")).to_be_visible()
+    assert page.evaluate(notebook)["counterDays"]["ja0"]["picks"] == [0,-1]
+    page.keyboard.press("Escape")
+    assert page.evaluate(data) == saved
     page.locator("#trial-round [data-notebook-link]").tap()
     expect(page.locator("#word-input")).to_have_value("ほ")
     expect(page.locator(".voca-help [role=status]")).to_contain_text("ほ")
@@ -179,6 +204,7 @@ def check(browser, url):
     page.reload()
     expect(page.locator("#word-answer")).to_have_attribute("data-id",chosen)
     page.context.close()
+    print("ACCOUNT_COUNTER_RESUME_OK first selection and transcript restored without hearing credit")
     print("ACCOUNT_LISTEN_AND_POSTCARD_RESTORED_OK")
     print("ACCOUNT_FSRS_SAVED_RESTORED_OK")
     print("ACCOUNT_WORD_ROUND_RESTORED_OK pin, first results, hint, draft and next-day order on a second device")

@@ -214,8 +214,37 @@ public final class Checks extends Instrumentation {
         press("[data-ear=story-submit]");
         until("!!document.querySelector('.meaning-evidence')");
         play("[data-ear=story-key]", "'/listen/phrase-ja0-02.mp3'");
+        press("[data-ear=story-spell]");
+        until("document.querySelectorAll('.ear-bank button').length>=4");
+        until("document.querySelector('.ear-position').textContent.includes('한 문장')");
+        play("[data-ear=play]", "'/listen/phrase-ja0-02.mp3'");
+        report("ANDROID_FOCUS_LINE_OK evidence only, isolated sentence");
         report("ANDROID_SCENE_LISTEN_OK quiet, isolated segments and evidence; normal=" +
                 baseline + " slow=" + seconds);
+    }
+
+    private void cafeOrder() throws Exception {
+        // The preceding evidence check left automatic playback off.
+        press("[data-ear=menu]");
+        press("[data-ear=counter]");
+        play("[data-ear=order-sample][data-i='1']", "'/voices/core-ja0-301.mp3'");
+        press("[data-ear=order-stage][data-i='1']");
+        press("[data-ear=order-start]");
+        until("document.querySelectorAll('[data-ear=order-pick]:disabled').length===3");
+        play("[data-ear=order-play]", "'/orders/order-ja-11.mp3'");
+        until("document.querySelectorAll('[data-ear=order-pick]:enabled').length===3");
+        press("[data-ear=order-pick][data-i='2']");
+        until("document.querySelector('.counter-cup.incorrect b span')?.textContent==='牛乳'");
+        until("document.querySelector('.counter-cup.correct b span')?.textContent==='水'");
+        until("document.querySelector('.counter-line mark')?.textContent==='お水だけ'");
+        play("[data-ear=order-served][data-i='0']", "'/voices/deck-ja-n5-01.mp3'");
+        press("[data-ear=order-next]");
+        press("[data-ear=order-read]");
+        until("!!document.querySelector('.counter-line')");
+        press("[data-ear=order-pick][data-i='1']");
+        until("document.querySelector('.counter-why')?.textContent.includes('じゃなくて')");
+        press("[data-ear=exit]");
+        report("ANDROID_COUNTER_OK separate tea and water, negative cue, wrong cup and transcript");
     }
 
     private void youngKorean() throws Exception {
@@ -275,6 +304,7 @@ public final class Checks extends Instrumentation {
             report("ANDROID_GOOGLE_REDIRECT_OK");
             youngKorean();
             japaneseListening();
+            cafeOrder();
             visit("?lang=en#basics", ".alphabet-demo");
             for (String word : new String[]{"A", "apple"}) {
                 play(".alphabet-demo [data-sound='" + word + "']", "new URL(hangulAudio.clipFor('" + word + "','en')).pathname");

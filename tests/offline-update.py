@@ -77,7 +77,9 @@ CLIP,OTHER=AUDIO[:2]
 # a word must save the full validated MP3 for replay after an update.
 WORDS=["voices/"+k+".mp3" for k in ("deck-en-book","deck-ja-n5-01","core-ja0-001",
        "core-en0-001","core-ko1-001","pair-full","contrast-fool","echo-01")]
-WORDS.extend("listen/phrase-"+key+".mp3" for key in ("en0-00","ja0-00","ko0-00"))
+WORDS.extend("listen/phrase-"+key+".mp3" for key in ("en0-00","ja0-00","ko0-00","ja0-03"))
+WORDS.extend("orders/order-"+key+".mp3" for key in ("en-04","ja-11","ko-w0","ko-00"))
+UNORDERED="orders/order-ja-26.mp3"
 UNPLAYED="voices/pair-fool.mp3"
 UNHEARD="listen/phrase-ja4-22.mp3"
 GUEST={"access":{"plan":"free","billingEnabled":False},"providers":{"google":True,"kakao":True},"user":None}
@@ -146,7 +148,7 @@ def verify(ctx,engine,url,server=None):
         assert page.evaluate("""async paths=>{
           for(const p of paths) if(await caches.match(p)) return false;
           return true;
-        }""",WORDS+[UNPLAYED,UNHEARD])
+        }""",WORDS+[UNPLAYED,UNHEARD,UNORDERED])
         for path in WORDS:
             assert page.evaluate("""async path=>{
               const r=await fetch(path,{headers:{Range:'bytes=50-99'}});
@@ -273,7 +275,7 @@ def verify(ctx,engine,url,server=None):
           const r=await fetch(file,{headers:{Range:'bytes=0-49'}});
           return r.status===206 && (await r.arrayBuffer()).byteLength===50;
         }""",CLIP)
-        for unused in [UNPLAYED,UNHEARD]:
+        for unused in [UNPLAYED,UNHEARD,UNORDERED]:
             assert not again.evaluate("async path=>!!await caches.match(path)",unused)
         # Confirm audio samples, not only status codes, are usable offline.
         assert again.evaluate("""async paths=>{
@@ -301,6 +303,14 @@ def verify(ctx,engine,url,server=None):
             again.locator("[data-listen-start=shelf]").tap()
             again.locator("[data-ear=scene]").first.tap()
             wait_until(again,"wordEnds.includes('/listen/phrase-en0-00.mp3')")
+            again.keyboard.press("Escape")
+            # Exercise the actual café playback path offline. A range request
+            # before the update must have saved the whole first order.
+            again.locator("[data-listen-start=shelf]").tap()
+            again.locator("[data-ear=counter]").tap()
+            again.locator("[data-ear=order-start]").tap()
+            wait_until(again,"wordEnds.includes('/orders/order-en-04.mp3')")
+            expect(again.locator("[data-ear=order-pick]").first).to_be_enabled()
             again.keyboard.press("Escape")
         assert not errors,errors
         print("SAVED_WORDS_OK",engine,len(WORDS),"on-demand clips, complete files, offline decode, unused file absent")

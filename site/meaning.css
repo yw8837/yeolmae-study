@@ -36,6 +36,14 @@
 @media(forced-colors:active){.meaning-evidence mark{text-decoration-color:currentColor}}
 .ear-sheet[data-screen=meaning-result] .ear-gloss{text-wrap:pretty}
 .meaning-answers>div{display:flex;gap:12px;align-items:baseline}
+.meaning-answers:has(.picnic-picture){display:flex;justify-content:space-evenly;gap:8px}
+.meaning-answers:has(.picnic-picture)>div{align-items:center;gap:6px;flex-direction:column}
+.meaning-answers:has(.picnic-picture) small{text-align:center}
+.meaning-answers:has(.picnic-picture) :is(s,strong)>span{flex-direction:column;line-height:1.3}
+.ear-picture-reply{display:grid;gap:12px;justify-items:center;margin-block:clamp(4px,3svh,26px)}
+.ear-picture-reply strong{font-size:clamp(1.2rem,6vw,1.65rem)}
+.ear-sheet .ear-picture-reply .picnic-picture{width:clamp(88px,17svh,148px);height:clamp(88px,17svh,148px)}
+.ear-chosen{color:var(--muted);text-align:center}
 .meaning-answers small{flex:none;font-size:.94rem;min-width:2.4em;color:var(--muted)}
 .meaning-answers strong{color:var(--action);font-weight:800}
 .meaning-answers s{text-decoration:none;color:var(--muted);font-weight:540}
@@ -53,6 +61,8 @@
   .ear-sheet[data-screen=story]{gap:8px}
   .ear-sheet[data-screen=story] .ear-option{font-size:.96rem;padding:7px 10px;min-height:48px}
   .ear-sheet[data-screen=story] .ear-option .picnic-picture{width:50px;height:50px}
+  .meaning-answers:has(.picnic-picture)>div{flex-direction:row;gap:5px}
+  .meaning-answers:has(.picnic-picture) .picnic-picture{width:48px;height:48px}
   .meaning-audio .ear-note{font-size:.86rem}
   .meaning-prompt .ear-topic{font-size:.88rem}
   .ear-sequence{gap:4px 7px}

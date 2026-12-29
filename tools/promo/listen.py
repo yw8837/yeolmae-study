@@ -37,7 +37,7 @@ def capture(browser, base, lang):
         start=page.locator("[data-daily-sound]")
         expect(start).to_have_attribute("data-daily-sound",lang)
         expect(start.locator("small")).to_have_text(" · ".join(reversed(pair)))
-        brand=page.locator(".wordmark svg").first.evaluate("s=>s.outerHTML")
+        brand=page.locator(".wordmark .brand-fruit").first.evaluate("s=>s.outerHTML")
         page.evaluate("""() => {
           Math.random=()=>.25;
           window.takes=[];
@@ -103,7 +103,7 @@ def capture(browser, base, lang):
                 (pair[1],meanings[1],pair[1],active[1]),
                 (tip,label+"  ›  소리 맞히기","",reveal)]):
             page.evaluate("""([label,h,sub,sound,shot,i])=>{
-              const stage=document.querySelector('#studio'), img=stage.querySelector('img');
+              const stage=document.querySelector('#studio'), img=stage.querySelector('.quiz img');
               stage.querySelector('header span').textContent=label+' 듣기';
               const t=stage.querySelector('h1');
               t.textContent=h;
@@ -128,23 +128,23 @@ body {margin:0;padding:0}
   grid-template-rows:32px 51px 364px 78px;row-gap:7px;
   margin:0;padding:39px 27px 55px;box-sizing:border-box;
   font-family:SUIT,'Yu Gothic','Malgun Gothic',sans-serif;
-  color:#fdfbf2;background:#104d3c;overflow:hidden;letter-spacing:-.02em
+  color:#10213e;background:#fff;overflow:hidden;letter-spacing:-.02em
 }
 #studio header,#studio header strong {display:flex;align-items:center;gap:5px}
-#studio header{justify-content:space-between;border-bottom:1px solid #6d9486;padding:0 0 9px}
+#studio header{justify-content:space-between;border-bottom:1px solid #cbd7ed;padding:0 0 9px}
 #studio header strong {font-size:15px;font-weight:860;line-height:1}
-#studio header svg{width:20px;height:20px}
-#studio header span{font-size:14px;font-weight:640;color:#e2f1d7}
+#studio header .brand-fruit{width:20px;height:20px}
+#studio header span{font-size:14px;font-weight:640;color:#2654bb}
 #studio h1 {font:830 30px/46px SUIT,'Yu Gothic','Malgun Gothic',sans-serif;
   height:46px;margin:auto 0;letter-spacing:-.04em;white-space:nowrap;text-align:center}
-#studio h1[lang="ja"], #studio h1[lang="en"]{font-size:36px;color:#ffcd73;letter-spacing:0}
+#studio h1[lang="ja"], #studio h1[lang="en"]{font-size:36px;color:#1948bf;letter-spacing:0}
 #studio .quiz{display:flex;justify-content:center;align-items:center;min-height:0;}
 #studio .quiz img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;
-  border-radius:21px;box-shadow:0 7px 0 #0b3b30}
+  border-radius:21px;box-shadow:0 0 0 1.5px #c5d4ec,0 5px 0 #e6efff}
 #studio footer {text-align:center;align-self:center;display:grid;gap:5px}
-#studio footer div{font-size:19px;line-height:26px;font-weight:770;color:#ffda90}
-#studio footer span{font-size:13px;color:#c0d8ce;line-height:1.45}
-#studio[data-step="5"] footer span{font-size:17px;letter-spacing:.01em;color:white;font-weight:760}
+#studio footer div{font-size:19px;line-height:26px;font-weight:770;color:#173f9a}
+#studio footer span{font-size:13px;color:#52647f;line-height:1.45}
+#studio[data-step="5"] footer span{font-size:17px;letter-spacing:.01em;color:#10213e;font-weight:760}
 """
 
 def run(*cmd, **kw):

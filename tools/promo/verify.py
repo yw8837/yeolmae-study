@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from zipfile import ZipFile
-from kit import KIT, ROOT, BASE, LINKS, LISTENING_LINKS, VIDEOS, link
+from kit import KIT, ROOT, BASE, LINKS, VIDEOS, link
 sys.path.insert(0,str(ROOT/'tests'))
 from browser import BROWSER_CHANNEL, sync_playwright, expect, serving, wait_until
 
@@ -15,7 +15,7 @@ def files():
         assert not archive.testzip()
         for name in archive.namelist(): assert archive.read(name)==(KIT/name).read_bytes()
         expected={'poster-a4.pdf','poster-a4.png','cover.png','index.html','공유주소.csv','홍보문구.txt',
-                  'first-week/첫주게시안.md','first-week/복사용.txt','listening/README.md'}
+                  'first-week/첫주게시안.md','first-week/복사용.txt','listening/README.md','listening/order-cafe.png'}
         expected.update(f'{stem}.{ext}' for stem,*_ in VIDEOS for ext in ('mp4','srt'))
         for pattern,n in [('swipe',4),('first-week/feed',4),('first-week/story',2)]:
             expected.update(f'{pattern}-{i}.png' for i in range(1,n+1))
@@ -61,7 +61,8 @@ def offline_kit(b):
         assert p.evaluate('window.copied')==el.locator('pre').text_content()
         el.locator('summary').click()
     n=p.locator('details').count()
-    assert p.locator('details.link').count()==len(LINKS) and n==34,n
+    entries=(ROOT/'docs/홍보문구.md').read_text('utf8').count('\n## ')
+    assert entries>=23 and p.locator('details.link').count()==len(LINKS) and n==entries+len(LINKS),n
     assert not errors,errors
     print(f'KIT_OK 4 widths, {len(VIDEOS)} videos and {n} copy actions',flush=True)
     p.context.close()
@@ -76,9 +77,8 @@ def campaign(browser,base):
     for label,channel,destination in LINKS:
         p.select_option('#channel',channel)
         p.select_option('#destination',destination)
-        # '공부방' is an explicit deep link. Listening posts land one screen earlier.
-        room='#home' if (label,channel,destination) in LISTENING_LINKS else ''
-        assert p.locator('#output').input_value()==link(channel,destination)+room,label
+        # The builder and the shipped links must land on the same screen.
+        assert p.locator('#output').input_value()==link(channel,destination),label
     for label,channel,destination in LINKS:
         source,medium,content=channel.split(',')
         n=len(visits)

@@ -23,7 +23,20 @@ def lesson(lang):
     topics = json.loads((DATA / ("listening-" + lang + ".json")).read_text("utf8"))
     if len(topics) != LEVELS[lang]:
         raise ValueError("Invalid level count for " + lang)
+    # A third pass changes just one utterance. The four recordings in a
+    # scene cover three ordinary lines and this alternate, never four at once.
+    changes = shifts(lang)
+    for level, scenes in enumerate(topics):
+        for i, scene in enumerate(scenes):
+            scene["changedLine"] = changes[level][i]["line"]
     return topics
+
+
+def shifts(lang):
+    groups = json.loads((DATA / ("meaning-shift-" + lang + ".json")).read_text("utf8"))
+    if len(groups) != LEVELS[lang] or any(len(group) != 3 for group in groups):
+        raise ValueError("Missing alternate dialogue for " + lang)
+    return groups
 
 
 def items(lang):
@@ -34,7 +47,7 @@ def items(lang):
         for i, scene in enumerate(scenes):
             if not scene["title"].strip() or len(scene["lines"]) != 3:
                 raise ValueError((lang, level, i))
-            for j, row in enumerate(scene["lines"]):
+            for j, row in enumerate([*scene["lines"], scene["changedLine"]]):
                 key = f"{lang}{level}-{i}{j}"
                 choices = row["parts"] + row["extra"]
                 if (len(row["extra"]) != 2 or not 2 <= len(row["parts"]) <= 5
@@ -86,7 +99,10 @@ def sentence_script():
 
 def comprehension(lang, prefix="meaning-"):
     """Check the questions against the available levels and 1-based evidence lines."""
-    data = json.loads((DATA / (prefix + lang + ".json")).read_text("utf8"))
+    if prefix == "meaning-shift-":
+        data = [[entry["question"] for entry in group] for group in shifts(lang)]
+    else:
+        data = json.loads((DATA / (prefix + lang + ".json")).read_text("utf8"))
     if len(data) != LEVELS[lang] or any(len(group) != 3 for group in data):
         raise ValueError("Check questions for " + lang)
     for group in data:
@@ -104,20 +120,21 @@ def scene_text():
     for lang in LEVELS:
         questions = comprehension(lang)
         follow_ups = comprehension(lang, "meaning-more-")
+        different = comprehension(lang, "meaning-shift-")
         for level, group in enumerate(payload[lang]):
             for i, scene in enumerate(group):
-                pair = questions[level][i], follow_ups[level][i]
-                if any(pair[0][k] == pair[1][k] for k in (0, 1, 4)):
-                    raise ValueError(f"{lang}{level}-{i} needs a new question, answer and evidence line")
-                for name, row in zip(("question", "followUp"), pair, strict=True):
+                quizzes = questions[level][i], follow_ups[level][i], different[level][i]
+                if any(len({q[k] for q in quizzes}) != 3 for k in (0, 1, 4)):
+                    raise ValueError(f"{lang}{level}-{i} needs three distinct questions, answers and evidence lines")
+                for name, row in zip(("question", "followUp", "twist"), quizzes, strict=True):
                     prompt, right, alt1, alt2, line_number, why, cue = row
-                    source = scene["lines"][line_number - 1]
+                    source = scene["changedLine"] if name == "twist" else scene["lines"][line_number - 1]
                     text = "".join(source["parts"]) if lang == "ja" else source["spoken"]
                     if text.count(cue) != 1:
                         raise ValueError(f"Ambiguous or missing cue in {lang}{level}-{i}: {cue!r}")
                     scene[name] = {"prompt": prompt, "choices": [right, alt1, alt2],
                                    "evidence": line_number - 1, "why": why, "cue": cue}
-                for line in scene["lines"]:
+                for line in [*scene["lines"], scene["changedLine"]]:
                     # The browser and device fallback display the authored text.
                     spoken = line.pop("spoken")
                     if lang != "ja":

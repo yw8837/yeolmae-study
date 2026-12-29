@@ -28,11 +28,16 @@ function exerciseLines(lang,level,unique){
   const sentences=[];
   for(const scene of list){
     assert.equal(scene.lines.length,3);
-    const {question,followUp}=scene;
-    for(const quiz of [question,followUp]){
+    const {question,followUp,twist,changedLine}=scene;
+    const quizzes=[question,followUp,twist];
+    assert.equal(new Set(quizzes.map(q=>q.evidence)).size,3);
+    assert.equal(new Set(quizzes.map(q=>q.choices[0])).size,3);
+    assert.equal(new Set(quizzes.map(q=>q.prompt)).size,3);
+    assert.notEqual(changedLine.term,scene.lines[twist.evidence].term);
+    for(const quiz of quizzes){
       assert(quiz?.prompt && quiz.why && quiz.choices.length===3);
       assert.equal(new Set(quiz.choices).size,3);
-      const clue=scene.lines[quiz.evidence];
+      const clue=quiz===twist?changedLine:scene.lines[quiz.evidence];
       assert(clue && quiz.cue);
       assert.equal((clue.display || clue.term).split(quiz.cue).length,2);
       if(lang==="ko" && level===0)for(const key of quiz.choices){
@@ -46,7 +51,7 @@ function exerciseLines(lang,level,unique){
     const extended=(lang==="ja" && level>=5) || (lang==="en" && level>=7);
     assert.equal(initial.variant,extended?1:0);
     assert.deepEqual(initial.question,extended?followUp:question);
-    for(const variant of [0,1]){
+    for(const variant of [0,1,2]){
       for(const pick of [0,1,2]){
         const saved={storyChecks:{[initial.key]:{day:before,pick,variant,slot:2}}};
         const again=game.stories(saved,lang,level,before).list[scene.scene];
@@ -55,11 +60,16 @@ function exerciseLines(lang,level,unique){
         const nextDay=game.stories(saved,lang,level,day).list[scene.scene];
         assert.equal(nextDay.due,pick!==0);
         assert.equal(nextDay.alternate,pick===0);
-        assert.equal(nextDay.variant,pick===0?1-variant:variant);
-        assert.deepEqual(nextDay.question,nextDay.variant?followUp:question);
+        assert.equal(nextDay.variant,pick===0?(variant+1)%3:variant);
+        assert.deepEqual(nextDay.question,quizzes[nextDay.variant]);
+        for(const attempt of [again,nextDay]){
+          assert.equal(attempt.lines.length,3);
+          assert.deepEqual(attempt.lines,scene.lines.map((l,i)=>
+            attempt.variant===2 && i===twist.evidence?changedLine:l));
+        }
       }
     }
-    for(const item of scene.lines){
+    for(const item of [...scene.lines,changedLine]){
       const {id,parts,extra,term,kana}=item;
       assert.deepEqual(game.sentence(lang,level,id),item);
       assert.equal(new Set(parts.concat(extra)).size,parts.length+2);
@@ -103,7 +113,7 @@ function exerciseLines(lang,level,unique){
       unique.add(id);
     }
   }
-  assert.equal(new Set(sentences).size,9);
+  assert.equal(new Set(sentences).size,12);
   const record={solved:list[0].lines.map(t=>t.id),last:{ids:[list[0].lines[0].id]}};
   const profile={listenPractice:{["phrases-"+lang+level]:record}};
   const view=game.episodes(profile,lang,level);
@@ -157,7 +167,7 @@ async function main(){
     }
   }
   assert.equal(bands,33);
-  assert.equal(unique.size,198);
+  assert.equal(unique.size,264);
   const here=api.getEntry("en/here"),hear=api.getEntry("en/hear");
   assert(here && hear);
   assert.deepEqual(game.wordChoices(here,[here,hear],[]),[],"here and hear sound the same");
@@ -181,7 +191,7 @@ async function main(){
   const file=path.join(base,"tools/data/listening-voices.json");
   const clips=JSON.parse(fs.readFileSync(file,"utf8")).clips;
   const audio=path.join(base,"site/listen");
-  assert.equal(fs.readdirSync(audio).length,198);
+  assert.equal(fs.readdirSync(audio).length,264);
   const hashes=new Set();
   for(const id of unique){
     const short=id.slice(7), info=clips[short];

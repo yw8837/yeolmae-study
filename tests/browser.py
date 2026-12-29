@@ -37,6 +37,13 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 self.send_header(key,value)
         super().end_headers()
     def log_message(self, *args): pass
+    def copyfile(self, source, outputfile):
+        # A page closing or switching clips may cancel an active media fetch.
+        # Only ignore peer disconnects while streaming the response.
+        try:
+            super().copyfile(source, outputfile)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            self.close_connection = True
     def do_GET(self):
         if self.path == '/index.html':
             self.send_response(307)

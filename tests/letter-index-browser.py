@@ -22,9 +22,17 @@ def check(browser, base, lang):
     def snapshot():
         return page.evaluate("studyCloudLocal.snapshot()")
 
-    def enter():
-        page.locator("[data-quick][data-entry-view=basics]").tap()
-        page.locator(".page-heading [data-basics-jump=letters]").tap()
+    def enter(resuming=False):
+        # The most recent lesson moves from the list into the primary button.
+        # A returning reader sees the next letters before the examples.
+        link=page.locator(".desk-start .primary[data-entry-view=basics]" if resuming
+                          else "[data-quick][data-entry-view=basics]")
+        expect(link).to_have_count(1)
+        link.tap()
+        jump=page.locator(".page-heading [data-basics-jump]")
+        expect(jump).to_have_attribute("data-basics-jump","reading" if resuming else "letters")
+        if not resuming:
+            jump.tap()
         expect(page.locator("study-letters")).to_be_visible()
 
     def geometry(index):
@@ -103,11 +111,13 @@ def check(browser, base, lang):
         expect(letters.locator('.letter-index [data-letter-group="0-1"]')).to_have_attribute("data-complete", "false")
         assert snapshot() == before
         letters.locator("[data-finish-letters]").tap()
+        # A tap returns before the Web Lock has committed the group.
+        expect(letters).to_have_count(0)
         saved = snapshot()
         profile = saved["profiles"][0]
         assert profile["foundation"][lang] == ["0-1"], (lang, profile.get("foundation"))
         page.goto(base + "?lang=" + lang)
-        enter()
+        enter(resuming=True)
         letters.locator(".letter-index summary").tap()
         expect(letters.locator('.letter-index [data-letter-group="0-1"]')).to_have_attribute("data-complete", "true")
         expect(letters.locator('.letter-index [data-letter-group="0-1"]')).to_contain_text("묶음 완료")

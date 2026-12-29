@@ -12,6 +12,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from eleven_audio import build_bindings, recording_bindings_source
 from build_postcard_audio import postcard_script
 from build_listening import sentence_script
+from build_counter import counter_script
 
 root = Path(__file__).resolve().parents[1]
 site = root / 'site'
@@ -19,11 +20,12 @@ assets = ['index.html','privacy/index.html','install.js','recorder.js','dictatio
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-share-v2.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 illustrations = ["orchard.webp","travelers.webp","covers.webp","growth.webp","buddy.webp","postcards-1.webp","postcards-2.webp","postcards-3.webp",
-                 "listen-life.webp","listen-work.webp","listen-city.webp"]
+                 "listen-life.webp","listen-work.webp","listen-city.webp","counter-day.webp","counter-rain.webp","counter-moon.webp"]
 assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "postcard-deck.js", "postcard-audio.js", *illustrations])
-activities = ("picnic", "cafe", "signs", "mini", "postcards", "listening", "meaning")
-assets.extend(["listening-deck.js","listening-scenes.js","letter-index.css","trip-guide.css"])
-phrase_audio=sorted("listen/"+p.name for p in (site/"listen").glob("*.mp3"))
+activities = ("picnic", "cafe", "signs", "mini", "postcards", "listening", "meaning", "counter")
+assets.extend(["listening-deck.js","listening-scenes.js","counter-lines.js","letter-index.css","trip-guide.css"])
+phrase_audio=sorted(p.relative_to(site).as_posix() for folder in ("listen","orders")
+                    for p in (site/folder).glob("*.mp3"))
 assets.extend(["vendor/ts-fsrs-6.0.1.js","vendor/ts-fsrs-LICENSE.txt"])
 assets.extend(["word-round.js", "word-pictures.js", "course-sounds.js", "word-sounds.js", "word-journey.js", "word-round.css",
                "sound-pairs.js", "sound-guide.js", "sound-guide.css"])
@@ -287,7 +289,7 @@ self.addEventListener('fetch', event => {
     }
     const letter = /^\\/(?:jamo|alphabet|kana)\\/[^/]+\\.mp3$/.test(url.pathname);
     if (letter || (url.pathname.startsWith('/audio/') && url.pathname.endsWith('.mp3')) ||
-        ((url.pathname.startsWith('/voices/') || url.pathname.startsWith('/listen/')) && AUDIO[url.pathname])) {
+        ((url.pathname.startsWith('/voices/') || url.pathname.startsWith('/listen/') || url.pathname.startsWith('/orders/')) && AUDIO[url.pathname])) {
       // Store the full clip once so replay and seeking work without the network.
       const key = url.href;
       if (AUDIO[url.pathname]) await resumeAudio(cache);
@@ -379,7 +381,8 @@ for path in alphabet:
         target.write_bytes(path.read_bytes())
 for name,generate in (('letter-bank.js',letter_bank),('letter-sources.js',letter_sources),('young-bank.js',young_bank),
                       ('graded-ko.js',korean_with_audio),('word-index.js',dictionary_index),('course-sounds.js',course_sounds),
-                      ('postcard-audio.js',postcard_script),('listening-scenes.js',sentence_script)):
+                      ('postcard-audio.js',postcard_script),('listening-scenes.js',sentence_script),
+                      ('counter-lines.js',counter_script)):
     bank=site/name
     expected=generate()
     if args.check:
@@ -439,10 +442,11 @@ package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용�
 package_files.extend("site/"+name for name in word_voices)
 package_files.extend("site/"+name for name in phrase_audio)
 package_files.extend("tools/data/listening-"+name+".json" for name in ("ko","en","ja","voices"))
-package_files.extend("tools/data/"+prefix+lang+".json" for prefix in ("meaning-","meaning-more-")
+package_files.extend("tools/data/"+prefix+lang+".json" for prefix in ("meaning-","meaning-more-","meaning-shift-")
                      for lang in ("ko","en","ja"))
 package_files.extend(["tools/data/word-voices.json","tools/data/course-voices.json","docs/단어장-설계조사.md"])
 package_files.append("tools/data/postcard-voices.json")
+package_files.extend(["tools/data/counter-lines.json","tools/data/counter-voices.json"])
 postcard_files=json.loads((root/"tools/data/postcard-voices.json").read_text("utf8"))["clips"]
 package_files.extend(sorted({clip["path"] for clip in postcard_files.values() if clip["kind"]=="generated"}))
 for pattern in ("voca-*.png","gallery-*.png"):
@@ -498,17 +502,17 @@ package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어
 # explicit list, not a recursive copy of a working or a downloads directory.
 package_files.extend([
     '.github/workflows/study-checks.yml','docs/공개학습자료-검토.md','docs/홍보물.md','docs/홍보문구.md',
-    'tools/promo/kit.py','tools/promo/verify.py','tools/promo/listen.py',
+    'tools/promo/kit.py','tools/promo/verify.py','tools/promo/listen.py','tools/promo/order.py',
     'marketing/index.html','marketing/공유주소.csv','marketing/홍보문구.txt',
     'marketing/cover.png','marketing/poster-a4.png','marketing/poster-a4.pdf',
-    'marketing/listening/README.md','marketing/first-week/첫주게시안.md','marketing/first-week/복사용.txt',
+    'marketing/listening/README.md','marketing/listening/order-cafe.png','marketing/first-week/첫주게시안.md','marketing/first-week/복사용.txt',
 ])
 package_files.extend('docs/ui-qa/'+name+'.png' for name in (
     'correction-dark','first-round-320','first-retry-320','clock-390',
     'sound-failed-320','sound-played-320','sound-wait-320'))
 for prefix,count in (('swipe',4),('first-week/feed',4),('first-week/story',2)):
     package_files.extend(f'marketing/{prefix}-{i}.png' for i in range(1,count+1))
-for name in ('languages-8','quiz-8','review-24','sounds-8','listening/listen-en','listening/listen-ja'):
+for name in ('languages-8','quiz-8','review-24','sounds-8','listening/listen-en','listening/listen-ja','listening/order-ja'):
     package_files.extend(f'marketing/{name}.{ext}' for ext in ('mp4','srt'))
 
 def check_links(names):

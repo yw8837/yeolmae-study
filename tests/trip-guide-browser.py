@@ -29,12 +29,20 @@ def check(browser, url):
     def stage(phase):
         # Exercise help boundaries without repeating the full-journey scoring suite.
         # This restore touches only this newly-created anonymous context.
-        assert page.evaluate("""async phase=>{
+        # The disposable learner has progress. Accept only the explicit
+        # restore for this throwaway profile, just as the settings UI requires.
+        def accept_fixture(dialog):
+            assert dialog.type == "confirm" and "이 기기의 진도" in dialog.message
+            dialog.accept()
+        page.once("dialog", accept_fixture)
+        restored = page.evaluate("""async phase=>{
           const saved=studyCloudLocal.snapshot(), p=saved.profiles[0], t=p.trips.ja;
           t.phase=phase; t.step=0; t.side=0; t.pick=null; t.answer=null; t.matched=[];
           t.review=phase==='review'?[...t.missed]:[];
-          return (await studyCloudLocal.restore(saved)).ok;
+          return await studyCloudLocal.restore(saved);
         }""", phase)
+        page.remove_listener("dialog", accept_fixture)
+        assert restored.get("ok"), (phase, restored)
         page.reload()
         expect(page.locator(".trip")).to_have_attribute("data-trip-phase", phase)
         fits()

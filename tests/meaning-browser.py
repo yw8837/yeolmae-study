@@ -141,6 +141,51 @@ def verify(browser, url, lang, width, height, dest, extended=False):
         expect(f(".meaning-full li")).to_have_count(3)
         shape()
         if extended:
+            graded=profile()
+            expect(f(".ear-actions .primary")).to_have_attribute("data-ear","story-spell")
+            tap("story-spell")
+            expect(f(".ear-position")).to_have_text("한 문장 연습")
+            expect(f(".ear-topic")).to_have_text("이 문장만 연습해요")
+            expect(op("auto")).to_have_attribute("aria-checked","false")
+            assert page.evaluate("testSounds.length")==5
+            snap("focus")
+            shape()
+            tap("play")
+            wait_until(page, "testSounds.length===6",timeout=14)
+            assert page.evaluate("testSounds.at(-1)[0]")=="phrase-"+key+str(question["evidence"])
+            if lang=="ko":
+                # The first reader should not need to spell a sentence.
+                expect(f(".hear-pictures .picnic-picture")).to_have_count(3)
+                expect(op("type")).to_have_count(0)
+                choices=op("choice").evaluate_all("buttons=>buttons.map(btn=>btn.getAttribute('aria-label'))")
+                assert choices.index(question["choices"][0])!=position
+                op("choice").nth(choices.index(question["choices"][0])).tap()
+            else:
+                expect(f(".ear-bank")).to_be_visible()
+                tap("type")
+                line=page.evaluate("([lang,i])=>ListeningScenes[lang][0][0].lines[i].parts.join(lang==='ja'?'':' ')",
+                    [lang,question["evidence"]])
+                f("#ear-input").fill(line)
+            tap("check")
+            expect(f(".ear-cheer")).to_contain_text("맞았어요")
+            expect(f(".ear-actions .primary")).to_have_attribute("data-ear","focus-next")
+            if lang=="ko":
+                expect(f(".ear-picture-reply strong")).to_have_text("신발을 신어요.")
+            snap("focus-done")
+            shape()
+            assert profile()==graded
+            tap("focus-again")
+            expect(f(".ear-position")).to_have_text("한 문장 연습")
+            tap("read")
+            if lang=="ko":
+                tap("choice")
+            else:
+                f("#ear-input").fill("x")
+            tap("check")
+            expect(op("focus-next")).to_be_visible()
+            tap("focus-next")
+            expect(f(".meaning-prompt h2")).not_to_have_text(question["prompt"])
+            assert profile()==graded
             tap("menu")
             expect(op("story-due")).to_have_count(0)
             tap("story")
@@ -177,7 +222,8 @@ def verify(browser, url, lang, width, height, dest, extended=False):
             assert profile()["storyChecks"]=={key:record}
             question=page.evaluate("lang=>ListeningScenes[lang][0][0].question",lang)
             tap("story-spell")
-            expect(f(".ear-bank")).to_be_visible()
+            expect(f(".ear-position")).to_have_text("한 문장 연습")
+            expect(f(".hear-pictures" if lang=="ko" else ".ear-bank")).to_be_visible()
         tap("exit")
         expect(f("dialog.listening")).to_have_count(0)
         page.clock.set_fixed_time(START+timedelta(days=1))
@@ -220,6 +266,32 @@ def verify(browser, url, lang, width, height, dest, extended=False):
         assert record["variant"]==1 and record["pick"]==0 and later["day"]!=record["day"]
         assert profile().get("gradedVocab")==before.get("gradedVocab")
         assert profile().get("listenPractice")==before.get("listenPractice")
+        tap("exit")
+        page.clock.set_fixed_time(START+timedelta(days=3))
+        page.reload(wait_until="domcontentloaded",timeout=65000)
+        expect(shelf).to_contain_text("달라진 내용")
+        shelf.tap()
+        expect(op("story").first).to_contain_text("달라진 내용")
+        source=page.evaluate("lang=>ListeningScenes[lang][0][0]",lang)
+        question=source["twist"]
+        assert len({q["evidence"] for q in [source["question"],source["followUp"],question]})==3
+        tap("story")
+        present()
+        assert choose(False)!=record["slot"]
+        snap("new-detail")
+        report()
+        clips=["phrase-"+key+str(i) for i in range(3)]
+        clips[question["evidence"]]="phrase-"+key+"3"
+        assert page.evaluate("testSounds.map(t=>t[0])")==clips
+        assert profile()["storyChecks"][key]["variant"]==2
+        assert profile()["storyChecks"][key]["pick"]==1
+        graded=profile()
+        tap("story-spell")
+        expect(f(".ear-position")).to_have_text("한 문장 연습")
+        wait_until(page,"testSounds.length===4",timeout=14)
+        assert page.evaluate("testSounds.at(-1)[0]")=="phrase-"+key+"3"
+        tap("exit")
+        assert profile()==graded
         assert not errors,errors
         print("MEANING_UI_OK",lang,width,"single, slow, all 3, evidence, independent score, delayed recall",flush=True)
     except Exception:

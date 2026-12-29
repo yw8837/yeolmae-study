@@ -329,12 +329,18 @@ def verify(browser, base):
         if w==320: followup("ja","ja/趣旨")
         assert page.evaluate("""()=>document.querySelector(".round-play").getBoundingClientRect().bottom <=
           document.querySelector(".round-bottom").getBoundingClientRect().top"""),(w,h)
-        assert find(".round-play>*:visible,.graded-exits .button,.backup-link").evaluate_all("""items=>{
+        buttons=find(".round-play>*:visible,.graded-exits .button,.backup-link")
+        hit_targets=buttons.evaluate_all("""items=>{
           const row=items.slice(0,3).map(e=>e.getBoundingClientRect().top);
           return items.length===6 && Math.max(...row)-Math.min(...row)<=1 && scrollY===0 &&
             items.every(e=>{const r=e.getBoundingClientRect();return r.height>=44 && r.bottom<=innerHeight &&
               e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})
-        }"""),(w,h)
+        }""")
+        assert hit_targets, (w,h,page.evaluate("scrollY"),buttons.evaluate_all("""items=>items.map(e=>{
+          const r=e.getBoundingClientRect();
+          return [e.textContent.trim().slice(0,16),r.top,r.height,r.bottom,
+            document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.className]
+        })"""))
     after = state()
     for key in ["answered", "correct", "days", "daily", "cards"]:
         assert before[key] == after[key], key

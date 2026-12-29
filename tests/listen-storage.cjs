@@ -15,7 +15,7 @@ for (const name of ["english", "japanese", "conversation", "reading-lab", "words
   "core-ja", "korean", "topik", "recordings", "word-lexicon", "word-memory", "legacy",
   "graded-ko", "graded-en", "graded-ja", "graded-practice"])
   vm.runInContext(read(name), library, {filename: name + ".js"});
-for (const name of ["listening-scenes","listening-deck"])
+for (const name of ["listening-scenes","listening-deck","counter"])
   vm.runInContext(read(name), library, {filename:name+".js"});
 const vocab = library.window.GradedVocab;
 const englishPhrases = JSON.parse(fs.readFileSync(path.join(__dirname, "../tools/data/listening-en.json"), "utf8"));
@@ -457,6 +457,18 @@ async function comprehension() {
   test.advance(1);
   assert.equal(review().list[0].variant,1);
   assert.equal(review().due[0].scene,0);
+  assert.equal((await save(test,0,0)).ok,true);
+  test.advance(1);
+  const changed=review().list[0];
+  assert.equal(changed.variant,2);
+  assert.equal(changed.lines[changed.question.evidence].id,"phrase-ja4-03");
+  assert.equal((await save(test,0,1)).ok,true);
+  assert.equal((await test.cloud.restore(test.snapshot())).ok,true);
+  test.advance(1);
+  assert.equal(review().list[0].variant,2);
+  assert.equal((await save(test,0,0)).ok,true);
+  test.advance(1);
+  assert.equal(review().list[0].variant,0);
   const tiers=fixture();
   for(const lang of ["ko","en","ja"]){
     for(let level=0;level<vocab.labels[lang].length;level++){
@@ -502,7 +514,7 @@ async function comprehension() {
   assert.equal(cloud.cloud.hasProgress(),true);
   const valid=cloud.snapshot();
   for (const bad of [[],{"phrases-en0-0":{day:a,pick:0}},{"en60-0":{day:a,pick:1}},{"ja0-0":{day:a,pick:0,free:true}},
-    {"ko1-0":{day:a,pick:0,variant:2}},{"ko1-0":{day:a,pick:0,variant:false}},
+    {"ko1-0":{day:a,pick:0,variant:3}},{"ko1-0":{day:a,pick:0,variant:false}},
     {"ko1-0":{day:a,pick:0,slot:3}},{"ko1-0":{day:a,pick:0,slot:null}},
     {"ko2-3":{day:a,pick:0}},{"ko1-0":{day:"now",pick:1}},{"ko1-0":{day:a,pick:-1}},{"ko1-0":{day:a,pick:3}}]){
     const data=clone(valid);
@@ -517,4 +529,151 @@ async function comprehension() {
   console.log("MEANING_STORAGE_OK separate grades, 99 slots, invalid keys, retry, unchanged first, delayed recall, restore");
 }
 
-main().then(phrases).then(comprehension).catch(error => { console.error(error); process.exitCode = 1; });
+async function bookmarks(){
+  const deck=library.window.ListeningDeck, ids=["phrase-ja0-00","phrase-ja0-01","phrase-ja0-02"];
+  const h=fixture(), band="phrases-ja0";
+  await h.tier("ja",0);
+  const pin=(id,value=true,override={})=>h.actions.finishMini(h.owner,"listen-pin",
+    {lang:"ja",level:0,id,day:h.day(),pin:value,serial:h.owner.listenPractice?.[band]?.serial,...override});
+  const selected=()=>deck.picked(h.owner,"ja",0,h.day())?.id;
+  const waiting=()=>Array.from(deck.pending(h.owner,"ja",0,true,h.day()));
+  assert.equal((await pin(ids[0])).ok,false);
+  assert.equal((await h.save([row(ids[0],"miss"),row(ids[1],"read"),row(ids[2])])).ok,true);
+  const clean=h.snapshot(), record=clone(h.owner.listenPractice);
+  for(const bad of [{id:ids[0]+"x"},{id:"phrase-ja0-10"},{serial:0},{level:1},{day:"not-a-day"},{pin:0},{lang:"ko"}]){
+    assert.equal((await pin(ids[0],true,bad)).ok,false);
+    assert.deepEqual(h.snapshot(),clean);
+  }
+  h.control.failWrite=true;
+  assert.equal((await pin(ids[2])).reason,"storage");
+  assert.deepEqual(h.snapshot(),clean);
+  h.control.failWrite=false;
+  assert.equal((await pin(ids[2])).ok,true);
+  assert.equal((await pin(ids[2])).ok,false);
+  assert.equal((await pin(ids[2],false)).ok,true);
+  assert.deepEqual(h.snapshot(),clean);
+  assert.equal((await pin(ids[1])).ok,true);
+  assert.equal((await pin(ids[0])).ok,true);
+  assert.equal(selected(),undefined);
+  assert.deepEqual(waiting(),[]);
+  assert.deepEqual(clone(h.owner.listenPractice),record);
+  const backup=h.snapshot(), other=fixture();
+  assert.equal((await other.cloud.restore(backup)).ok,true);
+  assert.deepEqual(clone(other.owner.listenPins),clone(h.owner.listenPins));
+  const saved=other.snapshot();
+  for(const wrong of [null,[],{ja0:{id:ids[0],day:h.day()}},{[band]:{id:"phrase-en0-00",day:h.day()}},
+      {[band]:{id:ids[0],day:"2026-02-30"}},{[band]:{id:ids[0],day:h.day(),extra:true}}]){
+    const input=h.snapshot();
+    input.profiles[0].listenPins=wrong;
+    assert.equal((await other.cloud.restore(input)).reason,"invalid");
+    assert.deepEqual(other.snapshot(),saved);
+  }
+  h.advance(1);
+  assert.equal(selected(),ids[0]);
+  assert.deepEqual(waiting(),[],"a hand-picked miss must not also appear in ordinary review");
+  assert.equal((await h.save([row(ids[0],"read"),row(ids[2])])).ok,true);
+  assert.equal(selected(),ids[0]);
+  h.control.failWrite=true;
+  assert.equal((await h.save([row(ids[0])])).reason,"storage");
+  assert.equal(selected(),ids[0]);
+  h.control.failWrite=false;
+  assert.equal((await h.save([row(ids[0])])).ok,true);
+  assert.equal(h.owner.listenPins,undefined);
+  assert.deepEqual(waiting(),[]);
+  assert.equal((await pin(ids[0])).ok,true);
+  h.advance(1);
+  assert.equal((await h.save([row(ids[0],"miss")])).ok,true);
+  assert.equal(h.owner.listenPins,undefined);
+  h.advance(1);
+  assert.deepEqual(waiting(),[ids[0]]);
+  console.log("LISTEN_PIN_OK one per level, no duplicate, rollback, assisted, restore, miss and delayed recall");
+}
+
+async function counter(){
+  const game=library.window.DrinkCounter;
+  const save=(h,pick,stage=0,args={})=>{
+    const lang=h.owner.studyLang, day=h.day();
+    const row=game.plan(h.owner,lang,stage,day),index=row.picks.length;
+    return h.actions.finishMini(h.owner,"counter",{lang,stage,day,index,id:row.ids[index],pick,...args});
+  };
+  const h=fixture();
+  await h.tier("ja",0);
+  const before=clone(h.owner);
+  for(const args of [{lang:"ko"},{day:"2001-04-01"},{pick:null},{pick:4},{pick:-1},{stage:3},{index:2},{id:9}]){
+    assert.equal((await save(h,0,0,args)).ok,false);
+    assert.deepEqual(clone(h.owner),before);
+  }
+  h.control.failWrite=true;
+  assert.equal((await save(h,"read")).reason,"storage");
+  assert.deepEqual(clone(h.owner),before);
+  h.control.failWrite=false;
+  assert.equal((await save(h,"read")).ok,true);
+  assert.equal(h.owner.counterDays.ja0.read,true);
+  assert.equal(h.cloud.hasProgress(),true);
+  assert.equal((await save(h,"read")).ok,false);
+  const copy=h.snapshot();
+  const other=fixture({loaded:false});
+  assert.equal((await other.cloud.restore(copy)).ok,true);
+  assert.equal(other.owner.counterDays.ja0.read,true);
+  h.reload();
+  assert.equal((await save(h,1)).ok,true);
+  assert.deepEqual(clone(h.owner.counterDays.ja0.picks),[-1]);
+  assert.equal((await save(h,1,0,{index:0,id:4})).ok,false);
+  assert.equal((await save(h,0)).ok,true);
+  assert.deepEqual(clone(h.owner.days),before.days);
+  const partial=h.snapshot();
+  h.control.failWrite=true;
+  assert.equal((await save(h,1)).reason,"storage");
+  assert.deepEqual(h.snapshot(),partial);
+  h.control.failWrite=false;
+  assert.equal((await save(h,1)).ok,true);
+  assert.deepEqual(clone(h.owner.days),[h.day()]);
+  const first=h.snapshot(), saved=clone(h.owner.counterDays.ja0);
+  assert.deepEqual(saved.picks,[-1,0,1]);
+  assert.equal((await save(h,1,0,{index:0,id:4})).ok,false);
+  assert.deepEqual(h.snapshot(),first);
+  const original=clone(h.owner); delete original.counterDays;
+  original.days=before.days;
+  assert.deepEqual(original,before,"a counter round cannot change SRS, exam or first-attempt data");
+  const store=fixture();
+  assert.equal((await store.cloud.restore(first)).ok,true);
+  const clean=store.snapshot();
+  for(const row of [null,[],{...saved,day:"2027-02-29"},{...saved,art:3},{...saved,ids:[4,4,1]},
+    {...saved,ids:[0,1,9]},{...saved,picks:[]},{...saved,picks:[0,0,1,2]},
+    {...saved,picks:[false]},{...saved,picks:[3]},{...saved,picks:[-2]},{...saved,read:1},
+    {...saved,read:true},{...saved,xp:100}]){
+    const bad=h.snapshot(); bad.profiles[0].counterDays={ja0:row};
+    assert.equal((await store.cloud.restore(bad)).reason,"invalid");
+    assert.deepEqual(store.snapshot(),clean);
+  }
+  for(const state of [[],null,{ja3:saved},{xx0:saved},{ja00:saved}]){
+    const bad=h.snapshot();bad.profiles[0].counterDays=state;
+    assert.equal((await store.cloud.restore(bad)).reason,"invalid");
+  }
+  const anonymous=fixture();
+  await anonymous.tier("en",0);
+  for(const lang of ["en","ja","ko"]){
+    await anonymous.tier(lang,0);
+    for(let stage=0;stage<3;stage++)for(let i=0;i<3;i++){
+      assert.equal((await save(anonymous,"read",stage)).ok,true);
+      assert.equal((await save(anonymous,1,stage)).ok,true);
+    }
+  }
+  assert.equal(Object.keys(anonymous.owner.counterDays).length,9);
+  assert.equal(anonymous.owner.days.length,0,"reading only cannot add a listening day");
+  h.advance(1);
+  assert.equal((await save(h,0,0,{day:saved.day})).ok,false);
+  assert.equal((await save(h,1)).ok,true);
+  const later=h.owner.counterDays.ja0;
+  assert.equal(later.art,1);
+  assert.notEqual(later.day,saved.day);
+  assert.deepEqual(clone(later.picks),[1]);
+  const fresh=h.snapshot();
+  const imported=fixture();
+  const file=await h.exported();
+  assert.equal((await imported.actions.importData({size:1,text:async()=>JSON.stringify(file)})).ok,true);
+  assert.deepEqual(clone(imported.owner.counterDays),fresh.profiles[0].counterDays);
+  console.log("COUNTER_STORAGE_OK 9 slots, saved transcript, resume, first score, retry, quota rollback, malformed/legacy data, two devices");
+}
+
+main().then(phrases).then(comprehension).then(bookmarks).then(counter).catch(error => { console.error(error); process.exitCode = 1; });

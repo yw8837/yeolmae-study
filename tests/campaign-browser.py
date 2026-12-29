@@ -11,6 +11,11 @@ def verify(base, live=False):
         page = browser.new_page(viewport={"width": 320, "height": 568}, service_workers="block")
         page.goto(base + "share/")
         page.select_option("#channel", "threads,social,post")
+        for campaign,lang in [("english","en"),("jlpt","ja")]:
+            page.select_option("#destination", campaign)
+            landing = urlsplit(page.locator("#output").input_value())
+            assert landing.path == "/" and landing.fragment == "" and f"lang={lang}" in landing.query
+            assert f"utm_campaign={campaign}" in landing.query
         page.select_option("#destination", "hangul")
         link = urlsplit(page.locator("#output").input_value())
         assert "utm_source=threads" in link.query and link.fragment == "pictures"

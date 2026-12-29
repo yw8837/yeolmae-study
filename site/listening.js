@@ -7,11 +7,17 @@
   const amount=(p,lang,level,day,phrase)=>deck.pending(p,lang,level,phrase,day).length;
   const showMeaning=e=>e.band?.startsWith("ko") && Number(e.band.slice(2))>=7 && e.gloss?e.gloss:e.meaning;
   const voicePath=id=>window.portablePhraseSounds?.[id] || new URL("listen/"+id+".mp3",location.href).href;
+  function orderPath(path){
+    const key=path.slice(path.lastIndexOf("/")+1);
+    return window.portablePhraseSounds?.[key] || window.portableWordSounds?.[key] ||
+      new URL(path+".mp3",location.href).href;
+  }
   function invite(vm,icon,esc,where){
     const {profile:p,studyLang:lang,today}=vm, level=vocab.levelFor(p,lang);
     const words=amount(p,lang,level,today,false), phrases=amount(p,lang,level,today,true);
     const checks=deck.stories(p,lang,level,today);
     const stories=checks.due.length;
+    const pick=deck.picked(p,lang,level,today);
     const due=words+phrases+stories;
     const {next}=deck.episodes(p,lang,level);
     const young=lang==="ko" && !level;
@@ -21,16 +27,16 @@
       const last=deck.record(p,lang,level,false).last;
       const listened=last?.day===today && batch.every(e=>last.ids.includes(e.id));
       const title=listened?"문장으로 듣기":young?"귀로 듣고 그림 찾기":`방금 배운 ${batch.length}개 듣고 풀기`;
-      return `<button type="button" class="hear-after" data-listen-start="${listened?"next":"round"}" aria-haspopup="dialog">
-        <span class="buddy buddy-listen" aria-hidden="true"></span><span><b>${title}</b>
+      return `<button type="button" class="hear-after" aria-label="${esc(title)}" data-listen-start="${listened?"next":"round"}" aria-haspopup="dialog">
+        <span class="buddy buddy-listen" aria-hidden="true"></span><span><b>${title}</b><span class="hear-compact" aria-hidden="true">${listened?"문장 듣기":young?"그림 찾기":`${batch.length}개 듣고 풀기`}</span>
         <small>${listened?esc(next.title)+" · 3문장":young?"무슨 소리가 들릴까요?":"글자를 가리고 뜻을 찾아요"}</small></span>${icon("arrow")}</button>`;
     }
     if(where==="review"){
-      if(!due)return "";
+      if(!due && !pick)return "";
       return `<button type="button" class="desk-line listen-due" data-listen-start="review" aria-haspopup="dialog">
-        ${icon("sound")}<b>놓친 소리 다시 듣기</b><small>${[words?"단어 "+words+"개":"",phrases?"문장 "+phrases+"개":"",stories?"이야기 "+stories+"개":""].filter(Boolean).join(" · ")}</small>${icon("chevron")}</button>`;
+        ${icon(pick?"bookmark":"sound")}<b>${pick?"내가 고른 문장":"놓친 소리 다시 듣기"}</b><small>${[pick?esc(pick.title):"",words?"단어 "+words+"개":"",phrases?"문장 "+phrases+"개":"",stories?"이야기 "+stories+"개":""].filter(Boolean).join(" · ")}</small>${icon("chevron")}</button>`;
     }
-    const hint=due?"놓친 소리 "+due+"개":checks.list.some(s=>s.alternate)?"다른 질문 듣기":young?"그림과 말놀이":"단어 · 문장";
+    const hint=pick?"내가 고른 문장":due?"놓친 소리 "+due+"개":checks.list.some(s=>s.alternate && s.variant===2)?"달라진 내용 듣기":checks.list.some(s=>s.alternate)?"다른 질문 듣기":window.DrinkCounter?.recommend(p,lang,today).title || (young?"그림 · 주문 받기":"단어 · 주문 받기");
     return `<button type="button" class="mini-invite" data-listen-start="shelf" aria-haspopup="dialog">
       <i class="sleeve" aria-hidden="true"></i><span>듣고 풀기</span><small>${hint}</small></button>`;
   }
@@ -130,8 +136,9 @@
       generation++;
       view=next;
       back.hidden=next==="menu";
-      auto.hidden=!["menu","preview","question","story"].includes(next);
-      q("#ear-title").classList.toggle("ear-accessible",next==="question" || next==="preview" || next==="story");
+      auto.hidden=!["menu","preview","question","story","counter"].includes(next);
+      q("#ear-title").classList.toggle("ear-accessible",next==="question" || next==="preview" || next==="story" || next==="counter");
+      delete sheet.dataset.order;
       bottom.replaceChildren();
       trail.hidden=true;
       position.textContent="";
@@ -161,15 +168,20 @@
       const wp=amount(p,lang,level,day,false), sp=amount(p,lang,level,day,true);
       const delayed=[words,readout].flatMap(s=>Object.values(s.pending || {})).filter(t=>t===day).length;
       const wrecent=words.last, size=vocab.batchSize(p,lang);
+      const pick=deck.picked(p,lang,level,day);
+      const saved=pick?lessonLine("picked","내가 고른 문장",esc(pick.title),"",icon("bookmark")):"";
       const due=wp || sp || pending?`<section class="ear-missed"><h3>놓친 소리부터</h3>
         ${wp?lessonLine("word-review","단어 "+Math.min(wp,size)+"개","어제까지 어려웠던 단어"):""}
         ${sp?lessonLine("scene-review","문장 "+Math.min(sp,3)+"개","헷갈린 부분 다시 듣기"):""}
         ${pending?lessonLine("story-due","이야기 "+pending+"개",esc(stories.due[0].title)):""}</section>`:"";
+      const counter=window.DrinkCounter?.recommend(p,lang,day);
+      const cafe=counter?lessonLine("counter","귤 카페에서 주문 받기",counter.title || "손님 말을 듣고 음료를 골라요","",
+        '<span aria-hidden="true" class="counter-cover"></span>'):"";
       const wordTitle=young?"듣고 그림 찾기":"듣고 뜻 찾기";
       const wordHelp=wrecent?`지난번 ${wrecent.heard}개 중 ${wrecent.hits}개 정답`:young?"그림 세 장으로 시작해요":"단어를 먼저 볼 수 있어요";
       const renderStory=s=>{
         const heard=s.attempt?.pick===0;
-        const desc=s.helped?"오늘은 대본으로 연습":s.alternate?"다른 질문으로 듣기":heard?"내용을 맞혔어요":s.due?"다시 들어 봐요":s.attempt?"내일 한 번 더":
+        const desc=s.helped?"오늘은 대본으로 연습":s.alternate?(s.variant===2?"달라진 내용 듣기":"다른 질문으로 듣기"):heard?"내용을 맞혔어요":s.due?"다시 들어 봐요":s.attempt?"내일 한 번 더":
           young?"듣고 그림을 골라요":stories.next===s?"세 문장 듣고 한 문제":"이야기 하나";
         return lessonLine("story",esc(s.title),desc,`data-scene="${s.scene}"`,cover({...s,count:heard?3:0}));
       };
@@ -183,7 +195,7 @@
       const progress=meaning?stories.list.filter(s=>s.attempt?.pick===0).length:readout.solved?.length || 0;
       const format=(id,text)=>button("format",text,"",`data-mode="${id}" aria-pressed="${meaning===(id==="story")}"`);
       sheet.innerHTML=`<div class="ear-hello">${buddy("listen")}
-        <div><p>${esc(label)}</p><h2 tabindex="-1">어떤 소리를 들을까요?</h2></div></div>${due}
+        <div><p>${esc(label)}</p><h2 tabindex="-1">어떤 소리를 들을까요?</h2></div></div>${saved}${due}${cafe}
         ${lessonLine("words",wordTitle,wordHelp,"",icon("sound"))}
         <section class="ear-story"><h3>상황 듣기 <small>${progress} / ${meaning?"3개":"9문장"}</small></h3>
         <div class="ear-format" role="group" aria-label="듣기 방법">
@@ -193,6 +205,21 @@
         ${delayed?`<p class="ear-tomorrow">오늘 놓친 ${delayed}개는 내일 다시 나와요.</p>`:""}
         <p class="ear-credits">합성 음성 · 소리를 못 들을 때는 글로 풀 수 있어요.</p>`;
       focus();
+    }
+    function openCounter(){
+      reset("counter");
+      run=null;
+      async function save(data){
+        busy=true;
+        try{
+          const result=await actions.finishMini(p,"counter",data);
+          if(result?.ok)changed=true;
+          if(changed && closed && !current && trigger.isConnected)actions.refreshMini();
+          return result;
+        }finally{busy=false;}
+      }
+      story=window.DrinkCounter.mount({p,lang,icon,esc,sheet,bottom,position,button,main,link,focus,
+        stop,listen,status,autoplay:()=>automatic,save,today:actions.today,buddy});
     }
     async function beginStory(index){
       const day=actions.today(), selected=deck.stories(p,lang,level,day).list[index];
@@ -241,7 +268,7 @@
         listen,status,buddy,autoplay:()=>automatic,save,
         report(){auto.hidden=true;q("#ear-title").classList.remove("ear-accessible");},
         another:()=>beginStory(deck.stories(p,lang,level,actions.today(),index).next.scene),
-        practice:()=>{meaning=false;beginScene(index);}
+        practice:()=>focusLine(selected,order)
       },selected);
     }
     function begin(items,{phrases=false,mode="words",available=[]}={}){
@@ -250,12 +277,30 @@
         pos:0,first:[],fixed:new Set(),retry:false,orders:new Map(),saved:false};
       turn=null;
     }
+    // Practise only the clue that explains the answer. No grade, no extra
+    // participation day and no changes to dictation or vocabulary scheduling.
+    function focusLine(scene,order){
+      const line=scene.lines[scene.question.evidence];
+      const pictures=young?scene.question.choices.map((term,id)=>({term,id})):null;
+      begin([pictures?pictures[0]:line],{phrases:!pictures,mode:"focus"});
+      run.scene=scene.scene;
+      run.utterance=line;
+      run.pictures=pictures;
+      run.previousPicture=order.indexOf(0);
+      ask();
+    }
     function beginScene(index){
       const {list,next}=deck.episodes(p,lang,level);
       const scene=index===undefined?next:list[index];
       if(!scene)return menu();
       begin(scene.lines,{phrases:true,mode:"scene"});
       run.scene=scene.scene;
+      ask();
+    }
+    function pickedLine(){
+      const item=deck.picked(p,lang,level,actions.today());
+      if(!item)return menu();
+      begin([item],{phrases:true,mode:"picked"});
       ask();
     }
     function sceneReview(){
@@ -321,7 +366,7 @@
     function progress(){
       trail.hidden=false;
       const index=run.pos, steps=run.items;
-      position.textContent=`${run.retry?"다시 ":""}${index+1} / ${steps.length}`;
+      position.textContent=run.mode==="focus"?"한 문장 연습":`${run.retry?"다시 ":""}${index+1} / ${steps.length}`;
       trail.setAttribute("aria-hidden","true");
       trail.innerHTML=steps.map((item,i)=>`<i class="${i<index?"complete":i===index?"now":""}"></i>`).join("");
     }
@@ -370,6 +415,7 @@
       const live=()=>!closed && id===voice;
       const challenge=view==="question";
       const note=q("[data-voice-status]");
+      if(run?.mode==="focus")item=run.utterance;
       const phrase=!!item.parts;
       let began=false;
       const message=value=>{if(note)note.textContent=value;};
@@ -389,7 +435,7 @@
         message(challenge && pictureTurn()?"소리가 멈췄어요. 그림 힌트를 눌러 봐요.":"재생이 멈췄어요. 다시 듣거나 글로 풀어 보세요.");
       },20000);
       window.WordSounds.play(actions,{...item,lang},{
-        source:phrase?voicePath(item.id):wordSound(item),slow,
+        source:view==="counter"?orderPath(item.sound):phrase?voicePath(item.id):wordSound(item),slow,
         started(){
           if(!live())return;
           began=true;
@@ -419,12 +465,17 @@
     function ask(){
       reset("question");
       const item=run.items[run.pos], previous=run.orders.get(item.id) || [];
-      const order=run.phrases?deck.tiles(item,previous):deck.wordChoices(item,run.items,run.available,previous);
+      const order=run.pictures?deck.shuffled(run.pictures):
+        run.phrases?deck.tiles(item,previous):deck.wordChoices(item,run.items,run.available,previous);
+      if(run.pictures){
+        if(order.indexOf(item)===run.previousPicture)order.push(order.shift());
+        run.previousPicture=order.indexOf(item);
+      }
       if(order.length<2)return menu();
       run.orders.set(item.id,order);
       turn={item,order,picked:[],text:"",heard:false,read:false};
       progress();
-      const scene=run.phrases?item.title:label;
+      const scene=run.mode==="focus"?"이 문장만 연습해요":run.mode==="picked"?"내가 고른 문장":run.phrases?item.title:label;
       sheet.innerHTML=`<p class="ear-topic">${esc(scene)}</p><h2 tabindex="-1"></h2>
         ${player()}<div class="ear-help" hidden></div><div class="ear-puzzle"></div>`;
       bottom.innerHTML=main("check","확인","disabled")+link("read",run.phrases?"소리 없이 뜻으로 풀기":young?icon("picture")+"그림 힌트":"글로 보기");
@@ -514,6 +565,7 @@
         turn.read?deck.accepts(item,deck.join(lang,selection),true):
           selection.length===item.parts.length && selection.every((s,i)=>s===item.parts[i]);
       const result={item,selection,typed:typed?turn.text.trim():"",correct,answer:turn.read?"read":correct?"hit":"miss"};
+      if(run.mode==="focus")return feedback(result);
       if(!run.retry)run.first.push(result);
       else if(result.answer==="hit")run.fixed.add(item.id);
       feedback(result);
@@ -540,6 +592,12 @@
     }
     function explanation(row){
       const {item,selection,correct,typed}=row;
+      if(run.pictures){
+        const line=run.utterance;
+        return `<div class="ear-picture-reply">${artwork(item)}
+          <strong lang="ko">${esc(line.display || line.term)}</strong></div>
+          ${correct?"":`<p class="ear-chosen">내가 고른 그림 · ${esc(selection[0].term)}</p>`}`;
+      }
       if(run.phrases){
         const guide=item.kana?.slice(0,item.parts.length).join("");
         return `${correct?`<p lang="${lang}" class="ear-answer">${esc(item.display || item.term)}</p>`:markedDiff(item,selection,typed,row.answer==="read")}
@@ -566,8 +624,46 @@
       sheet.innerHTML=`<div class="ear-cheer">${buddy(row.correct?"cheer":"look")}
         <h2 tabindex="-1">${title}</h2></div>${explanation(row)}
         <div class="ear-replay">${button("play",icon("sound")+"다시 듣기") + button("slow","천천히 듣기")}</div>${status()}`;
-      bottom.innerHTML=main("next",run.pos===run.items.length-1?"결과 보기":"다음 "+icon("arrow"));
+      if(run.mode==="focus"){
+        const again="이 문장 다시 듣기", more="새 이야기 듣기";
+        const primary=row.correct?main("focus-next",more+" "+icon("arrow")):main("focus-again",again);
+        const other=row.correct?link("focus-again",again):link("focus-next",more);
+        bottom.innerHTML=primary+`<div class="ear-finish">${other}${link("exit","여기서 마치기")}</div>`;
+        sheet.insertAdjacentHTML("beforeend",'<p class="ear-fine">연습한 답은 첫 기록에 넣지 않아요.</p>');
+      }else bottom.innerHTML=main("next",run.pos===run.items.length-1?"결과 보기":"다음 "+icon("arrow"));
       focus();
+    }
+    const pinKey="phrases-"+lang+level;
+    const savedLine=()=>p.listenPins?.[pinKey]?.id;
+    function pinLine(row){
+      const selected=savedLine()===row.item.id;
+      const title=esc(row.item.display || row.item.term);
+      return button("pin",icon("bookmark"),"ear-pin",
+        `data-i="${run.first.indexOf(row)}" aria-pressed="${selected}" aria-label="내일 먼저 듣기 · ${title}"`);
+    }
+    async function togglePin(row){
+      if(!row || !run.saved || !run.phrases)return;
+      const id=row.item.id, pin=savedLine()!==id, had=!!savedLine();
+      busy=true;
+      let ok=false;
+      try{
+        const result=await actions.finishMini(p,"listen-pin",{id,lang,level,pin,serial:run.serial+1,day:run.day});
+        ok=!!result?.ok;
+        if(ok)changed=true;
+      }catch{ /* keep the previous selection */ }
+      finally{busy=false;}
+      if(closed){
+        if(ok && !current && trigger.isConnected)actions.refreshMini();
+        return;
+      }
+      if(ok){
+        all("[data-ear=pin]").forEach(btn=>{
+          const picked=savedLine()===run.first[Number(btn.dataset.i)].item.id;
+          btn.setAttribute("aria-pressed",String(picked));
+        });
+      }
+      q(".ear-pin-note").textContent=!ok?"저장하지 못했어요. 다시 눌러 주세요.":
+        pin?had?"내일 먼저 들을 문장을 바꿨어요.":"내일 이 문장부터 들어요.":"책갈피를 뺐어요.";
     }
     function result(){
       reset("result");
@@ -576,10 +672,12 @@
       const guided=run.first.length-heard.length;
       const count=heard.length-misses.length;
       const helper=pictureTurn()?"그림으로":"글로";
-      const score=heard.length?`첫 듣기 ${count} / ${heard.length}`:helper+" 연습했어요";
+      const score=heard.length?`첫 답 ${count} / ${heard.length}`:helper+" 연습했어요";
       const badge=row=>row.answer==="read"?helper+" 연습":run.fixed.has(row.item.id)?"다시 맞힘":row.answer==="miss"?"한 번 더":"첫 정답";
       const errors=run.first.filter(row=>row.answer!=="hit");
       const show=errors.length?errors:run.first;
+      const canPin=run.phrases && run.saved;
+      const pinned=show.some(row=>savedLine()===row.item.id);
       const fixed=run.fixed.size, {next,list}=deck.episodes(p,lang,level,run.scene);
       const episode=list[run.scene];
       const ongoing=run.saved && misses.some(r=>data(run.phrases).pending?.[r.item.id]);
@@ -587,19 +685,21 @@
       const names=run.phrases?"문장":"단어";
       const nextLine=run.phrases?"다른 상황 듣기":"문장도 들어 보기";
       const storyProgress=data(true).solved?.length || 0;
-      const note=run.retry && fixed?`다시 들어 ${fixed}개를 맞혔어요. 첫 점수는 그대로예요.`:
-        ongoing?"오늘 놓친 소리는 내일 다시 들어요.":guided?`${helper} 푼 ${guided}개는 듣기 점수에서 뺐어요.`:
-        run.phrases && run.saved?`이 단계에서 ${storyProgress}문장을 듣고 맞혔어요.`:run.saved?"한 판을 마쳤어요.":"";
+      const progressNote=fixed?`다시 들어 ${fixed}개를 더 맞혔어요.`:
+        ongoing?"오늘 놓친 소리는 내일 다시 들어요.":run.phrases && run.saved && !guided?
+        `이 단계에서 ${storyProgress}문장을 듣고 맞혔어요.`:"";
+      const note=[progressNote,guided?`${helper} 푼 ${guided}개는 듣기 점수에서 뺐어요.`:""].filter(Boolean).join(" ");
       sheet.innerHTML=`<div class="ear-cheer">${buddy(count?"cheer":"read")}<h2 tabindex="-1">${score}</h2></div>
         ${note?`<p class="ear-fine">${note}</p>`:""}
         ${run.unsaved?`<p role="alert" class="ear-error">${run.day===actions.today()?"저장되지 않았어요. 다른 탭에서 공부 중이라면 그곳의 기록을 먼저 확인해 주세요.":"날짜가 바뀌어 어제 시작한 판은 저장하지 않았어요."}</p>`:""}
         ${episode?sequenceControl(episode):""}
         <div class="ear-result-list">
-         <h3>${errors.length?"다시 들어볼 "+names:"이번 판 "+names} <small>${show.length}개</small></h3>
-         ${show.map((row,i)=>`<details><summary><span lang="${lang}">${esc(row.item.display || row.item.term)}</span>
+         <h3>${errors.length?"짚고 갈 "+names:"이번 판 "+names} <small>${show.length}개</small></h3>
+         ${canPin?`<p class="ear-pin-note" role="status">${pinned?"내일 이 문장부터 들어요.":"책갈피를 누르면 내일 그 문장부터 들어요."}</p>`:""}
+         ${show.map(row=>`<div class="ear-result-row"><details><summary><span lang="${lang}">${esc(row.item.display || row.item.term)}</span>
           <small>${badge(row)}</small>${icon("chevron")}</summary>
           ${explanation(row)}
-          ${button("again",icon("sound")+"다시 듣기","ear-text",`data-i="${run.first.indexOf(row)}"`)}</details>`).join("")}
+          ${button("again",icon("sound")+"다시 듣기","ear-text",`data-i="${run.first.indexOf(row)}"`)}</details>${canPin?pinLine(row):""}</div>`).join("")}
         </div>${status()}`;
       const advance=button("next-scene",`<span>${nextLine}<small>${esc(next.title)}</small></span>${icon("arrow")}`,"ear-continue");
       const save=run.unsaved && run.day===actions.today()?main("save","저장 다시 시도"):"";
@@ -681,6 +781,7 @@
         menu();
         return q('[data-ear="format"][aria-pressed="true"]').focus({preventScroll:true});
       }
+      if(op==="counter")return openCounter();
       if(op==="story")return beginStory(Number(btn.dataset.scene));
       if(op==="story-due")return beginStory(deck.stories(p,lang,level,actions.today()).due[0]?.scene);
       if(story)return story.click(op,btn,i);
@@ -688,6 +789,8 @@
       if(op==="reload")return words(btn.dataset.mode);
       if(op==="word-review")return words("review");
       if(op==="scene-review")return sceneReview();
+      if(op==="picked")return pickedLine();
+      if(view==="result" && op==="pin")return togglePin(run.first[i]);
       if(op==="scene")return beginScene(Number(btn.dataset.scene));
       if(op==="next-scene")return beginScene(view==="result"?deck.episodes(p,lang,level,run.scene).next.scene:undefined);
       if(op==="sample")return listen(run.items[i],btn);
@@ -695,6 +798,11 @@
       if(op==="again")return listen(run.first[i].item,btn);
       if(view==="result" && op==="sequence")return sequence(btn);
       if(op==="play" || op==="slow")return listen(turn.item,btn,op==="slow");
+      if(view==="feedback" && run.mode==="focus"){
+        if(op==="focus-again")return ask();
+        if(op==="focus-next")return beginStory(deck.stories(p,lang,level,actions.today(),run.scene).next.scene);
+        return;
+      }
       if(view==="result" && op==="retry")return retry();
       if(view==="result" && op==="save" && run.unsaved)return persist(true);
       if(view==="feedback" && op==="next"){
@@ -731,7 +839,10 @@
     else if(start==="review"){
       const wp=amount(p,lang,level,started,false), sp=amount(p,lang,level,started,true);
       const due=deck.stories(p,lang,level,started).due;
-      if(wp && !sp && !due.length)words("review");
+      const pick=deck.picked(p,lang,level,started);
+      if(pick && !wp && !sp && !due.length)pickedLine();
+      else if(pick)menu();
+      else if(wp && !sp && !due.length)words("review");
       else if(sp && !wp && !due.length)sceneReview();
       else if(!wp && !sp && due.length===1)beginStory(due[0].scene);
       else menu();

@@ -206,6 +206,8 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         assert profile()["listenPractice"]["phrases-"+lang+"0"]["serial"]==1
         tap("next")
         done("1 / 2")
+        expect(f(".ear-cheer h2")).to_contain_text("첫 답")
+        expect(f(".ear-fine")).to_contain_text("글로 푼 1개")
         first_result = profile()
         band = "phrases-"+lang+"0"
         record = first_result["listenPractice"][band]
@@ -241,18 +243,48 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         expect(op("retry")).to_have_count(0)
         expect(op("next-scene")).to_contain_text(page.evaluate("l=>ListeningScenes[l][0][1].title",lang))
         assert profile()["listenPractice"][band]==record
+        expect(f(".ear-fine")).to_contain_text("글로 푼 1개")
+        expect(f(".ear-fine")).to_contain_text("다시 들어 1개")
+        pick = full and lang=="ja"
+        if pick:
+            # A review badge and pin used to strand the final い on its own line.
+            assert f(".ear-result-row summary span[lang=ja]").first.evaluate("""el=>{
+                const range=new Range();
+                range.selectNodeContents(el);
+                const lines=range.getClientRects();
+                return lines.length===1 || lines[lines.length-1].width>parseFloat(getComputedStyle(el).fontSize)*1.4;
+            }""")
+            pin=op("pin")
+            expect(pin).to_have_count(2)
+            pin.nth(1).tap()
+            expect(pin.nth(1)).to_have_attribute("aria-pressed","true")
+            pin.first.tap()
+            expect(pin.nth(1)).to_have_attribute("aria-pressed","false")
+            expect(pin.first).to_have_attribute("aria-pressed","true")
+            pin.first.tap()
+            expect(pin.first).to_have_attribute("aria-pressed","false")
+            assert "listenPins" not in profile()
+            pin.first.tap()
+            expect(pin.first).to_have_attribute("aria-pressed","true")
+            assert profile()["listenPins"][band]=={"id":first,"day":record["last"]["day"]}
+            assert profile()["listenPractice"][band]==record
         snap("retry")
         tap("exit")
         home()
         expect(op("scene-review")).to_have_count(0)
+        expect(op("picked")).to_have_count(0)
         closed()
         page.clock.set_fixed_time(START+timedelta(days=1))
         page.reload(wait_until="domcontentloaded",timeout=60000)
-        expect(f('[data-listen-start="shelf"]')).to_contain_text("놓친 소리 1개")
+        expect(f('[data-listen-start="shelf"]')).to_contain_text("내가 고른 문장" if pick else "놓친 소리 1개")
         home()
-        expect(op("scene-review")).to_contain_text("문장 1개")
+        if pick:
+            expect(op("picked")).to_contain_text("내가 고른 문장")
+            expect(op("scene-review")).to_have_count(0)
+        else:
+            expect(op("scene-review")).to_contain_text("문장 1개")
         snap("tomorrow")
-        tap("scene-review")
+        tap("picked" if pick else "scene-review")
         hear(first)
         tiles(target["parts"])
         check()
@@ -261,6 +293,7 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         expect(op("sequence")).to_have_count(0)
         later = profile()["listenPractice"][band]
         assert not later["pending"] and first in later["solved"] and later["serial"]==2
+        assert "listenPins" not in profile()
         assert record["last"]["day"]!=later["last"]["day"]
         tap("exit")
         if full:
@@ -415,10 +448,12 @@ def extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, close
     tap("next")
     page.evaluate("()=>{ Storage.prototype.setItem=oldSet; }")
     tap("save")
+    # The old report remains visible while the asynchronous write is pending.
+    expect(f(".ear-actions [role=status]")).to_have_count(0)
     done("0 / 1")
     expect(op("save")).to_have_count(0)
     record=profile()["listenPractice"][band]
-    assert record["last"]["hits"]==0 and record["serial"]==3 and list(record["pending"])==["phrase-ja0-10"]
+    assert record["last"]["hits"]==0 and record["serial"]==3 and list(record["pending"])==["phrase-ja0-10"],record
     tap("exit")
     home()
     # Simulate a device without a working decoder or speech engine.

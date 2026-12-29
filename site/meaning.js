@@ -24,7 +24,7 @@
         const contents=young?artwork({term:text}):esc(text);
         return button("story-pick",contents,"ear-option",`data-i="${i}" aria-pressed="false" aria-label="${esc(text)}"`);
       }).join("");
-      sheet.innerHTML=`<div class="meaning-prompt"><p class="ear-topic">${esc(scene.title)}</p>
+      sheet.innerHTML=`<div class="meaning-prompt"><p class="ear-topic">${esc(scene.title)}${scene.variant===2?" · 달라진 내용 찾기":""}</p>
         <h2 tabindex="-1" lang="${label}">${esc(quiz.prompt)}</h2></div>
         <section class="meaning-audio" aria-label="세 문장 듣기">
           <div class="meaning-play">
@@ -142,7 +142,7 @@
       const evidence=start<0?esc(text):esc(text.slice(0,start))+"<mark>"+esc(quiz.cue)+
         "</mark>"+esc(text.slice(start+quiz.cue.length));
       const reading=line.kana?.slice(0,line.parts.length).join("");
-      const headline=right?assisted?"내용을 잘 읽었어요":"이야기를 잘 들었어요!":"힌트가 된 말을 들어 봐요";
+      const headline=right?assisted?"내용을 잘 읽었어요":"이야기를 잘 들었어요!":`${quiz.evidence+1}번째 문장을 들어 봐요`;
       const answer=i=>young?`<span>${artwork({term:quiz.choices[i]})}${esc(quiz.choices[i])}</span>`:esc(quiz.choices[i]);
       const message=assisted?"대본과 함께 연습했어요.":
         state==="assisted"?"오늘 대본을 본 이야기예요. 듣기 점수에는 넣지 않았어요.":state==="practice"?"오늘의 첫 답은 그대로예요.":
@@ -164,8 +164,13 @@
         </div>
         ${status()}<details class="meaning-full"><summary>세 문장과 뜻</summary>${script()}</details>
         ${message?`<p class="ear-fine" role="status">${message}</p>`:""}`;
-      bottom.innerHTML=(state==="error"?main("story-save","저장 다시 시도"):main("story-more","다른 이야기 듣기 "+icon("arrow")))+
-        `<div class="ear-finish">${link("story-spell","한 문장씩 연습")}${link("exit","여기서 마치기")}</div>`;
+      const needsPractice=!right || assisted || state==="assisted";
+      const drill=young?"이 문장만 듣고 그림 찾기":"이 문장만 연습하기";
+      const more="새 이야기 듣기";
+      const primary=state==="error"?main("story-save","저장 다시 시도"):
+        needsPractice?main("story-spell",drill):main("story-more",more+" "+icon("arrow"));
+      const other=needsPractice && state!=="error"?link("story-more",more):link("story-spell",drill);
+      bottom.innerHTML=primary+`<div class="ear-finish">${other}${link("exit","여기서 마치기")}</div>`;
       focus();
     }
     function click(op,btn,i){

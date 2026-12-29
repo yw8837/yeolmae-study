@@ -175,6 +175,16 @@
     return entry ? entry.band===band : !api.deck(tier.lang,tier.level);
   }
   const storyOption=n=>Number.isInteger(n) && n>=0 && n<3;
+  // At most one three-order round per language and difficulty. A transcript
+  // remains assisted even if the tab is closed before the learner picks a cup.
+  const validCounter=value=>value===undefined || (plain(value) &&
+    Object.entries(value).every(([key,row])=>/^(?:ko|en|ja)[0-2]$/.test(key) && plain(row) &&
+      Object.keys(row).length===5 && validPostcardDay(row.day) && storyOption(row.art) &&
+      Array.isArray(row.ids) && row.ids.length===3 && new Set(row.ids).size===3 &&
+      Array.from(row.ids).every(n=>Number.isInteger(n) && n>=0 && n<9) &&
+      Array.isArray(row.picks) && row.picks.length<=3 &&
+      Array.from(row.picks).every(pick=>pick===-1 || storyOption(pick)) &&
+      typeof row.read==="boolean" && (row.read?row.picks.length<3:row.picks.length>0)));
   const storyKey=key=>{
     const match=/^((?:ko|en|ja)(?:0|[1-9]\d*))-[0-2]$/.exec(key);
     return !!match && !!listenBand(match[1]);
@@ -182,15 +192,18 @@
   const validStoryHints=value=>value===undefined || (plain(value) &&
     Object.entries(value).every(([key,hint])=>storyKey(key) && plain(hint) &&
       Object.keys(hint).length===3 && validPostcardDay(hint.day) &&
-      storyOption(hint.slot) && (hint.variant===0 || hint.variant===1)));
+      storyOption(hint.slot) && storyOption(hint.variant)));
   const validStoryChecks=value=>value===undefined || (plain(value) &&
     Object.entries(value).every(([key,attempt])=>{
       return storyKey(key) && plain(attempt) &&
         Object.keys(attempt).every(k=>["day","pick","slot","variant"].includes(k)) &&
         validPostcardDay(attempt.day) && storyOption(attempt.pick) &&
         (attempt.slot===undefined || storyOption(attempt.slot)) &&
-        (attempt.variant===undefined || attempt.variant===0 || attempt.variant===1);
+        (attempt.variant===undefined || storyOption(attempt.variant));
     }));
+  const validListenPins=value=>value===undefined || (plain(value) &&
+    Object.entries(value).every(([key,pin])=>listenBand(key)?.phrases && plain(pin) &&
+      Object.keys(pin).length===2 && validPostcardDay(pin.day) && validListenId(pin.id,key)));
   const validListenPractice = value => value === undefined || (plain(value) &&
     Object.entries(value).every(([band,record]) => listenBand(band) && plain(record) &&
       Object.keys(record).length===3+Number(listenBand(band).phrases && record.solved!==undefined) &&
@@ -348,8 +361,8 @@
         (p.kanaSoundDay!==undefined && (!window.SoundPairs?.forLanguage("ja").validSet(p.kanaSoundDay) || !dateKey(p.kanaSoundDay.day))) ||
         (p.picnicDays !== undefined && (!Array.isArray(p.picnicDays) || !p.picnicDays.every(dateKey) ||
           new Set(p.picnicDays).size !== p.picnicDays.length)) ||
-        !validPostcards(p.postcards) || !validPostcardRecall(p.postcardRecall) ||
-        !validListenPractice(p.listenPractice) || !validStoryChecks(p.storyChecks) || !validStoryHints(p.storyHints) ||
+        !validPostcards(p.postcards) || !validPostcardRecall(p.postcardRecall) || !validCounter(p.counterDays) ||
+        !validListenPractice(p.listenPractice) || !validListenPins(p.listenPins) || !validStoryChecks(p.storyChecks) || !validStoryHints(p.storyHints) ||
         (p.cafePractice !== undefined && (!plain(p.cafePractice) || !dateKey(p.cafePractice.day) ||
           !validCount(p.cafePractice.lesson) || p.cafePractice.lesson >= 6 || Object.keys(p.cafePractice).length !== 2)) ||
         (p.cafeHistory !== undefined && !window.Cafe.valid(p.cafeHistory)) ||
@@ -1302,7 +1315,7 @@
       !!p.picnicDays?.length || !!p.cafePractice || !!Object.keys(p.cafeHistory || {}).length || !!Object.keys(p.signTrips || {}).length ||
       Object.values(p.postcards || {}).some(cards=>Object.keys(cards).length) ||
       Object.values(p.postcardRecall || {}).some(spots=>Object.keys(spots).length) ||
-      !!Object.keys(p.listenPractice || {}).length || !!Object.keys(p.storyChecks || {}).length ||
+      !!Object.keys(p.counterDays || {}).length || !!Object.keys(p.listenPractice || {}).length || !!Object.keys(p.listenPins || {}).length || !!Object.keys(p.storyChecks || {}).length ||
       !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
       [p,...Object.values(p.languageStates || {})]
         .some(s => s.run || s.result || s.wordDraft?.text);
@@ -1506,7 +1519,7 @@
     today: () => date(),
     refreshMini: () => render(),
     finishMini: (owner,kind,data) => change(p => {
-      if(p !== owner || !(["listen","story","story-help"].includes(kind)?["lobby","graded","review"]:["lobby","graded"]).includes(view)) return {ok:false};
+      if(p !== owner || !(["listen","listen-pin","story","story-help","counter"].includes(kind)?["lobby","graded","review"]:["lobby","graded"]).includes(view)) return {ok:false};
       const day=date();
       let listenKey;
       if(kind==="story" || kind==="story-help"){
@@ -1544,11 +1557,50 @@
       if(kind==="postcardRecall" && (!Number.isInteger(data.spot) || data.spot<0 || data.spot>=4 ||
         typeof data.correct!=="boolean" || !validPostcardDay(data.due) || data.due>=day ||
         p.postcardRecall?.[data.lang]?.[4*data.index+data.spot]!==data.due)) return {ok:false};
-      const {days,picnicDays,cafePractice,cafeHistory,signTrips,postcards,postcardRecall,listenPractice,storyChecks,storyHints}=p;
+      const {days,picnicDays,cafePractice,cafeHistory,signTrips,postcards,postcardRecall,listenPractice,listenPins,storyChecks,storyHints}=p;
       // Retry a failed write under the existing Web Lock only when the saved
       // profile is unchanged. A failed initial read never sets failedWriteBase.
-      if(["signs","cafe","postcard","postcardRecall","listen","story","story-help"].includes(kind) && !writable && failedWriteBase && failedWriteBase===raw) {
+      if(["signs","cafe","postcard","postcardRecall","listen","listen-pin","story","story-help","counter"].includes(kind) && !writable && failedWriteBase && failedWriteBase===raw) {
         try { writable=localStorage.getItem(KEY)===failedWriteBase; } catch { /* still unavailable */ }
+      }
+      if(kind==="counter"){
+        if(!plain(data) || !languages.includes(data.lang) || data.lang!==p.studyLang ||
+          data.day!==day || !storyOption(data.stage) || !storyOption(data.index) ||
+          (data.pick!=="read" && !storyOption(data.pick)))return {ok:false};
+        const {counterDays}=p, key=data.lang+data.stage;
+        if(counterDays?.[key]?.day>day)return {ok:false,reason:"changed"};
+        const row=window.DrinkCounter?.plan(p,data.lang,data.stage,day);
+        if(!row || data.index!==row.picks.length || row.ids[data.index]!==data.id ||
+          (data.pick==="read" && row.read))return {ok:false,reason:"changed"};
+        const read=data.pick==="read";
+        const picks=read?row.picks.slice():[...row.picks,row.read?-1:data.pick];
+        p.counterDays={...counterDays,[key]:{day,art:row.art,ids:row.ids.slice(),picks,read}};
+        if(picks.length===3 && picks.some(n=>n!==-1) && !days.includes(day))p.days=[...days,day];
+        return {rollback:()=>{
+          p.days=days;
+          if(counterDays)p.counterDays=counterDays;
+          else delete p.counterDays;
+        }};
+      }
+      // Only one hand-picked line per level. A bookmark is not a study day.
+      if(kind==="listen-pin"){
+        if(!plain(data) || !languages.includes(data.lang) || data.lang!==p.studyLang ||
+          !Number.isInteger(data.level) || window.GradedVocab?.levelFor(p,data.lang)!==data.level ||
+          data.day!==day || typeof data.pin!=="boolean")return {ok:false};
+        const band="phrases-"+data.lang+data.level, last=listenPractice?.[band]?.last;
+        if(!validListenId(data.id,band) || last?.day!==day || !last.ids.includes(data.id) ||
+          listenPractice[band].serial!==data.serial || (listenPins?.[band]?.id===data.id)===data.pin)
+          return {ok:false};
+        p.listenPins={...listenPins};
+        if(data.pin)p.listenPins[band]={id:data.id,day};
+        else{
+          delete p.listenPins[band];
+          if(!Object.keys(p.listenPins).length)delete p.listenPins;
+        }
+        return {rollback(){
+          if(listenPins)p.listenPins=listenPins;
+          else delete p.listenPins;
+        }};
       }
       if(kind==="story-help"){
         // Store the exposure without a score or a day of participation.
@@ -1569,6 +1621,12 @@
       } else if(kind==="listen") {
         const band=listenKey, pending={...listenPractice?.[band]?.pending};
         const phrases=band.startsWith("phrases-"), solved=new Set(listenPractice?.[band]?.solved || []);
+        const pin=listenPins?.[band];
+        if(pin && pin.day<day && data.rows.some(row=>row.id===pin.id && row.answer!=="read")){
+          p.listenPins={...listenPins};
+          delete p.listenPins[band];
+          if(!Object.keys(p.listenPins).length)delete p.listenPins;
+        }
         for(const row of data.rows) {
           if(row.answer==="miss") {
             pending[row.id]=day;
@@ -1640,6 +1698,8 @@
         else delete p.storyHints;
         if(storyChecks) p.storyChecks=storyChecks;
         else delete p.storyChecks;
+        if(listenPins) p.listenPins=listenPins;
+        else delete p.listenPins;
         if(listenPractice) p.listenPractice=listenPractice;
         else delete p.listenPractice;
       }};

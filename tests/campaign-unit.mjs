@@ -12,6 +12,10 @@ vm.runInNewContext(read('site/share/share.js'),{URL,document:{querySelector:id=>
 assert.equal(elements.output.value,'https://study.studioyeolmae.com/?lang=ja&utm_source=youtube&utm_medium=social&utm_campaign=flash-ja&utm_content=profile#flash');
 elements.destination.value='basics-en'; elements.destination.onchange();
 assert.equal(elements.output.value,'https://study.studioyeolmae.com/?lang=en&utm_source=youtube&utm_medium=social&utm_campaign=basics-en&utm_content=profile#basics');
+for(const [tag,lang] of [['english','en'],['jlpt','ja']]){
+  elements.destination.value=tag; elements.destination.onchange();
+  assert.equal(elements.output.value,`https://study.studioyeolmae.com/?lang=${lang}&utm_source=youtube&utm_medium=social&utm_campaign=${tag}&utm_content=profile`);
+}
 elements.channel.value='qr,print,poster'; elements.destination.value='picture-ja'; elements.destination.onchange();
 assert.equal(elements.output.value,'https://study.studioyeolmae.com/?lang=ja&utm_source=qr&utm_medium=print&utm_campaign=picture-ja&utm_content=poster#picturecards');
 elements.destination.value='launch'; elements.destination.onchange();

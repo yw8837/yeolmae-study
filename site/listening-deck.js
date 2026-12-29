@@ -25,14 +25,17 @@
   function sceneList(lang,level){
     if(!Number.isInteger(level) || !vocab().labels[lang]?.[level])return [];
     const source=original(lang,level);
-    return (window.ListeningScenes?.[lang]?.[source] || []).map(({title,lines,question,followUp},scene)=>({
-      title,scene,question,followUp,cover:prints[art[lang][source].split(" ")[scene]],lines:lines.map((line,index)=>({...line,lang,scene,title,
-        term:join(lang,line.parts),id:"phrase-"+lang+source+"-"+scene+index}))
-    }));
+    return (window.ListeningScenes?.[lang]?.[source] || []).map(({title,lines,question,followUp,changedLine,twist},scene)=>{
+      const identify=(line,index)=>({...line,lang,scene,title,term:join(lang,line.parts),
+        id:"phrase-"+lang+source+"-"+scene+index});
+      return {title,scene,question,followUp,twist,cover:prints[art[lang][source].split(" ")[scene]],
+        lines:lines.map(identify),changedLine:changedLine && identify(changedLine,3)};
+    });
   }
   function sentence(lang,level,id){
-    if(typeof id!=="string" || !/^phrase-(?:ko|en|ja)\d-[0-2][0-2]$/.test(id))return null;
-    const item=sceneList(lang,level)[Number(id.at(-2))]?.lines[Number(id.at(-1))];
+    if(typeof id!=="string" || !/^phrase-(?:ko|en|ja)\d-[0-2][0-3]$/.test(id))return null;
+    const scene=sceneList(lang,level)[Number(id.at(-2))];
+    const item=id.endsWith("3")?scene?.changedLine:scene?.lines[Number(id.at(-1))];
     return item?.id===id?item:null;
   }
   function record(profile,lang,level,phrases){
@@ -43,10 +46,15 @@
     const paused=profile.gradedVocab?.paused?.[lang+level];
     return new Set([...(r && r.phase!=="done"?r.queue:[]),...(paused?.queue || [])]);
   }
+  function picked(profile,lang,level,day){
+    const pin=profile.listenPins?.["phrases-"+lang+level];
+    return pin && pin.day<day?sentence(lang,level,pin.id):null;
+  }
   function pending(profile,lang,level,phrases,day){
     const waiting=record(profile,lang,level,phrases).pending || {};
     const excluded=phrases?null:reserved(profile,lang,level);
-    return Object.keys(waiting).filter(id=>!excluded?.has(id) && waiting[id]<day)
+    const choice=phrases?picked(profile,lang,level,day)?.id:null;
+    return Object.keys(waiting).filter(id=>id!==choice && !excluded?.has(id) && waiting[id]<day)
       .sort((a,b)=>waiting[a].localeCompare(waiting[b]));
   }
   function episodes(profile,lang,level,after){
@@ -68,14 +76,15 @@
       const attempt=checks[key];
       const later=!!attempt && attempt.day<day;
       const alternate=later && attempt.pick===0;
-      // The second question points at a different sentence. A missed question
-      // stays on its original sentence until the learner answers independently.
+      // A miss keeps the same clue. Two independent successes lead to
+      // a changed detail in the recording, not just a reshuffle of choices.
       const previous=attempt?.variant ?? (original(lang,level)===level?0:1);
-      const variant=alternate?1-previous:previous;
-      const question=variant===1?scene.followUp:scene.question;
+      const variant=alternate?(previous+1)%3:previous;
+      const question=[scene.question,scene.followUp,scene.twist][variant];
+      const lines=variant===2?scene.lines.map((line,i)=>i===question.evidence?scene.changedLine:line):scene.lines;
       const hint=profile.storyHints?.[key];
       const helped=hint?.variant===variant && hint.day===day;
-      return {...scene,key,attempt,question,variant,hint,helped,
+      return {...scene,key,attempt,lines,question,variant,hint,helped,
         alternate:alternate && !helped,due:later && attempt.pick!==0 && !helped};
     });
     // When completion dates tie, move around all three scenes, including
@@ -268,6 +277,6 @@
     }
     return diff;
   }
-  window.ListeningDeck=Object.freeze({sentence,episodes,stories,record,pending,wordBatch,wordChoices,
+  window.ListeningDeck=Object.freeze({sentence,episodes,stories,record,picked,pending,wordBatch,wordChoices,
     tiles,difference,tileDiff,typedDiff,shuffled,join,finished,accepts});
 })();
