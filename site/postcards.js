@@ -34,9 +34,9 @@
   function invite(vm,esc,shelf){
     const {profile:p,studyLang:lang,today}=vm, i=daily(today);
     const done=collection(p,lang)[i]===today;
-    const label=done?`모은 엽서 ${size(p,lang)}/${cards.length}장`:cards[i].title+" · 3개 찾기";
+    const label=done?`모은 엽서 ${size(p,lang)}/${cards.length}장`:shelf?"그림 3개 찾기":cards[i].title+" · 3개 찾기";
     return `<button type="button" class="${shelf?"mini-invite":"journal-postcard"}" data-postcard aria-haspopup="dialog">
-      <i class="${cardClass(i)}" aria-hidden="true">${done?'<span class="postal-seal">완료</span>':""}</i><span>${done?"오늘 엽서 다시 보기":"오늘의 엽서 열기"}</span><small>${esc(label)}</small>
+      <i class="${cardClass(i)}" aria-hidden="true">${done?'<span class="postal-seal">완료</span>':""}</i><span>${shelf?(done?"엽서 다시 보기":"오늘의 엽서"):(done?"오늘 엽서 다시 보기":"오늘의 엽서 열기")}</span><small>${esc(label)}</small>
     </button>`;
   }
   function dispose(){session?.end(false);}

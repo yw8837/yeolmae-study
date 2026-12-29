@@ -10,7 +10,8 @@
   function invite(vm,icon,esc,where){
     const {profile:p,studyLang:lang,today}=vm, level=vocab.levelFor(p,lang);
     const words=amount(p,lang,level,today,false), phrases=amount(p,lang,level,today,true);
-    const stories=deck.stories(p,lang,level,today).due.length;
+    const checks=deck.stories(p,lang,level,today);
+    const stories=checks.due.length;
     const due=words+phrases+stories;
     const {next}=deck.episodes(p,lang,level);
     const young=lang==="ko" && !level;
@@ -29,7 +30,7 @@
       return `<button type="button" class="desk-line listen-due" data-listen-start="review" aria-haspopup="dialog">
         ${icon("sound")}<b>놓친 소리 다시 듣기</b><small>${[words?"단어 "+words+"개":"",phrases?"문장 "+phrases+"개":"",stories?"이야기 "+stories+"개":""].filter(Boolean).join(" · ")}</small>${icon("chevron")}</button>`;
     }
-    const hint=due?"놓친 소리 "+due+"개":young?"그림과 말놀이":"단어 · 문장";
+    const hint=due?"놓친 소리 "+due+"개":checks.list.some(s=>s.alternate)?"다른 질문 듣기":young?"그림과 말놀이":"단어 · 문장";
     return `<button type="button" class="mini-invite" data-listen-start="shelf" aria-haspopup="dialog">
       <i class="sleeve" aria-hidden="true"></i><span>듣고 풀기</span><small>${hint}</small></button>`;
   }
@@ -84,7 +85,10 @@
     const status=()=>`<p class="ear-note" data-voice-status role="status" aria-live="polite"></p>`;
     let view="", changed=false, closed=false, busy=false, generation=0, voice=0;
     let run, turn, showKana=false, typeMode=false;
-    let voiceTimeout, pauseTimer, playlist, story, meaning=false;
+    let voiceTimeout, pauseTimer, playlist, story;
+    const followUp=deck.stories(p,lang,level,started);
+    let meaning=start==="shelf" && (young || (!followUp.due.length && followUp.list.some(s=>s.alternate)
+      && !amount(p,lang,level,started,false) && !amount(p,lang,level,started,true)));
     const storySlots=new Map();
     function endSequence(){
       clearTimeout(pauseTimer);
@@ -165,8 +169,8 @@
       const wordHelp=wrecent?`지난번 ${wrecent.heard}개 중 ${wrecent.hits}개 정답`:young?"그림 세 장으로 시작해요":"단어를 먼저 볼 수 있어요";
       const renderStory=s=>{
         const heard=s.attempt?.pick===0;
-        const desc=heard?"내용을 맞혔어요":s.due?"다시 들어 봐요":s.attempt?"내일 한 번 더":
-          stories.next===s?"세 문장 듣고 한 문제":"이야기 하나";
+        const desc=s.helped?"오늘은 대본으로 연습":s.alternate?"다른 질문으로 듣기":heard?"내용을 맞혔어요":s.due?"다시 들어 봐요":s.attempt?"내일 한 번 더":
+          young?"듣고 그림을 골라요":stories.next===s?"세 문장 듣고 한 문제":"이야기 하나";
         return lessonLine("story",esc(s.title),desc,`data-scene="${s.scene}"`,cover({...s,count:heard?3:0}));
       };
       const renderScene=s=>{
@@ -183,7 +187,7 @@
         ${lessonLine("words",wordTitle,wordHelp,"",icon("sound"))}
         <section class="ear-story"><h3>상황 듣기 <small>${progress} / ${meaning?"3개":"9문장"}</small></h3>
         <div class="ear-format" role="group" aria-label="듣기 방법">
-          ${format("pieces","한 문장씩") + format("story","내용 맞히기")}
+          ${young?format("story","내용 맞히기")+format("pieces","한 문장씩"):format("pieces","한 문장씩")+format("story","내용 맞히기")}
         </div>
         ${meaning?stories.list.map(renderStory).join(""):lessons.list.map(renderScene).join("")}</section>
         ${delayed?`<p class="ear-tomorrow">오늘 놓친 ${delayed}개는 내일 다시 나와요.</p>`:""}
@@ -213,9 +217,13 @@
       async function save(pick){
         if(day!==actions.today())return "date";
         if(selected.attempt?.day===day)return "practice";
+        if(selected.helped)return "assisted";
         busy=true;
         try{
-          const result=await actions.finishMini(p,"story",{lang,level,day,scene:index,pick,slot:order.indexOf(0)});
+          const result=await actions.finishMini(p,pick===null?"story-help":"story",{
+            lang,level,day,scene:index,pick,slot:order.indexOf(0),variant:selected.variant
+          });
+          if(result?.reason==="assisted")return "assisted";
           if(!result?.ok)return day===actions.today()?"error":"date";
           changed=true;
           if(closed && !current && trigger.isConnected)actions.refreshMini();
@@ -225,7 +233,7 @@
       const order=deck.shuffled([0,1,2]);
       // Don't let yesterday's button position give away an answer, even on
       // another device. Also vary the position for in-session replays.
-      const avoid=[selected.attempt?.slot,storySlots.get(selected.key)];
+      const avoid=[selected.hint?.slot ?? selected.attempt?.slot,storySlots.get(selected.key)];
       while(avoid.includes(order.indexOf(0)))order.push(order.shift());
       storySlots.set(selected.key,order.indexOf(0));
       story=window.MeaningGame.mount({order,
@@ -568,7 +576,7 @@
       const guided=run.first.length-heard.length;
       const count=heard.length-misses.length;
       const helper=pictureTurn()?"그림으로":"글로";
-      const score=heard.length?`첫 듣기 ${count} / ${heard.length}개 정답`:helper+" 연습했어요";
+      const score=heard.length?`첫 듣기 ${count} / ${heard.length}`:helper+" 연습했어요";
       const badge=row=>row.answer==="read"?helper+" 연습":run.fixed.has(row.item.id)?"다시 맞힘":row.answer==="miss"?"한 번 더":"첫 정답";
       const errors=run.first.filter(row=>row.answer!=="hit");
       const show=errors.length?errors:run.first;
@@ -579,7 +587,7 @@
       const names=run.phrases?"문장":"단어";
       const nextLine=run.phrases?"다른 상황 듣기":"문장도 들어 보기";
       const storyProgress=data(true).solved?.length || 0;
-      const note=run.retry && fixed?`다시 듣고 ${fixed}개를 맞혔어요. 첫 점수는 그대로예요.`:
+      const note=run.retry && fixed?`다시 들어 ${fixed}개를 맞혔어요. 첫 점수는 그대로예요.`:
         ongoing?"오늘 놓친 소리는 내일 다시 들어요.":guided?`${helper} 푼 ${guided}개는 듣기 점수에서 뺐어요.`:
         run.phrases && run.saved?`이 단계에서 ${storyProgress}문장을 듣고 맞혔어요.`:run.saved?"한 판을 마쳤어요.":"";
       sheet.innerHTML=`<div class="ear-cheer">${buddy(count?"cheer":"read")}<h2 tabindex="-1">${score}</h2></div>

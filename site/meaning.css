@@ -31,6 +31,9 @@
 .meaning-answers{display:grid;row-gap:10px}
 .meaning-answers :is(s,strong),.meaning-evidence p,.meaning-prompt h2,.ear-sheet[data-screen=story] .ear-option{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 .meaning-evidence p[lang=ja]{word-break:normal}
+.meaning-evidence mark{color:var(--action);background:none;text-decoration:underline;text-decoration-color:#fa8539;text-decoration-thickness:3px;text-underline-offset:.19em;text-decoration-skip-ink:none}
+.meaning-evidence>small{display:block;margin-top:6px;color:var(--muted);font-size:.91rem;letter-spacing:.025em;line-height:1.55}
+@media(forced-colors:active){.meaning-evidence mark{text-decoration-color:currentColor}}
 .ear-sheet[data-screen=meaning-result] .ear-gloss{text-wrap:pretty}
 .meaning-answers>div{display:flex;gap:12px;align-items:baseline}
 .meaning-answers small{flex:none;font-size:.94rem;min-width:2.4em;color:var(--muted)}

@@ -97,6 +97,8 @@ def verify(browser, url, lang, width, height, dest, extended=False):
         expect(f(".meaning-evidence")).to_be_visible()
         expect(f(".meaning-answers strong")).to_contain_text(question["choices"][0])
         expect(f(".ear-gloss")).to_have_text(question["why"])
+        expect(f(".meaning-evidence mark")).to_have_text(question["cue"])
+        expect(op("story-key")).to_contain_text(str(question["evidence"]+1)+"번")
         shape()
 
     try:
@@ -128,7 +130,7 @@ def verify(browser, url, lang, width, height, dest, extended=False):
         expect(f(".ear-fine")).to_contain_text("내일")
         snap("wrong")
         record=profile()["storyChecks"][key]
-        assert record["pick"]==1 and record["slot"]==position
+        assert record["pick"]==1 and record["slot"]==position and record["variant"]==0
         assert profile().get("listenPractice")==before.get("listenPractice")
         assert profile().get("gradedVocab")==before.get("gradedVocab")
         tap("story-slow")
@@ -153,10 +155,27 @@ def verify(browser, url, lang, width, height, dest, extended=False):
             tap("story-more")
             expect(f(".meaning-prompt h2")).not_to_have_text(question["prompt"])
             tap("story-help")
+            expect(f(".meaning-lines li")).to_have_count(3)
             tap("story-pick")
             tap("story-submit")
             expect(f(".meaning-evidence")).to_be_visible()
             assert profile()["storyChecks"]=={key:record}
+            alt_key=lang+"0-1"
+            hint=profile()["storyHints"][alt_key]
+            assert hint["day"]==record["day"] and hint["variant"]==0
+            # A transcript must not turn into a first-attempt hit by reloading.
+            page.reload(wait_until="domcontentloaded", timeout=65000)
+            menu()
+            expect(op("story").nth(1)).to_contain_text("대본")
+            question=page.evaluate("lang=>ListeningScenes[lang][0][1].question",lang)
+            op("story").nth(1).tap()
+            present()
+            assert choose(True)!=hint["slot"]
+            tap("story-play")
+            report()
+            expect(f(".ear-fine")).to_contain_text("대본")
+            assert profile()["storyChecks"]=={key:record}
+            question=page.evaluate("lang=>ListeningScenes[lang][0][0].question",lang)
             tap("story-spell")
             expect(f(".ear-bank")).to_be_visible()
         tap("exit")
@@ -181,6 +200,26 @@ def verify(browser, url, lang, width, height, dest, extended=False):
         menu()
         expect(op("story-due")).to_have_count(0)
         expect(op("story").first).to_contain_text("내용을 맞혔어요")
+        tap("exit")
+        page.clock.set_fixed_time(START+timedelta(days=2))
+        page.reload(wait_until="domcontentloaded",timeout=65000)
+        shelf=f('[data-listen-start="shelf"]')
+        expect(shelf).to_contain_text("다른 질문")
+        shelf.tap()
+        expect(op("story").first).to_contain_text("다른 질문")
+        expect(op("story-due")).to_have_count(0)
+        prior=question
+        question=page.evaluate("lang=>ListeningScenes[lang][0][0].followUp",lang)
+        assert question["prompt"]!=prior["prompt"] and question["evidence"]!=prior["evidence"]
+        tap("story")
+        present()
+        assert choose(True)!=later["slot"]
+        snap("follow-up")
+        report()
+        record=profile()["storyChecks"][key]
+        assert record["variant"]==1 and record["pick"]==0 and later["day"]!=record["day"]
+        assert profile().get("gradedVocab")==before.get("gradedVocab")
+        assert profile().get("listenPractice")==before.get("listenPractice")
         assert not errors,errors
         print("MEANING_UI_OK",lang,width,"single, slow, all 3, evidence, independent score, delayed recall",flush=True)
     except Exception:

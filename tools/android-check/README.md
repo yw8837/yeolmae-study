@@ -37,7 +37,11 @@ $exitCode = $LASTEXITCODE
 $report
 if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
     -not ($report -match 'ANDROID_YOUNG_KO_OK') -or
-    @($report -match 'via (media|buffer) ended').Count -ne 17 -or
+    -not ($report -match 'ANDROID_SCENE_LISTEN_OK') -or
+    -not ($report -match 'ANDROID_KAKAO_REDIRECT_OK') -or
+    -not ($report -match 'ANDROID_GOOGLE_REDIRECT_OK') -or
+    -not ($report -match 'ANDROID_WORD_ROUND_AND_IPA_OK') -or
+    @($report -match 'via (media|buffer) ended').Count -ne 21 -or
     $report -notcontains 'INSTRUMENTATION_RESULT: result=ANDROID_STUDY_OK' -or
     $report -notcontains 'INSTRUMENTATION_CODE: -1') {
     throw "The test did not complete"

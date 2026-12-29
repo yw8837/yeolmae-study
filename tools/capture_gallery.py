@@ -57,7 +57,8 @@ def capture(browser, url, lang, width, height, theme, level=0):
         page.keyboard.press("Escape")
         expect(f("dialog.postcards")).to_have_count(0)
         f("[data-listen-start=shelf]").click()
-        expect(f(".ear-line[data-ear=scene]")).to_have_count(3)
+        mode = "story" if lang=="ko" and level==0 else "scene"
+        expect(f(f".ear-line[data-ear={mode}]")).to_have_count(3)
         check_listening_covers(page)
         snap("listen-menu")
         f("[data-ear=auto]").click()

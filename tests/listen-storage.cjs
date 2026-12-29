@@ -417,7 +417,8 @@ async function comprehension() {
   const fixtureGame=library.window.ListeningDeck;
   const save=(test,scene,pick,options={})=>{
     const lang=test.owner.studyLang,level=vocab.levelFor(test.owner,lang);
-    return test.actions.finishMini(test.owner,"story",{lang,level,day:test.day(),scene,pick,slot:2,...options});
+    const variant=fixtureGame.stories(test.owner,lang,level,test.day()).list[scene]?.variant;
+    return test.actions.finishMini(test.owner,"story",{lang,level,day:test.day(),scene,pick,slot:2,variant,...options});
   };
   const test=fixture();
   await test.tier("ja",4);
@@ -428,7 +429,7 @@ async function comprehension() {
   test.control.failWrite=false;
   const a=test.day();
   assert.equal((await save(test,0,1)).ok,true);
-  assert.deepEqual(clone(test.owner.storyChecks),{"ja4-0":{day:a,pick:1,slot:2}});
+  assert.deepEqual(clone(test.owner.storyChecks),{"ja4-0":{day:a,pick:1,slot:2,variant:0}});
   assert.ok(test.owner.days.includes(a));
   assert.equal(test.owner.listenPractice,undefined);
   const review=()=>fixtureGame.stories(test.owner,"ja",4,test.day());
@@ -436,7 +437,7 @@ async function comprehension() {
   assert.equal(review().next.scene,1);
   assert.equal((await save(test,0,0)).ok,false,"no same-day replacement of a missed answer");
   const snapshot=test.snapshot();
-  for (const mismatch of [{slot:undefined},{slot:null},{slot:-1},{slot:0.4},{slot:3},{slot:"0"},{scene:3},{scene:1.1},{scene:"0"},{pick:-1},{pick:3},{pick:true},{pick:"0"},
+  for (const mismatch of [{variant:1},{variant:true},{variant:2},{variant:null},{slot:undefined},{slot:null},{slot:-1},{slot:0.4},{slot:3},{slot:"0"},{scene:3},{scene:1.1},{scene:"0"},{pick:-1},{pick:3},{pick:true},{pick:"0"},
       {lang:"en"},{lang:"ko"},{level:3},{level:5},{day:"2026-10-01"}]){
     assert.equal((await save(test,1,0,mismatch)).ok,false);
     assert.deepEqual(test.snapshot(),snapshot);
@@ -447,8 +448,15 @@ async function comprehension() {
   assert.equal((await save(test,0,0,{day:a})).ok,false);
   assert.equal((await save(test,0,0)).ok,true);
   assert.equal(review().due.length,0);
-  assert.deepEqual(clone(test.owner.storyChecks),{"ja4-0":{day:test.day(),pick:0,slot:2}});
+  assert.deepEqual(clone(test.owner.storyChecks),{"ja4-0":{day:test.day(),pick:0,slot:2,variant:0}});
   assert.equal((await save(test,0,2)).ok,false);
+  test.advance(1);
+  assert.equal(review().list[0].variant,1);
+  assert.equal((await save(test,0,0,{variant:0})).ok,false,"stale question not credited");
+  assert.equal((await save(test,0,1,{slot:0})).ok,true);
+  test.advance(1);
+  assert.equal(review().list[0].variant,1);
+  assert.equal(review().due[0].scene,0);
   const tiers=fixture();
   for(const lang of ["ko","en","ja"]){
     for(let level=0;level<vocab.labels[lang].length;level++){
@@ -457,12 +465,44 @@ async function comprehension() {
     }
   }
   assert.equal(Object.keys(tiers.owner.storyChecks).length,99);
+  const helped=fixture();
+  await helped.tier("en",0);
+  const reveal=()=>helped.actions.finishMini(helped.owner,"story-help",{
+    lang:"en",level:0,day:helped.day(),scene:0,variant:0,slot:1
+  });
+  const allBefore=helped.snapshot();
+  helped.control.failWrite=true;
+  assert.equal((await reveal()).reason,"storage");
+  assert.deepEqual(helped.snapshot(),allBefore);
+  helped.control.failWrite=false;
+  assert.equal((await reveal()).ok,true);
+  assert.deepEqual(clone(helped.owner.storyHints),{"en0-0":{day:helped.day(),variant:0,slot:1}});
+  const unchanged=helped.snapshot();
+  delete unchanged.profiles[0].storyHints;
+  assert.deepEqual(unchanged,allBefore,"revealing text doesn't record a score or participation");
+  helped.reload();
+  assert.equal((await save(helped,0,0)).reason,"assisted");
+  const device=fixture();
+  assert.equal((await device.cloud.restore(helped.snapshot())).ok,true);
+  assert.equal((await save(device,0,0)).reason,"assisted");
+  for(const bad of [null, [], {"en0-3":{day:a,variant:0,slot:1}}, {"en0-0":{day:a,variant:"0",slot:2}},
+    {"en0-0":{day:a,variant:0,slot:3}}, {"ko0-0":{day:"2026-02-30",variant:0,slot:0}}]){
+    const input=helped.snapshot();
+    input.profiles[0].storyHints=bad;
+    assert.equal((await device.cloud.restore(input)).reason,"invalid");
+  }
+  helped.advance(1);
+  assert.equal((await save(helped,0,0)).ok,true);
+  assert.equal(helped.owner.storyHints,undefined);
+  helped.advance(1);
+  assert.equal((await reveal()).ok,false,"wrong variant after independent success");
   const saved=tiers.snapshot();
   const cloud=fixture({loaded:false,sentences:false});
   assert.equal((await cloud.cloud.restore(saved)).ok,true);
   assert.equal(cloud.cloud.hasProgress(),true);
   const valid=cloud.snapshot();
   for (const bad of [[],{"phrases-en0-0":{day:a,pick:0}},{"en60-0":{day:a,pick:1}},{"ja0-0":{day:a,pick:0,free:true}},
+    {"ko1-0":{day:a,pick:0,variant:2}},{"ko1-0":{day:a,pick:0,variant:false}},
     {"ko1-0":{day:a,pick:0,slot:3}},{"ko1-0":{day:a,pick:0,slot:null}},
     {"ko2-3":{day:a,pick:0}},{"ko1-0":{day:"now",pick:1}},{"ko1-0":{day:a,pick:-1}},{"ko1-0":{day:a,pick:3}}]){
     const data=clone(valid);
@@ -472,6 +512,7 @@ async function comprehension() {
   }
   const legacy=clone(valid);
   delete legacy.profiles[0].storyChecks["ko0-0"].slot;
+  delete legacy.profiles[0].storyChecks["ko0-0"].variant;
   assert.equal((await cloud.cloud.restore(legacy)).ok,true);
   console.log("MEANING_STORAGE_OK separate grades, 99 slots, invalid keys, retry, unchanged first, delayed recall, restore");
 }

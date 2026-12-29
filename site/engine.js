@@ -175,13 +175,21 @@
     return entry ? entry.band===band : !api.deck(tier.lang,tier.level);
   }
   const storyOption=n=>Number.isInteger(n) && n>=0 && n<3;
+  const storyKey=key=>{
+    const match=/^((?:ko|en|ja)(?:0|[1-9]\d*))-[0-2]$/.exec(key);
+    return !!match && !!listenBand(match[1]);
+  };
+  const validStoryHints=value=>value===undefined || (plain(value) &&
+    Object.entries(value).every(([key,hint])=>storyKey(key) && plain(hint) &&
+      Object.keys(hint).length===3 && validPostcardDay(hint.day) &&
+      storyOption(hint.slot) && (hint.variant===0 || hint.variant===1)));
   const validStoryChecks=value=>value===undefined || (plain(value) &&
     Object.entries(value).every(([key,attempt])=>{
-      const match=/^((?:ko|en|ja)(?:0|[1-9]\d*))-[0-2]$/.exec(key);
-      return match && listenBand(match[1]) && plain(attempt) &&
-        Object.keys(attempt).every(k=>["day","pick","slot"].includes(k)) &&
+      return storyKey(key) && plain(attempt) &&
+        Object.keys(attempt).every(k=>["day","pick","slot","variant"].includes(k)) &&
         validPostcardDay(attempt.day) && storyOption(attempt.pick) &&
-        (attempt.slot===undefined || storyOption(attempt.slot));
+        (attempt.slot===undefined || storyOption(attempt.slot)) &&
+        (attempt.variant===undefined || attempt.variant===0 || attempt.variant===1);
     }));
   const validListenPractice = value => value === undefined || (plain(value) &&
     Object.entries(value).every(([band,record]) => listenBand(band) && plain(record) &&
@@ -341,7 +349,7 @@
         (p.picnicDays !== undefined && (!Array.isArray(p.picnicDays) || !p.picnicDays.every(dateKey) ||
           new Set(p.picnicDays).size !== p.picnicDays.length)) ||
         !validPostcards(p.postcards) || !validPostcardRecall(p.postcardRecall) ||
-        !validListenPractice(p.listenPractice) || !validStoryChecks(p.storyChecks) ||
+        !validListenPractice(p.listenPractice) || !validStoryChecks(p.storyChecks) || !validStoryHints(p.storyHints) ||
         (p.cafePractice !== undefined && (!plain(p.cafePractice) || !dateKey(p.cafePractice.day) ||
           !validCount(p.cafePractice.lesson) || p.cafePractice.lesson >= 6 || Object.keys(p.cafePractice).length !== 2)) ||
         (p.cafeHistory !== undefined && !window.Cafe.valid(p.cafeHistory)) ||
@@ -1498,16 +1506,18 @@
     today: () => date(),
     refreshMini: () => render(),
     finishMini: (owner,kind,data) => change(p => {
-      if(p !== owner || !(["listen","story"].includes(kind)?["lobby","graded","review"]:["lobby","graded"]).includes(view)) return {ok:false};
+      if(p !== owner || !(["listen","story","story-help"].includes(kind)?["lobby","graded","review"]:["lobby","graded"]).includes(view)) return {ok:false};
       const day=date();
       let listenKey;
-      if(kind==="story"){
+      if(kind==="story" || kind==="story-help"){
         if(!plain(data) || !languages.includes(data.lang) || data.lang!==p.studyLang ||
           !Number.isInteger(data.level) || window.GradedVocab?.levelFor(p,data.lang)!==data.level ||
           !validPostcardDay(data.day) || data.day!==day ||
-          !storyOption(data.scene) || !storyOption(data.pick) || !storyOption(data.slot))return {ok:false};
+          !storyOption(data.scene) || !storyOption(data.slot) ||
+          (kind==="story" && !storyOption(data.pick)))return {ok:false};
         const story=window.ListeningDeck?.stories?.(p,data.lang,data.level,day).list[data.scene];
-        if(!story?.question || story.attempt?.day>=day)return {ok:false};
+        if(!story?.question || story.attempt?.day>=day || story.variant!==data.variant)return {ok:false};
+        if(story.helped)return {ok:false,reason:"assisted"};
         listenKey=story.key;
       }
       if(kind==="listen") {
@@ -1534,15 +1544,28 @@
       if(kind==="postcardRecall" && (!Number.isInteger(data.spot) || data.spot<0 || data.spot>=4 ||
         typeof data.correct!=="boolean" || !validPostcardDay(data.due) || data.due>=day ||
         p.postcardRecall?.[data.lang]?.[4*data.index+data.spot]!==data.due)) return {ok:false};
-      const {days,picnicDays,cafePractice,cafeHistory,signTrips,postcards,postcardRecall,listenPractice,storyChecks}=p;
+      const {days,picnicDays,cafePractice,cafeHistory,signTrips,postcards,postcardRecall,listenPractice,storyChecks,storyHints}=p;
       // Retry a failed write under the existing Web Lock only when the saved
       // profile is unchanged. A failed initial read never sets failedWriteBase.
-      if(["signs","cafe","postcard","postcardRecall","listen","story"].includes(kind) && !writable && failedWriteBase && failedWriteBase===raw) {
+      if(["signs","cafe","postcard","postcardRecall","listen","story","story-help"].includes(kind) && !writable && failedWriteBase && failedWriteBase===raw) {
         try { writable=localStorage.getItem(KEY)===failedWriteBase; } catch { /* still unavailable */ }
+      }
+      if(kind==="story-help"){
+        // Store the exposure without a score or a day of participation.
+        p.storyHints={...storyHints,[listenKey]:{day,slot:data.slot,variant:data.variant}};
+        return {rollback(){
+          if(storyHints)p.storyHints=storyHints;
+          else delete p.storyHints;
+        }};
       }
       // Completing a scene counts as participation only. Keep recall scheduling and scores intact.
       if(kind==="story"){
-        p.storyChecks={...storyChecks,[listenKey]:{day,pick:data.pick,slot:data.slot}};
+        p.storyChecks={...storyChecks,[listenKey]:{day,pick:data.pick,slot:data.slot,variant:data.variant}};
+        if(storyHints?.[listenKey]){
+          p.storyHints={...storyHints};
+          delete p.storyHints[listenKey];
+          if(!Object.keys(p.storyHints).length)delete p.storyHints;
+        }
       } else if(kind==="listen") {
         const band=listenKey, pending={...listenPractice?.[band]?.pending};
         const phrases=band.startsWith("phrases-"), solved=new Set(listenPractice?.[band]?.solved || []);
@@ -1613,6 +1636,8 @@
         else delete p.postcards;
         if(postcardRecall) p.postcardRecall=postcardRecall;
         else delete p.postcardRecall;
+        if(storyHints) p.storyHints=storyHints;
+        else delete p.storyHints;
         if(storyChecks) p.storyChecks=storyChecks;
         else delete p.storyChecks;
         if(listenPractice) p.listenPractice=listenPractice;

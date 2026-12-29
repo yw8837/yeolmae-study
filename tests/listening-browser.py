@@ -95,6 +95,9 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
     def home():
         f('[data-listen-start="shelf"]').tap()
         expect(f(".ear-hello")).to_be_visible()
+        if lang=="ko":
+            expect(op("story")).to_have_count(3)
+            f('[data-ear=format][data-mode=pieces]').tap()
         expect(op("scene")).to_have_count(3)
         check_listening_covers(page)
         geometry()
@@ -410,7 +413,7 @@ def extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, close
     tiles(info["parts"])
     check()
     tap("next")
-    page.evaluate("Storage.prototype.setItem=oldSet")
+    page.evaluate("()=>{ Storage.prototype.setItem=oldSet; }")
     tap("save")
     done("0 / 1")
     expect(op("save")).to_have_count(0)

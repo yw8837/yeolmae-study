@@ -25,8 +25,8 @@
   function sceneList(lang,level){
     if(!Number.isInteger(level) || !vocab().labels[lang]?.[level])return [];
     const source=original(lang,level);
-    return (window.ListeningScenes?.[lang]?.[source] || []).map(({title,lines,question},scene)=>({
-      title,scene,question,cover:prints[art[lang][source].split(" ")[scene]],lines:lines.map((line,index)=>({...line,lang,scene,title,
+    return (window.ListeningScenes?.[lang]?.[source] || []).map(({title,lines,question,followUp},scene)=>({
+      title,scene,question,followUp,cover:prints[art[lang][source].split(" ")[scene]],lines:lines.map((line,index)=>({...line,lang,scene,title,
         term:join(lang,line.parts),id:"phrase-"+lang+source+"-"+scene+index}))
     }));
   }
@@ -66,14 +66,25 @@
     const list=sceneList(lang,level).map(scene=>{
       const key=lang+level+"-"+scene.scene;
       const attempt=checks[key];
-      return {...scene,key,attempt,due:!!attempt && attempt.day<day && attempt.pick!==0};
+      const later=!!attempt && attempt.day<day;
+      const alternate=later && attempt.pick===0;
+      // The second question points at a different sentence. A missed question
+      // stays on its original sentence until the learner answers independently.
+      const previous=attempt?.variant ?? (original(lang,level)===level?0:1);
+      const variant=alternate?1-previous:previous;
+      const question=variant===1?scene.followUp:scene.question;
+      const hint=profile.storyHints?.[key];
+      const helped=hint?.variant===variant && hint.day===day;
+      return {...scene,key,attempt,question,variant,hint,helped,
+        alternate:alternate && !helped,due:later && attempt.pick!==0 && !helped};
     });
     // When completion dates tie, move around all three scenes, including
     // after a full set. Otherwise "another" can oscillate between two.
     const candidates=Number.isInteger(after)?list.slice(after+1).concat(list.slice(0,after)):list;
     const due=candidates.filter(s=>s.due).sort((a,b)=>a.attempt.day.localeCompare(b.attempt.day));
-    const next=due[0] || candidates.find(s=>!s.attempt) ||
-      candidates.slice().sort((a,b)=>a.attempt.day.localeCompare(b.attempt.day))[0];
+    const next=due[0] || candidates.find(s=>!s.attempt && !s.helped) ||
+      candidates.filter(s=>!s.helped).sort((a,b)=>a.attempt.day.localeCompare(b.attempt.day))[0] ||
+      candidates[0];
     return {list,next,due};
   }
   function shuffled(array,random=Math.random){

@@ -1,0 +1,52 @@
+[
+  [
+    ["처음에 어디를 씻었나요?","손","얼굴","발",1,"손을 씻고 수건으로 닦았어요.","손"],
+    ["마지막에 친구와 뭘 잡았나요?","손","발","귀",3,"공을 굴린 다음에 친구와 손을 잡았어요.","손"],
+    ["처음에 어디에 앉았나요?","의자","침대","미끄럼틀",1,"의자에 앉아서 밥을 먹었어요.","의자"]
+  ],
+  [
+    ["어디에서 기다리라고 했나요?","횡단보도 앞","학교 문이 있는 곳 앞","버스를 타는 곳 앞",2,"횡단보도는 길을 건너는 곳이고, 그 앞에서 기다린다고 했어요.","횡단보도 앞"],
+    ["이번에 빌릴 책은 몇 권인가요?","한 권이에요","두 권이에요","세 권이에요",1,"책을 한 권 빌린다고 했으니 이번에 가져갈 책은 하나예요.","한 권"],
+    ["그림 그릴 준비는 누구와 했나요?","친구와 함께했어요","가족과 함께했어요","선생님과 함께했어요",1,"친구와 큰 종이를 펼쳤으니 그림 그릴 준비도 친구와 함께했어요.","친구와"]
+  ],
+  [
+    ["컵에 남은 물은 어떻게 쟀나요?","컵의 눈금을 봤어요.","남은 물을 저울에 달았어요.","물을 숟가락으로 옮겼어요.",3,"컵의 눈금으로 잰다고 했으니 컵에 표시된 줄을 읽어 남은 양을 알아봐요.","컵의 눈금"],
+    ["정한 내용을 어디에 적기로 했나요?","표에 나눠 적어요.","달력에 표시해요.","일기에 적어요.",3,"‘표에 정리해요’라고 했어요. 표에는 칸마다 다른 내용을 적을 수 있어요.","표에"],
+    ["유물이 알려 준다고 한 것은?","그때 사람들이 살던 모습","유물을 발견한 사람 이름","박물관에 온 사람들 수",1,"유물에 당시 생활이 담겨 있다고 했으니 옛사람들이 살던 모습을 알아볼 수 있어요.","당시 생활"]
+  ],
+  [
+    ["한 조건을 바꿀 때 그대로 두는 것은?","나머지 실험 조건들","표에 적힌 모든 수치들","되풀이한 모든 결과들",1,"한 조건만 바꾸고 나머지는 같게 하므로 그대로 유지하는 것은 다른 실험 조건들이에요.","나머지는 같게"],
+    ["인터뷰 전에 먼저 정할 것은?","질문으로 알아낼 내용","질문을 마칠 예정 시각","질문에 쓸 종이의 색",1,"질문의 목적을 정한다는 것은 무엇을 알아내려고 묻는지 분명히 한다는 뜻이에요.","질문의 목적"],
+    ["쓰레기 양을 기록하는 기간은?","한 주 동안이에요","하루 동안이에요","한 달 동안이에요",1,"일주일 동안 기록한다고 했고, 일주일은 한 주예요.","일주일 동안"]
+  ],
+  [
+    ["대표값 외에 더 밝혀야 할 것은?","자료를 어떻게 골랐는지","어떤 프로그램으로 계산했는지","그래프의 눈금을 어떻게 정했는지",3,"‘자료를 고른 기준’은 어떤 원칙으로 자료를 넣거나 뺐는지 말해 줘요.","자료를 고른 기준"],
+    ["화자의 태도를 파악할 때 먼저 살필 것은?","그 말이 나온 상황과 앞뒤 표현","작가의 활동 시기와 출신 지역","시의 전체 길이와 연의 개수",1,"말이 쓰인 맥락을 보라고 했어요. 같은 말도 상황에 따라 칭찬이나 비꼬는 말이 될 수 있죠.","표현의 맥락"],
+    ["소음 대책을 비교할 때 함께 따져 보라고 한 것은?","대책의 효과와 비용","설치 기간과 장비의 수명","가구 수와 건물의 높이",3,"마지막에 소음이 얼마나 줄어드는지와 비용이 얼마나 드는지를 함께 보자고 했어요.","효과와 비용"]
+  ],
+  [
+    ["비슷한 사례가 늘면 원인이 입증되나요?","원인인지는 아직 몰라요","그 일이 원인으로 확정돼요","그 일은 원인이 될 수 없어요",1,"사례가 아무리 많아도 다른 원인이 있을 수 있어요. 첫 문장의 ‘입증되지는 않아요’가 단서예요.","인과가 입증되지는 않아요"],
+    ["같은 금액을 써도 부담이 다른 이유는?","사람마다 소득이 달라서","구입한 계절이 달라서","사용한 결제 수단이 달라서",3,"여기서는 소득에 주목했어요. 월 10만 원은 소득이 100만 원이면 10%, 200만 원이면 5%예요.","소득에 따라"],
+    ["모형은 복잡한 현상을 어떻게 보여 주나요?","일부를 골라 단순하게 나타내요.","세부 사항을 그대로 복제해요.","관측한 현상을 모두 빼고 만들어요.",1,"모형은 설명에 필요한 부분을 골라 단순화해요. 노선도가 실제 거리보다 역의 순서를 잘 보여 주는 것처럼요.","일부를 단순화해요"]
+  ],
+  [
+    ["추정치 옆에 함께 적을 정보는?","어느 정도 달라질 수 있는지","표본을 어떤 순서로 고른 건지","몇 분 간격으로 값을 잰 건지",1,"불확실성의 범위를 함께 적으라고 했으니 추정한 값이 얼마나 달라질 수 있는지도 알려야 해요.","불확실성의 범위"],
+    ["접수 뒤 신청자가 확인할 것은?","현재 어느 단계인지","다음 모집이 언제인지","다른 신청자가 몇 명인지",3,"처리 상태를 확인할 수 있어야 한다고 했으니 접수 뒤 일이 어디까지 진행됐는지 보여 줘야 해요.","처리 상태"],
+    ["결론과 함께 밝혀야 할 내용은?","자료로 알 수 없는 범위","자료를 모은 날짜와 시각","자료를 계산해 본 순서",1,"자료의 한계를 결론과 함께 밝히라고 했으니 그 자료로 판단할 수 없는 점도 알려야 해요.","자료의 한계"]
+  ],
+  [
+    ["What is the person trying to find nearby?","A place to buy medicine","A place to buy books","A place to deposit money",1,"The person asks for a pharmacy, which is a place that sells medicine.","약국"],
+    ["How does the shopper plan to pay?","By using a card","By handing over cash","By using reward points",3,"The shopper chooses a card as the payment method.","카드로"],
+    ["What is the speaker learning?","The Korean language","The Japanese language","The Chinese language",2,"The speaker says they are studying Korean.","한국어"]
+  ],
+  [
+    ["What will happen before the visit date is chosen?","The renter will look at photos","The renter will pay the deposit","The renter will sign the lease",3,"They will look at the photos first and then decide when to visit.","사진을 보고"],
+    ["What must they get back in time for?","A meeting","A train","A dinner reservation",3,"They need to return before the meeting, so that meeting sets their deadline.","회의 전까지"],
+    ["What should you do if you’re running late?","Let the speaker know in advance","Wait for the speaker to call","Explain when you arrive",3,"The speaker asks to be contacted ahead of time if the plans are delayed.","미리 연락"]
+  ],
+  [
+    ["What should change first if the deadline moves up?","Adjust the scope of the work","Increase the size of the team","Keep the scope and work longer",1,"범위부터 means the scope comes first. The speaker would adjust how much work the team takes on.","범위부터"],
+    ["What did the visitor see differently after reading the description?","The meaning of the material","The identity of the artist","The layout of the exhibition",2,"Reading the explanation changes how the visitor understands the meaning of the material.","재료의 의미"],
+    ["What will be adjusted after the trial period?","When the service is open","How many visitors may enter","Where the service is located",1,"They plan to adjust the operating hours after trying the service for a period.","운영 시간"]
+  ]
+]

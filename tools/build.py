@@ -439,7 +439,8 @@ package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용�
 package_files.extend("site/"+name for name in word_voices)
 package_files.extend("site/"+name for name in phrase_audio)
 package_files.extend("tools/data/listening-"+name+".json" for name in ("ko","en","ja","voices"))
-package_files.extend("tools/data/meaning-"+lang+".json" for lang in ("ko","en","ja"))
+package_files.extend("tools/data/"+prefix+lang+".json" for prefix in ("meaning-","meaning-more-")
+                     for lang in ("ko","en","ja"))
 package_files.extend(["tools/data/word-voices.json","tools/data/course-voices.json","docs/단어장-설계조사.md"])
 package_files.append("tools/data/postcard-voices.json")
 postcard_files=json.loads((root/"tools/data/postcard-voices.json").read_text("utf8"))["clips"]

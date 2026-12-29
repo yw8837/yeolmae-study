@@ -343,9 +343,23 @@ SOFTWARE.
       </form></dialog>`;
   }
   function levelMenu(lang,level,flash=false) {
+    const {labels,coreLevels}=window.GradedVocab, split=coreLevels[lang];
+    const headings={
+      ko:["한글과 국어","Learn Korean · 영어 풀이"],
+      en:["기초와 시험","확장 어휘"],
+      ja:["JLPT 단계","한자어 확장"]
+    }[lang];
+    // Keep the proficiency visible when the native select closes on a phone.
+    function option(label,i){
+      const compact=label.replace("Learn Korean · ","한국어 ").replace("확장 어휘 · ","확장 ")
+        .replace("한자어 확장 · ","한자 ").replace(" · TOE"," TOE");
+      return `<option value="${i}" ${i===level?"selected":""} title="${esc(label)}">${esc(compact)}</option>`;
+    }
+    const choices=labels[lang].map(option);
+    const groups=[choices.slice(0,split),choices.slice(split)];
     return `<label class="desk-level">
       <select form="trial-round" id="${flash?"flash-level":"desk-level"}" aria-label="${flash?"단어 카드 단계":"오늘의 어휘 단계"}">
-        ${window.GradedVocab.labels[lang].map((label,i)=>`<option value="${i}" ${i===level?"selected":""}>${esc(label)}</option>`).join("")}
+        ${groups.map((items,n)=>items.length?`<optgroup label="${headings[n]}">${items.join("")}</optgroup>`:"").join("")}
       </select>${icon("chevron")}</label>`;
   }
   function deskLesson(vm,flash) {
@@ -405,8 +419,11 @@ SOFTWARE.
       const firstWords=lang==="ko" && level===0;
       title=firstWords?"무슨 그림일까?":lang==="en"?"오늘의 영어 단어":"오늘의 우리말";
       if(!run){
-        if(firstWords)hint="듣고, 같은 그림을 찾아요.";
-        else if(lang==="ja"){
+        if(firstWords)hint="듣고 그림을 찾아요.";
+        else if(lang==="ko" && level>=api.coreLevels.ko){
+          title='<span lang="en">Learn Korean</span>';
+          hint='<span lang="en">'+["Beginner","Intermediate","Advanced"][level-api.coreLevels.ko]+' · English hints</span>';
+        }else if(lang==="ja"){
           title=level===0?"첫 일본어 단어":"오늘의 일본어 단어";
           hint="소리와 뜻을 익혀요.";
         }else if(lang==="en")hint="듣고 뜻을 떠올려요.";
@@ -507,7 +524,7 @@ SOFTWARE.
       <dt>듣고 풀려면</dt><dd>‘듣고 풀기’에서 단어의 뜻을 찾거나 문장을 완성해 보세요. ‘내용 맞히기’에서는 세 문장을 듣고 한 문제를 풀어요. 번호를 누르면 그 문장만 다시 들어요. 잘 안 들리면 ‘천천히’를 켜세요.</dd>
       <dt>소리를 내기 어려울 때</dt><dd>듣기 목록 위에서 ‘자동 재생’을 꺼요. 그림 힌트나 글, 대본을 본 문제는 듣기 점수에서 빠져요. 놓친 문제는 다음 날 복습에서 다시 들을 수 있어요.</dd>
       <dt>원하는 글자를 고르려면</dt><dd>‘글자·발음’에서 글자표를 열고 ‘전체 글자 보기’를 눌러요. 배우고 싶은 줄만 고를 수 있어요. 이미 마친 묶음도 다시 들을 수 있어요.</dd>
-      <dt>엽서로 놀려면</dt><dd>‘오늘의 엽서 열기’를 눌러요. 그림에서 세 가지를 찾으면 엽서에 도장이 찍혀요. 헷갈린 그림은 다음 날 자리가 바뀌어요. 소리를 듣고 다시 찾아보세요.</dd>
+      <dt>엽서로 놀려면</dt><dd>‘오늘의 엽서’를 눌러요. 그림에서 세 가지를 찾으면 엽서에 도장이 찍혀요. 헷갈린 그림은 다음 날 자리가 바뀌어요. 소리를 듣고 다시 찾아보세요.</dd>
       <dt>첫 화면을 바꾸려면</dt><dd>내 열매 옆의 목표나 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
       <dt>한 판씩 단어를 익히려면</dt><dd>단어장에서 문장에 맞는 단어를 직접 쓰거나 보기에서 골라요. 결과에서 헷갈린 것만 다시 풀거나, 소리를 듣고 뜻을 찾아보세요.</dd>
       <dt>비슷한 발음이 헷갈릴 때</dt><dd>영어나 일본어에서 ‘소리 맞히기’를 눌러요. 들린 단어를 고르면 두 소리를 이어서 들을 수 있어요. 영어는 발음기호와 입 모양, 일본어는 한 박 차이를 짚어 줘요. 답을 먼저 본 문제는 듣기 점수에서 빠져요.</dd>

@@ -95,8 +95,16 @@
         note("소리가 안 나요. 대본을 보고 풀 수 있어요.");
       });
     }
-    function show(){
+    async function show(){
       cancel();
+      let recorded=true;
+      if(!assisted){
+        busy=true;
+        try{recorded=!["error","date"].includes(await save(null));}
+        catch{recorded=false;}
+        finally{busy=false;}
+        if(closed)return;
+      }
       assisted=true;
       const box=find(".meaning-script");
       box.hidden=!box.hidden;
@@ -105,11 +113,11 @@
       help.textContent=box.hidden?"대본 다시 보기":"대본 접기";
       help.setAttribute("aria-expanded",String(!box.hidden));
       ready();
-      note("대본을 본 문제는 듣기 기록에 넣지 않아요.");
+      note(recorded?"대본을 본 문제는 오늘 듣기 점수에서 빼요.":"저장할 수 없어 지금은 연습으로 풀어요.");
       if(!box.hidden)box.scrollIntoView({block:"nearest"});
     }
     function choose(i){
-      if(done || closed || i<0 || i>=order.length || !Number.isInteger(i))return;
+      if(busy || done || closed || i<0 || i>=order.length || !Number.isInteger(i))return;
       selected=order[i];
       sheet.querySelectorAll('[data-ear="story-pick"]').forEach((b,n)=>b.setAttribute("aria-pressed",String(n===i)));
       ready();
@@ -130,11 +138,16 @@
     function report(){
       host.report();
       const line=lines[quiz.evidence], right=selected===0;
+      const text=line.display || line.term, start=text.indexOf(quiz.cue);
+      const evidence=start<0?esc(text):esc(text.slice(0,start))+"<mark>"+esc(quiz.cue)+
+        "</mark>"+esc(text.slice(start+quiz.cue.length));
+      const reading=line.kana?.slice(0,line.parts.length).join("");
       const headline=right?assisted?"내용을 잘 읽었어요":"이야기를 잘 들었어요!":"힌트가 된 말을 들어 봐요";
       const answer=i=>young?`<span>${artwork({term:quiz.choices[i]})}${esc(quiz.choices[i])}</span>`:esc(quiz.choices[i]);
-      const message=assisted?"대본과 함께 연습했어요.":state==="practice"?"오늘의 첫 답은 그대로예요.":
+      const message=assisted?"대본과 함께 연습했어요.":
+        state==="assisted"?"오늘 대본을 본 이야기예요. 듣기 점수에는 넣지 않았어요.":state==="practice"?"오늘의 첫 답은 그대로예요.":
         state==="error"?"저장하지 못했어요.":state==="date"?"날짜가 바뀌어 어제 시작한 문제는 저장하지 않았어요.":
-        right?"": "내일 이 이야기를 다시 들어 보세요.";
+        right?"내일은 같은 이야기에서 다른 걸 물어볼게요.":"내일 이 이야기를 다시 들어 보세요.";
       sheet.dataset.screen="meaning-result";
       position.textContent="";
       sheet.innerHTML=`<div class="ear-cheer">${host.buddy(right?"cheer":"listen")}<h2 tabindex="-1">${headline}</h2></div>
@@ -144,8 +157,9 @@
         </div>
         <p class="ear-gloss" lang="${label}">${esc(quiz.why)}</p>
         <div class="meaning-evidence">
-          <p lang="${lang}">${esc(line.display || line.term)}</p>
-          ${button("story-key",icon("sound")+"이 부분 듣기","ear-text")}
+          <p lang="${lang}">${evidence}</p>
+          ${reading && reading!==line.term?`<small lang="ja">${esc(reading)}</small>`:""}
+          ${button("story-key",icon("sound")+(quiz.evidence+1)+"번 다시 듣기","ear-text")}
           ${button("story-slow","천천히","ear-text")}
         </div>
         ${status()}<details class="meaning-full"><summary>세 문장과 뜻</summary>${script()}</details>

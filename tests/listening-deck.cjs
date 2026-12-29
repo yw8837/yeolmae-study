@@ -28,15 +28,37 @@ function exerciseLines(lang,level,unique){
   const sentences=[];
   for(const scene of list){
     assert.equal(scene.lines.length,3);
-    const {question}=scene;
-    assert(question?.prompt && question.why && question.choices.length===3);
-    assert.equal(new Set(question.choices).size,3);
-    assert(scene.lines[question.evidence]);
-    if(lang==="ko" && level===0)for(const key of question.choices){
-      assert(window.youngPictures[key],"missing art for "+key);
+    const {question,followUp}=scene;
+    for(const quiz of [question,followUp]){
+      assert(quiz?.prompt && quiz.why && quiz.choices.length===3);
+      assert.equal(new Set(quiz.choices).size,3);
+      const clue=scene.lines[quiz.evidence];
+      assert(clue && quiz.cue);
+      assert.equal((clue.display || clue.term).split(quiz.cue).length,2);
+      if(lang==="ko" && level===0)for(const key of quiz.choices){
+        assert(window.youngPictures[key],"missing art for "+key);
+      }
     }
-    const {list:questions}=game.stories({},lang,level,day);
-    assert.deepEqual(questions[scene.scene].question,question);
+    assert.notEqual(question.prompt,followUp.prompt);
+    assert.notEqual(question.choices[0],followUp.choices[0]);
+    assert.notEqual(question.evidence,followUp.evidence);
+    const initial=game.stories({},lang,level,day).list[scene.scene];
+    const extended=(lang==="ja" && level>=5) || (lang==="en" && level>=7);
+    assert.equal(initial.variant,extended?1:0);
+    assert.deepEqual(initial.question,extended?followUp:question);
+    for(const variant of [0,1]){
+      for(const pick of [0,1,2]){
+        const saved={storyChecks:{[initial.key]:{day:before,pick,variant,slot:2}}};
+        const again=game.stories(saved,lang,level,before).list[scene.scene];
+        assert.equal(again.variant,variant);
+        assert(!again.due && !again.alternate);
+        const nextDay=game.stories(saved,lang,level,day).list[scene.scene];
+        assert.equal(nextDay.due,pick!==0);
+        assert.equal(nextDay.alternate,pick===0);
+        assert.equal(nextDay.variant,pick===0?1-variant:variant);
+        assert.deepEqual(nextDay.question,nextDay.variant?followUp:question);
+      }
+    }
     for(const item of scene.lines){
       const {id,parts,extra,term,kana}=item;
       assert.deepEqual(game.sentence(lang,level,id),item);

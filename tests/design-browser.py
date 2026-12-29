@@ -63,6 +63,26 @@ def home(browser, base, width, height, lang, scheme):
         fully_exposed(page, page.locator("#trial-round .primary"))
         fully_exposed(page, page.locator("#desk-level"))
         assert page.locator("#desk-level").bounding_box()["width"] >= 96
+        if width == 320:
+            # Measure each closed label inside the native control. Do not fire
+            # a change event or mutate the disposable learner's level.
+            page.evaluate("document.fonts.ready")
+            clipped=page.locator("#desk-level").evaluate("""select=>{
+              const canvas=document.createElement("canvas"), ctx=canvas.getContext("2d");
+              const previous=select.value, bad=[];
+              try {
+                for(const opt of select.options){
+                  select.value=opt.value;
+                  const css=getComputedStyle(select);
+                  ctx.font=css.fontWeight+" "+css.fontSize+" "+css.fontFamily;
+                  const need=ctx.measureText(opt.textContent).width;
+                  const room=select.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+                  if(need>room+1.5)bad.push([opt.textContent,need,room]);
+                }
+              }finally{select.value=previous;}
+              return bad;
+            }""")
+            assert not clipped,clipped
         links = page.locator(".quick-study [data-quick]")
         expect(links).to_have_count(4)
         for link in links.all():
