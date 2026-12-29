@@ -181,6 +181,43 @@ public final class Checks extends Instrumentation {
         return seconds;
     }
 
+    private void japaneseListening() throws Exception {
+        visit("?lang=ja", "[data-listen-start='shelf']");
+        until("document.querySelector('#desk-level')?.value==='0'");
+        press("[data-listen-start='shelf']");
+        String first = "'/listen/phrase-ja0-00.mp3'";
+        until("document.querySelector('[data-ear=auto]')?.getAttribute('aria-checked')==='true'");
+        double baseline = play("[data-ear=scene][data-scene='0']", first);
+        int index = Integer.parseInt(read("qaPlayback.count()"));
+        double seconds = play("[data-ear=slow]", first);
+        JSONObject slow = new JSONObject(read("qaPlayback.result(" + index + ",[" + first + "])"));
+        if ("media".equals(slow.getString("route"))) {
+            if (Math.abs(slow.getDouble("rate") - 0.76) > 0.005 || !slow.getBoolean("pitch")) {
+                throw new AssertionError("Slow playback settings: " + slow);
+            }
+            seconds /= slow.getDouble("rate");
+        }
+        if (seconds < baseline * 1.2) throw new AssertionError("Slow playback did not lengthen");
+        press("[data-ear=menu]");
+        press("[data-ear=format][data-mode=story]");
+        press("[data-ear=auto]");
+        until("document.querySelector('[data-ear=auto]')?.getAttribute('aria-checked')==='false'");
+        int count = Integer.parseInt(read("qaPlayback.count()"));
+        press("[data-ear=story][data-scene='0']");
+        until("document.querySelectorAll('[data-ear=story-pick]').length===3");
+        if (count != Integer.parseInt(read("qaPlayback.count()"))) throw new AssertionError("Quiet mode");
+        play("[data-ear=story-part][data-i='1']", "'/listen/phrase-ja0-01.mp3'");
+        press("[data-ear=story-pick][data-i='0']");
+        until("document.querySelector('[data-ear=story-submit]').disabled");
+        press("[data-ear=story-help]");
+        until("document.querySelectorAll('.meaning-lines li').length===3");
+        press("[data-ear=story-submit]");
+        until("!!document.querySelector('.meaning-evidence')");
+        play("[data-ear=story-key]", "'/listen/phrase-ja0-02.mp3'");
+        report("ANDROID_SCENE_LISTEN_OK quiet, isolated segments and evidence; normal=" +
+                baseline + " slow=" + seconds);
+    }
+
     private void youngKorean() throws Exception {
         visit("?lang=ko", "#trial-round .primary");
         until("document.querySelector('#desk-level')?.value==='0'");
@@ -237,6 +274,7 @@ public final class Checks extends Instrumentation {
             if (!probe.googleHandoff) throw new AssertionError("No Google handoff");
             report("ANDROID_GOOGLE_REDIRECT_OK");
             youngKorean();
+            japaneseListening();
             visit("?lang=en#basics", ".alphabet-demo");
             for (String word : new String[]{"A", "apple"}) {
                 play(".alphabet-demo [data-sound='" + word + "']", "new URL(hangulAudio.clipFor('" + word + "','en')).pathname");

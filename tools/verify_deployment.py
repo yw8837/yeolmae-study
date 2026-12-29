@@ -18,7 +18,7 @@ def verify():
         page = browser.new_page(service_workers="block")
         home = page.goto(BASE)
         assert home.status == 200 and page.url == BASE
-        page.locator(".page-lobby .orchard-cover").wait_for()
+        page.locator(".page-lobby #trial-round .traveler").wait_for()
         assert page.url == BASE
         assert "script-src 'self'" in home.headers["content-security-policy"]
         assert "payment=()" in home.headers["permissions-policy"]
@@ -31,7 +31,7 @@ def verify():
         page.goto(BASE+"#lobby")
         page.wait_for_url(BASE)
         page.locator(".page-lobby #trial-round .primary").wait_for()
-        print("LIVE_MAIN_OK root, orchard, legacy paths and bookmark")
+        print("LIVE_MAIN_OK root, language illustration, legacy paths and bookmark")
         account=api.get(BASE+"api/account")
         assert account.headers["cache-control"]=="no-store"
         assert account.json()=={"access":{"plan":"free","billingEnabled":False},"providers":{"google":True,"kakao":True},"user":None}

@@ -87,7 +87,8 @@
       if (plays.length !== index + 1 || !row?.path || !expected.includes(row.path)) return null;
       const media = row.element;
       if (media.ended && !media.error && !row.buffers.length && media.currentTime >= media.duration - 0.05) {
-        return {route: "media", path: row.path, seconds: media.duration};
+        return {route: "media", path: row.path, seconds: media.duration,
+          rate: media.playbackRate, pitch: media.preservesPitch !== false};
       }
       const [item] = row.buffers;
       if (row.buffers.length === 1 && media.paused && !media.ended &&

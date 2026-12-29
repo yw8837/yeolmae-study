@@ -1,0 +1,156 @@
+/* Optional conversation help. The existing young learner view keeps its layout. */
+.trip-guide-enabled {
+  font-family:var(--ui,SUIT,system-ui,sans-serif);
+}
+.trip-guide-enabled .trip-preview {
+  min-width:0;
+  border-block:1px solid var(--line);
+}
+.trip-guide-enabled .trip-preview > summary {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:64px;
+  padding:10px 0;
+  color:var(--ink);
+  list-style:none;
+}
+.trip-guide-enabled .trip-preview > summary::-webkit-details-marker {
+  display:none;
+}
+.trip-guide-enabled .trip-preview > summary::after {
+  content:"+";
+  margin-left:auto;
+  padding:8px;
+  font-size:1.4rem;
+  line-height:1;
+}
+.trip-guide-enabled .trip-preview[open] > summary::after {
+  content:"−";
+}
+.trip-guide-enabled .trip-preview .buddy {
+  width:44px;
+}
+.trip-guide-enabled .trip-preview-hint {
+  display:block;
+  margin-top:2px;
+  color:var(--muted);
+  font-size:.875rem;
+  font-weight:450;
+}
+.trip-guide-enabled .trip-preview-list {
+  list-style:none;
+  margin:0;
+  padding:0;
+}
+.trip-guide-enabled .trip-preview-list li {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:12px;
+  padding:16px 0;
+  border-top:1px solid var(--line);
+}
+.trip-guide-enabled .trip-preview-list li > div {
+  min-width:0;
+}
+.trip-guide-enabled .trip-preview-list p {
+  margin:0;
+  overflow-wrap:anywhere;
+  line-height:1.6;
+}
+.trip-guide-enabled .trip-preview-list p:first-child {
+  font-weight:650;
+}
+.trip-guide-enabled .trip-preview-list .trip-preview-reading {
+  margin-top:3px;
+  color:var(--muted);
+  font-size:.94rem;
+}
+.trip-guide-enabled .trip-preview-list .trip-preview-meaning {
+  margin-top:6px;
+  color:var(--muted);
+  font-size:.94rem;
+}
+.trip-guide-enabled .trip-preview-list .button {
+  flex:none;
+  min-width:78px;
+  white-space:nowrap;
+}
+.trip-guide-enabled .trip-word-trigger {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:44px;
+  min-height:44px;
+  max-width:100%;
+  padding:1px 4px;
+  border:0;
+  border-bottom:2px solid currentColor;
+  border-radius:3px;
+  background:transparent;
+  color:var(--action);
+  font:inherit;
+  line-height:inherit;
+  letter-spacing:inherit;
+  text-align:inherit;
+  vertical-align:baseline;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+}
+.trip-guide-enabled .trip-word-trigger[aria-expanded=true] {
+  background:var(--soft);
+}
+.trip-guide-enabled .trip-word-trigger:focus-visible,
+.trip-guide-enabled .trip-preview > summary:focus-visible {
+  outline:2px solid var(--action);
+  outline-offset:4px;
+}
+.trip-guide-enabled .trip-word-help {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:12px 14px;
+  border-left:3px solid var(--ink);
+  background:var(--paper);
+  color:var(--ink);
+  font-size:1rem;
+}
+.trip-guide-enabled .trip-word-help[hidden] {
+  display:none;
+}
+.trip-guide-enabled .trip-word-help .buddy {
+  width:44px;
+}
+.trip-guide-enabled .trip-word-help p {
+  margin:0;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.trip-guide-enabled .trip-word-help p + p {
+  margin-top:3px;
+  color:var(--muted);
+}
+.trip-guide-enabled .trip-listen-actions .button {
+  flex:0 1 auto;
+  min-width:110px;
+}
+.trip-guide-enabled .trip-decisions {
+  padding-top:8px;
+}
+.trip-guide-enabled .trip-decisions .button.primary {
+  flex:1.25;
+}
+@media(max-width:365px) {
+  .trip-guide-enabled .trip-preview-list li {
+    gap:8px;
+  }
+  .trip-guide-enabled .trip-preview-list .button {
+    min-width:72px;
+    padding-inline:8px;
+  }
+  .trip-guide-enabled .trip-word-help {
+    gap:8px;
+    padding-inline:10px;
+  }
+}

@@ -83,11 +83,11 @@
       if(job!==playing)return;
       // Some Android speech engines accept a request but never emit any event.
       job.timer=setTimeout(failed,6500);
-      actions.speak(text,languages[lang],.84,false,ended,failed,started);
+      actions.speak(text,languages[lang],options.slow ? .65 : .84,false,ended,failed,started);
     }
     const ipa=lang==="en" ? entry.ipa || window.Spelling?.pronunciation(entry.term,entry.meaning) : undefined;
     const src=options.source || clip(text,lang,options.contrast,options.alternate,ipa);
-    if(!src || !window.hangulAudio?.play(null,lang,text,{clip:src,started,ended,failed:device}))device();
+    if(!src || !window.hangulAudio?.play(null,lang,text,{clip:src,rate:options.slow ? .76 : 1,started,ended,failed:device}))device();
   }
   // Wait for actual playback completion. Starting a different sound or
   // closing the dialog also cancels the gap between the two examples.

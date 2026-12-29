@@ -1,0 +1,262 @@
+// Both forms of listening share the learner's selected level. Only a finished
+// study batch can appear here. Never reveal an answer from a suspended quiz.
+(() => {
+  "use strict";
+  const vocab=()=>window.GradedVocab;
+  const original=(lang,level)=>lang==="ja" && level>=5?level-5:lang==="en" && level>=7?level-6:level;
+  const join=(lang,parts)=>parts.join(lang==="ja"?"":" ");
+  // Each picture is used only on the shelf or after submitting the answer.
+  // Extended vocabulary levels revisit their corresponding listening scenes.
+  const art={
+    ko:["clock slide rice","bag books paint","lab chat museum","lab mic tree",
+        "graph books tree","books savings lab","case form graph","tree groceries chat",
+        "house rice calendar","case paint mic"],
+    en:["cafe chat bag","bakery bus hike","house calendar jacket","phone train form",
+        "parcel mic case","tree lab books","chat form graph"],
+    ja:["cafe calendar house","calendar pen jacket","case phone hike","chat form graph","calendar form mic"]
+  };
+  const sheets={
+    life:"clock slide rice bag books paint house cafe groceries",
+    work:"lab chat museum mic graph pen case form savings",
+    city:"bus bakery calendar phone hike train jacket tree parcel"
+  };
+  const prints=Object.fromEntries(Object.entries(sheets).flatMap(([sheet,cells])=>
+    cells.split(" ").map((label,i)=>[label,`art-${sheet} col-${i%3} row-${Math.floor(i/3)}`])));
+  function sceneList(lang,level){
+    if(!Number.isInteger(level) || !vocab().labels[lang]?.[level])return [];
+    const source=original(lang,level);
+    return (window.ListeningScenes?.[lang]?.[source] || []).map(({title,lines,question},scene)=>({
+      title,scene,question,cover:prints[art[lang][source].split(" ")[scene]],lines:lines.map((line,index)=>({...line,lang,scene,title,
+        term:join(lang,line.parts),id:"phrase-"+lang+source+"-"+scene+index}))
+    }));
+  }
+  function sentence(lang,level,id){
+    if(typeof id!=="string" || !/^phrase-(?:ko|en|ja)\d-[0-2][0-2]$/.test(id))return null;
+    const item=sceneList(lang,level)[Number(id.at(-2))]?.lines[Number(id.at(-1))];
+    return item?.id===id?item:null;
+  }
+  function record(profile,lang,level,phrases){
+    return profile.listenPractice?.[(phrases?"phrases-":"")+lang+level] || {};
+  }
+  function reserved(profile,lang,level){
+    const r=profile.gradedVocab?.runs?.[lang+level];
+    const paused=profile.gradedVocab?.paused?.[lang+level];
+    return new Set([...(r && r.phase!=="done"?r.queue:[]),...(paused?.queue || [])]);
+  }
+  function pending(profile,lang,level,phrases,day){
+    const waiting=record(profile,lang,level,phrases).pending || {};
+    const excluded=phrases?null:reserved(profile,lang,level);
+    return Object.keys(waiting).filter(id=>!excluded?.has(id) && waiting[id]<day)
+      .sort((a,b)=>waiting[a].localeCompare(waiting[b]));
+  }
+  function episodes(profile,lang,level,after){
+    const {solved=[],last}=record(profile,lang,level,true);
+    const list=sceneList(lang,level).map(scene=>({...scene,
+      count:scene.lines.filter(l=>solved.includes(l.id)).length}));
+    const recent=after ?? list.findIndex(s=>s.lines.some(l=>last?.ids.includes(l.id)));
+    const rotate=list.slice(recent+1).concat(list.slice(0,recent+1));
+    // A new situation comes first. List all three, including completed ones.
+    const next=rotate.find(s=>s.scene!==after && s.count<s.lines.length) || rotate[0];
+    return {list,next};
+  }
+  // The story question tests meaning. It never substitutes for a dictation,
+  // including when the same recordings are used for an extended vocabulary tier.
+  function stories(profile,lang,level,day,after){
+    const checks=profile.storyChecks || {};
+    const list=sceneList(lang,level).map(scene=>{
+      const key=lang+level+"-"+scene.scene;
+      const attempt=checks[key];
+      return {...scene,key,attempt,due:!!attempt && attempt.day<day && attempt.pick!==0};
+    });
+    // When completion dates tie, move around all three scenes, including
+    // after a full set. Otherwise "another" can oscillate between two.
+    const candidates=Number.isInteger(after)?list.slice(after+1).concat(list.slice(0,after)):list;
+    const due=candidates.filter(s=>s.due).sort((a,b)=>a.attempt.day.localeCompare(b.attempt.day));
+    const next=due[0] || candidates.find(s=>!s.attempt) ||
+      candidates.slice().sort((a,b)=>a.attempt.day.localeCompare(b.attempt.day))[0];
+    return {list,next,due};
+  }
+  function shuffled(array,random=Math.random){
+    const out=array.slice();
+    for(let i=out.length-1;i>0;i--){
+      const j=Math.floor(random()*(i+1));
+      [out[i],out[j]]=[out[j],out[i]];
+    }
+    return out;
+  }
+  // Exclude plausible homophones conservatively. A meaning cannot be
+  // distinguished by spelling when the only prompt is a voice.
+  function soundKey(e){
+    const text=(e.reading || e.term).normalize("NFKC").toLowerCase().replace(/\s/gu,"");
+    if(e.band.startsWith("en")){
+      const ipa=window.Spelling?.pronunciation(e.term,e.meaning);
+      // CMUdict lists both /iɹ/ and /ɪɹ/ for the NEAR vowel in this bank.
+      // Preserve the teaching transcription, merge only when picking decoys.
+      return ipa?ipa.normalize("NFKC").replace(/[ˈˌː. ]/gu,"")
+        .replace(/i(?=ɹ)/gu,"ɪ").replace(/(?:eɪ|æ|e)(?=ɹ)/gu,"ɛ"):text;
+    }
+    if(e.band.startsWith("ja"))return text
+      .replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96))
+      .replace(/([おこごそぞとどのほぼぽもよろょ])(?:う|お|ー)/gu,"$1ー")
+      .replace(/([えけげせぜてでねへべぺめれ])(?:い|え|ー)/gu,"$1ー")
+      .replace(/ぢ/gu,"じ").replace(/づ/gu,"ず");
+    // Neutralized final consonants can be indistinguishable in isolation.
+    return text.normalize("NFD").replace(/[ᇀᆺᆻᆽᆾᇂ]$/u,"ᆮ").replace(/[ᆩᆪᆿ]$/u,"ᆨ")
+      .replace(/[ᆹᇁ]$/u,"ᆸ").replace(/ᅢ/gu,"ᅦ");
+  }
+  const meanings=new WeakMap();
+  function senses(e){
+    if(!meanings.has(e)){
+      // Two different English glosses can describe the same Korean definition.
+      // A candidate must be distinct in both lists, even on an English-facing card.
+      const text=e.gloss?e.meaning+"\n"+e.gloss:e.meaning;
+      const parts=text.normalize("NFKC").toLowerCase().split(/[,;·/\n、]+/u)
+        .map(x=>x.replace(/\([^)]*\)/gu,"").replace(/\s+/gu,"").trim()).filter(Boolean);
+      meanings.set(e,parts.length?parts:[text]);
+    }
+    return meanings.get(e);
+  }
+  const unique=items=>[...new Set(items)];
+  const toWords=ids=>unique(ids).map(id=>vocab().getEntry(id)).filter(Boolean);
+  function finished(profile,lang){
+    const r=vocab().current(profile,lang);
+    return r?.phase==="done"?toWords([...r.missed,...r.queue.slice(0,r.size)]):[];
+  }
+  function wordBatch(profile,lang,level,mode,day,previous=[]){
+    const band=lang+level, api=vocab(), deck=api.deck(lang,level) || [], size=api.batchSize(profile,lang);
+    const last=record(profile,lang,level,false).last?.ids || [];
+    const excluded=reserved(profile,lang,level);
+    const available=deck.filter(e=>!excluded.has(e.id));
+    const done=finished(profile,lang).filter(e=>!excluded.has(e.id)), seen=profile.gradedVocab?.cards || {};
+    const due=toWords(pending(profile,lang,level,false,day)).filter(e=>e.band===band);
+    const ready=available.filter(e=>seen[e.id]).sort((a,b)=>seen[a.id][1]-seen[b.id][1]);
+    const recent=previous.length?previous:last;
+    const other=e=>!recent.includes(e.id);
+    let batch;
+    if(mode==="review") batch=due;
+    else if(mode==="round") batch=done;
+    else {
+      const pool=unique([...done,...ready]);
+      if(mode==="more" || !pool.length){
+        // Rotate through the graded bank, including on days without a formal round.
+        const start=Math.max(0,...recent.map(id=>available.findIndex(e=>e.id===id)+1));
+        const more=available.slice(start).concat(available.slice(0,start));
+        batch=unique([...(mode==="more"?[]:due),...pool.filter(other),...more.filter(other),...pool,...more]);
+      }else batch=unique([...due,...pool.filter(other),...pool]);
+    }
+    return {batch:batch.slice(0,size),available};
+  }
+  function wordChoices(target,batch,available,previous=[],random=Math.random){
+    const picture=target.band==="ko0";
+    const options=[target], used=new Set(senses(target)), audio=new Set([soundKey(target)]);
+    const taken=new Set([target.picture]);
+    function add(items){
+      for(const e of items){
+        if(options.length>=3)break;
+        if(e.band!==target.band || !e.meaning || audio.has(soundKey(e)) ||
+          (picture && (!e.picture || taken.has(e.picture))) || senses(e).some(x=>used.has(x)))continue;
+        options.push(e);
+        for(const x of senses(e))used.add(x);
+        taken.add(e.picture);
+        audio.add(soundKey(e));
+      }
+    }
+    add(shuffled(batch,random));
+    if(options.length<3 && available.length){
+      const offset=Math.floor(random()*available.length);
+      add(available.slice(offset).concat(available.slice(0,offset)));
+    }
+    if(options.length<2)return [];
+    const out=shuffled(options,random);
+    if(previous.length && out.indexOf(target)===previous.indexOf(target))out.push(out.shift());
+    return out;
+  }
+  function tiles(item,previous=[],random=Math.random){
+    const out=shuffled(item.parts.concat(item.extra),random);
+    // Neither a fresh round nor an unlucky retry should print the answer in order.
+    const matches=()=>out.filter(part=>item.parts.includes(part)).every((p,i)=>p===item.parts[i]);
+    if(matches())out.reverse();
+    if(previous.length && previous.every((p,i)=>p===out[i])){
+      // Move the two decoys without undoing the shuffle of the right words.
+      const [a,b]=item.extra.map(p=>out.indexOf(p));
+      [out[a],out[b]]=[out[b],out[a]];
+    }
+    return out;
+  }
+  function written(lang,s){
+    const value=s.normalize("NFKC").trim().toLowerCase().replace(/[\u2018\u2019]/gu,"'")
+      .replace(/[.,!?。，、！？]/gu,"").replace(/\s+/gu," ");
+    return lang==="ja"?value.replace(/\s/gu,"").replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96)):
+      lang==="ko"?value.replace(/\s/gu,""):value.replace(/[-‐‑]/gu," ");
+  }
+  function spellings(item,parts=item.parts){
+    if(item.lang!=="ja" || !item.kana)return [join(item.lang,parts)];
+    // A learner may write some chunks in kana and others in kanji.
+    // Particle spellings still matter (は, へ, を), even when audio differs.
+    let variants=[""];
+    for(const part of parts){
+      const kana=item.kana[item.parts.indexOf(part)];
+      variants=variants.flatMap(prefix=>[...new Set([part,kana])].map(p=>prefix+p));
+    }
+    return variants;
+  }
+  // A translation can admit more than one word order. Both grading and
+  // feedback use the same set of orders. Dictation follows the audio.
+  function orders(item,reading){
+    const result=[item.parts];
+    if(reading && item.alsoRead){
+      for(const order of item.alsoRead)result.push(order.map(i=>item.parts[i]));
+    }
+    return result;
+  }
+  function accepts(item,value,reading=false){
+    const typed=written(item.lang,value);
+    return orders(item,reading).some(parts=>spellings(item,parts).some(
+      text=>typed===written(item.lang,text)));
+  }
+  function closest(versions,given){
+    let best, distance=Infinity;
+    for(const version of versions){
+      const diff=difference(version,given);
+      const cost=diff.filter(part=>!part.same).length;
+      if(cost<distance){distance=cost;best=diff;}
+      if(!cost)break;
+    }
+    return best;
+  }
+  function tileDiff(item,selection,reading=false){
+    return closest(orders(item,reading),selection);
+  }
+  function typedDiff(item,typed,reading=false){
+    const split=text=>{
+      const key=written(item.lang,text);
+      return item.lang==="en"?key.split(" "):Array.from(key);
+    };
+    // A missed kana shouldn't mark the rest of the reading as wrong.
+    return closest(orders(item,reading).flatMap(parts=>spellings(item,parts).map(split)),split(typed));
+  }
+  function difference(correct,selected){
+    // Match in order with the fewest insertions, replacements and deletions.
+    // One missed particle should not mark everything after it as wrong.
+    const grid=Array.from({length:correct.length+1},(_,i)=>
+      Array.from({length:selected.length+1},(_,j)=>i && j?0:i+j));
+    for(let i=1;i<=correct.length;i++)for(let j=1;j<=selected.length;j++){
+      grid[i][j]=correct[i-1]===selected[j-1]?grid[i-1][j-1]:
+        1+Math.min(grid[i-1][j-1],grid[i-1][j],grid[i][j-1]);
+    }
+    const diff=[];
+    let i=correct.length,j=selected.length;
+    while(i || j){
+      if(i && j && correct[i-1]===selected[j-1]){
+        diff.unshift({same:true,need:correct[--i],got:selected[--j]});
+      }else if(i && j && grid[i][j]===grid[i-1][j-1]+1){
+        diff.unshift({need:correct[--i],got:selected[--j]});
+      }else if(i && grid[i][j]===grid[i-1][j]+1){
+        diff.unshift({need:correct[--i]});
+      }else diff.unshift({got:selected[--j]});
+    }
+    return diff;
+  }
+  window.ListeningDeck=Object.freeze({sentence,episodes,stories,record,pending,wordBatch,wordChoices,
+    tiles,difference,tileDiff,typedDiff,shuffled,join,finished,accepts});
+})();

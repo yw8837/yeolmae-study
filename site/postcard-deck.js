@@ -14,7 +14,7 @@
         "apple", "Bite through my crisp skin, but leave the core behind.",
         "りんご", "りんご", "皮ごとかじると、真ん中に芯が残ります。"),
       word("빵", "밀가루 반죽을 구워 만들고, 잼을 발라 먹기도 해요.",
-        "bread", "I am baked from dough and often spread with jam.",
+        "bread", "Slice me while I’m warm and spread some jam on top.",
         "パン", "パン", "小麦粉の生地を焼いて作り、ジャムを塗って食べることもあります。"),
       word("우유", "소에게서 얻는 하얀 음료로, 컵에 따라 마셔요.",
         "milk", "Pour this white drink from a cow into your cup.",
@@ -24,9 +24,9 @@
         "バナナ", "バナナ", "細長く曲がった皮をむくと、柔らかい実が出てきます。")
     ]},
     {title: "기차역에서", items: [
-      word("시계", "다음 출발까지 몇 분 남았는지 확인할 때 봐요.",
-        "clock", "I show how many minutes remain before the next departure.",
-        "時計", "とけい", "次の発車まであと何分あるか、これを見て確かめます。"),
+      word("시계", "긴바늘과 짧은바늘을 보고 몇 시인지 알아요.",
+        "clock", "I have two hands that tell the time, but I can’t clap.",
+        "時計", "とけい", "長い針と短い針の位置を見れば、今何時かわかります。"),
       word("기차", "여러 객차를 연결한 채 선로를 따라 달려요.",
         "train", "My connected carriages carry passengers along the tracks.",
         "電車", "でんしゃ", "いくつもの車両がつながり、線路の上を走ります。"),
@@ -42,7 +42,7 @@
         "book", "Open my cover and turn the pages to follow a story.",
         "本", "ほん", "表紙を開いてページをめくり、物語を読み進めます。"),
       word("연필", "나무 속의 심으로 글씨를 쓰고, 끝이 닳으면 깎아요.",
-        "pencil", "My wooden body holds a writing core that needs sharpening.",
+        "pencil", "Sharpen my tip and I can write a whole page.",
         "鉛筆", "えんぴつ", "木の中にある芯で字を書き、先が丸くなったら削ります。"),
       word("가위", "손잡이에 손가락을 넣고 두 날을 움직여 종이를 잘라요.",
         "scissors", "Move my two blades together to cut a sheet of paper.",
@@ -89,9 +89,9 @@
       word("자전거", "두 바퀴 사이의 페달을 밟아 내 힘으로 앞으로 가요.",
         "bicycle", "Push my pedals to move forward on two wheels.",
         "自転車", "じてんしゃ", "二つの車輪の間にあるペダルをこぎ、自分の力で進みます。"),
-      word("자동차", "가족이 직접 운전하며 함께 타는 개인용 승용 차량이에요.",
-        "car", "I am a private passenger vehicle that a family drives themselves.",
-        "車", "くるま", "家族が自分たちで運転して使う、個人所有の乗り物です。")
+      word("자동차", "네 바퀴로 굴러가요. 우리 가족이 직접 운전하고 요금은 안 내요.",
+        "car", "I have four wheels, and your family drives me without paying a fare.",
+        "車", "くるま", "タイヤは四つ。家族が運転し、乗るたびに運賃を払う必要はありません。")
     ]},
     {title: "고요한 밤", items: [
       word("달", "지구 주위를 돌며, 보이는 부분에 따라 모습이 바뀌어요.",
@@ -118,21 +118,21 @@
         "penguin", "I am a bird whose wings help me swim instead of fly.",
         "ペンギン", "ペンギン", "翼があっても空は飛べず、その翼を使って水中を泳ぐ鳥です。"),
       word("사자", "수컷은 목둘레에 갈기가 나고, 무리를 지어 사냥해요.",
-        "lion", "Males grow a mane, and our groups hunt together.",
+        "lion", "The males have manes, and we often hunt together.",
         "ライオン", "ライオン", "雄には首の周りにたてがみがあり、群れで狩りをします。")
     ]},
     {title: "싱싱한 과일 가게", items: [
-      word("포도", "작은 알들이 한 송이에 모여 달리는 덩굴식물의 열매예요.",
-        "grape", "I grow as one of many small fruits in a bunch on a vine.",
+      word("포도", "한 송이에 여러 알이 달려요. 한 알씩 톡 따 먹어요.",
+        "grape", "We grow in bunches, and we turn into raisins when dried.",
         "ぶどう", "ぶどう", "つるにできる果物で、小さな粒が一つの房に集まっています。"),
-      word("딸기", "꼭지 아래의 부드러운 과육 겉면에 작은 씨 같은 알갱이가 박혀 있어요.",
-        "strawberry", "Tiny seedlike specks cover my soft surface below a leafy cap.",
+      word("딸기", "초록색 꼭지 아래로 빨간 열매에 작은 점들이 콕콕 박혀 있어요.",
+        "strawberry", "I wear a little green cap, and tiny dots cover my red skin.",
         "いちご", "いちご", "へたの下の柔らかい実の表面に、種のような小さな粒が並んでいます。"),
       word("레몬", "아주 신맛이 나서 즙을 짜 음료나 요리에 조금씩 넣어요.",
-        "lemon", "My sharply sour juice adds a tang to drinks and cooking.",
+        "lemon", "Squeeze a little of my sour juice into your tea.",
         "レモン", "レモン", "とても酸っぱく、搾った汁を飲み物や料理に少し加えます。"),
-      word("수박", "두꺼운 껍질 안에 수분 많은 과육이 있어 여름에 큼직하게 잘라 먹어요.",
-        "watermelon", "Cut my thick rind to serve large slices of juicy summer fruit.",
+      word("수박", "두꺼운 초록 껍질을 자르면 빨간 속에 검은 씨가 보여요.",
+        "watermelon", "Cut through my thick green rind for a slice of juicy red fruit.",
         "すいか", "すいか", "厚い皮の中に水分たっぷりの実があり、夏に大きく切って食べます。")
     ]},
     {title: "따뜻한 겨울 준비", items: [
@@ -142,16 +142,16 @@
       word("장갑", "손가락까지 감싸 주어 추운 바람에도 손이 덜 시려요.",
         "glove", "Pull me over your hand to protect your fingers from the cold.",
         "手袋", "てぶくろ", "指先まで包み、冷たい風から手を守ります。"),
-      word("양말", "발에 먼저 신고, 그 위에 바깥에서 신을 것을 신어요.",
-        "sock", "Pull me onto your foot before putting on your outdoor footwear.",
-        "靴下", "くつした", "足に直接はき、その上から外を歩くための履物をはきます。"),
+      word("양말", "운동화를 신기 전에 발끝부터 쏙 끼워 신어요.",
+        "sock", "Pull me over your toes before you put on your shoes.",
+        "靴下", "くつした", "スニーカーをはく前に、つま先から足に通します。"),
       word("신발", "단단한 밑창이 바닥의 돌이나 차가운 땅에서 발을 지켜 줘요.",
         "shoe", "My sturdy sole protects your foot from stones and cold ground.",
         "靴", "くつ", "丈夫な底が、道の小石や冷たい地面から足を守ります。")
     ]},
     {title: "설레는 생일", items: [
       word("풍선", "바람을 넣으면 부풀어 오르고, 입구를 묶어 장식해요.",
-        "balloon", "Fill me with air, tie my opening, and use me as a decoration.",
+        "balloon", "Blow me up and tie a knot so the air stays inside.",
         "風船", "ふうせん", "空気を入れると膨らみ、口を結んで飾りにします。"),
       word("선물", "축하하는 마음을 담아 포장해서 상대에게 건네는 물건이에요.",
         "gift", "I am wrapped and given to someone to celebrate their special day.",
@@ -167,11 +167,11 @@
       word("토끼", "긴 귀를 세우고 튼튼한 뒷다리로 껑충껑충 뛰어요.",
         "rabbit", "My long ears stand up as I hop on powerful hind legs.",
         "うさぎ", "うさぎ", "長い耳を立て、丈夫な後ろ脚でぴょんぴょん跳びます。"),
-      word("곰", "몸집이 크고 발바닥을 땅에 대고 걸으며, 일부는 겨울잠을 자요.",
-        "bear", "I am large, walk on the soles of my feet, and may sleep through winter.",
+      word("곰", "앞발이 크고 두툼해요. 굴속에서 겨울잠을 자기도 해요.",
+        "bear", "I have big paws, and I may spend the winter asleep in a den.",
         "熊", "くま", "大きな体で足の裏を地面につけて歩き、冬眠する種類もいます。"),
       word("여우", "뾰족한 주둥이와 풍성한 꼬리를 가진, 개와 가까운 야생동물이에요.",
-        "fox", "Related to dogs, I have a pointed muzzle and a bushy tail.",
+        "fox", "I’m a cousin of the dog, with a pointed nose and a bushy tail.",
         "狐", "きつね", "犬の仲間で、とがった口先とふさふさの尾を持つ野生の動物です。"),
       word("고슴도치", "위험을 느끼면 몸을 둥글게 말고 등의 가시로 자신을 지켜요.",
         "hedgehog", "When threatened, I curl into a ball with my spines facing out.",
@@ -200,8 +200,13 @@
     }
     const ordinal = instant / 86400000;
     const language = langs.indexOf(lang);
-    const ring = [0, ...tails[mod(ordinal + index + language, tails.length)]];
-    const start = mod(ordinal + index + language + mod(attempt, 4), 4);
+    // The same picture returns after twelve days. Both 4 and 6 divide 12,
+    // so the calendar alone would keep skipping the same fourth word.
+    const cycle = Math.floor(ordinal / cards.length);
+    const phase = ordinal + language;
+    const ring = [0, ...tails[mod(phase + 2 * Math.floor(index / 6) + Math.floor(cycle / 4), tails.length)]];
+    const omit = mod(phase + 2 * index + cycle + mod(attempt, 4), 4);
+    const start = (ring.indexOf(omit) + 1) % 4;
     return [ring[start], ring[(start + 1) % 4], ring[(start + 2) % 4]];
   }
 

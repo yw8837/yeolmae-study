@@ -45,8 +45,9 @@
       const word = side ? right : left;
       return {start,word,end,full:start+word+end};
     }
-    const kana = lang === "ja" ? phrase(window.tripKana[topic][id%5]).full : "";
-    return {...phrase(row[column[lang]]), kana, ko:phrase(row[1]), picture:row[0].split("/")[side]};
+    const reading = lang === "ja" ? phrase(window.tripKana[topic][id%5]) : null;
+    return {...phrase(row[column[lang]]), kana:reading?.full || "", reading:reading?.word || "",
+      ko:phrase(row[1]), picture:row[0].split("/")[side]};
   }
   // Save both the line and the exact variant the learner struggled with.
   function firstSide(t) {
@@ -155,9 +156,29 @@
       `<button type="button" class="${cls}" data-trip="${op}" data-value="${value}" ${attrs}>${text}</button>`;
     const say = (entry,slow=false) => button("say",icon("sound")+(slow?" 천천히":" 듣기"),"", "button secondary",
       `data-voice="${esc(entry.full)}" data-rate="${slow?0.72:0.92}"`);
-    const sentence = e => `<p class="trip-sentence" lang="${lang}">${esc(e.start)}<mark>${esc(e.word)}</mark>${esc(e.end)}</p>${e.kana && e.kana!==e.full?`<p class="trip-note" lang="ja">${esc(e.kana)}</p>`:""}`;
+    const sentence = (e,help=false) => {
+      const helpId = "trip-word-help-"+id;
+      const target = help ? `<button type="button" class="trip-word-trigger" data-trip-word aria-controls="${helpId}" aria-expanded="false" aria-label="${esc(e.word)} 뜻${e.reading && e.reading!==e.word?"과 읽기":""} 보기">${esc(e.word)}</button>` : `<mark>${esc(e.word)}</mark>`;
+      const note = help ? `<aside id="${helpId}" class="trip-word-help" hidden>
+        <span class="buddy buddy-read" aria-hidden="true"></span><div><p>문장 속 뜻 <strong>${esc(e.ko.word)}</strong></p>
+        ${e.reading && e.reading!==e.word?`<p>읽는 법 <span lang="ja">${esc(e.reading)}</span></p>`:""}</div></aside>` : "";
+      return `<p class="trip-sentence" lang="${lang}">${esc(e.start)}${target}${esc(e.end)}</p>${e.kana && e.kana!==e.full?`<p class="trip-note" lang="ja">${esc(e.kana)}</p>`:""}${note}`;
+    };
     const clue = e => `<span class="trip-picture" aria-hidden="true">${e.picture}</span><p>${esc(e.ko.full)}</p>`;
     const recorder = key => `<malssi-recorder data-question="trip-${lang}-${key}"></malssi-recorder>`;
+    const previewLines = topic => {
+      const side = firstSide({...t,topic});
+      return `<ol class="trip-preview-list">${scenes[topic].lines.map((_,i)=>{
+        const entry = line(topic*5+i,lang,side);
+        return `<li><div><p lang="${lang}">${esc(entry.full)}</p>
+          ${entry.kana && entry.kana!==entry.full?`<p class="trip-preview-reading" lang="ja">${esc(entry.kana)}</p>`:""}
+          <p class="trip-preview-meaning">${esc(entry.ko.full)}</p></div>${say(entry)}</li>`;
+      }).join("")}</ol>`;
+    };
+    const preview = young || t.phase!=="intro" ? "" : `<details class="trip-preview"><summary>
+      <span class="buddy buddy-listen" aria-hidden="true"></span><span>이번에 쓸 표현 5개<span class="trip-preview-hint">미리 듣고 보기</span></span></summary>
+      <div class="trip-preview-lines">${previewLines(t.topic)}</div>
+      ${scenes.map((_,topic)=>`<template data-trip-preview-topic="${topic}">${previewLines(topic)}</template>`).join("")}</details>`;
     const path = ["learn","match","listen","explain"];
     const progress = path.includes(t.phase) ? `<ol class="trip-path">${["말 바꾸기","짝 찾기","듣기","설명하기"].map((name,i)=>
       `<li ${path[i]===t.phase?'aria-current="step"':""} class="${i<path.indexOf(t.phase)?"past":""}">${name}</li>`).join("")}</ol>` : "";
@@ -179,20 +200,20 @@
     let body;
     if (t.phase === "intro") {
       body = `${banner}<div class="trip-content"><h1>오늘은 어디로 갈까요?</h1>
-        <p>다섯 문장을 듣고 바꿔 말해요. 짝 찾기와 듣기를 마치면 내 말로 이야기해 봐요.</p>
+        <p>${young?"다섯 문장을 듣고 바꿔 말해요. 짝 찾기와 듣기를 마치면 내 말로 이야기해 봐요.":"다섯 문장을 듣고 내 말로 바꿔 봐요."}</p>
         <label for="trip-choice">오늘의 장면</label>
         <select id="trip-choice">${scenes.map((s,i)=>`<option value="${i}" ${t.topic===i?"selected":""}>${s.name}</option>`).join("")}</select>
         <p id="trip-goal" aria-live="polite">${scene.goal}</p>
         ${button("begin",t.review.length?"지난 표현 "+t.review.length+"개 먼저 떠올리기":"여행 시작 "+icon("arrow"))}
-        <p class="trip-note">언제든 쉬었다가 멈춘 곳부터 이어갈 수 있어요.</p>${stamps}</div>`;
+        ${preview}<p class="trip-note">언제든 쉬었다가 멈춘 곳부터 이어갈 수 있어요.</p>${stamps}</div>`;
     } else if (t.phase === "learn" || t.phase === "review") {
       const recall = t.side || t.phase==="review";
       const title = t.phase==="review" ? "지난번에 막힌 표현" : t.side ? "이번엔 이렇게 말해 볼까요?" : "듣고 따라 말해요";
-      const model = sentence(item)+`<div class="trip-actions">${say(item)}${say(item,true)}</div>`;
+      const model = sentence(item,!young)+`<div class="trip-actions${young?"":" trip-listen-actions"}">${say(item)}${say(item,true)}</div>`;
       body = `<div class="trip-content"><small>${t.phase==="review"?t.review.length+"개 남았어요":scene.name+" · "+(t.step+1)+" / 5"}</small>
         <h1>${title}</h1>${recall&&young?`<span class="trip-picture" role="img" aria-label="${esc(item.ko.word)}">${item.picture}</span><p>그림을 보고 한 문장으로 말해 봐요.</p>`:clue(item)}
         ${recall?`<details class="trip-reveal"><summary>표현 확인하고 듣기</summary>${model}</details>`:young?`<div class="trip-actions">${say(item)}${say(item,true)}</div>`:model}
-        ${recall ? recorder("practice-"+id)+`<div class="trip-actions">${button("next","말했어요")}${button("again","다음에 또 연습","", "button secondary")}</div>`
+        ${recall ? recorder("practice-"+id)+`<div class="trip-actions${young?"":" trip-decisions"}">${button("next","말했어요")}${button("again","다음에 또 연습","", "button secondary")}</div>`
           : button("swap",words(t.step,1-firstSide(t)).picture+" "+esc(words(t.step,1-firstSide(t)).ko.word)+" · 바꿔 말하기")}</div>`;
     } else if (t.phase === "match") {
       const order = [0,1,2,3,4];
@@ -223,7 +244,7 @@
         }).join("")}</div>${feedback}</div>`;
     } else if (t.phase === "explain") {
       body = `<div class="trip-content"><h1>30초 동안 이야기해요</h1>
-        <p>${young?"그림을 짚으며 오늘 배운 말을 가족에게 들려주세요.":"오늘 여행에서 있었던 일을 친구에게 설명해 보세요. 막히면 그림 아래 예시를 열어 보세요."}</p>
+        <p>${young?"그림을 짚으며 오늘 배운 말을 가족에게 들려주세요.":"오늘 있었던 일을 친구에게 들려주세요."}</p>
         <p class="trip-story">${scene.lines.map((_,i)=>words(i,1-firstSide(t)).picture).join(" ")}</p>
         <details><summary>다섯 문장 다시 보기</summary>${scene.lines.map((_,i)=>`<p lang="${lang}">${esc(words(i,1-firstSide(t)).full)}</p>`).join("")}</details>
         ${recorder("story-"+t.topic)}<p class="trip-note">녹음은 선택이에요. 이 화면을 떠나면 녹음이 사라져요.</p>
@@ -235,7 +256,27 @@
         <p>${t.missed.length?"오늘 막힌 표현 "+t.missed.length+"개부터 다시 시작해요.":tomorrow.goal}</p>
         ${growingSeed(vm)}<div class="trip-actions">${go("단어 한 판 더","graded","button primary")}${go("오늘은 여기까지","lobby","button secondary")}</div></div>`;
     }
-    return `<section class="trip" data-turn="${turn(t)}">${go("← 메인으로","lobby","course-change")}${progress}<article>${body}</article></section>`;
+    return `<section class="trip${young?"":" trip-guide-enabled"}" data-trip-phase="${t.phase}" data-turn="${turn(t)}">${go("← 메인으로","lobby","course-change")}${progress}<article>${body}</article></section>`;
   }
   window.StudyTrip = {valid,state,turn,act,render,label};
+  // Optional help changes only the current DOM, never the saved learning turn.
+  if (typeof document !== "undefined") {
+    document.addEventListener("click",event=>{
+      const trigger = event.target?.closest?.(".trip-guide-enabled [data-trip-word]");
+      if (!trigger) return;
+      const note = document.getElementById(trigger.getAttribute("aria-controls"));
+      if (!note || !trigger.closest(".trip").contains(note)) return;
+      const open = trigger.getAttribute("aria-expanded") !== "true";
+      trigger.setAttribute("aria-expanded",String(open));
+      note.hidden = !open;
+    });
+    document.addEventListener("change",event=>{
+      const choice = event.target;
+      if (choice?.id !== "trip-choice") return;
+      const preview = choice.closest(".trip-guide-enabled")?.querySelector(".trip-preview");
+      const source = preview?.querySelector(`template[data-trip-preview-topic="${choice.value}"]`);
+      const target = preview?.querySelector(".trip-preview-lines");
+      if (source && target) target.replaceChildren(source.content.cloneNode(true));
+    });
+  }
 })();

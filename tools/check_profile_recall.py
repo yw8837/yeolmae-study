@@ -34,6 +34,57 @@ def solve(page):
     page.locator('[data-graded="next"]').tap()
 
 
+def collect_hearing_and_postcard(page):
+    """Finish real UI exercises before moving to a separate guest browser."""
+    f = page.locator
+    f("[data-listen-start=shelf]").tap()
+    f("[data-ear=scene]").first.tap()
+    for index in range(3):
+        if index == 0:
+            f("[data-ear=type]").tap()
+        line = page.evaluate("i=>ListeningScenes.ja[0][0].lines[i].parts.join('')", index)
+        f("#ear-input").fill(line if index else "あ")
+        expect(f("[data-ear=check]")).to_be_enabled(timeout=15000)
+        f("[data-ear=check]").tap()
+        f("[data-ear=next]").tap()
+    expect(f(".ear-cheer h2")).to_contain_text("2 / 3")
+    page.keyboard.press("Escape")
+    f("[data-listen-start=shelf]").tap()
+    f("[data-ear=format][data-mode=story]").tap()
+    f("[data-ear=story]").first.tap()
+    choices = f("[data-ear=story-pick]")
+    expect(choices).to_have_count(3)
+    labels = choices.evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-label'))")
+    answers = page.evaluate("ListeningScenes.ja[0][0].question.choices")
+    choices.nth(labels.index(answers[1])).tap()
+    expect(f("[data-ear=story-submit]")).to_be_enabled(timeout=32000)
+    f("[data-ear=story-submit]").tap()
+    expect(f(".meaning-evidence")).to_be_visible()
+    page.keyboard.press("Escape")
+    f("[data-postcard]").tap()
+    for index in range(3):
+        expect(f(".postal-board")).to_be_visible()
+        spot = page.evaluate("""()=>{
+          const scene=Number(document.querySelector('.postal-board').className.match(/scene-([0-9]+)/)[1]);
+          const term=document.querySelector('.postal-target b').textContent;
+          return PostcardDeck.cards[scene].items.findIndex(card=>card.ja.term===term);
+        }""")
+        assert spot>=0
+        if not index:
+            f(f"[data-spot='{(spot+1)%4}']").tap()
+            expect(f(".post-spot.missed")).to_have_count(1)
+        f(f"[data-spot='{spot}']").tap()
+        f("[data-next]").tap()
+    expect(f(".postal-result")).to_be_visible()
+    page.keyboard.press("Escape")
+    profile = page.evaluate("studyCloudLocal.snapshot().profiles[0]")
+    assert profile["listenPractice"]["phrases-ja0"]["last"]["hits"] == 2
+    assert profile["storyChecks"]["ja0-0"]["pick"] == 1
+    assert profile["storyChecks"]["ja0-0"]["slot"] == labels.index(answers[0])
+    assert len(profile["postcardRecall"]["ja"]) == 1
+    assert len(profile["postcards"]["ja"]) == 1
+
+
 def login(page):
     page.locator(".lobby-login").tap()
     page.locator(".login-kakao").tap()
@@ -71,6 +122,8 @@ def check(browser, url):
     page.evaluate("window.scrollTo(0,0)")
     (ROOT / "output").mkdir(exist_ok=True)
     page.screenshot(path=ROOT / "output" / "profile-recall-360.png")
+    collect_hearing_and_postcard(page)
+    assert page.evaluate(data) == saved
     # A partial sentence set, a revealed hint and a pending draft use the
     # same account payload but must leave the graded review history untouched.
     notebook = "studyCloudLocal.snapshot().profiles[0]"
@@ -114,7 +167,7 @@ def check(browser, url):
     expect(page.locator(".word-basket b")).to_have_text("5개")
     assert page.evaluate(data) == saved
     restored = page.evaluate(notebook)
-    for name in ("wordRounds","wordDraft","wordMemory","wordPrefs"):
+    for name in ("wordRounds","wordDraft","wordMemory","wordPrefs","listenPractice","storyChecks","postcards","postcardRecall"):
         assert restored[name] == partial[name], name
     page.locator("#trial-round [data-notebook-link]").tap()
     expect(page.locator("#word-input")).to_have_value("ほ")
@@ -126,6 +179,7 @@ def check(browser, url):
     page.reload()
     expect(page.locator("#word-answer")).to_have_attribute("data-id",chosen)
     page.context.close()
+    print("ACCOUNT_LISTEN_AND_POSTCARD_RESTORED_OK")
     print("ACCOUNT_FSRS_SAVED_RESTORED_OK")
     print("ACCOUNT_WORD_ROUND_RESTORED_OK pin, first results, hint, draft and next-day order on a second device")
 

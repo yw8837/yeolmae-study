@@ -1,0 +1,184 @@
+[
+  [
+    {
+      "title": "카운터에서",
+      "lines": [
+        {"parts": ["a cup", "of water", "please"], "extra": ["of milk", "of tea"], "gloss": "물 한 잔 주세요.", "tip": "a cup of 뒤에서 마실 것이 나와요. water는 물, milk는 우유, tea는 차예요.", "spoken": "A cup of water, please."},
+        {"parts": ["here", "is your water"], "extra": ["is your milk", "is your tea"], "gloss": "여기 물 나왔어요.", "tip": "Here is your는 주문한 것을 건넬 때 자주 써요. 끝에 들린 water가 손님에게 건넨 물이에요.", "spoken": "Here is your water."},
+        {"parts": ["thank you", "for the water"], "extra": ["for the milk", "for the tea"], "gloss": "물 주셔서 고마워요.", "tip": "Thank you for 다음에는 고마운 이유가 와요. 이번엔 물을 받아서 인사했죠.", "spoken": "Thank you for the water."}
+      ]
+    },
+    {
+      "title": "처음 만난 날",
+      "lines": [
+        {"parts": ["hello", "my name is Alex"], "extra": ["my name is Emma", "my name is Sam"], "gloss": "안녕하세요. 제 이름은 알렉스예요.", "tip": "my name is 다음에 자기 이름을 말해요. 여기서 들린 이름은 Alex예요.", "spoken": "Hello, my name is Alex."},
+        {"parts": ["nice", "to meet you"], "extra": ["to talk to you", "to see you"], "gloss": "처음 뵙네요. 만나서 반가워요.", "tip": "처음 만난 사람에게 Nice to meet you라고 인사할 수 있어요. meet를 한 번 더 들어 보세요.", "spoken": "Nice to meet you."},
+        {"parts": ["please", "sit here"], "extra": ["stand here", "sit there"], "gloss": "여기 앉으세요.", "tip": "sit는 ‘앉다’, stand는 ‘서다’예요. here는 말하는 사람이 있는 쪽을 가리켜요.", "spoken": "Please sit here."}
+      ]
+    },
+    {
+      "title": "수업 준비",
+      "lines": [
+        {"parts": ["where", "is my book"], "extra": ["is my bag", "is my pen"], "gloss": "내 책이 어디 있지?", "tip": "book은 책, bag은 가방, pen은 펜이에요. my 다음에 어떤 물건이 들렸나요?", "spoken": "Where is my book?"},
+        {"parts": ["it is", "on the desk"], "extra": ["under the desk", "in the bag"], "gloss": "책상 위에 있어.", "tip": "on the desk는 책상 위예요. under the desk라면 책상 아래를 찾아야 해요.", "spoken": "It is on the desk."},
+        {"parts": ["I", "can see it", "now"], "extra": ["can hear it", "can hold it"], "gloss": "이제 보여.", "tip": "이제 눈에 보인다는 뜻으로 see를 썼어요. hear는 소리가 들릴 때 써요.", "spoken": "I can see it now."}
+      ]
+    }
+  ],
+  [
+    {
+      "title": "빵집에서",
+      "lines": [
+        {"parts": ["I would like", "two rolls", "please"], "extra": ["three rolls", "two cookies"], "gloss": "롤빵 두 개 주세요.", "tip": "two rolls를 한 덩어리로 들어 보세요. two는 개수, rolls는 주문한 롤빵이에요.", "spoken": "I would like two rolls, please."},
+        {"parts": ["we have", "only one roll", "left"], "extra": ["only two rolls", "only one cake"], "gloss": "롤빵은 하나만 남아 있어요.", "tip": "only one은 딱 하나라는 뜻이에요. 그래서 뒤에 오는 roll에 복수형 s가 붙지 않아요.", "spoken": "We have only one roll left."},
+        {"parts": ["then", "I will take", "one roll", "and a cookie"], "extra": ["two rolls", "one sandwich"], "gloss": "그럼 롤빵 하나와 쿠키 하나 주세요.", "tip": "Then은 여기서 ‘그럼’이에요. 빵이 하나밖에 없어 손님이 쿠키를 더 골랐어요.", "spoken": "Then I will take one roll and a cookie."}
+      ]
+    },
+    {
+      "title": "정류장 근처에서",
+      "lines": [
+        {"parts": ["does this bus", "stop near", "the library"], "extra": ["the station", "the hospital"], "gloss": "이 버스는 도서관 근처에 서나요?", "tip": "버스가 어디에 서는지 물을 때 stop을 써요. near the library는 도서관 근처예요.", "spoken": "Does this bus stop near the library?"},
+        {"parts": ["no", "you need", "the bus", "across the street"], "extra": ["behind the park", "beside the bank"], "gloss": "아니요. 길 건너편 버스를 타셔야 해요.", "tip": "across the street는 길 건너편이에요. 지금 서 있는 곳에서 길을 건너야 해요.", "spoken": "No, you need the bus across the street."},
+        {"parts": ["is that", "the stop", "next to the bank"], "extra": ["behind the bank", "near the park"], "gloss": "은행 바로 옆에 있는 정류장인가요?", "tip": "next to는 바로 옆, behind는 뒤예요. 은행을 기준으로 정류장의 위치를 묻는 말이에요.", "spoken": "Is that the stop next to the bank?"}
+      ]
+    },
+    {
+      "title": "나들이 준비",
+      "lines": [
+        {"parts": ["it may rain", "this afternoon"], "extra": ["tomorrow morning", "this evening"], "gloss": "오늘 오후에는 비가 올지도 몰라.", "tip": "may rain은 비가 올 수도 있다는 말이에요. this afternoon으로 언제일지도 짚었어요.", "spoken": "It may rain this afternoon."},
+        {"parts": ["let us take", "our umbrellas"], "extra": ["our jackets", "our lunch"], "gloss": "우리 우산을 챙기자.", "tip": "take는 여기서 챙겨 가자는 말이에요. 비 소식이 있어서 umbrellas를 챙기자는 거예요.", "spoken": "Let us take our umbrellas."},
+        {"parts": ["we can still", "walk to", "the museum"], "extra": ["the library", "the station"], "gloss": "그래도 박물관까지 걸어갈 수 있어.", "tip": "still에 ‘그래도’라는 뜻이 담겨요. 비가 올 수 있어도 박물관까지 걸어갈 수 있대요.", "spoken": "We can still walk to the museum."}
+      ]
+    }
+  ],
+  [
+    {
+      "title": "여행 숙소에서",
+      "lines": [
+        {"parts": ["I booked", "a room", "for two nights"], "extra": ["for three nights", "for two people"], "gloss": "방을 2박으로 예약했어요.", "tip": "two nights는 이틀 밤이에요. 사람 수를 말하려면 two people이라고 해요.", "spoken": "I booked a room for two nights."},
+        {"parts": ["your room", "will be ready", "after three"], "extra": ["before noon", "after four"], "gloss": "객실은 세 시가 지나면 준비됩니다.", "tip": "after three라고 했으니 세 시가 지난 뒤예요. after 다음에 나온 시각을 들어 보세요.", "spoken": "Your room will be ready after three."},
+        {"parts": ["could you keep", "my bag", "until then"], "extra": ["my coat", "my keys"], "gloss": "그때까지 제 가방을 맡아 주실 수 있나요?", "tip": "until then은 앞에서 말한 그때까지예요. 방이 준비될 때까지 가방을 맡아 달라는 말이에요.", "spoken": "Could you keep my bag until then?"}
+      ]
+    },
+    {
+      "title": "친구와 약속 잡기",
+      "lines": [
+        {"parts": ["I cannot meet you", "at six", "today"], "extra": ["at seven", "at noon"], "gloss": "오늘 여섯 시에는 너를 만날 수 없어.", "tip": "cannot은 할 수 없다는 뜻이에요. 뒤에 들린 at six가 오늘 만나기 힘든 시간이에요.", "spoken": "I cannot meet you at six today."},
+        {"parts": ["would", "tomorrow morning", "work for you"], "extra": ["tomorrow evening", "this afternoon"], "gloss": "내일 아침은 괜찮아?", "tip": "Would … work for you?로 제안한 시간이 상대에게 괜찮은지 물을 수 있어요.", "spoken": "Would tomorrow morning work for you?"},
+        {"parts": ["yes", "let us meet", "outside the station"], "extra": ["inside the station", "beside the library"], "gloss": "응, 역 밖에서 만나자.", "tip": "outside는 바깥, inside는 안쪽이에요. 약속 장소가 역 안인지 밖인지 가르는 말이에요.", "spoken": "Yes, let us meet outside the station."}
+      ]
+    },
+    {
+      "title": "매장에 다시 방문했을 때",
+      "lines": [
+        {"parts": ["these shoes", "are smaller", "than I expected"], "extra": ["are larger", "are darker"], "gloss": "이 신발은 생각보다 작아요.", "tip": "smaller는 더 작다는 뜻이에요. than I expected는 그 크기를 내 예상과 비교해요.", "spoken": "These shoes are smaller than I expected."},
+        {"parts": ["we can exchange them", "if", "you have", "the receipt"], "extra": ["the box", "the label"], "gloss": "영수증이 있으면 교환해 드릴 수 있어요.", "tip": "교환 조건은 if 뒤에 나와요. receipt는 영수증이고 가운데 p는 소리가 나지 않아요.", "spoken": "We can exchange them if you have the receipt."},
+        {"parts": ["I left it", "at home", "but", "I can bring it", "tomorrow"], "extra": ["at work", "in my bag"], "gloss": "집에 두고 왔는데 내일 가져올 수 있어요.", "tip": "it은 앞서 말한 영수증을 가리켜요. left it at home은 집에 두고 왔다는 말이에요.", "spoken": "I left it at home, but I can bring it tomorrow."}
+      ]
+    }
+  ],
+  [
+    {
+      "title": "집주인에게 연락하기",
+      "lines": [
+        {"parts": ["the tap", "has been leaking", "since yesterday"], "extra": ["since Monday", "since last week"], "gloss": "수도꼭지에서 어제부터 물이 새고 있어요.", "tip": "since yesterday는 시작이 어제였다는 말이에요. has been leaking을 보면 지금도 물이 새고 있어요.", "spoken": "The tap has been leaking since yesterday."},
+        {"parts": ["a plumber", "can come", "between ten and noon"], "extra": ["between two and four", "after five"], "gloss": "배관공이 열 시에서 정오 사이에 갈 수 있어요.", "tip": "between A and B는 두 시각 사이예요. ten은 열 시, noon은 낮 열두 시예요.", "spoken": "A plumber can come between ten and noon."},
+        {"parts": ["I will leave", "a key", "with my neighbor"], "extra": ["with the manager", "with my sister"], "gloss": "이웃에게 열쇠를 맡겨 놓을게요.", "tip": "leave a key with는 누군가에게 열쇠를 맡긴다는 뜻이에요. with 다음에 이웃이 나왔어요.", "spoken": "I will leave a key with my neighbor."}
+      ]
+    },
+    {
+      "title": "역 안내 창구에서",
+      "lines": [
+        {"parts": ["the train left", "before", "I reached", "the platform"], "extra": ["the station", "the ticket office"], "gloss": "제가 승강장에 도착하기 전에 기차가 떠났어요.", "tip": "before 뒤의 일이 더 나중이에요. 기차가 먼저 떠났고 그 뒤에 승강장에 도착했어요.", "spoken": "The train left before I reached the platform."},
+        {"parts": ["your ticket", "is valid", "on the next service"], "extra": ["on the last service", "on the morning service"], "gloss": "그 표는 다음 열차에서도 유효합니다.", "tip": "여기서 the next service는 다음에 운행하는 열차예요. valid는 그 표를 쓸 수 있다는 말이에요.", "spoken": "Your ticket is valid on the next service."},
+        {"parts": ["could I use", "this ticket", "without", "reserving a seat"], "extra": ["changing trains", "paying extra"], "gloss": "좌석을 예약하지 않고도 이 표를 쓸 수 있나요?", "tip": "without reserving a seat는 ‘좌석을 예약하지 않고’예요. 그렇게 해도 되는지 묻고 있어요.", "spoken": "Could I use this ticket without reserving a seat?"}
+      ]
+    },
+    {
+      "title": "현장 안내 데스크",
+      "lines": [
+        {"parts": ["can I join", "the class", "without booking", "in advance"], "extra": ["the tour", "the workshop"], "gloss": "미리 예약하지 않고도 수업에 참여할 수 있나요?", "tip": "booking in advance는 미리 예약하는 일이에요. 앞에 without을 붙여 예약 없이도 되는지 물었어요.", "spoken": "Can I join the class without booking in advance?"},
+        {"parts": ["you can join", "if", "there is still", "a space available"], "extra": ["a teacher available", "a locker available"], "gloss": "아직 자리가 남아 있으면 참여하실 수 있어요.", "tip": "if 뒤에서 참여 조건을 알려 줘요. a space available은 빈자리가 있다는 말이에요.", "spoken": "You can join if there is still a space available."},
+        {"parts": ["I will book ahead", "so", "I do not miss out"], "extra": ["I can arrive late", "I can leave early"], "gloss": "기회를 놓치지 않도록 미리 예약할게요.", "tip": "miss out은 기회를 놓친다는 뜻이에요. 그러지 않으려고 예약을 먼저 하겠다는 거예요.", "spoken": "I will book ahead so I do not miss out."}
+      ]
+    }
+  ],
+  [
+    {
+      "title": "거래처와 통화하기",
+      "lines": [
+        {"parts": ["the shipment", "has been delayed", "due to heavy snow"], "extra": ["due to a staff shortage", "due to a system failure"], "gloss": "폭설로 배송이 지연되었습니다.", "tip": "due to 뒤에서 지연된 이유를 들을 수 있어요. heavy snow는 폭설을 뜻해요.", "spoken": "The shipment has been delayed due to heavy snow."},
+        {"parts": ["we expect", "the goods", "to arrive", "by Thursday"], "extra": ["after Thursday", "on Friday"], "gloss": "물품은 늦어도 목요일까지 도착할 것으로 예상합니다.", "tip": "by Thursday면 늦어도 목요일까지예요. after Thursday라면 목요일이 지나야 해요.", "spoken": "We expect the goods to arrive by Thursday."},
+        {"parts": ["please notify us", "if", "the delivery date", "changes"], "extra": ["the delivery address", "the order number"], "gloss": "배송 날짜가 바뀌면 알려 주세요.", "tip": "날짜가 바뀌는 경우를 말해요. delivery date는 배송일, delivery address는 배송지예요.", "spoken": "Please notify us if the delivery date changes."}
+      ]
+    },
+    {
+      "title": "사내 행사 안내",
+      "lines": [
+        {"parts": ["the presentation", "has been moved", "to the larger room"], "extra": ["to the smaller room", "to the main hall"], "gloss": "발표 장소가 더 큰 회의실로 변경되었습니다.", "tip": "발표 장소가 이미 바뀌었어요. larger는 원래 쓰던 방보다 더 크다는 뜻이에요.", "spoken": "The presentation has been moved to the larger room."},
+        {"parts": ["will the meeting", "still begin", "at nine thirty"], "extra": ["at ten thirty", "at nine fifteen"], "gloss": "회의 시작 시간은 아홉 시 반 그대로인가요?", "tip": "nine thirty는 아홉 시 삼십 분이에요. fifteen으로 끝나면 십오 분이니 끝까지 들어 보세요.", "spoken": "Will the meeting still begin at nine thirty?"},
+        {"parts": ["yes but", "please allow", "extra time", "for the security check"], "extra": ["for registration", "for the shuttle bus"], "gloss": "네, 다만 보안 검색에 걸릴 시간을 넉넉히 잡아 주세요.", "tip": "allow extra time for는 어떤 일에 시간을 더 잡아 두라는 말이에요. 여기서는 보안 검색 때문이에요.", "spoken": "Yes, but please allow extra time for the security check."}
+      ]
+    },
+    {
+      "title": "채용 일정 확인",
+      "lines": [
+        {"parts": ["applicants", "must submit", "their forms", "by Friday"], "extra": ["their portfolios", "their certificates"], "gloss": "지원자는 금요일까지 서류 양식을 제출해야 합니다.", "tip": "forms는 작성해서 내는 서류예요. by Friday가 제출 기한을 알려 줘요.", "spoken": "Applicants must submit their forms by Friday."},
+        {"parts": ["shortlisted candidates", "will be contacted", "next week"], "extra": ["this afternoon", "next month"], "gloss": "서류 심사를 통과한 지원자에게는 다음 주에 연락드립니다.", "tip": "will be contacted는 연락을 받게 된다는 말이에요. 연락을 받을 사람은 심사를 통과한 지원자예요.", "spoken": "Shortlisted candidates will be contacted next week."},
+        {"parts": ["please confirm", "whether", "you can attend", "the interview"], "extra": ["the training session", "the orientation"], "gloss": "면접에 참석할 수 있는지 확인해 주세요.", "tip": "whether는 가능한지 아닌지를 물을 때 써요. 면접에 올 수 있는지 회신해 달라는 요청이에요.", "spoken": "Please confirm whether you can attend the interview."}
+      ]
+    }
+  ],
+  [
+    {
+      "title": "도시 환경 강의",
+      "lines": [
+        {"parts": ["urban trees", "can reduce", "surface temperatures"], "extra": ["traffic noise", "air pollution"], "gloss": "도시의 나무는 지표면 온도를 낮출 수 있습니다.", "tip": "reduce는 낮추거나 줄인다는 뜻이에요. 이 강의에서는 나무가 지표면 온도에 미치는 영향을 설명해요.", "spoken": "Urban trees can reduce surface temperatures."},
+        {"parts": ["however", "the effect varies", "with local conditions"], "extra": ["with tree height", "with the time of year"], "gloss": "그러나 그 효과는 지역의 조건에 따라 달라집니다.", "tip": "varies with는 뒤에 오는 조건에 따라 달라진다는 말이에요. 냉각 효과가 지역마다 다를 수 있어요.", "spoken": "However, the effect varies with local conditions."},
+        {"parts": ["we therefore compared", "sites", "with similar land use"], "extra": ["with different soil types", "with greater road access"], "gloss": "그래서 우리는 토지 이용 방식이 비슷한 지점들을 비교했습니다.", "tip": "therefore는 앞의 이유와 뒤의 결정을 이어 줘요. 지역 차이가 있으니 땅 쓰임이 비슷한 곳끼리 비교한 거예요.", "spoken": "We therefore compared sites with similar land use."}
+      ]
+    },
+    {
+      "title": "실험 결과 회의",
+      "lines": [
+        {"parts": ["the first trial", "produced", "an unexpected pattern"], "extra": ["a consistent result", "a sharp decline"], "gloss": "첫 실험에서 예상하지 못한 양상이 나타났습니다.", "tip": "unexpected는 예상 밖이었다는 뜻이에요. 첫 실험에서 무엇인가 뜻밖의 결과가 나왔어요.", "spoken": "The first trial produced an unexpected pattern."},
+        {"parts": ["we repeated the test", "to rule out", "a faulty sensor"], "extra": ["a timing error", "a data entry error"], "gloss": "센서 고장 가능성을 배제하려고 검사를 반복했습니다.", "tip": "rule out은 어떤 가능성을 배제하는 거예요. 센서 고장 때문인지 확인하려고 다시 실험했어요.", "spoken": "We repeated the test to rule out a faulty sensor."},
+        {"parts": ["the pattern persisted", "despite", "the equipment change"], "extra": ["the temperature drop", "the longer trial"], "gloss": "장비를 바꾸었는데도 그 양상은 계속 나타났습니다.", "tip": "persisted는 계속 나타났다는 말이에요. despite 뒤에서 장비를 바꿨다는 사실을 덧붙였어요.", "spoken": "The pattern persisted despite the equipment change."}
+      ]
+    },
+    {
+      "title": "논문 읽기 모임",
+      "lines": [
+        {"parts": ["this article", "questions", "a widely accepted assumption"], "extra": ["a recently proposed method", "a frequently cited result"], "gloss": "이 논문은 널리 받아들여지는 가정에 의문을 제기합니다.", "tip": "questions는 여기서 ‘의문을 제기하다’라는 동사예요. 널리 받아들여지는 가정을 다시 따져 보자는 거예요.", "spoken": "This article questions a widely accepted assumption."},
+        {"parts": ["its conclusion", "rests on", "evidence from a single region"], "extra": ["data from several countries", "findings from earlier trials"], "gloss": "그 결론은 한 지역에서 얻은 근거에 의존합니다.", "tip": "rests on은 근거를 어디에 두는지 알려 줘요. a single region은 지역이 한 곳뿐임을 강조해요.", "spoken": "Its conclusion rests on evidence from a single region."},
+        {"parts": ["we should examine", "whether", "the findings apply", "elsewhere"], "extra": ["universally", "locally"], "gloss": "그 결과가 다른 곳에도 적용되는지 검토해야 합니다.", "tip": "elsewhere는 ‘다른 곳에서도’예요. whether가 있으니 적용되는지 더 살펴봐야 한다는 뜻이에요.", "spoken": "We should examine whether the findings apply elsewhere."}
+      ]
+    }
+  ],
+  [
+    {
+      "title": "세미나 토론",
+      "lines": [
+        {"parts": ["the proposal", "is feasible", "provided", "funding is secured"], "extra": ["approval is granted", "demand remains stable"], "gloss": "자금이 확보된다면 그 제안은 실행 가능합니다.", "tip": "provided는 여기서 ‘~라는 조건으로’예요. 자금을 확보할 수 있을 때에만 제안을 실행할 수 있어요.", "spoken": "The proposal is feasible provided funding is secured."},
+        {"parts": ["even so", "its long term benefits", "remain uncertain"], "extra": ["its immediate costs", "its practical applications"], "gloss": "그렇다 해도 장기적인 이익은 여전히 불확실합니다.", "tip": "Even so로 앞의 내용을 인정한 뒤 한계를 짚었어요. 실행할 수 있어도 장기 효과는 불확실하대요.", "spoken": "Even so, its long-term benefits remain uncertain."},
+        {"parts": ["we need", "to distinguish", "possibility", "from probability"], "extra": ["from certainty", "from necessity"], "gloss": "가능성과 개연성을 구별해야 합니다.", "tip": "possibility는 일어날 수 있는지, probability는 일어날 가능성이 얼마나 큰지를 가리켜요.", "spoken": "We need to distinguish possibility from probability."}
+      ]
+    },
+    {
+      "title": "학생 지원 안내",
+      "lines": [
+        {"parts": ["students may appeal", "if", "their application", "is rejected"], "extra": ["is incomplete", "is approved"], "gloss": "학생은 신청이 거절되면 이의를 제기할 수 있습니다.", "tip": "may appeal은 이의를 제기할 수 있다는 뜻이에요. if 뒤에서 신청을 거절당한 경우로 한정했어요.", "spoken": "Students may appeal if their application is rejected."},
+        {"parts": ["supporting documents", "must be submitted", "within a week"], "extra": ["after a month", "before the deadline"], "gloss": "증빙 서류는 일주일 이내에 제출해야 합니다.", "tip": "within a week는 일주일 안에라는 뜻이에요. 일주일이 지난 다음에 내면 기한을 넘긴 셈이에요.", "spoken": "Supporting documents must be submitted within a week."},
+        {"parts": ["otherwise", "the original decision", "will remain", "in force"], "extra": ["under review", "on hold"], "gloss": "그렇지 않으면 원래 결정이 계속 유효합니다.", "tip": "remain in force는 효력이 계속된다는 말이에요. 문서 제출 기한을 놓치면 처음 결정이 유지돼요.", "spoken": "Otherwise, the original decision will remain in force."}
+      ]
+    },
+    {
+      "title": "자료를 해석할 때",
+      "lines": [
+        {"parts": ["a strong correlation", "does not establish", "causation"], "extra": ["consensus", "certainty"], "gloss": "강한 상관관계만으로 인과관계가 입증되지는 않습니다.", "tip": "does not을 놓치면 뜻이 뒤집혀요. 상관관계가 강해도 원인과 결과까지 밝혀진 건 아니에요.", "spoken": "A strong correlation does not establish causation."},
+        {"parts": ["an unmeasured factor", "could account for", "both outcomes"], "extra": ["the observed difference", "the unexpected increase"], "gloss": "측정하지 않은 요인이 두 결과를 모두 설명할 수도 있습니다.", "tip": "could account for는 설명할 수도 있다는 말이에요. 아직 측정하지 못한 요인을 가능성으로 제시했어요.", "spoken": "An unmeasured factor could account for both outcomes."},
+        {"parts": ["a controlled study", "would help isolate", "that influence"], "extra": ["the treatment effect", "the main variable"], "gloss": "통제된 연구를 하면 그 영향을 분리해 파악하는 데 도움이 될 것입니다.", "tip": "isolate는 영향을 따로 구별해 내는 거예요. 다른 조건을 통제하면 그 요인의 영향만 살펴보기 쉬워요.", "spoken": "A controlled study would help isolate that influence."}
+      ]
+    }
+  ]
+]

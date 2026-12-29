@@ -102,6 +102,19 @@
       const hint=lang==="ja" && reading!==term?`<small lang="ja">${esc(reading)}</small>`:"";
       return `<b lang="${lang}">${esc(term)}</b>${hint}${withGloss && lang!=="ko"?`<span>${esc(item.ko.term)}</span>`:""}`;
     }
+    function target(item,reveal){
+      if(lang!=="en")return word(item,reveal);
+      const variant=window.Spelling.ipa(item.en.term,"en");
+      return `<span class="post-term">${word(item,false)}${variant}</span>${reveal?`<span>${esc(item.ko.term)}</span>`:""}`;
+    }
+    function example(item){
+      if(young || !solved)return "";
+      const clue=`<p lang="${lang}" class="postal-example">${esc(item[lang].hint)}</p>`;
+      if(lang==="ko")return clue;
+      return `${clue}<details class="post-meaning">
+        <summary>우리말 단서 보기</summary><p>${esc(item.ko.hint)}</p>
+      </details>`;
+    }
     function showAlbum(on){
       stop();
       album.hidden=!on;
@@ -154,7 +167,7 @@
       const count=pos+Number(solved);
       const feedback=wrong!==null?card.items[wrong]:null;
       const head=sentence?`<h2 lang="${lang}" class="postal-clue">${esc(item[lang].hint)}</h2>`:
-        `<h2 class="postal-target">${word(item,solved)}${soundButton(item)}</h2>`;
+        `<h2 class="postal-target">${target(item,solved)}${soundButton(item)}</h2>`;
       const onBoard=card.items.map((entry,id)=>{
         const hit=solved && id===answer, miss=id===wrong;
         return `<button class="post-spot${hit?" found":miss?" missed":""}" type="button" data-spot="${id}"
@@ -182,7 +195,7 @@
         `${easier}<button type="button" data-help>${help?"그림으로 보기":"글자로 보기"}</button>
           ${!young && !practice?`<button type="button" data-mode>${challenge?"낱말로 풀기":"문장으로 풀기"}</button>`:""}`}
       </div>
-      ${solved && !young?`<p class="postal-example" lang="${lang}">${esc(item[lang].hint)}</p>`:""}
+      ${example(item)}
       <p class="postal-audio"><span data-voice-status role="status"></span>AI 합성 음성</p>`;
       const autoFocus=state==="wrong"?`[data-spot="${wrong}"]`:solved?"[data-next]":".postal-question";
       body.querySelector(autoFocus).focus({preventScroll:true});
@@ -302,7 +315,7 @@
       const pose=judged?(win?"cheer":"look"):"listen";
       const message=judged?(win?"다른 자리에서도 찾았어요!":"이 낱말은 내일 다시 들어요."):
         reading?"낱말에 맞는 그림을 찾아요.":"소리를 듣고 그림을 골라요.";
-      const caption=judged || reading?word(item,judged):"어떤 그림일까요?";
+      const caption=judged || reading?target(item,judged):"어떤 그림일까요?";
       const tiles=layout.map((id,i)=>{
         const yes=judged && id===answer, no=judged && id===choice && !win;
         const label=positions[i]+", "+cards[index].items[id].ko.term;

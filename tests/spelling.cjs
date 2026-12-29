@@ -1,7 +1,11 @@
 const assert=require("node:assert/strict");
 global.window=global;
 global.MALSSI_COURSES=[];
-for(const name of ["words","word-deck","core-en","graded-en","graded-ref-en","ipa-en","spelling"])require("../site/"+name);
+for(const name of ["words","word-deck","core-en","graded-en","graded-ref-en","ipa-en","spelling","postcard-deck"])require("../site/"+name);
+for(const card of PostcardDeck.cards){
+  for(const {en} of card.items)assert.ok(Spelling.pronunciation(en.term),en.term);
+}
+assert.equal(Spelling.pronunciation("watermelon"),"ˈwɔtɚˌmɛlən");
 const original=MALSSI_WORDS.filter(e=>e.lang==="en");
 const terms=original.map(e=>e.term).concat([...StudyVocabEN,...StudyRefEN].flat().map(e=>e[0]));
 for(const word of original)assert.ok(Spelling.canPlay(word),word.id);

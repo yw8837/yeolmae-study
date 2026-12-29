@@ -160,7 +160,8 @@ SOFTWARE.
   const examAvailable = (vm) => /toeic|toefl|jlpt|topik/i.test(vm.course.id);
   let dark = false, still = false;
   function applyMotion(){
-    document.documentElement.toggleAttribute("data-still",still);
+    if(still)document.documentElement.dataset.still="";
+    else delete document.documentElement.dataset.still;
   }
   try {
     still=localStorage.getItem("yeolmae-still")==="yes";
@@ -284,7 +285,7 @@ SOFTWARE.
     const pictures=lang==="ko"?`<details class="picture-lesson"><summary>듣고 그림 찾기 · 낱말 3개</summary>${pictureGame(vm)}</details>`:"";
     const reading=`<foundation-reading data-code="${lang}"></foundation-reading>`;
     const letters=`<section class="letter-table" aria-label="글자표"><h2 tabindex="-1">${esc(next.name)}</h2>
-      <study-letters data-code="${lang}" data-deck="${next.deck}" data-group="${next.group}"></study-letters></section>`;
+      <study-letters data-code="${lang}" data-completed="${esc((vm.profile.foundation?.[lang] || []).join(","))}" data-deck="${next.deck}" data-group="${next.group}"></study-letters></section>`;
     const skip=done?"읽기 예시":esc(next.range)+" 글자표";
     const jump=`<button type="button" class="text-link" data-basics-jump="${done?"reading":"letters"}">${skip} ${icon("chevron")}</button>`;
     return heading("글자와 소리 익히기",jump)+
@@ -479,7 +480,7 @@ SOFTWARE.
     const scheduled=due?`<button type="button" class="desk-line" data-graded="due">${icon("repeat")}<b>단계별 어휘 복습</b><small>${number(due)}개 복습하기</small>${icon("chevron")}</button>`:"";
     const activities=[
       mode!=="words" && notebook.journey?.invite(notebookStart),
-      window.SoundGuide?.invite(vm,icon,esc),
+      window.Listening?.invite(vm,icon,esc,"shelf"),
       window.StudyMini?.invite(vm,icon,esc)
     ].filter(Boolean);
     const onShelf=activities.length<3;
@@ -498,11 +499,14 @@ SOFTWARE.
         ${location.protocol!=="file:" && vm.profile.days.length?go("<span>내 진도 확인하고 보관하기</span>"+icon("chevron"),"account","desk-backup"):""}
       </aside>
       <nav class="quick-study" aria-label="학습 선택">
-        ${scheduled}${gradedLink}${shortcuts}
+        ${scheduled}${gradedLink}${window.SoundGuide?.invite(vm,icon,esc) || ""}${shortcuts}
         <a class="desk-line picture-entry" href="?lang=${current}#${picture}" data-enter-language="${current}" data-entry-view="${picture}">
           ${icon("picture")}<b>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]}</b>${icon("chevron")}</a>
       </nav>${studyOptions(vm)}
       <details class="lobby-help"><summary>처음 쓰시나요? 이용 방법</summary><dl>
+      <dt>듣고 풀려면</dt><dd>‘듣고 풀기’에서 단어의 뜻을 찾거나 문장을 완성해 보세요. ‘내용 맞히기’에서는 세 문장을 듣고 한 문제를 풀어요. 번호를 누르면 그 문장만 다시 들어요. 잘 안 들리면 ‘천천히’를 켜세요.</dd>
+      <dt>소리를 내기 어려울 때</dt><dd>듣기 목록 위에서 ‘자동 재생’을 꺼요. 그림 힌트나 글, 대본을 본 문제는 듣기 점수에서 빠져요. 놓친 문제는 다음 날 복습에서 다시 들을 수 있어요.</dd>
+      <dt>원하는 글자를 고르려면</dt><dd>‘글자·발음’에서 글자표를 열고 ‘전체 글자 보기’를 눌러요. 배우고 싶은 줄만 고를 수 있어요. 이미 마친 묶음도 다시 들을 수 있어요.</dd>
       <dt>엽서로 놀려면</dt><dd>‘오늘의 엽서 열기’를 눌러요. 그림에서 세 가지를 찾으면 엽서에 도장이 찍혀요. 헷갈린 그림은 다음 날 자리가 바뀌어요. 소리를 듣고 다시 찾아보세요.</dd>
       <dt>첫 화면을 바꾸려면</dt><dd>내 열매 옆의 목표나 연필을 눌러요. 언어마다 먼저 볼 학습과 한 주 목표를 정할 수 있어요.</dd>
       <dt>한 판씩 단어를 익히려면</dt><dd>단어장에서 문장에 맞는 단어를 직접 쓰거나 보기에서 골라요. 결과에서 헷갈린 것만 다시 풀거나, 소리를 듣고 뜻을 찾아보세요.</dd>
@@ -701,9 +705,10 @@ SOFTWARE.
     const action=vm.run && (due.length || runMode==="review") ? `<div class="review-action"><p class="review-run-state">${runMode==="review"?"복습 진행 중":runMode==="exam"?"실전 연습 진행 중":"학습 진행 중"}</p><div class="review-action-controls">${button(resumeLabel+" "+icon("arrow"),"resume")}${due.length && runMode!=="review"?button("마치고 복습 시작","finishAndReview","button secondary"):""}</div></div>` : due.length ? button("복습 시작 "+icon("arrow"),"review") : go("학습으로 돌아가기 "+icon("arrow"),"home","text-link");
     const saved=window.Flash?.info(vm.profile,studyLanguage(vm),vm.today);
     const cards=saved?.count?`<section class="review-saved">${go("다시 볼 단어 "+saved.count+"개 "+icon("arrow"),"marked")}<p>한 번에 세 장까지 봐요. 오늘 복습을 마쳤다면 결과에서 더 볼 수 있어요.</p></section>`:"";
-    return heading("복습 노트") + cards + action +
+    const listening=window.Listening?.invite(vm,icon,esc,"review") || "";
+    return heading("복습 노트") + listening + cards + action +
       (vm.result?.misses?.some(gradedMiss)?go("지난 학습에서 틀린 문제 보기","result","button secondary"):"") +
-      (due.length?`<section class="review-group" data-review-group="due"><h2>오늘 복습 <span>${number(due.length)}개</span></h2><div class="review-list">${due.map(reviewCard).join("")}</div></section>`:`<p class="empty-message review-empty">${items.length?"오늘 복습할 문제가 없어요.":saved?.count?"문제를 틀리면 아래에 따로 모아 둘게요.":"문제를 풀다가 틀리면 여기에 모아 둘게요."}</p>`) +
+      (due.length?`<section class="review-group" data-review-group="due"><h2>오늘 복습 <span>${number(due.length)}개</span></h2><div class="review-list">${due.map(reviewCard).join("")}</div></section>`:`<p class="empty-message review-empty">${listening?"다른 복습 문제는 없어요.":items.length?"오늘 복습할 문제가 없어요.":saved?.count?"문제를 틀리면 아래에 따로 모아 둘게요.":"문제를 풀다가 틀리면 여기에 모아 둘게요."}</p>`) +
       (scheduled.length?`<details class="review-scheduled" data-review-scheduled><summary><span>복습 예정 <small>${number(scheduled.length)}개</small></span>${icon("chevron")}</summary><div class="review-list">${scheduled.map(reviewCard).join("")}</div></details>`:"");
   }
   function seedProgress(vm) {
@@ -1039,6 +1044,7 @@ SOFTWARE.
     actions.stopYoungAudio?.();
     window.StudyMini?.dispose();
     window.Postcards?.dispose();
+    window.Listening?.dispose();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
     const answerInput=app.querySelector("#graded-input");
     if(answerInput && gradedDraft) answerInput.value=gradedDraft.text;
@@ -1147,6 +1153,9 @@ SOFTWARE.
       }
     }
     app.onclick = function (event) {
+      const listen=event.target.closest("[data-listen-start]");
+      if(listen && ["lobby","review","graded"].includes(view))
+        return window.Listening.open(listen,vm,actions,{icon,esc});
       const postcard=event.target.closest("[data-postcard],[data-post-review]");
       if(postcard && view==="lobby") return window.Postcards.open(postcard,vm,actions,{icon,esc});
       const dailySound=event.target.closest("[data-daily-sound]");

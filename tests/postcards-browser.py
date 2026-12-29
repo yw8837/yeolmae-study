@@ -87,6 +87,13 @@ def check(browser, url, lang, scheme, width, height, exhaustive):
             answer(id_)
             expect(f(".post-spot.found")).to_have_count(1)
             expect(f(".postal-question .buddy-cheer")).to_be_visible()
+            if not turn and lang != "ko":
+                meaning = f(".post-meaning")
+                expect(meaning.locator("p")).not_to_be_visible()
+                meaning.locator("summary").tap()
+                expect(meaning.locator("p")).to_have_text(page.evaluate(
+                    "([i,n])=>PostcardDeck.cards[i].items[n].ko.hint", [board(), id_]))
+                meaning.locator("summary").tap()
             geometry()
             tap("[data-next]")
         expect(f(".postal-result")).to_be_visible()
@@ -113,6 +120,8 @@ def check(browser, url, lang, scheme, width, height, exhaustive):
         return img.naturalWidth===1344 && img.naturalHeight===896;
     }""")
     first = expected()
+    if lang == "en":
+        expect(f(".postal-target .us-ipa")).to_have_text(re.compile(r"^/.+/$"))
     tap("[data-help]")
     expect(f(".postal-board.text-mode [data-spot] span")).to_have_count(4)
     tap("[data-help]")
@@ -192,7 +201,7 @@ def check(browser, url, lang, scheme, width, height, exhaustive):
         expect(f("[data-post-review]")).to_contain_text("1개")
         tap("[data-post-review]")
         expect(f("[data-tile]")).to_have_count(4)
-        expect(f(".postal-target b")).to_have_count(0)
+        expect(f(".postal-target b,.postal-target .us-ipa,.post-meaning")).to_have_count(0)
         assert f("[data-tile]").evaluate_all("""(nodes,index)=>{
           const seq=nodes.map(el=>Number(el.dataset.tile));
           return new Set(seq).size===4 && seq.every((v,i)=>i!==v && v>=0 && v<4) &&

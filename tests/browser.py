@@ -73,6 +73,28 @@ def wait_until(page, expression, *, arg=None, timeout=15):
             raise AssertionError("Timed out waiting for "+expression)
         page.wait_for_timeout(50)
 
+def check_listening_covers(page):
+    """Check the pixels can load, including in the self-contained edition."""
+    covers = page.evaluate("""async () => {
+      const nodes=[...document.querySelectorAll('.ear-story .ear-illus')];
+      const images=new Map();
+      const cards=await Promise.all(nodes.map(async el=>{
+        const s=getComputedStyle(el,'::before');
+        const src=s.backgroundImage.slice(5,-2);
+        if(!src) throw Error("Missing scene image");
+        const img=new Image();
+        img.src=src;
+        await img.decode();
+        if(!images.has(src)) images.set(src,images.size);
+        const cell=images.get(src)+'|'+s.backgroundPosition;
+        return [cell, img.naturalWidth, img.naturalHeight, el.getBoundingClientRect().width];
+      }));
+      return cards;
+    }""")
+    assert len(covers)==3 and len({row[0] for row in covers})==3, covers
+    assert all(width>=300 and height>=300 and box>=46 for _,width,height,box in covers), covers
+
+
 def choose_language(page, lang, *, enter=False):
     tab=page.locator(f'.desk-tabs [data-lang="{lang}"]')
     tab.click()

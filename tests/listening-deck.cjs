@@ -1,0 +1,188 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const crypto=require("node:crypto");
+const path=require("node:path");
+global.window=global;
+for(const lang of ["ko","en","ja"])for(const prefix of ["","ref-"])require("../site/graded-"+prefix+lang);
+require("../site/graded-practice");
+require("../site/ipa-en");
+require("../site/spelling");
+require("../site/listening-scenes");
+require("../site/listening-deck");
+const api=window.GradedVocab, game=window.ListeningDeck;
+const day="2026-11-07", before="2026-11-06";
+const base=path.join(__dirname,"..");
+let seed=41891;
+const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+function exerciseLines(lang,level,unique){
+  const {list,next}=game.episodes({},lang,level);
+  assert.equal(next.scene,0);
+  assert.equal(list.length,3);
+  assert.equal(new Set(list.map(scene=>scene.cover)).size,3);
+  assert(list.every(s=>/^art-(life|work|city) col-[0-2] row-[0-2]$/.test(s.cover)));
+  const completed={storyChecks:Object.fromEntries(list.map(s=>[lang+level+"-"+s.scene,{day,pick:0}]))};
+  for(const s of list){
+    assert.equal(game.stories(completed,lang,level,day,s.scene).next.scene,(s.scene+1)%3);
+  }
+  const sentences=[];
+  for(const scene of list){
+    assert.equal(scene.lines.length,3);
+    const {question}=scene;
+    assert(question?.prompt && question.why && question.choices.length===3);
+    assert.equal(new Set(question.choices).size,3);
+    assert(scene.lines[question.evidence]);
+    if(lang==="ko" && level===0)for(const key of question.choices){
+      assert(window.youngPictures[key],"missing art for "+key);
+    }
+    const {list:questions}=game.stories({},lang,level,day);
+    assert.deepEqual(questions[scene.scene].question,question);
+    for(const item of scene.lines){
+      const {id,parts,extra,term,kana}=item;
+      assert.deepEqual(game.sentence(lang,level,id),item);
+      assert.equal(new Set(parts.concat(extra)).size,parts.length+2);
+      assert.equal(game.accepts(item,term),true);
+      assert.equal(game.accepts(item,item.display || term),true);
+      assert.equal(game.accepts(item,term+" x"),false);
+      assert.equal(game.accepts(item,""),false);
+      if(lang==="ja"){
+        assert.equal(kana.length,parts.length+extra.length);
+        assert.equal(new Set(kana).size,kana.length,id);
+        assert(game.accepts(item,kana.slice(0,parts.length).join("")),id);
+        assert(game.accepts(item,parts[0]+kana.slice(1,parts.length).join("")),id);
+      }
+      for(const order of item.alsoRead || []){
+        const other=order.map(i=>item.parts[i]).join("");
+        assert(!game.accepts(item,other),id);
+        assert(game.accepts(item,other,true),id);
+        const alternative=order.map(i=>parts[i]);
+        const miss=alternative.slice(0,-1).concat(extra[0]);
+        assert.equal(game.tileDiff(item,miss,true).filter(x=>!x.same).length,1,id);
+        assert(game.tileDiff(item,miss).filter(x=>!x.same).length>1,id);
+        const nearly=other.slice(0,-1)+"ぬ";
+        assert.equal(game.typedDiff(item,nearly,true).filter(x=>!x.same).length,1,id);
+        assert(game.typedDiff(item,nearly).filter(x=>!x.same).length>1,id);
+      }
+      const edits=parts.slice();
+      edits.splice(1,1);
+      const marks=game.difference(parts,edits).filter(row=>!row.same);
+      assert.deepEqual(marks,[{need:parts[1]}],id);
+      assert.equal(game.difference(parts,[extra[0],...parts]).filter(row=>!row.same).length,1);
+      assert.equal(game.difference(parts,parts).filter(row=>!row.same).length,0);
+      let previous=[];
+      for(let n=0;n<60;n++){
+        const tiles=game.tiles(item,previous,random);
+        assert.notDeepEqual(previous,tiles,id);
+        assert.deepEqual(tiles.slice().sort(),parts.concat(extra).sort());
+        assert.notDeepEqual(tiles.filter(t=>parts.includes(t)),parts,"answer shown in order "+id);
+        previous=tiles;
+      }
+      sentences.push(term);
+      unique.add(id);
+    }
+  }
+  assert.equal(new Set(sentences).size,9);
+  const record={solved:list[0].lines.map(t=>t.id),last:{ids:[list[0].lines[0].id]}};
+  const profile={listenPractice:{["phrases-"+lang+level]:record}};
+  const view=game.episodes(profile,lang,level);
+  assert.equal(view.next.scene,1);
+  assert.equal(view.list[0].count,3);
+  assert.equal(game.sentence(lang,level,"phrase-ja0-33"),null);
+  assert.equal(game.sentence(lang,level,"toString"),null);
+}
+async function main(){
+  let bands=0, total=0;
+  const unique=new Set();
+  for(const lang of ["ko","en","ja"]){
+    await api.load(lang);
+    for(let level=0;level<api.labels[lang].length;level++){
+      const p={};
+      api.select(p,lang,level);
+      const all=api.deck(lang,level), band=lang+level;
+      const first=game.wordBatch(p,lang,level,"words",day);
+      assert(first.batch.length===api.batchSize(p,lang));
+      assert.deepEqual(first.batch,all.slice(0,first.batch.length));
+      const ids=first.batch.map(e=>e.id);
+      const next=game.wordBatch(p,lang,level,"more",day,ids);
+      assert(next.batch.every(e=>!ids.includes(e.id)),"no new entries "+band);
+      exerciseLines(lang,level,unique);
+      api.start(p,lang,Date.now());
+      const run=api.current(p,lang);
+      const held=game.wordBatch(p,lang,level,"words",day);
+      assert(held.available.every(e=>!run.queue.includes(e.id)),band);
+      p.listenPractice={[band]:{pending:{[ids[0]]:before,[ids[1]]:day}}};
+      assert.equal(game.pending(p,lang,level,false,day).length,0);
+      run.missed=[ids[1]];run.phase="done";
+      assert.deepEqual(game.pending(p,lang,level,false,day),[ids[0]]);
+      assert.deepEqual(game.wordBatch(p,lang,level,"review",day).batch.map(e=>e.id),[ids[0]]);
+      assert.equal(game.wordBatch(p,lang,level,"round",day).batch[0].id,ids[1]);
+      const snapshot=JSON.stringify(p);
+      for(const target of all){
+        const options=game.wordChoices(target,[target],all,[],random);
+        assert.equal(options.length,3,target.id);
+        const normalized=e=>(e.reading || e.term).normalize("NFKC").toLowerCase();
+        assert.equal(new Set(options.map(normalized)).size,3,target.id);
+        assert.equal(new Set(options.map(e=>e.meaning)).size,3,target.id);
+        assert.ok(options.includes(target));
+        assert(options.every(e=>e.band===band));
+        const again=game.wordChoices(target,[target],all,options,random);
+        assert.notEqual(again.indexOf(target),options.indexOf(target),target.id);
+      }
+      assert.equal(game.wordChoices(all[0],[all[0]],[]).length,0);
+      assert.equal(snapshot,JSON.stringify(p),"preview mutated a learner");
+      bands++;
+      total+=all.length;
+    }
+  }
+  assert.equal(bands,33);
+  assert.equal(unique.size,198);
+  const here=api.getEntry("en/here"),hear=api.getEntry("en/hear");
+  assert(here && hear);
+  assert.deepEqual(game.wordChoices(here,[here,hear],[]),[],"here and hear sound the same");
+  assert(!game.wordChoices(here,[hear],api.deck("en",0)).includes(hear));
+  for(const [a,b] of [["おお","オウ"],["みず","ミズ"],["ばれい","バレー"]]){
+    const pair=[a,b].map((reading,i)=>({reading,term:String(i),band:"ja0",meaning:String(i)}));
+    assert.equal(game.wordChoices(pair[0],pair,[]).length,0);
+  }
+  assert.equal(game.accepts(game.sentence("ja",0,"phrase-ja0-01"),"これわあまいですか"),false);
+  assert.equal(game.accepts(game.sentence("ja",0,"phrase-ja0-01"),"これはあまいですか？"),true);
+  assert.equal(game.accepts(game.sentence("ja",0,"phrase-ja0-00"),"すみません、おみずおください"),false);
+  assert.equal(game.accepts(game.sentence("en",0,"phrase-en0-00"),"A CUP OF WATER please!"),true);
+  assert.equal(game.accepts(game.sentence("en",0,"phrase-en0-00"),"a cup of waterplease"),false);
+  assert.deepEqual(game.typedDiff(game.sentence("ja",0,"phrase-ja0-01"),"これわあまいですか？")
+    .filter(row=>!row.same),[{need:"は",got:"わ"}]);
+  assert.deepEqual(game.typedDiff(game.sentence("en",0,"phrase-en0-00"),"A CUP of tea, please!")
+    .filter(row=>!row.same),[{need:"water",got:"tea"}]);
+  assert.deepEqual(game.typedDiff(game.sentence("ko",0,"phrase-ko0-00"),"발을씻어요.")
+    .filter(row=>!row.same),[{need:"손",got:"발"}]);
+  console.log("LISTEN_DECK_OK",total,"words,",bands,"bands,",unique.size,"sentences");
+  const file=path.join(base,"tools/data/listening-voices.json");
+  const clips=JSON.parse(fs.readFileSync(file,"utf8")).clips;
+  const audio=path.join(base,"site/listen");
+  assert.equal(fs.readdirSync(audio).length,198);
+  const hashes=new Set();
+  for(const id of unique){
+    const short=id.slice(7), info=clips[short];
+    assert.equal(info.listening,"checked");
+    assert.equal(info.style,"F1");
+    assert(info.ms>=550 && info.ms<=8500,short);
+    assert(info.peak>.18 && info.peak<.99,short);
+    assert.equal(info.sample_rate,24000);
+    assert.equal(info.channels,1);
+    const digest=crypto.createHash("sha256").update(fs.readFileSync(path.join(audio,id+".mp3"))).digest("hex");
+    assert.equal(digest,info.sha256,short);
+    assert(!hashes.has(digest),"duplicate audio "+short);
+    hashes.add(digest);
+    if(info.lang==="ja"){
+      const item=game.sentence("ja",Number(short[2]),id);
+      const spelling=item.kana.slice(0,-2).join("");
+      const sounds=info.spoken.replace(/、/gu,"");
+      assert.equal(spelling.length,sounds.length,short);
+      for(let i=0;i<spelling.length;i++){
+        assert(spelling[i]===sounds[i] || ["はわ","へえ","をお"].includes(spelling[i]+sounds[i]),short);
+      }
+    }
+  }
+  console.log("LISTEN_SPEECH_OK",hashes.size,"individual reviewed recordings");
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -7,9 +7,10 @@ raw=Path(sys.argv[1]).read_bytes()
 assert hashlib.sha256(raw).hexdigest()=="81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22"
 catalog=json.loads(subprocess.check_output(["node","-e","""
 global.window=global; global.MALSSI_COURSES=[];
-for(const name of ['words','word-deck','core-en','graded-en','graded-ref-en'])require('./site/'+name);
+for(const name of ['words','word-deck','core-en','graded-en','graded-ref-en','postcard-deck'])require('./site/'+name);
 console.log(JSON.stringify([MALSSI_WORDS.filter(e=>e.lang==='en').map(e=>e.term),
- [...StudyVocabEN,...StudyRefEN].flat().map(e=>e[0])]));
+ [...StudyVocabEN,...StudyRefEN].flat().map(e=>e[0]),
+ PostcardDeck.cards.flatMap(card=>card.items.map(item=>item.en.term))]));
 """],cwd=root))
 phones=dict(zip("AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH".split(),
  "ɑ æ ʌ ɔ aʊ aɪ b tʃ d ð ɛ ɝ eɪ f ɡ h ɪ i dʒ k l m n ŋ oʊ ɔɪ p ɹ s ʃ t θ ʊ u v w j z ʒ".split(),strict=True))

@@ -292,8 +292,8 @@
     if(!game)return "";
     const session=game.daily(vm.profile[game.slot],vm.today);
     const language=!session.done && !session.review?` lang="${game.lang}"`:"";
-    return `<button type="button" class="mini-invite" data-daily-sound="${game.lang}" aria-haspopup="dialog">
-      <i class="sleeve" aria-hidden="true"></i><span>소리 맞히기</span><small${language}>${esc(session.text)}</small></button>`;
+    return `<button type="button" class="desk-line" data-daily-sound="${game.lang}" aria-haspopup="dialog">
+      ${icon("sound")}<b>소리 맞히기</b><small${language}>${esc(session.text)}</small>${icon("chevron")}</button>`;
   }
   window.SoundGuide=Object.freeze({open,invite});
 })();

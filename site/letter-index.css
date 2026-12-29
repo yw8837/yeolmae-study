@@ -1,0 +1,114 @@
+/* Group completion belongs below the existing letter and listening controls. */
+study-letters .letter-index {
+  margin-top:20px;
+  border-top:1px solid var(--line);
+  color:var(--ink);
+  font-family:inherit;
+}
+study-letters .letter-index > summary {
+  min-height:48px;
+  padding:12px 2px;
+  cursor:pointer;
+  color:var(--action);
+  font-size:.9rem;
+  font-weight:650;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+study-letters .letter-index > summary small {
+  display:inline-block;
+  margin-left:8px;
+  color:var(--muted);
+  font-size:.75rem;
+  font-weight:500;
+}
+study-letters .letter-index-note {
+  margin:0 0 14px;
+  color:var(--muted);
+  font-size:.8rem;
+  line-height:1.65;
+}
+study-letters .letter-index-decks {
+  display:grid;
+  gap:18px;
+  min-width:0;
+}
+study-letters .letter-index h3 {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:6px 12px;
+  margin:0 0 8px;
+  font-size:.9rem;
+  line-height:1.6;
+}
+study-letters .letter-index h3 small {
+  color:var(--muted);
+  font-size:.75rem;
+  font-weight:500;
+}
+study-letters .letter-index ul {
+  display:grid;
+  gap:6px;
+  padding:0;
+  margin:0;
+  list-style:none;
+}
+study-letters .letter-index li {min-width:0}
+study-letters .letter-index [data-letter-group] {
+  display:grid;
+  gap:5px;
+  width:100%;
+  min-width:44px;
+  min-height:76px;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--paper,#fff);
+  color:var(--ink);
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+  overflow-wrap:anywhere;
+}
+study-letters .letter-index [aria-current=true] {
+  border-color:var(--action);
+  box-shadow:inset 3px 0 0 var(--action);
+}
+study-letters .letter-index-row {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:4px 10px;
+  font-size:.8rem;
+  line-height:1.5;
+}
+study-letters .letter-index-state {
+  color:var(--muted);
+  font-size:.72rem;
+  font-weight:500;
+}
+study-letters .letter-index [data-complete=true] .letter-index-state {
+  color:var(--action);
+  font-weight:650;
+}
+study-letters .letter-index-glyphs {
+  font-size:1.15rem;
+  line-height:1.7;
+  letter-spacing:.05em;
+  font-weight:600;
+}
+study-letters .letter-index button > small {
+  color:var(--muted);
+  font-size:.72rem;
+  line-height:1.5;
+}
+study-letters .letter-index :is(summary,button):focus-visible {
+  outline:3px solid var(--action);
+  outline-offset:3px;
+}
+@media (hover:hover) {
+  study-letters .letter-index [data-letter-group]:hover {border-color:var(--action)}
+}

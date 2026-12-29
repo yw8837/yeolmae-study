@@ -77,6 +77,18 @@ for (let index = 0; index < 12; index++) {
         rounds++;
       }
       assert.equal(seen.size, 4);
+      // A learner who only opens the daily picture should encounter all
+      // four words after its second visit. Verify across year boundaries.
+      const visits = [original];
+      const counts = [0, 0, 0, 0];
+      for (let visit = 1; visit < 4; visit++) {
+        const label = new Date(Date.parse(day+"T00:00:00Z") + visit * deck.cards.length * 86400000).toISOString().slice(0, 10);
+        const arriving = Array.from(deck.order(index, label, lang));
+        assert.equal(new Set([...visits.at(-1), ...arriving]).size, 4, "Previously unseen word missing on return");
+        visits.push(arriving);
+      }
+      for (const item of visits.flat()) counts[item]++;
+      assert.deepEqual(counts, [3, 3, 3, 3]);
       const nextDay = new Date(Date.parse(day + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
       assert.notDeepEqual(Array.from(deck.order(index, nextDay, lang)), original, "Adjacent learning days must differ");
       const otherLang = languages[(languages.indexOf(lang) + 1) % languages.length];

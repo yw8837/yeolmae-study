@@ -1,0 +1,52 @@
+[
+  [
+    ["무엇이 들렸을까요?","신발","공","물",3,"손을 닦고 나서 신발을 신었어요."],
+    ["무엇이 들렸을까요?","공","신발","물",2,"그네를 타고 나서 공을 굴렸어요."],
+    ["무엇이 들렸을까요?","물","신발","공",3,"밥을 먹고 나서 물을 마셨어요."]
+  ],
+  [
+    ["가방에 챙긴 물건은 언제 쓸까요?","비를 피할 때","글을 적을 때","몸을 닦을 때",1,"우산을 챙겼으니 비가 올 때 꺼내 써요."],
+    ["읽던 자리는 어떻게 찾나요?","책갈피를 봐요","쪽수를 적어 둬요","사진을 찍어 둬요",2,"책갈피를 끼워 둔 곳부터 다시 읽으면 돼요."],
+    ["그림 아래에 적은 걸 보면 무엇을 알 수 있나요?","누가 그렸는지","언제 그렸는지","어디서 그렸는지",3,"그림 아래에 이름을 썼으니 누가 그렸는지 알 수 있어요."]
+  ],
+  [
+    ["컵에 있던 물이 왜 줄었나요?","수증기가 되어 공기 중으로 퍼져서","컵을 기울여 물이 넘쳐서","컵 바닥으로 물이 새서",2,"물이 기체로 바뀌어 공기 중으로 퍼지는 걸 증발이라고 해요."],
+    ["내 생각과 다른 말을 들으면 어떻게 할까요?","끝까지 들어 봐요","바로 투표를 해요","발표자를 바꿔요",2,"친구가 한 말을 다 들어야 어떤 점이 다른지 알 수 있어요."],
+    ["안내문에서 무엇을 찾으라고 했나요?","유물을 만든 때","유물을 발견한 곳","박물관에 온 날",2,"‘만든 시기’는 유물을 언제 만들었는지 알려 줘요."]
+  ],
+  [
+    ["실험을 여러 번 하는 이유는 뭘까요?","결과가 비슷하게 나오는지 보려고","가장 큰 값 하나를 찾으려고","조건을 한꺼번에 바꿔 보려고",3,"한 번만 나온 값인지 알려면 같은 조건에서 실험을 되풀이해 봐야 해요."],
+    ["인터뷰 기사에 내 생각도 싣고 싶다면요?","누가 한 말인지 구분해요","내 해석까지 따옴표 안에 넣어요","뜻이 달라져도 인용문을 줄여요",2,"상대가 직접 한 말과 기자가 해석한 부분을 독자가 구분할 수 있어야 해요."],
+    ["첫 주에 쓰레기 무게를 쟀어요. 줄었는지 확인하려면요?","다음 주에도 같은 방식으로 무게를 재요","다음 주에는 봉투 수를 세요","다음 주에는 쓰레기 부피를 재요",3,"비교 기준은 같아야 해요. 봉투 수나 부피만으로는 무게가 줄었는지 알 수 없어요."]
+  ],
+  [
+    ["한 사람의 지출액이 유난히 커요. 평균과 함께 볼 값은요?","순서대로 놓았을 때의 중앙값","지출액을 모두 더한 합계","가장 큰 값과 작은 값의 차이",2,"한 사람의 큰 지출 때문에 평균이 높아질 수 있어서 지출액을 순서대로 놓고 중앙값도 살펴요."],
+    ["같은 시를 다르게 읽은 친구를 설득하려면요?","내 해석을 뒷받침할 구절을 찾아요","시인의 출생지만 확인해요","내 의견에 찬성한 사람 수를 세요",3,"같은 장면도 관점에 따라 다르게 읽혀요. 내 해석이 어느 표현에서 나왔는지 보여 주세요."],
+    ["도로 옆 상인들만 인터뷰했어요. 조사에서 보완할 점은요?","다른 입장의 주민도 만나요","같은 상인에게 한 번 더 물어요","소음 대책의 비용만 따로 조사해요",2,"한쪽 의견이 동네 전체의 생각처럼 보일 수 있어요. 다른 주민의 평가도 들어 봐요."]
+  ],
+  [
+    ["‘이 규칙은 모든 경우에 맞는다’는 주장을 뒤집는 근거는요?","규칙이 틀린 사례 하나","규칙에 맞는 사례 열 개","아직 확인하지 못한 사례 하나",3,"‘모든 경우’라는 말에는 예외가 없어야 해요. 예외 하나만 확인해도 주장은 틀려요."],
+    ["하나만 고를 수 있어 3점짜리와 5점짜리 대안을 포기했어요. 기회비용은요?","5점","3점","8점",1,"두 대안을 동시에 선택할 수 없었으니 둘 중 가치가 큰 5점이 기회비용이에요."],
+    ["모형의 예측이 실험 결과와 맞았어요. 어디까지 말할 수 있나요?","이번 결과는 설명해도 가정은 더 살펴야 해요","모형의 모든 가정이 참으로 증명됐어요","새 증거가 나와도 모형을 유지해야 해요",2,"다른 가정으로도 같은 결과를 예측할 수 있어요. 한 번 들어맞았다고 가정까지 증명되지는 않아요."]
+  ],
+  [
+    ["수업 뒤 두 반의 평균 점수가 달랐어요. 효과를 판단하기 전 무엇부터 볼까요?","수업 전 두 반의 점수 차이","수업 후에 더 높았던 평균만","점수가 가장 많이 오른 한 명",2,"처음부터 차이가 있었다면 수업 뒤의 점수 차이를 모두 수업 효과로 볼 수 없어요."],
+    ["인터넷 이용이 어려운 사람에게도 맞는 접수 방식은요?","방문 신청과 전화 조회도 지원해요","온라인 신청 후에만 방문을 허용해요","신청은 웹으로만 받고 조회만 전화로 해요",2,"신청할 때부터 다른 방법이 필요해요. 접수한 뒤에는 처리 상태도 확인할 수 있어야 해요."],
+    ["두 값이 함께 움직였어요. 다음 조사는 어떻게 할까요?","다른 요인이 둘 다 바꿨을 가능성도 확인해요","먼저 기록한 값을 원인으로 정해요","두 값이 더 비슷하게 움직인 자료만 골라요",3,"두 값이 함께 변했다고 어느 쪽이 원인인지까지 알 수는 없어요. 다른 요인이 양쪽에 영향을 줬을 수도 있어요."]
+  ],
+  [
+    ["After crossing the road, which way should you go?","To the right","To the left","Back the way you came",3,"The directions say to cross the road and then turn right."],
+    ["What does the shopper not need?","A bag","The receipt","The apples",2,"The shopper says a bag is unnecessary, while still buying the apples."],
+    ["When do they plan to meet again?","Next week","This week","Next month",3,"They suggest another meeting in the following week."]
+  ],
+  [
+    ["What should the renter check about the fee?","Whether heating is included","Whether parking is free","Whether moving costs are covered",2,"The renter asks about heating, so it is not yet clear whether it costs extra."],
+    ["What kind of place should they choose instead?","Somewhere nearby","Somewhere farther away","The place they booked",2,"The booked place is closed, and the rain makes a nearby place preferable."],
+    ["What must happen before the park trip?","The rain must stop","The morning must end","Someone must call first",2,"The park visit is planned on the condition that the rain stops."]
+  ],
+  [
+    ["What should come before dividing responsibilities?","Agreement on priorities","Hiring a larger team","Adding both tasks to the schedule",3,"They cannot do both tasks at once with their current staff and want to agree on priorities first."],
+    ["What can the visitors do when their views differ?","Explain what led them to each view","Agree to use only the museum’s description","Set aside any interpretation that differs",3,"They can point to details in the work that support their own interpretations."],
+    ["What should the survey ask besides support or opposition?","What people need for the service to work","Whether most people already support the plan","How many people visited on opening day",3,"A vote alone would miss concerns like whether there is enough space to wait."]
+  ]
+]

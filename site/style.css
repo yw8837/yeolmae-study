@@ -1806,12 +1806,12 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
   .desk-journal .study-week>div{margin:5px 0 9px}
   .journal-goal{position:relative}
   .journal-goal .seed-path h2{padding-right:96px;position:relative}
-  .journal-goal .seed-path h2 .icon{position:absolute;right:96px;width:17px}
+  .journal-goal .seed-path h2 .icon{align-self:flex-start;width:17px;margin:7px 0 0 -6px}
   .journal-goal .seed-path small{position:absolute;left:68px;top:31px;right:0;font-size:.84rem}
   .journal-goal .seed-path h2>span:nth-child(2){align-self:flex-start;margin-top:6px}
   .journal-goal .seed-path li .seed-portrait{height:44px}
   .journal-goal .study-week header{position:absolute;top:-3px;right:0}
-  .journal-goal .study-week h2{position:absolute;clip-path:inset(50%);white-space:nowrap}
+  .journal-goal .study-week h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .journal-goal .study-week>div{margin:6px 0}
   .journal-goal .study-week header button{padding-inline:1px;font-size:.88rem}
   .journal-goal .seed-path summary .seed-portrait{width:54px;height:54px}
@@ -1841,7 +1841,7 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
   .desk-tabs .study-languages{gap:8px}
   .desk-tabs .study-languages button{font-size:1rem}
   .journal-goal .seed-path h2{padding-right:94px;gap:4px}
-  .journal-goal .seed-path h2 .icon{right:86px;width:16px}
+  .journal-goal .seed-path h2 .icon{margin-left:0;width:16px}
   .journal-goal .seed-path summary .seed-portrait{width:42px;height:44px}
   .journal-goal .seed-path small{left:46px;top:29px}
   .journal-goal .study-week header button{font-size:.84rem}

@@ -1,0 +1,734 @@
+// A short listening round. Heard, read and retried answers are deliberately separate.
+(() => {
+  "use strict";
+  const deck=window.ListeningDeck, vocab=window.GradedVocab;
+  const names={ko:"한글",en:"영어",ja:"일본어"};
+  const keyOf=trigger=>trigger.dataset.listenStart;
+  const amount=(p,lang,level,day,phrase)=>deck.pending(p,lang,level,phrase,day).length;
+  const showMeaning=e=>e.band?.startsWith("ko") && Number(e.band.slice(2))>=7 && e.gloss?e.gloss:e.meaning;
+  const voicePath=id=>window.portablePhraseSounds?.[id] || new URL("listen/"+id+".mp3",location.href).href;
+  function invite(vm,icon,esc,where){
+    const {profile:p,studyLang:lang,today}=vm, level=vocab.levelFor(p,lang);
+    const words=amount(p,lang,level,today,false), phrases=amount(p,lang,level,today,true);
+    const stories=deck.stories(p,lang,level,today).due.length;
+    const due=words+phrases+stories;
+    const {next}=deck.episodes(p,lang,level);
+    const young=lang==="ko" && !level;
+    if(where==="round"){
+      const batch=deck.finished(p,lang);
+      if(!batch.length)return "";
+      const last=deck.record(p,lang,level,false).last;
+      const listened=last?.day===today && batch.every(e=>last.ids.includes(e.id));
+      const title=listened?"문장으로 듣기":young?"귀로 듣고 그림 찾기":`방금 배운 ${batch.length}개 듣고 풀기`;
+      return `<button type="button" class="hear-after" data-listen-start="${listened?"next":"round"}" aria-haspopup="dialog">
+        <span class="buddy buddy-listen" aria-hidden="true"></span><span><b>${title}</b>
+        <small>${listened?esc(next.title)+" · 3문장":young?"무슨 소리가 들릴까요?":"글자를 가리고 뜻을 찾아요"}</small></span>${icon("arrow")}</button>`;
+    }
+    if(where==="review"){
+      if(!due)return "";
+      return `<button type="button" class="desk-line listen-due" data-listen-start="review" aria-haspopup="dialog">
+        ${icon("sound")}<b>놓친 소리 다시 듣기</b><small>${[words?"단어 "+words+"개":"",phrases?"문장 "+phrases+"개":"",stories?"이야기 "+stories+"개":""].filter(Boolean).join(" · ")}</small>${icon("chevron")}</button>`;
+    }
+    const hint=due?"놓친 소리 "+due+"개":young?"그림과 말놀이":"단어 · 문장";
+    return `<button type="button" class="mini-invite" data-listen-start="shelf" aria-haspopup="dialog">
+      <i class="sleeve" aria-hidden="true"></i><span>듣고 풀기</span><small>${hint}</small></button>`;
+  }
+  let current;
+  function dispose(){current?.close(false);}
+  function open(trigger,vm,actions,{esc,icon}){
+    if(current || !trigger.isConnected)return;
+    const {profile:p,studyLang:lang}=vm, level=vocab.levelFor(p,lang);
+    const young=lang==="ko" && !level, guestKorean=lang==="ko" && level>=7;
+    // A quiet train ride can span several rounds. Never enable the speaker
+    // in another tab or overwrite the profile's vocabulary preference here.
+    const quietKey="yeolmae-listening-quiet";
+    let automatic=p.gradedVocab?.readAloud!==false;
+    try{if(sessionStorage.getItem(quietKey)==="1")automatic=false;}catch{ /* dialog only */ }
+    const started=actions.today(), start=keyOf(trigger);
+    const label=vocab.labels[lang][level];
+    const dialog=document.createElement("dialog");
+    dialog.className="mini-dialog listening";
+    dialog.setAttribute("aria-labelledby","ear-title");
+    dialog.innerHTML=`<header class="mini-bar">
+      <button type="button" data-ear="menu" class="ear-back" aria-label="듣기 목록으로" hidden>${icon("arrow")}</button>
+      <strong id="ear-title">${names[lang]} 듣기</strong>
+      <button type="button" class="ear-auto" data-ear="auto" role="switch" aria-checked="${automatic}">
+        자동 재생<i aria-hidden="true"></i>
+      </button>
+      <span class="ear-position"></span>
+      <button type="button" data-ear="exit" aria-label="듣기 닫기">${icon("close")}</button>
+    </header><div class="ear-track" hidden></div>
+    <section class="mini-content ear-sheet"></section><footer class="ear-actions"></footer>`;
+    const q=s=>dialog.querySelector(s), all=s=>dialog.querySelectorAll(s);
+    const sheet=q(".ear-sheet"), bottom=q(".ear-actions"), position=q(".ear-position");
+    const trail=q(".ear-track"), back=q(".ear-back"), auto=q(".ear-auto");
+    function autoplay(enabled){
+      automatic=enabled;
+      try{
+        if(enabled)sessionStorage.removeItem(quietKey);
+        else sessionStorage.setItem(quietKey,"1");
+      }catch{ /* Private mode can still turn sound off for this dialog. */ }
+      auto.setAttribute("aria-checked",String(enabled));
+      if(story)return story.autoplay(enabled);
+      if(view!=="question")return;
+      if(!enabled){
+        stop();
+        q("[data-voice-status]").textContent="듣기를 누를 때만 소리가 나요.";
+      }else if(!turn.read)listen(turn.item,q('[data-ear="play"]'));
+      else q("[data-voice-status]").textContent="다음 문제부터 소리가 나요.";
+    }
+    const buddy=pose=>`<span class="buddy buddy-${pose}" aria-hidden="true"></span>`;
+    const button=(op,text,skin="",attrs="")=>`<button type="button" data-ear="${op}" class="${skin}" ${attrs}>${text}</button>`;
+    const main=(op,text,attrs="")=>button(op,text,"button primary",attrs);
+    const link=(op,text,attrs="")=>button(op,text,"ear-text",attrs);
+    const status=()=>`<p class="ear-note" data-voice-status role="status" aria-live="polite"></p>`;
+    let view="", changed=false, closed=false, busy=false, generation=0, voice=0;
+    let run, turn, showKana=false, typeMode=false;
+    let voiceTimeout, pauseTimer, playlist, story, meaning=false;
+    const storySlots=new Map();
+    function endSequence(){
+      clearTimeout(pauseTimer);
+      if(!playlist)return;
+      const {button,label}=playlist;
+      playlist=null;
+      button.setAttribute("aria-pressed","false");
+      button.querySelector("b").textContent=label;
+      const caption=q(".ear-caption");
+      if(caption)caption.hidden=true;
+    }
+    function stop(){
+      endSequence();
+      clearTimeout(voiceTimeout);
+      ++voice;
+      window.WordSounds.stop();
+      all("[data-speaking]").forEach(el=>el.removeAttribute("data-speaking"));
+      sheet.removeAttribute("data-playing");
+    }
+    function close(restore=true){
+      if(current!==session)return;
+      closed=true;
+      current=null;
+      story?.close();
+      stop();
+      dialog.close();
+      dialog.remove();
+      if(!restore)return;
+      if(changed || started!==actions.today())actions.refreshMini();
+      const target=trigger.isConnected?trigger:document.querySelector(`[data-listen-start="${start}"]`) ||
+        document.querySelector("[data-listen-start], .page-heading h1, #main");
+      target?.focus({preventScroll:true});
+    }
+    const session=current={close};
+    function reset(next){
+      story?.close();
+      story=null;
+      stop();
+      generation++;
+      view=next;
+      back.hidden=next==="menu";
+      auto.hidden=!["menu","preview","question","story"].includes(next);
+      q("#ear-title").classList.toggle("ear-accessible",next==="question" || next==="preview" || next==="story");
+      bottom.replaceChildren();
+      trail.hidden=true;
+      position.textContent="";
+      sheet.dataset.screen=next;
+      sheet.scrollTop=0;
+    }
+    function focus(sel="h2"){
+      const node=q(sel);
+      node?.focus({preventScroll:true});
+      sheet.scrollTop=0;
+    }
+    const data=phrases=>deck.record(p,lang,level,phrases);
+    function lessonLine(action,heading,sub,attr="",art=""){
+      return `<button type="button" class="ear-line" data-ear="${action}" ${attr}>${art}
+        <span><b>${heading}</b><small>${sub}</small></span>${icon("chevron")}</button>`;
+    }
+    function cover(s){
+      return `<span aria-hidden="true" class="ear-illus ${s.cover}"><i>${s.scene+1}</i>${s.count===3?icon("check"):""}</span>`;
+    }
+    function menu(){
+      reset("menu");
+      run=null;
+      turn=null;
+      const day=actions.today(), lessons=deck.episodes(p,lang,level);
+      const stories=deck.stories(p,lang,level,day), pending=stories.due.length;
+      const readout=data(true), words=data(false);
+      const wp=amount(p,lang,level,day,false), sp=amount(p,lang,level,day,true);
+      const delayed=[words,readout].flatMap(s=>Object.values(s.pending || {})).filter(t=>t===day).length;
+      const wrecent=words.last, size=vocab.batchSize(p,lang);
+      const due=wp || sp || pending?`<section class="ear-missed"><h3>놓친 소리부터</h3>
+        ${wp?lessonLine("word-review","단어 "+Math.min(wp,size)+"개","어제까지 어려웠던 단어"):""}
+        ${sp?lessonLine("scene-review","문장 "+Math.min(sp,3)+"개","헷갈린 부분 다시 듣기"):""}
+        ${pending?lessonLine("story-due","이야기 "+pending+"개",esc(stories.due[0].title)):""}</section>`:"";
+      const wordTitle=young?"듣고 그림 찾기":"듣고 뜻 찾기";
+      const wordHelp=wrecent?`지난번 ${wrecent.heard}개 중 ${wrecent.hits}개 정답`:young?"그림 세 장으로 시작해요":"단어를 먼저 볼 수 있어요";
+      const renderStory=s=>{
+        const heard=s.attempt?.pick===0;
+        const desc=heard?"내용을 맞혔어요":s.due?"다시 들어 봐요":s.attempt?"내일 한 번 더":
+          stories.next===s?"세 문장 듣고 한 문제":"이야기 하나";
+        return lessonLine("story",esc(s.title),desc,`data-scene="${s.scene}"`,cover({...s,count:heard?3:0}));
+      };
+      const renderScene=s=>{
+        const marks=s.lines.map(line=>`<i class="${readout.solved?.includes(line.id)?"earned":""}"></i>`).join("");
+        const next=s===lessons.next && s.count<3;
+        const bits=cover(s);
+        const sub=(s.count===3?"세 문장 완료":s.count?`${s.count}문장 성공`:next?"여기부터 들어요":"문장 3개");
+        return lessonLine("scene",esc(s.title),`<span aria-hidden="true" class="ear-dots">${marks}</span>${sub}`,`data-scene="${s.scene}"`,bits);
+      };
+      const progress=meaning?stories.list.filter(s=>s.attempt?.pick===0).length:readout.solved?.length || 0;
+      const format=(id,text)=>button("format",text,"",`data-mode="${id}" aria-pressed="${meaning===(id==="story")}"`);
+      sheet.innerHTML=`<div class="ear-hello">${buddy("listen")}
+        <div><p>${esc(label)}</p><h2 tabindex="-1">어떤 소리를 들을까요?</h2></div></div>${due}
+        ${lessonLine("words",wordTitle,wordHelp,"",icon("sound"))}
+        <section class="ear-story"><h3>상황 듣기 <small>${progress} / ${meaning?"3개":"9문장"}</small></h3>
+        <div class="ear-format" role="group" aria-label="듣기 방법">
+          ${format("pieces","한 문장씩") + format("story","내용 맞히기")}
+        </div>
+        ${meaning?stories.list.map(renderStory).join(""):lessons.list.map(renderScene).join("")}</section>
+        ${delayed?`<p class="ear-tomorrow">오늘 놓친 ${delayed}개는 내일 다시 나와요.</p>`:""}
+        <p class="ear-credits">합성 음성 · 소리를 못 들을 때는 글로 풀 수 있어요.</p>`;
+      focus();
+    }
+    async function beginStory(index){
+      const day=actions.today(), selected=deck.stories(p,lang,level,day).list[index];
+      if(!selected)return menu();
+      meaning=true;
+      run=null;
+      turn=null;
+      reset("loading");
+      const ticket=generation;
+      if(young && !window.youngPictures){
+        sheet.innerHTML=`<h2 tabindex="-1">그림을 불러오고 있어요.</h2>`;
+        focus();
+        try{await vocab.loadLevel(lang,level,p);}catch{ /* show an explicit retry below */ }
+        if(closed || ticket!==generation)return;
+      }
+      if(young && selected.question.choices.some(t=>!window.youngPictures?.[t])){
+        sheet.innerHTML=`<h2 tabindex="-1">그림을 불러오지 못했어요.</h2>`;
+        bottom.innerHTML=main("story","그림 다시 열기",`data-scene="${index}"`)+link("menu","듣기 목록");
+        return focus();
+      }
+      reset("story");
+      async function save(pick){
+        if(day!==actions.today())return "date";
+        if(selected.attempt?.day===day)return "practice";
+        busy=true;
+        try{
+          const result=await actions.finishMini(p,"story",{lang,level,day,scene:index,pick,slot:order.indexOf(0)});
+          if(!result?.ok)return day===actions.today()?"error":"date";
+          changed=true;
+          if(closed && !current && trigger.isConnected)actions.refreshMini();
+          return "saved";
+        }finally{busy=false;}
+      }
+      const order=deck.shuffled([0,1,2]);
+      // Don't let yesterday's button position give away an answer, even on
+      // another device. Also vary the position for in-session replays.
+      const avoid=[selected.attempt?.slot,storySlots.get(selected.key)];
+      while(avoid.includes(order.indexOf(0)))order.push(order.shift());
+      storySlots.set(selected.key,order.indexOf(0));
+      story=window.MeaningGame.mount({order,
+        lang,young,guestKorean,esc,icon,artwork,sheet,bottom,position,button,main,link,focus,stop,
+        listen,status,buddy,autoplay:()=>automatic,save,
+        report(){auto.hidden=true;q("#ear-title").classList.remove("ear-accessible");},
+        another:()=>beginStory(deck.stories(p,lang,level,actions.today(),index).next.scene),
+        practice:()=>{meaning=false;beginScene(index);}
+      },selected);
+    }
+    function begin(items,{phrases=false,mode="words",available=[]}={}){
+      if(!items.length)return menu();
+      run={items,phrases,mode,available,serial:data(phrases).serial || 0,day:actions.today(),
+        pos:0,first:[],fixed:new Set(),retry:false,orders:new Map(),saved:false};
+      turn=null;
+    }
+    function beginScene(index){
+      const {list,next}=deck.episodes(p,lang,level);
+      const scene=index===undefined?next:list[index];
+      if(!scene)return menu();
+      begin(scene.lines,{phrases:true,mode:"scene"});
+      run.scene=scene.scene;
+      ask();
+    }
+    function sceneReview(){
+      const items=deck.pending(p,lang,level,true,actions.today())
+        .map(id=>deck.sentence(lang,level,id)).filter(Boolean).slice(0,3);
+      if(!items.length)return menu();
+      begin(items,{phrases:true,mode:"review"});
+      ask();
+    }
+    const pictureTurn=()=>young && !run.phrases;
+    function wordSound(item){
+      if(!young)return null;
+      return window.youngClips?.[item.term] || window.youngStarterClips?.[item.term];
+    }
+    function term(item){
+      const ipa=lang==="en"?window.Spelling?.pronunciation(item.term,item.meaning):"";
+      const reading=lang==="ja" && item.reading!==item.term?item.reading:"";
+      return `<strong lang="${lang}">${esc(item.term)}</strong>${ipa?`<small lang="en">/${esc(ipa)}/</small>`:
+        reading?`<small lang="ja">${esc(reading)}</small>`:""}`;
+    }
+    function artwork(item){
+      return window.Picnic?.picture(item) || (item.picture?`<span aria-hidden="true">${esc(item.picture)}</span>`:"");
+    }
+    function wordMeaning(item){
+      return `<span lang="${guestKorean?"en":"ko"}">${esc(showMeaning(item))}</span>`;
+    }
+    async function words(mode){
+      const previous=run && !run.phrases?run.first.map(x=>x.item.id):[];
+      reset("loading");
+      const job=generation;
+      sheet.innerHTML=`<h2 tabindex="-1">단어를 불러오고 있어요.</h2>`;
+      focus();
+      try{
+        await vocab.loadLevel(lang,level,p);
+        // loadLevel already requests the full preschool audio bank. Its
+        // first three recordings are embedded, even on a slow network.
+      }catch{
+        if(closed || job!==generation)return;
+        sheet.innerHTML=`<h2 tabindex="-1">단어를 불러오지 못했어요.</h2><p>연결을 확인하고 다시 열어 주세요.</p>`;
+        bottom.innerHTML=main("reload","다시 열기",`data-mode="${mode}"`)+link("menu","문장 듣기로");
+        return focus();
+      }
+      if(closed || job!==generation)return;
+      const {batch,available}=deck.wordBatch(p,lang,level,mode,actions.today(),previous);
+      if(!batch.length || available.length<2){
+        sheet.innerHTML=`<h2 tabindex="-1">지금은 문장부터 들어 보세요.</h2><p>풀던 단어 문제는 마친 뒤에 들을 수 있어요.</p>`;
+        bottom.innerHTML=main("next-scene","문장 듣기")+link("exit","여기서 마치기");
+        return focus();
+      }
+      begin(batch,{mode,available});
+      if(["review","round"].includes(mode))return ask();
+      preview();
+    }
+    function preview(){
+      reset("preview");
+      sheet.innerHTML=`<h2 tabindex="-1">먼저 들어 볼까요?</h2>
+        <p class="ear-fine">${young?"그림을 누르면 소리가 나요.":"다음엔 글자를 가리고 소리만 들려드려요."}</p>
+        <div class="ear-glance">${run.items.map((item,i)=>`<button type="button" data-ear="sample" data-i="${i}">
+        ${young?artwork(item):""}<span>${term(item)}${young?"":wordMeaning(item)}</span>${icon("sound")}</button>`).join("")}</div>${status()}`;
+      bottom.innerHTML=main("ask",young?"그림 찾기 시작":"가리고 듣기 "+icon("arrow"));
+      focus();
+    }
+    function progress(){
+      trail.hidden=false;
+      const index=run.pos, steps=run.items;
+      position.textContent=`${run.retry?"다시 ":""}${index+1} / ${steps.length}`;
+      trail.setAttribute("aria-hidden","true");
+      trail.innerHTML=steps.map((item,i)=>`<i class="${i<index?"complete":i===index?"now":""}"></i>`).join("");
+    }
+    function player(){
+      return `<div class="ear-player">
+        ${buddy("listen")}
+        ${button("play",icon("sound")+`<span>듣기</span><i aria-hidden="true"></i>`,"ear-play")}
+        ${button("slow",icon("sound")+"천천히","ear-slow")}
+        </div>${status()}`;
+    }
+    function sequenceControl(scene){
+      return `<div class="ear-sequence">
+        ${cover(scene)}<div><b>${esc(scene.title)}</b>
+        ${button("sequence",icon("sound")+"<b>세 문장 이어 듣기</b>","ear-text",'aria-pressed="false"')}
+        </div>
+        ${run.unsaved?"":link("story","내용 맞히기",`data-scene="${scene.scene}"`)}
+        <p class="ear-caption" lang="${lang}" hidden></p></div>`;
+    }
+    function sequence(btn){
+      const active=!!playlist;
+      stop();
+      q("[data-voice-status]").textContent="";
+      if(active)return;
+      const label=btn.querySelector("b").textContent;
+      const caption=q(".ear-caption");
+      const session=playlist={button:btn,label};
+      btn.setAttribute("aria-pressed","true");
+      function line(i){
+        if(playlist!==session || closed || view!=="result")return;
+        const item=run.first[i].item;
+        btn.querySelector("b").textContent=`멈추기 · ${i+1} / ${run.first.length}`;
+        caption.hidden=false;
+        caption.textContent=item.display || item.term;
+        listen(item,btn,false,()=>{
+          if(playlist!==session)return;
+          if(i+1===run.first.length)return endSequence();
+          pauseTimer=setTimeout(()=>line(i+1),450);
+        });
+      }
+      line(0);
+    }
+    function listen(item,btn,slow=false,advance,onError){
+      if(!advance)stop();
+      else ++voice;
+      const id=voice;
+      const live=()=>!closed && id===voice;
+      const challenge=view==="question";
+      const note=q("[data-voice-status]");
+      const phrase=!!item.parts;
+      let began=false;
+      const message=value=>{if(note)note.textContent=value;};
+      const clear=()=>{
+        if(!live())return;
+        clearTimeout(voiceTimeout);
+        btn.removeAttribute("data-speaking");
+        sheet.removeAttribute("data-playing");
+        if(challenge)checkEnabled();
+      };
+      btn.dataset.speaking="waiting";
+      message("소리 준비 중");
+      voiceTimeout=setTimeout(()=>{
+        if(!live())return;
+        stop();
+        if(onError)return onError();
+        message(challenge && pictureTurn()?"소리가 멈췄어요. 그림 힌트를 눌러 봐요.":"재생이 멈췄어요. 다시 듣거나 글로 풀어 보세요.");
+      },20000);
+      window.WordSounds.play(actions,{...item,lang},{
+        source:phrase?voicePath(item.id):wordSound(item),slow,
+        started(){
+          if(!live())return;
+          began=true;
+          sheet.dataset.playing="true";
+          btn.dataset.speaking="yes";
+          message(slow?"천천히 듣는 중":"듣는 중");
+        },
+        ended(){
+          if(!live())return;
+          if(began && challenge)turn.heard=true;
+          clear();
+          message(began?"":"재생을 확인하지 못했어요. 다시 눌러 주세요.");
+          if(began)advance?.();
+          else if(onError)onError();
+          else endSequence();
+        },
+        failed(){
+          if(!live())return;
+          clear();
+          endSequence();
+          if(onError)return onError();
+          message(!challenge?"음량과 연결을 확인하고 다시 눌러 주세요.":pictureTurn()?
+            "소리가 안 나요. 그림 힌트를 눌러 봐요.":"소리가 안 나요. 다시 누르거나 글로 풀어 보세요.");
+        }
+      });
+    }
+    function ask(){
+      reset("question");
+      const item=run.items[run.pos], previous=run.orders.get(item.id) || [];
+      const order=run.phrases?deck.tiles(item,previous):deck.wordChoices(item,run.items,run.available,previous);
+      if(order.length<2)return menu();
+      run.orders.set(item.id,order);
+      turn={item,order,picked:[],text:"",heard:false,read:false};
+      progress();
+      const scene=run.phrases?item.title:label;
+      sheet.innerHTML=`<p class="ear-topic">${esc(scene)}</p><h2 tabindex="-1"></h2>
+        ${player()}<div class="ear-help" hidden></div><div class="ear-puzzle"></div>`;
+      bottom.innerHTML=main("check","확인","disabled")+link("read",run.phrases?"소리 없이 뜻으로 풀기":young?icon("picture")+"그림 힌트":"글로 보기");
+      puzzle();
+      focus();
+      if(automatic)listen(item,q('[data-ear="play"]'));
+      else q("[data-voice-status]").textContent="듣기를 누르면 소리가 나요.";
+    }
+    function checkEnabled(){
+      if(view!=="question")return;
+      const ready=turn.heard || turn.read;
+      const answer=run.phrases && typeMode?turn.text.trim().length:turn.picked.length;
+      const confirm=q('[data-ear="check"]');
+      confirm.disabled=!answer || !ready;
+      confirm.textContent=answer && !ready?"먼저 소리를 들어요":"확인";
+    }
+    function tile(value){
+      const item=turn.item;
+      if(lang==="ja" && showKana && item.kana){
+        const index=item.parts.concat(item.extra).indexOf(value);
+        const kana=item.kana[index];
+        if(kana && kana!==value)return `<ruby>${esc(value)}<rt>${esc(kana)}</rt></ruby>`;
+      }
+      return esc(value);
+    }
+    function puzzle(){
+      const area=q(".ear-puzzle");
+      const item=turn.item;
+      if(!run.phrases){
+        q("h2").textContent=young?"무슨 그림일까요?":"어떤 뜻일까요?";
+        area.innerHTML=`<div class="ear-choices${young?" hear-pictures":""}" role="group" aria-label="${young?"그림":"뜻"} 고르기">
+          ${turn.order.map((e,i)=>button("choice",young?artwork(e):wordMeaning(e),"ear-option",`data-i="${i}" aria-pressed="false"${young?' aria-label="'+esc(e.term)+'"':""}`)).join("")}</div>`;
+      }else{
+        q("h2").textContent=typeMode?turn.read?"알맞은 문장을 써 보세요":"들리는 대로 써 보세요":
+          turn.read?"뜻에 맞게 이어 보세요":"들린 순서대로 눌러요";
+        const type=link("type",typeMode?"낱말로 고르기":"직접 쓰기");
+        const kana=lang==="ja" && item.kana && !typeMode && item.parts.concat(item.extra).some((t,i)=>item.kana[i]!==t)?
+          link("kana",showKana?"읽기 숨기기":"읽기 보기",`aria-pressed="${showKana}"`):"";
+        const compose=typeMode?
+          `<label class="ear-dictate"><span>${lang==="ja"?"가나로만 적어도 돼요.":lang==="en"?"대문자와 마침표는 달라도 돼요.":"받아쓰기는 낱말의 소리와 표기를 함께 확인해요."}</span>
+            <textarea id="ear-input" rows="3" maxlength="160" autocapitalize="off" autocomplete="off" spellcheck="false" autocorrect="off" lang="${lang}" aria-label="받아쓰기">${esc(turn.text)}</textarea></label>`:
+          `<div class="ear-arrange" role="group" aria-label="내가 고른 순서" lang="${lang}"></div>
+           <div class="ear-bank" role="group" aria-label="낱말 보기" lang="${lang}">
+           ${turn.order.map((part,i)=>button("tile",tile(part),"ear-tile",`data-i="${i}"`)).join("")}</div>`;
+        area.innerHTML=compose+`<div class="ear-modes">${type}${kana}</div>`;
+        if(!typeMode)arrange();
+      }
+      checkEnabled();
+    }
+    function arrange(){
+      const {picked,order}=turn;
+      const target=q(".ear-arrange");
+      target.innerHTML=picked.length?picked.map((n,i)=>button("remove",tile(order[n]),"ear-tile",
+        `data-i="${i}" aria-label="${i+1}번째 ${esc(order[n])} 빼기"`)).join(""):'<span lang="ko">낱말을 고르면 여기 놓여요.</span>';
+      all('[data-ear="tile"]').forEach(b=>{b.disabled=picked.includes(Number(b.dataset.i));});
+      checkEnabled();
+    }
+    function mark(i){
+      turn.picked=[i];
+      all('[data-ear="choice"]').forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.i)===i)));
+      checkEnabled();
+    }
+    function read(){
+      stop();
+      turn.read=true;
+      const box=q(".ear-help");
+      box.hidden=false;
+      if(pictureTurn()){
+        q("h2").textContent="같은 그림을 찾아요";
+        box.innerHTML=`<div class="ear-hint-picture">${artwork(turn.item)}
+          <div>${term(turn.item)}<small>그림으로 연습해요.</small></div></div>`;
+      }else{
+        box.innerHTML=`<p>${run.phrases?esc(turn.item.gloss):term(turn.item)}</p><small>글로 푼 문제는 듣기 점수에서 빼요.</small>`;
+      }
+      q("[data-voice-status]").textContent="";
+      q('[data-ear="read"]').hidden=true;
+      if(run.phrases)puzzle();
+      checkEnabled();
+      focus();
+    }
+    function check(){
+      if(view!=="question" || q('[data-ear="check"]').disabled || !(turn.heard || turn.read))return;
+      const {item,picked,order}=turn;
+      const selection=picked.map(i=>order[i]);
+      const typed=run.phrases && typeMode;
+      const correct=!run.phrases?selection[0]?.id===item.id:typed?deck.accepts(item,turn.text,turn.read):
+        turn.read?deck.accepts(item,deck.join(lang,selection),true):
+          selection.length===item.parts.length && selection.every((s,i)=>s===item.parts[i]);
+      const result={item,selection,typed:typed?turn.text.trim():"",correct,answer:turn.read?"read":correct?"hit":"miss"};
+      if(!run.retry)run.first.push(result);
+      else if(result.answer==="hit")run.fixed.add(item.id);
+      feedback(result);
+      // The last confirmed answer completes the round. Looking at the
+      // report is optional and must not decide whether the work is saved.
+      if(!run.retry && run.pos===run.items.length-1)persist(false);
+    }
+    function markedDiff(item,selection,typed,read){
+      const diff=typed?deck.typedDiff(item,typed,read):deck.tileDiff(item,selection,read);
+      const separator=lang==="ja" || (typed && lang==="ko")?"":" ";
+      function render(key){
+        const parts=diff.filter(x=>x[key]);
+        const text=key==="got"?typed:item.term;
+        const tokens=typed && lang==="ko"?Array.from(text.normalize("NFKC").replace(/[.,!?。，、！？]/gu,"").replace(/\s+/gu," ").trim()):null;
+        let i=0;
+        return parts.map(x=>{
+          const gap=tokens?.[i]===" ";
+          i+=gap?2:1;
+          return (gap?" ":"")+(x.same?esc(x[key]):`<mark>${esc(x[key])}</mark>`);
+        }).join(separator);
+      }
+      return `<dl class="ear-diff"><div><dt>내 답</dt><dd lang="${lang}">${render("got") || esc(typed)}</dd></div>
+        <div><dt>${read?"예문":"들린 말"}</dt><dd lang="${lang}">${render("need")}</dd></div></dl>`;
+    }
+    function explanation(row){
+      const {item,selection,correct,typed}=row;
+      if(run.phrases){
+        const guide=item.kana?.slice(0,item.parts.length).join("");
+        return `${correct?`<p lang="${lang}" class="ear-answer">${esc(item.display || item.term)}</p>`:markedDiff(item,selection,typed,row.answer==="read")}
+          ${guide && guide!==item.term?`<p class="ear-reading" lang="ja">${esc(guide)}</p>`:""}
+          <p class="ear-gloss" lang="${guestKorean?"en":"ko"}">${esc(item.gloss)}</p>
+          <p class="ear-tip" lang="${guestKorean?"en":"ko"}">${esc(item.tip)}</p>`;
+      }
+      const word=(e,title)=>`<div class="ear-term">${young?artwork(e):""}<div>${title?`<small>${title}</small>`:""}
+        ${term(e)}${young?"":wordMeaning(e)}</div></div>`;
+      return `${word(item,correct?"":"들린 말")}${correct?"":word(selection[0],"내가 고른 말")}
+        ${item.example?`<p class="ear-tip" lang="${lang}">${esc(item.example)}
+        ${item.translation?`<small lang="${guestKorean?"en":"ko"}">${esc(item.translation)}</small>`:""}</p>`:""}`;
+    }
+    function feedback(row){
+      reset("feedback");
+      progress();
+      const guided=row.answer==="read";
+      const again=run.retry && !guided;
+      let streak=0;
+      for(let i=run.first.length-1;i>=0 && run.first[i].answer==="hit";i--)streak++;
+      const title=guided && pictureTurn()?row.correct?"같은 그림을 찾았어요!":"두 그림을 볼까요?":
+        guided?row.correct?"뜻을 잘 찾았어요":"글로 확인했어요":
+        row.correct?again?"이번엔 들었어요!":streak>=2?streak+"개 연속 정답!":"맞았어요!":run.phrases?"다른 부분을 볼까요?":"두 단어를 비교해 봐요";
+      sheet.innerHTML=`<div class="ear-cheer">${buddy(row.correct?"cheer":"look")}
+        <h2 tabindex="-1">${title}</h2></div>${explanation(row)}
+        <div class="ear-replay">${button("play",icon("sound")+"다시 듣기") + button("slow","천천히 듣기")}</div>${status()}`;
+      bottom.innerHTML=main("next",run.pos===run.items.length-1?"결과 보기":"다음 "+icon("arrow"));
+      focus();
+    }
+    function result(){
+      reset("result");
+      const heard=run.first.filter(r=>r.answer!=="read");
+      const misses=heard.filter(r=>r.answer==="miss");
+      const guided=run.first.length-heard.length;
+      const count=heard.length-misses.length;
+      const helper=pictureTurn()?"그림으로":"글로";
+      const score=heard.length?`첫 듣기 ${count} / ${heard.length}개 정답`:helper+" 연습했어요";
+      const badge=row=>row.answer==="read"?helper+" 연습":run.fixed.has(row.item.id)?"다시 맞힘":row.answer==="miss"?"한 번 더":"첫 정답";
+      const errors=run.first.filter(row=>row.answer!=="hit");
+      const show=errors.length?errors:run.first;
+      const fixed=run.fixed.size, {next,list}=deck.episodes(p,lang,level,run.scene);
+      const episode=list[run.scene];
+      const ongoing=run.saved && misses.some(r=>data(run.phrases).pending?.[r.item.id]);
+      const again=misses.length && !run.retry;
+      const names=run.phrases?"문장":"단어";
+      const nextLine=run.phrases?"다른 상황 듣기":"문장도 들어 보기";
+      const storyProgress=data(true).solved?.length || 0;
+      const note=run.retry && fixed?`다시 듣고 ${fixed}개를 맞혔어요. 첫 점수는 그대로예요.`:
+        ongoing?"오늘 놓친 소리는 내일 다시 들어요.":guided?`${helper} 푼 ${guided}개는 듣기 점수에서 뺐어요.`:
+        run.phrases && run.saved?`이 단계에서 ${storyProgress}문장을 듣고 맞혔어요.`:run.saved?"한 판을 마쳤어요.":"";
+      sheet.innerHTML=`<div class="ear-cheer">${buddy(count?"cheer":"read")}<h2 tabindex="-1">${score}</h2></div>
+        ${note?`<p class="ear-fine">${note}</p>`:""}
+        ${run.unsaved?`<p role="alert" class="ear-error">${run.day===actions.today()?"저장되지 않았어요. 다른 탭에서 공부 중이라면 그곳의 기록을 먼저 확인해 주세요.":"날짜가 바뀌어 어제 시작한 판은 저장하지 않았어요."}</p>`:""}
+        ${episode?sequenceControl(episode):""}
+        <div class="ear-result-list">
+         <h3>${errors.length?"다시 들어볼 "+names:"이번 판 "+names} <small>${show.length}개</small></h3>
+         ${show.map((row,i)=>`<details><summary><span lang="${lang}">${esc(row.item.display || row.item.term)}</span>
+          <small>${badge(row)}</small>${icon("chevron")}</summary>
+          ${explanation(row)}
+          ${button("again",icon("sound")+"다시 듣기","ear-text",`data-i="${run.first.indexOf(row)}"`)}</details>`).join("")}
+        </div>${status()}`;
+      const advance=button("next-scene",`<span>${nextLine}<small>${esc(next.title)}</small></span>${icon("arrow")}`,"ear-continue");
+      const save=run.unsaved && run.day===actions.today()?main("save","저장 다시 시도"):"";
+      bottom.innerHTML=save+(again?main("retry",`틀린 ${misses.length}개만 다시 듣기`):run.phrases?
+        main("next-scene",`다음 상황 · ${esc(next.title)} ${icon("arrow")}`):advance)+
+        `<div class="ear-finish">${run.phrases?link("menu","듣기 목록"):link("more","다른 단어 듣기")}${link("exit","여기서 마치기")}</div>`;
+      focus();
+    }
+    async function persist(resave){
+      if(busy || run.saved || !run.first.some(x=>x.answer!=="read"))return;
+      busy=true;
+      const batch=run;
+      const rows=run.first.map(({item,answer})=>({id:item.id,answer}));
+      const next=q('[data-ear="next"]');
+      if(next)next.disabled=true;
+      if(resave){
+        stop();
+        bottom.innerHTML=`<p role="status">듣기 기록을 남기고 있어요.</p>`;
+      }
+      try{
+        const response=await actions.finishMini(p,"listen",{lang,level,serial:batch.serial,day:batch.day,rows});
+        batch.saved=!!response?.ok;
+        if(batch.saved)changed=true;
+      }catch{
+        batch.saved=false;
+      }finally{
+        busy=false;
+        batch.unsaved=!batch.saved;
+        if(!closed && run===batch){
+          if(resave)result();
+          else if(next){
+            next.disabled=false;
+            if(!batch.saved)q("[data-voice-status]").textContent="저장이 안 됐어요. 결과에서 확인해 주세요.";
+          }
+        }
+        if(closed && batch.saved && !current && trigger.isConnected)actions.refreshMini();
+      }
+    }
+    function retry(){
+      if(run.retry)return;
+      const missed=run.first.filter(r=>r.answer==="miss").map(r=>r.item);
+      if(!missed.length)return;
+      run.items=deck.shuffled(missed);
+      run.retry=true;
+      run.pos=0;
+      ask();
+    }
+    dialog.addEventListener("input",event=>{
+      if(event.target.id==="ear-input" && view==="question"){
+        turn.text=event.target.value;
+        checkEnabled();
+      }
+    });
+    dialog.addEventListener("keydown",event=>{
+      if(event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.repeat)return;
+      if(story && /^[1-3]$/.test(event.key)){
+        event.preventDefault();
+        return story.choose(Number(event.key)-1);
+      }
+      if(view!=="question")return;
+      if(event.key==="Enter" && event.target.id==="ear-input"){
+        event.preventDefault();
+        check();
+      }else if(event.target.id!=="ear-input" && /^[1-7]$/.test(event.key)){
+        const option=q(`[data-ear="${run.phrases?"tile":"choice"}"][data-i="${Number(event.key)-1}"]`);
+        if(option && !option.disabled){event.preventDefault();option.click();}
+      }
+    });
+    dialog.addEventListener("click",event=>{
+      const btn=event.target.closest("button[data-ear]");
+      if(!btn || !dialog.contains(btn) || btn.disabled || btn.hidden || closed)return;
+      const op=btn.dataset.ear, i=Number(btn.dataset.i);
+      if(op==="exit")return close();
+      if(busy)return;
+      if(op==="menu")return menu();
+      if(op==="auto")return autoplay(!automatic);
+      if(op==="format"){
+        meaning=btn.dataset.mode==="story";
+        menu();
+        return q('[data-ear="format"][aria-pressed="true"]').focus({preventScroll:true});
+      }
+      if(op==="story")return beginStory(Number(btn.dataset.scene));
+      if(op==="story-due")return beginStory(deck.stories(p,lang,level,actions.today()).due[0]?.scene);
+      if(story)return story.click(op,btn,i);
+      if(op==="words" || op==="more")return words(op);
+      if(op==="reload")return words(btn.dataset.mode);
+      if(op==="word-review")return words("review");
+      if(op==="scene-review")return sceneReview();
+      if(op==="scene")return beginScene(Number(btn.dataset.scene));
+      if(op==="next-scene")return beginScene(view==="result"?deck.episodes(p,lang,level,run.scene).next.scene:undefined);
+      if(op==="sample")return listen(run.items[i],btn);
+      if(op==="ask")return ask();
+      if(op==="again")return listen(run.first[i].item,btn);
+      if(view==="result" && op==="sequence")return sequence(btn);
+      if(op==="play" || op==="slow")return listen(turn.item,btn,op==="slow");
+      if(view==="result" && op==="retry")return retry();
+      if(view==="result" && op==="save" && run.unsaved)return persist(true);
+      if(view==="feedback" && op==="next"){
+        if(run.pos===run.items.length-1)return result();
+        run.pos++;
+        return ask();
+      }
+      if(view!=="question")return;
+      if(op==="read")return read();
+      if(op==="check")return check();
+      if(op==="choice")return mark(i);
+      if(op==="type" || op==="kana"){
+        if(op==="type")typeMode=!typeMode;
+        else showKana=!showKana;
+        puzzle();
+        q(typeMode?'#ear-input':`[data-ear="${op}"]`)?.focus({preventScroll:true});
+      }
+      if(op==="tile" && !turn.picked.includes(i)){
+        turn.picked.push(i);
+        arrange();
+        if(!event.detail)(q('[data-ear="tile"]:not(:disabled)') || q('[data-ear="check"]'))?.focus();
+      }
+      if(op==="remove"){
+        const [n]=turn.picked.splice(i,1);
+        arrange();
+        if(!event.detail)q(`[data-ear="tile"][data-i="${n}"]`)?.focus();
+      }
+    });
+    dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
+    document.body.append(dialog);
+    dialog.showModal();
+    if(start==="round")words("round");
+    else if(start==="next")beginScene();
+    else if(start==="review"){
+      const wp=amount(p,lang,level,started,false), sp=amount(p,lang,level,started,true);
+      const due=deck.stories(p,lang,level,started).due;
+      if(wp && !sp && !due.length)words("review");
+      else if(sp && !wp && !due.length)sceneReview();
+      else if(!wp && !sp && due.length===1)beginStory(due[0].scene);
+      else menu();
+    }
+    else menu();
+  }
+  window.Listening=Object.freeze({invite,open,dispose});
+})();

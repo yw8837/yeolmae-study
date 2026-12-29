@@ -49,6 +49,50 @@
     const clip=window.portableJamo?.[key] || window.letterSources?.ko[key];
     return clip ? new URL(clip,location.href).href : null;
   }
+  // Web Audio changes pitch if we simply turn down source.playbackRate.
+  // For short speech clips, splice matching waveform periods (WSOLA) and
+  // play the expanded buffer at its original sampling frequency.
+  function stretchSpeech(context,input,rate){
+    if(!(rate>=.6 && rate<1))return input;
+    const hz=input.sampleRate, n=input.length;
+    const hop=Math.round(.022*hz), fade=Math.round(.014*hz), radius=Math.round(.008*hz);
+    if(n<hop+fade || n>hz*12 || !input.getChannelData || !context.createBuffer)return input;
+    const frames=Math.round(n/rate), tracks=input.numberOfChannels;
+    const expanded=context.createBuffer(tracks,frames,hz);
+    const src=Array.from({length:tracks},(_,i)=>input.getChannelData(i));
+    const out=src.map((channel,i)=>expanded.getChannelData(i));
+    const stride=Math.max(1,Math.round(hz/8000));
+    for(let pos=0;pos<frames;pos+=hop){
+      const count=Math.min(hop+fade,frames-pos);
+      const center=Math.min(n-count,Math.round(pos*rate));
+      let pick=center;
+      if(pos && count>=fade){
+        const low=Math.max(0,center-radius),high=Math.min(n-count,center+radius);
+        const choose=(start,end,step)=>{
+          let best=-Infinity;
+          for(let candidate=start;candidate<=end;candidate+=step){
+            let prod=0,energy=1e-9;
+            for(let j=0;j<fade;j+=stride){
+              const a=out[0][pos+j],b=src[0][candidate+j];
+              prod+=a*b;
+              energy+=a*a+b*b;
+            }
+            const fit=2*prod/energy-.045*Math.abs(candidate-center)/radius;
+            if(fit>best){pick=candidate;best=fit;}
+          }
+        };
+        choose(low,high,stride);
+        if(stride>1)choose(Math.max(low,pick-stride),Math.min(high,pick+stride),1);
+      }
+      for(let c=0;c<tracks;c++){
+        const target=out[c],source=src[c];
+        const mix=pos?Math.min(fade,count):0;
+        for(let j=0;j<mix;j++)target[pos+j]+=(source[pick+j]-target[pos+j])*j/fade;
+        target.set(source.subarray(pick+mix,pick+count),pos+mix);
+      }
+    }
+    return expanded;
+  }
   function playLetter(button,lang="ko",sound=button.dataset.sound,options={}) {
     const uri=options.clip || clipFor(sound,lang,options.slow);
     if(!uri) return false;
@@ -125,7 +169,7 @@
         const buffer=await context.decodeAudioData(bytes);
         if(current!==job) return;
         const source=job.source=context.createBufferSource();
-        source.buffer=buffer;
+        source.buffer=stretchSpeech(context,buffer,options.rate);
         source.connect(context.destination);
         source.onended=done;
         source.start();
@@ -134,6 +178,10 @@
     }
     try {
       const audio=job.audio=new Audio(uri);
+      if(options.rate && options.rate!==1) {
+        audio.preservesPitch=true;
+        audio.playbackRate=options.rate;
+      }
       audio.onended=()=>{if(!job.fallback) done();};
       audio.onerror=fallback;
       audio.onplaying=()=>{
@@ -176,6 +224,11 @@
   }
   window.hangulAudio={play:playLetter,stop:stopLetter,demo,englishDemo,clipFor};
   class StudyLetters extends HTMLElement {
+    static get observedAttributes() {return ["data-completed"];}
+    attributeChangedCallback() {
+      const index=this.querySelector(".letter-index");
+      if(this.decks && index) index.outerHTML=this.indexMarkup(index.open);
+    }
     connectedCallback() {
       this.decks=window.studyLetters[this.dataset.code];
       this.deckIndex=Number(this.dataset.deck||0);
@@ -193,6 +246,16 @@
       this.onclick=event=>{
         const button=event.target.closest("button");
         if (!button) return;
+        if (button.hasAttribute("data-letter-group")) {
+          const [deck,group]=button.dataset.letterGroup.split("-").map(Number);
+          if(!this.decks[deck]?.groups[group]) return;
+          this.deckIndex=deck;
+          this.groupIndex=group;
+          this.showCards();
+          this.querySelector('[data-action="letterSound"]')?.focus({preventScroll:true});
+          this.closest(".letter-table")?.scrollIntoView({block:"start",behavior:"instant"});
+          return;
+        }
         if (button.hasAttribute("data-learn")) this.showCards();
         if (button.hasAttribute("data-recall")) {
           this.reverse=button.dataset.recall==="reverse";
@@ -210,7 +273,30 @@
     options(items,selected) {
       return items.map((item,i)=>`<option value="${i}" ${selected===i?"selected":""}>${item.name}</option>`).join("");
     }
+    indexMarkup(open=false) {
+      const completed=new Set((this.dataset.completed || "").split(/[,\s]+/).filter(key=>{
+        if(!/^(0|[1-9]\d*)-(0|[1-9]\d*)$/.test(key)) return false;
+        const [deck,group]=key.split("-").map(Number);
+        return Boolean(this.decks[deck]?.groups[group]);
+      }));
+      const total=this.decks.reduce((count,deck)=>count+deck.groups.length,0);
+      return `<details class="letter-index" ${open?"open":""}>
+        <summary><span>전체 글자 보기</span><small data-letter-index-total>${completed.size}/${total}묶음 완료</small></summary>
+        <p class="letter-index-note">배울 글자가 있는 줄을 눌러요. 마친 묶음에는 체크 표시가 있어요.</p>
+        <div class="letter-index-decks">${this.decks.map((deck,d)=>{
+          const count=deck.groups.filter((_,g)=>completed.has(d+"-"+g)).length;
+          return `<section aria-label="${deck.name} 묶음"><h3>${deck.name}<small>${count}/${deck.groups.length}묶음 완료</small></h3>
+            <ul>${deck.groups.map((group,g)=>{
+              const key=d+"-"+g,done=completed.has(key),current=d===this.deckIndex && g===this.groupIndex;
+              return `<li><button type="button" data-letter-group="${key}" data-complete="${done}" ${current?'aria-current="true"':""}>
+                <span class="letter-index-row"><strong>${group.name}</strong><span class="letter-index-state">${done?'<span aria-hidden="true">✓ </span>묶음 완료':"기록 전"}</span></span>
+                <span class="letter-index-glyphs" data-letter-index-glyphs lang="${this.dataset.code}">${group.cards.map(card=>card.glyph).join(" ")}</span>
+                <small>${group.cards.length}자${current?" · 지금 보는 묶음":""}</small></button></li>`;
+            }).join("")}</ul></section>`;
+        }).join("")}</div></details>`;
+    }
     showCards() {
+      const indexOpen=this.querySelector(".letter-index")?.open || false;
       const locale=this.dataset.code;
       const title=this.closest(".letter-table")?.querySelector("h2");
       if(title) {
@@ -226,7 +312,7 @@
           <button type="button" data-action="letterSound" data-sound="${card.word}" aria-label="${card.word} 듣기"><b lang="en">${card.word}</b><span>${card.meaning} · ${card.phoneme}</span></button>
         </div>`).join("")}</div>`:`<div class="letter-cards">${this.group.cards.map(card=>`<button type="button" data-action="letterSound" data-sound="${card.sound}" aria-label="${card.glyph} · ${card.reading} 듣기"><b lang="${locale}">${card.glyph}</b><span>${card.reading}</span>${locale==="ko"?"":`<small>${card.note}</small>`}</button>`).join("")}</div>`}
         <small>AI 합성 음성</small><p role="status" data-letter-status></p>
-        <div class="letter-actions"><button type="button" class="button secondary" data-recall="forward">글자 보고 ${locale==="ko"?"이름":locale==="ja"?"로마자":"읽기"} 맞히기</button><button type="button" class="button secondary" data-recall="reverse">${locale==="ko"?"이름":locale==="ja"?"로마자":"읽기"} 보고 글자 찾기</button></div>`;
+        <div class="letter-actions"><button type="button" class="button secondary" data-recall="forward">글자 보고 ${locale==="ko"?"이름":locale==="ja"?"로마자":"읽기"} 맞히기</button><button type="button" class="button secondary" data-recall="reverse">${locale==="ko"?"이름":locale==="ja"?"로마자":"읽기"} 보고 글자 찾기</button></div>${this.indexMarkup(indexOpen)}`;
     }
     ask() {
       stopLetter();
@@ -237,6 +323,7 @@
           this.insertAdjacentHTML("beforeend",'<details class="round-mistakes"><summary>내 답과 정답 비교</summary></details>');
           this.showCorrections(this.querySelector("details"),[...this.misses.values()].map(row=>({...row,recovered:true})));
         }
+        this.insertAdjacentHTML("beforeend",this.indexMarkup());
         this.querySelector("button").focus({preventScroll:true});
         this.closest(".letter-table")?.scrollIntoView({block:"start",behavior:"instant"});
         return;

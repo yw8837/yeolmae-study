@@ -28,21 +28,33 @@ def checks(suite, *, webkit=False):
         postcards = [PY, "tests/postcards-browser.py", "--webkit"]
         if live:
             postcards.append(LIVE)
-        commands.extend([words, delayed, postcards])
+        listening = [PY, "tests/listening-browser.py", "--webkit"]
+        if live:
+            listening.append(LIVE)
+        meaning = [PY, "tests/meaning-browser.py", "--webkit", "--lang", "ja"]
+        if live:
+            meaning.append(LIVE)
+        commands.extend([words, delayed, postcards, listening, meaning])
     return commands
 
 
 def standard_checks(suite):
+    if suite == "gallery":
+        # Screenshots are taken against the source with service workers blocked.
+        # This suite cannot replace a release or a deployed-asset check.
+        return [[PY,"tools/build_listening.py"], [PY,"tools/capture_gallery.py"],
+                [PY,"tests/listening-browser.py","--output","output/gallery/ear"],
+                [PY,"tests/meaning-browser.py","--output","output/gallery/story"]]
     if suite == "live":
         return [[PY, "tools/verify_deployment.py"], [PY, "tests/offline-update.py", LIVE], [PY, "tests/temporary-cards.py", LIVE], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/card-review.py", LIVE], [PY, "tests/starter-cards.py", LIVE], [PY, "tests/dictionary-entry.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
                 [PY, "tests/young-audio.py", LIVE], [PY, "tests/young-silent.py", LIVE], [PY, "tests/picture-cues.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/letters-return.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
                 [PY, "tests/hangul-audio.py", LIVE], [PY, "tests/trip-browser.py", LIVE], [PY, "tests/papers-browser.py", LIVE],
-                [PY, "tests/postcards-browser.py", LIVE], [PY, "tests/mini-browser.py", LIVE], [PY, "tests/signs-browser.py", LIVE],
+                [PY, "tests/listening-browser.py", LIVE], [PY, "tests/meaning-browser.py", LIVE], [PY, "tests/postcards-browser.py", LIVE], [PY, "tests/mini-browser.py", LIVE], [PY, "tests/signs-browser.py", LIVE],
                 [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE], [PY, "tests/spelling-browser.py", LIVE],
                 [PY, "tests/word-journey-browser.py", LIVE], [PY, "tests/course-sounds-browser.py", LIVE], [PY, "tests/sound-guide-browser.py", LIVE],
                 [PY, "tests/delayed-sentence.py", "--live"]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
-                ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("postcard-deck", "postcard-audio", "postcards", "mini", "cafe", "picnic", "sign-posts", "signs", "word-round", "word-pictures", "word-journey", "course-sounds", "word-sounds", "sound-pairs", "sound-guide")],
+                ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("listening-scenes", "listening-deck", "meaning", "listening", "postcard-deck", "postcard-audio", "postcards", "mini", "cafe", "picnic", "sign-posts", "signs", "word-round", "word-pictures", "word-journey", "course-sounds", "word-sounds", "sound-pairs", "sound-guide")],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
     if suite == "full":
         # Standalone QA programs. The two historical Aside REPL snippets are not Node tests.
@@ -53,11 +65,14 @@ def standard_checks(suite):
             if path.suffix in (".py",".cjs",".mjs"):
                 commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
         commands.extend([[PY, "tests/course-sounds-browser.py", PORTABLE], [PY, "tests/sound-guide-browser.py", PORTABLE], [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tools/check_profile_recall.py"]])
-        commands.extend([[PY, "tests/postcards-browser.py", PORTABLE], [PY, "tests/spelling-browser.py", PORTABLE], [PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
+        commands.extend([[PY, "tests/meaning-browser.py", PORTABLE, "--lang", "ko"], [PY, "tests/listening-browser.py", PORTABLE], [PY, "tests/postcards-browser.py", PORTABLE], [PY, "tests/spelling-browser.py", PORTABLE], [PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
                          [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"], [PY, "tests/young-silent.py", PORTABLE], [PY, "tests/picture-cues.py", PORTABLE], [PY, "tests/card-review.py", PORTABLE],
                          [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/offline-update.py", "--interrupted"]])
         return commands
     if suite in ("all", "round"):
+        commands.extend([["node", "tests/speech-tempo.cjs"], ["node", "tests/listen-storage.cjs"], ["node", "tests/listening-deck.cjs"],
+                         [PY, "tests/listening-browser.py"], [PY, "tests/listening-browser.py", PORTABLE],
+                         [PY, "tests/meaning-browser.py"], [PY, "tests/meaning-browser.py", PORTABLE, "--lang", "ko"]])
         commands.extend([["node", "tests/postcard-deck.cjs"], ["node", "tests/postcard-audio.cjs"],
                          ["node", "tests/postcard-storage.cjs"], [PY, "tests/postcards-browser.py"],
                          [PY, "tests/postcards-browser.py", PORTABLE]])
@@ -78,7 +93,7 @@ def standard_checks(suite):
         commands.extend([[PY, "tests/share-preview.py"], [PY, "tests/mobile-sounds.py"], [PY, "tests/study-desk.py"], [PY, "tests/return-browser.py"],
                          [PY, "tests/card-review.py"], [PY,"tests/card-review.py",PORTABLE], [PY, "tests/lobby-browser.py"], ["node", "tests/graded-vocab.cjs"], [PY, "tests/graded-vocab-browser.py"],
                          [PY, "tests/graded-vocab-browser.py", PORTABLE],
-                         ["node", "tests/trip.cjs"], [PY, "tests/trip-browser.py"],
+                         ["node", "tests/trip.cjs"], [PY, "tests/trip-browser.py"], [PY, "tests/trip-guide-browser.py"], [PY, "tests/letter-index-browser.py"],
                          [PY, "tests/hangul-audio.py"], [PY, "tests/picture-cards-browser.py"], [PY, "tests/basics-transfer.py", "--portable"],
                          [PY, "tests/letters-browser.py"], [PY, "tests/letters-return.py"]])
     if suite in ("all", "pathways"):
@@ -120,13 +135,13 @@ def wait_for_memory():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("full", "all", "round", "pathways", "live"), default="all")
+    parser.add_argument("--suite", choices=("full", "all", "round", "pathways", "live", "gallery"), default="all")
     parser.add_argument("--jobs", type=int, choices=(1, 2, 3), default=3,
                         help="Concurrent checks for the full suite only. Use 1 on a busy machine.")
     parser.add_argument("--wait-for-memory", action="store_true",
                         help="On Windows with --jobs 1, wait for memory before launching a check.")
     parser.add_argument("--webkit", action="store_true",
-                        help="Also check the word round and delayed recall in WebKit (full/live).")
+                        help="Also check word recall, postcards and listening in WebKit (full/live).")
     args = parser.parse_args()
     if args.webkit and args.suite not in ("full", "live"):
         parser.error("--webkit requires --suite full or --suite live")

@@ -151,6 +151,52 @@
     Object.entries(value).every(([lang,spots]) => languages.includes(lang) && plain(spots) &&
       Object.keys(spots).length <= 48 && Object.entries(spots).every(([spot,day]) =>
         /^(?:[0-9]|[1-3][0-9]|4[0-7])$/.test(spot) && validPostcardDay(day))));
+  function listenBand(band) {
+    const match=/^(phrases-)?(ko|en|ja)(0|[1-9]\d*)$/.exec(band), api=window.GradedVocab;
+    if(!match || !languages.includes(match[2]) || !api?.labels?.[match[2]]?.[Number(match[3])]) return null;
+    return {lang:match[2],level:Number(match[3]),phrases:!!match[1]};
+  }
+  function validListenId(id,band) {
+    const tier=listenBand(band), api=window.GradedVocab;
+    if(!tier || typeof id!=="string") return false;
+    if(tier.phrases) {
+      const phrase=/^phrase-(ko|en|ja)(0|[1-9]\d*)-([0-2])([0-2])$/.exec(id);
+      const source=tier.lang==="ko"?tier.level:tier.lang==="ja"?tier.level%5:tier.level<=6?tier.level:tier.level-6;
+      // Phrase backups are independent of loaded lesson/media assets. New
+      // submissions additionally require ListeningDeck.sentence below.
+      return !!phrase && phrase[1]===tier.lang && Number(phrase[2])===source;
+    }
+    if(!/^(?:ko|en|ja|learn-ko)\/[^\u0000-\u001f]{1,140}$/u.test(id)) return false;
+    const prefix=tier.lang==="ko" && tier.level>=api.coreLevels.ko ? "learn-ko" : tier.lang;
+    if(!id.startsWith(prefix+"/")) return false;
+    const entry=api.getEntry(id);
+    // A backup can open before its vocabulary script. Validate against the full
+    // band once loaded; never discard a legitimate unloaded band's local work.
+    return entry ? entry.band===band : !api.deck(tier.lang,tier.level);
+  }
+  const storyOption=n=>Number.isInteger(n) && n>=0 && n<3;
+  const validStoryChecks=value=>value===undefined || (plain(value) &&
+    Object.entries(value).every(([key,attempt])=>{
+      const match=/^((?:ko|en|ja)(?:0|[1-9]\d*))-[0-2]$/.exec(key);
+      return match && listenBand(match[1]) && plain(attempt) &&
+        Object.keys(attempt).every(k=>["day","pick","slot"].includes(k)) &&
+        validPostcardDay(attempt.day) && storyOption(attempt.pick) &&
+        (attempt.slot===undefined || storyOption(attempt.slot));
+    }));
+  const validListenPractice = value => value === undefined || (plain(value) &&
+    Object.entries(value).every(([band,record]) => listenBand(band) && plain(record) &&
+      Object.keys(record).length===3+Number(listenBand(band).phrases && record.solved!==undefined) &&
+      validCount(record.serial) && record.serial>0 && plain(record.last) && Object.keys(record.last).length===4 &&
+      validPostcardDay(record.last.day) && Array.isArray(record.last.ids) && record.last.ids.length>=1 &&
+      record.last.ids.length<=(listenBand(band).phrases?3:5) &&
+      new Set(record.last.ids).size===record.last.ids.length && Array.from(record.last.ids).every(id=>validListenId(id,band)) &&
+      validCount(record.last.hits) && validCount(record.last.heard) && record.last.heard>=1 &&
+      record.last.hits<=record.last.heard && record.last.heard<=record.last.ids.length &&
+      plain(record.pending) && Object.keys(record.pending).length<=30 &&
+      Object.entries(record.pending).every(([id,day])=>validListenId(id,band) && validPostcardDay(day)) &&
+      (record.solved===undefined || (listenBand(band).phrases && Array.isArray(record.solved) && record.solved.length<=9 &&
+        new Set(record.solved).size===record.solved.length && Array.from(record.solved).every(id=>
+          validListenId(id,band) && !Object.hasOwn(record.pending,id))))));
   const paperKey = (course,level,form) => course + ":" + level + ":" + form;
   const validPaperAttempt = a => plain(a) && dateKey(a.day) &&
     [a.score,a.answered,a.total].every(validCount) && a.answered > 0 && a.score <= a.answered && a.answered <= a.total;
@@ -295,6 +341,7 @@
         (p.picnicDays !== undefined && (!Array.isArray(p.picnicDays) || !p.picnicDays.every(dateKey) ||
           new Set(p.picnicDays).size !== p.picnicDays.length)) ||
         !validPostcards(p.postcards) || !validPostcardRecall(p.postcardRecall) ||
+        !validListenPractice(p.listenPractice) || !validStoryChecks(p.storyChecks) ||
         (p.cafePractice !== undefined && (!plain(p.cafePractice) || !dateKey(p.cafePractice.day) ||
           !validCount(p.cafePractice.lesson) || p.cafePractice.lesson >= 6 || Object.keys(p.cafePractice).length !== 2)) ||
         (p.cafeHistory !== undefined && !window.Cafe.valid(p.cafeHistory)) ||
@@ -1247,6 +1294,7 @@
       !!p.picnicDays?.length || !!p.cafePractice || !!Object.keys(p.cafeHistory || {}).length || !!Object.keys(p.signTrips || {}).length ||
       Object.values(p.postcards || {}).some(cards=>Object.keys(cards).length) ||
       Object.values(p.postcardRecall || {}).some(spots=>Object.keys(spots).length) ||
+      !!Object.keys(p.listenPractice || {}).length || !!Object.keys(p.storyChecks || {}).length ||
       !!p.wordMemory?.records?.length || !!p.pictureCards || !!p.trips || !!Object.keys(p.gradedVocab?.runs || {}).length ||
       [p,...Object.values(p.languageStates || {})]
         .some(s => s.run || s.result || s.wordDraft?.text);
@@ -1450,8 +1498,33 @@
     today: () => date(),
     refreshMini: () => render(),
     finishMini: (owner,kind,data) => change(p => {
-      if(p !== owner || !["lobby","graded"].includes(view)) return {ok:false};
+      if(p !== owner || !(["listen","story"].includes(kind)?["lobby","graded","review"]:["lobby","graded"]).includes(view)) return {ok:false};
       const day=date();
+      let listenKey;
+      if(kind==="story"){
+        if(!plain(data) || !languages.includes(data.lang) || data.lang!==p.studyLang ||
+          !Number.isInteger(data.level) || window.GradedVocab?.levelFor(p,data.lang)!==data.level ||
+          !validPostcardDay(data.day) || data.day!==day ||
+          !storyOption(data.scene) || !storyOption(data.pick) || !storyOption(data.slot))return {ok:false};
+        const story=window.ListeningDeck?.stories?.(p,data.lang,data.level,day).list[data.scene];
+        if(!story?.question || story.attempt?.day>=day)return {ok:false};
+        listenKey=story.key;
+      }
+      if(kind==="listen") {
+        const api=window.GradedVocab;
+        if(!plain(data) || !languages.includes(data.lang) || data.lang!==p.studyLang || !Number.isInteger(data.level) ||
+          !api?.labels[data.lang]?.[data.level] || api.levelFor(p,data.lang)!==data.level ||
+          !validPostcardDay(data.day) || data.day!==day || !validCount(data.serial) || data.serial>=Number.MAX_SAFE_INTEGER ||
+          !Array.isArray(data.rows) || data.rows.length<1 || data.rows.length>5) return {ok:false};
+        const phrases=data.rows.some(row=>typeof row?.id==="string" && row.id.startsWith("phrase-"));
+        listenKey=(phrases?"phrases-":"")+data.lang+data.level;
+        if((p.listenPractice?.[listenKey]?.serial || 0)!==data.serial || data.rows.length>(phrases?3:5) ||
+          !Array.from(data.rows).every(row=>plain(row) && typeof row.id==="string" &&
+            (phrases ? validListenId(row.id,listenKey) && plain(window.ListeningDeck?.sentence?.(data.lang,data.level,row.id)) :
+              api.getEntry(row.id)?.band===data.lang+data.level) && ["hit","miss","read"].includes(row.answer)) ||
+          new Set(data.rows.map(row=>row.id)).size!==data.rows.length ||
+          !data.rows.some(row=>row.answer!=="read")) return {ok:false};
+      }
       if(["postcard","postcardRecall"].includes(kind) && (!plain(data) || !languages.includes(data.lang) || data.lang!==p.studyLang ||
         !Number.isInteger(data.index) || data.index<0 || data.index>=12 ||
         !validPostcardDay(data.day) || data.day!==day)) return {ok:false};
@@ -1461,14 +1534,35 @@
       if(kind==="postcardRecall" && (!Number.isInteger(data.spot) || data.spot<0 || data.spot>=4 ||
         typeof data.correct!=="boolean" || !validPostcardDay(data.due) || data.due>=day ||
         p.postcardRecall?.[data.lang]?.[4*data.index+data.spot]!==data.due)) return {ok:false};
-      const {days,picnicDays,cafePractice,cafeHistory,signTrips,postcards,postcardRecall}=p;
+      const {days,picnicDays,cafePractice,cafeHistory,signTrips,postcards,postcardRecall,listenPractice,storyChecks}=p;
       // Retry a failed write under the existing Web Lock only when the saved
       // profile is unchanged. A failed initial read never sets failedWriteBase.
-      if(["signs","cafe","postcard","postcardRecall"].includes(kind) && !writable && failedWriteBase && failedWriteBase===raw) {
+      if(["signs","cafe","postcard","postcardRecall","listen","story"].includes(kind) && !writable && failedWriteBase && failedWriteBase===raw) {
         try { writable=localStorage.getItem(KEY)===failedWriteBase; } catch { /* still unavailable */ }
       }
       // Completing a scene counts as participation only. Keep recall scheduling and scores intact.
-      if(kind==="picnic" && p.studyLang==="ko" && window.GradedVocab.levelFor(p,"ko")===0) {
+      if(kind==="story"){
+        p.storyChecks={...storyChecks,[listenKey]:{day,pick:data.pick,slot:data.slot}};
+      } else if(kind==="listen") {
+        const band=listenKey, pending={...listenPractice?.[band]?.pending};
+        const phrases=band.startsWith("phrases-"), solved=new Set(listenPractice?.[band]?.solved || []);
+        for(const row of data.rows) {
+          if(row.answer==="miss") {
+            pending[row.id]=day;
+            if(phrases) solved.delete(row.id);
+          } else if(row.answer==="hit") {
+            if(pending[row.id]<day) delete pending[row.id];
+            if(phrases && !Object.hasOwn(pending,row.id)) solved.add(row.id);
+          }
+        }
+        // Stable date sorting keeps the oldest 30; existing entries win ties
+        // over newly appended misses from the same local calendar day.
+        const oldest=Object.entries(pending).sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0).slice(0,30);
+        p.listenPractice={...listenPractice,[band]:{serial:data.serial+1,
+          last:{day,ids:data.rows.map(row=>row.id),hits:data.rows.filter(row=>row.answer==="hit").length,
+            heard:data.rows.filter(row=>row.answer!=="read").length},pending:Object.fromEntries(oldest),
+          ...(phrases?{solved:[...solved].slice(0,9)}:{})}};
+      } else if(kind==="picnic" && p.studyLang==="ko" && window.GradedVocab.levelFor(p,"ko")===0) {
         if(!picnicDays?.includes(day)) p.picnicDays=[...(picnicDays || []),day];
       } else if(kind==="cafe" && p.studyLang==="en" && validCount(data?.lesson) && data.lesson<6) {
         const {lesson,review}=data;
@@ -1519,6 +1613,10 @@
         else delete p.postcards;
         if(postcardRecall) p.postcardRecall=postcardRecall;
         else delete p.postcardRecall;
+        if(storyChecks) p.storyChecks=storyChecks;
+        else delete p.storyChecks;
+        if(listenPractice) p.listenPractice=listenPractice;
+        else delete p.listenPractice;
       }};
     },false).then(result=>({...result,earned:owner?.picnicDays?.length || 0})),
     stopYoungAudio,
@@ -2277,7 +2375,7 @@
       u.lang = locale;
       if(onStart) u.onstart=onStart;
       if(ended) u.onend=ended;
-      u.rate = young || rate === 0.72 ? 0.72 : rate === 0.84 ? 0.84 : 0.92;
+      u.rate = rate === 0.65 ? 0.65 : young || rate === 0.72 ? 0.72 : rate === 0.84 ? 0.84 : 0.92;
       if (navigator.onLine === false) {
         // Prefer an installed voice offline, retaining the system fallback if
         // voices are not yet available or no matching local language exists.

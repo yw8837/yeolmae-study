@@ -1,0 +1,469 @@
+"""Real UI + audio with disposable local profiles only, including the offline HTML edition."""
+import argparse
+from contextlib import nullcontext
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import re
+
+from playwright.sync_api import expect, sync_playwright
+from browser import BROWSER_CHANNEL, KEY, check_listening_covers, choose_language, serving, wait_until
+
+START = datetime(2026, 12, 15, 3, tzinfo=timezone.utc)
+OBSERVE = """window.hearEnded=[];window.hearPlaying=[];
+const oldPlay=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+  const uri=this.src;
+  const info=()=>({file:uri.startsWith('data:')?Object.keys(window.portablePhraseSounds || {}).find(
+    id=>window.portablePhraseSounds[id]===uri)||"inline":new URL(uri).pathname.split('/').pop().split('.')[0],
+    speed:this.playbackRate, pitch:this.preservesPitch});
+  this.addEventListener("playing",()=>hearPlaying.push(info()),{once:true});
+  this.addEventListener("ended",()=>hearEnded.push(info()),{once:true});
+  return oldPlay.call(this);
+};"""
+
+
+def scenario(browser, url, lang, width, height, theme, dest, full=False):
+    ctx = browser.new_context(viewport={"width": width, "height": height}, has_touch=True,
+                              is_mobile=True, reduced_motion="reduce", service_workers="block",
+                              color_scheme=theme, locale="ko-KR", timezone_id="Asia/Seoul")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda ex: errors.append(str(ex)))
+    page.set_default_timeout(13500)
+    page.clock.set_fixed_time(START)
+    page.add_init_script(OBSERVE)
+    page.goto(url, wait_until="domcontentloaded", timeout=60000)
+    f = page.locator
+    choose_language(page, lang)
+    expect(f('[data-listen-start="shelf"]')).to_be_visible()
+
+    def snap(name):
+        if dest:
+            page.evaluate("document.fonts.ready")
+            page.screenshot(path=dest / f"{name}-{lang}-{width}.png", animations="disabled")
+
+    def profile():
+        return page.evaluate("""key=>{
+          const db=JSON.parse(localStorage.getItem(key));
+          return db?.profiles.find(p=>p.id===db.active) || db?.profiles[0] || {};
+        }""", KEY)
+
+    def geometry():
+        bad = page.evaluate("""()=>{
+          const d=document.querySelector('.listening[open]');
+          if(!d || d.scrollWidth>d.clientWidth+1 || document.documentElement.scrollWidth>innerWidth+1)
+            return ['document',innerWidth,d?.scrollWidth,document.documentElement.scrollWidth];
+          const s=d.querySelector('.ear-sheet');
+          if(s.scrollWidth>s.clientWidth+1)return ['sheet',s.scrollWidth,s.clientWidth];
+          const errors=[];
+          for(const b of d.querySelectorAll('button:not([hidden]),summary')){
+            const r=b.getBoundingClientRect();
+            if(r.width && (r.height<43.9 || r.width<43.9 || r.left<-.5 || r.right>innerWidth+.5))
+              errors.push([b.outerHTML.slice(0,110),r.toJSON()]);
+          }
+          return errors;
+        }""")
+        assert not bad, (lang, width, bad)
+
+    def op(name):
+        return f('.listening [data-ear="'+name+'"]')
+
+    def tap(name):
+        if name in ("exit", "menu") and op(name).count()>1:
+            f('.ear-actions [data-ear="'+name+'"]').tap()
+        else:
+            op(name).tap()
+
+    def hear(key, speed=None):
+        assert not errors, errors
+        wait_until(page, """([id,speed])=>hearEnded.some(e=>e.file===id &&
+          (speed===null || Math.abs(e.speed-speed)<0.005))""", arg=[key, speed], timeout=16.5)
+        if speed and speed != 1:
+            assert page.evaluate("hearEnded.at(-1).pitch!==false")
+
+    def tiles(parts):
+        for part in parts:
+            f(".ear-bank button").filter(has_text=re.compile("^"+re.escape(part)+"$")).tap()
+
+    def phrase(n=0, group=0):
+        return page.evaluate("([l,g,n])=>ListeningScenes[l][0][g].lines[n]", [lang, group, n])
+
+    def closed():
+        page.keyboard.press("Escape")
+        expect(f("dialog.listening")).to_have_count(0)
+
+    def home():
+        f('[data-listen-start="shelf"]').tap()
+        expect(f(".ear-hello")).to_be_visible()
+        expect(op("scene")).to_have_count(3)
+        check_listening_covers(page)
+        geometry()
+
+    def done(needle):
+        expect(f('.ear-sheet[data-screen="result"]')).to_be_visible()
+        expect(f(".ear-cheer h2")).to_contain_text(needle)
+        geometry()
+
+    def check():
+        expect(op("check")).to_be_enabled(timeout=14000)
+        tap("check")
+        expect(f('.ear-sheet[data-screen="feedback"]')).to_be_visible()
+        geometry()
+
+    try:
+        base = profile()
+        snap("front")
+        home()
+        snap("menu")
+        assert not page.evaluate("hearPlaying.length")
+        expect(op("auto")).to_have_attribute("aria-checked","true")
+        tap("auto")
+        expect(op("auto")).to_have_attribute("aria-checked","false")
+        tap("words")
+        expect(f(".ear-glance button")).to_have_count(3 if lang=="ko" else 5)
+        geometry()
+        snap("preview")
+        tap("ask")
+        expect(op("choice")).to_have_count(3)
+        expect(op("check")).to_be_disabled()
+        geometry()
+        # Quiet mode is local to the browser tab. A manual play never changes the setting.
+        expect(f(".ear-note")).to_contain_text("듣기를 누르면")
+        assert not page.evaluate("hearPlaying.length")
+        tap("play")
+        wait_until(page, "hearEnded.length>0", timeout=15.5)
+        expect(op("auto")).to_have_attribute("aria-checked","false")
+        if lang=="ko":
+            expect(f(".ear-option .picnic-picture")).to_have_count(3)
+        op("choice").first.tap()
+        expect(op("check")).to_be_enabled()
+        snap("word")
+        if lang=="ko":
+            expect(op("read")).to_contain_text("그림 힌트")
+            tap("read")
+            expect(f(".ear-hint-picture .picnic-picture")).to_be_visible()
+            expect(f(".listening h2")).to_have_text("같은 그림을 찾아요")
+            geometry()
+            snap("hint")
+        closed()
+        assert profile().get("listenPractice")==base.get("listenPractice")
+        assert profile().get("gradedVocab")==base.get("gradedVocab")
+
+        home()
+        expect(op("auto")).to_have_attribute("aria-checked","false")
+        tap("auto")
+        expect(op("auto")).to_have_attribute("aria-checked","true")
+        op("scene").first.tap()
+        target = phrase()
+        first = f"phrase-{lang}0-00"
+        hear(first,1)
+        assert not f(".ear-help").is_visible()
+        expect(f(".ear-tip")).to_have_count(0)
+        expect(f(".ear-term")).to_have_count(0)
+        geometry()
+        snap("question")
+        tap("slow")
+        hear(first,.76)
+        # Removing an earlier chip must not clear the others.
+        tiles(target["parts"][:2])
+        op("remove").first.tap()
+        assert op("remove").count()==1
+        assert op("remove").inner_text()==target["parts"][1]
+        op("remove").tap()
+        order = op("tile").all_text_contents()
+        # Replace only the first chunk. The unchanged rest must remain unmarked.
+        tiles([target["extra"][0],*target["parts"][1:]])
+        geometry()
+        snap("arranged")
+        check()
+        expect(f(".ear-diff mark")).to_have_count(2)
+        assert f(".ear-diff mark").all_text_contents()==[target["extra"][0],target["parts"][0]]
+        expect(f(".ear-tip")).to_have_text(target["tip"])
+        snap("feedback")
+        tap("next")
+        second = phrase(1)
+        hear(f"phrase-{lang}0-01")
+        tap("type")
+        answer = second.get("display") or "".join(second["parts"])
+        f("#ear-input").fill(answer)
+        tap("type")
+        tap("type")
+        expect(f("#ear-input")).to_have_value(answer)
+        check()
+        expect(f(".ear-diff")).to_have_count(0)
+        tap("next")
+        third = phrase(2)
+        hear(f"phrase-{lang}0-02")
+        tap("type")
+        tap("read")
+        expect(f(".ear-help")).to_contain_text(third["gloss"])
+        tiles(third["parts"])
+        check()
+        expect(op("next")).to_be_enabled()
+        assert profile()["listenPractice"]["phrases-"+lang+"0"]["serial"]==1
+        tap("next")
+        done("1 / 2")
+        first_result = profile()
+        band = "phrases-"+lang+"0"
+        record = first_result["listenPractice"][band]
+        assert record["serial"]==1 and record["last"]["heard"]==2 and record["last"]["hits"]==1
+        assert len(record["solved"])==1 and set(record["pending"])=={first}
+        assert first_result.get("gradedVocab")==base.get("gradedVocab")
+        snap("result")
+        if full:
+            # A lesson can be replayed in order without altering its grade.
+            initial_count=page.evaluate("hearEnded.length")
+            tap("sequence")
+            expect(op("sequence")).to_have_attribute("aria-pressed","true")
+            caption = target.get("display") or "".join(target["parts"])
+            expect(f(".ear-caption")).to_have_text(caption)
+            snap("together")
+            expect(op("sequence")).to_have_attribute("aria-pressed","false",timeout=28000)
+            assert page.evaluate("n=>hearEnded.slice(n).map(x=>x.file)",initial_count)==[
+                f"phrase-{lang}0-0{j}" for j in range(3)]
+            assert profile()["listenPractice"][band]==record
+            tap("sequence")
+            tap("sequence")
+            expect(op("sequence")).to_have_attribute("aria-pressed","false")
+            expect(f(".ear-caption")).to_be_hidden()
+        tap("retry")
+        expect(f(".ear-position")).to_contain_text("1 / 1")
+        assert op("tile").all_text_contents()!=order
+        tiles(target["parts"])
+        check()
+        expect(f(".ear-cheer")).to_contain_text("이번엔")
+        tap("next")
+        done("1 / 2")
+        expect(f(".ear-result-list")).to_contain_text("다시 맞힘")
+        expect(op("retry")).to_have_count(0)
+        expect(op("next-scene")).to_contain_text(page.evaluate("l=>ListeningScenes[l][0][1].title",lang))
+        assert profile()["listenPractice"][band]==record
+        snap("retry")
+        tap("exit")
+        home()
+        expect(op("scene-review")).to_have_count(0)
+        closed()
+        page.clock.set_fixed_time(START+timedelta(days=1))
+        page.reload(wait_until="domcontentloaded",timeout=60000)
+        expect(f('[data-listen-start="shelf"]')).to_contain_text("놓친 소리 1개")
+        home()
+        expect(op("scene-review")).to_contain_text("문장 1개")
+        snap("tomorrow")
+        tap("scene-review")
+        hear(first)
+        tiles(target["parts"])
+        check()
+        tap("next")
+        done("1 / 1")
+        expect(op("sequence")).to_have_count(0)
+        later = profile()["listenPractice"][band]
+        assert not later["pending"] and first in later["solved"] and later["serial"]==2
+        assert record["last"]["day"]!=later["last"]["day"]
+        tap("exit")
+        if full:
+            word_round(page, lang, profile, home, op, tap, check, done, closed, geometry, snap)
+        if full and lang=="ja":
+            extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, closed, geometry, snap, band)
+        assert not errors, errors
+        print("LISTEN_UI_OK",lang,width,theme,"guide, real playback, slow, compare, retry, next day",flush=True)
+    except Exception:
+        snap("failed")
+        print(f("body").inner_text()[-550:],errors[-3:],flush=True)
+        raise
+    finally:
+        ctx.close()
+
+
+def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry, snap):
+    """The first sound result is immutable. Tomorrow's turn is a fresh check."""
+    f=page.locator
+    young=lang=="ko"
+    size=3 if young else 5
+    band=lang+"0"
+    if young:
+        # Start from the real toddler vocabulary round rather than a seeded score.
+        f("#trial-round .primary").tap()
+        expect(f(".graded-definition")).to_be_visible(timeout=18000)
+        def graded(op, answer=None):
+            control=f(f'[data-graded="{op}"]:visible').first if answer is None else f(f'[data-graded="answer"][data-value="{answer}"]')
+            before=page.evaluate("key=>localStorage.getItem(key)", KEY)
+            control.tap()
+            wait_until(page, "([key,before])=>localStorage.getItem(key)!==before",arg=[KEY,before])
+        for _ in range(size):
+            graded("next")
+        for _ in range(size):
+            expect(f(".graded-emoji")).to_have_count(3)
+            target=page.evaluate("p=>{const r=GradedVocab.current(p,'ko');return r.queue[r.pos]}",profile())
+            graded("answer",target)
+            graded("next")
+        expect(f(".graded-recap li")).to_have_count(3)
+        terms=page.evaluate("p=>ListeningDeck.finished(p,'ko').map(x=>x.term)",profile())
+        start=f('[data-listen-start="round"]')
+        expect(start).to_contain_text("그림")
+        snap("after")
+        start.tap()
+    else:
+        home()
+        tap("words")
+        expect(f(".ear-glance strong")).to_have_count(size)
+        terms=f(".ear-glance strong").all_text_contents()
+        tap("ask")
+    assert len(terms)==len(set(terms))==size
+    before=profile()
+    keys=page.evaluate("""([lang,terms])=>terms.map(term=>{
+      const e=GradedVocab.deck(lang,0).find(x=>x.term===term);
+      return {label:lang==="ko"?term:e.meaning,id:e.id};
+    })""",[lang,terms])
+
+    def choose(i, miss=False):
+        expect(op("choice")).to_have_count(3)
+        choices=op("choice").evaluate_all("els=>els.map(e=>e.getAttribute('aria-label')||e.textContent.trim())")
+        assert len(set(choices))==3, choices
+        correct=choices.index(keys[i]["label"])
+        op("choice").nth((correct+1)%3 if miss else correct).tap()
+        check()
+        expect(f(".ear-term strong").first).to_have_text(terms[i])
+        if miss:
+            expect(f(".ear-term")).to_have_count(2)
+            expect(f(".ear-term").last).to_contain_text("내가 고른 말")
+            snap("word-difference")
+        tap("next")
+        return correct
+
+    first=choose(0, True)
+    for index in range(1,size):
+        choose(index)
+    score=f"{size-1} / {size}"
+    done(score)
+    snap("word-result")
+    record=profile()["listenPractice"][band]
+    assert record["last"]["ids"]==[key["id"] for key in keys]
+    assert record["last"]["hits"]==size-1 and record["last"]["heard"]==size
+    assert record["serial"]==1 and list(record["pending"])==[keys[0]["id"]]
+    assert profile().get("gradedVocab")==before.get("gradedVocab")
+    tap("retry")
+    expect(f(".ear-position")).to_contain_text("1 / 1")
+    assert choose(0)!=first
+    done(score)
+    expect(f(".ear-result-list")).to_contain_text("다시 맞힘")
+    expect(op("retry")).to_have_count(0)
+    assert profile()["listenPractice"][band]==record
+    tap("more")
+    expect(f(".ear-glance strong")).to_have_count(size)
+    assert set(terms).isdisjoint(f(".ear-glance strong").all_text_contents())
+    geometry()
+    closed()
+    if young:
+        expect(f('[data-listen-start="next"]')).to_contain_text("문장")
+        f(".wordmark").first.tap()
+    home()
+    expect(op("word-review")).to_have_count(0)
+    closed()
+    page.clock.set_fixed_time(START+timedelta(days=2))
+    page.reload(wait_until="domcontentloaded",timeout=60000)
+    home()
+    expect(op("word-review")).to_contain_text("단어 1개")
+    tap("word-review")
+    expect(f(".ear-position")).to_contain_text("1 / 1")
+    choose(0)
+    done("1 / 1")
+    later=profile()["listenPractice"][band]
+    assert later["serial"]==2 and not later["pending"] and later["last"]["ids"]==[keys[0]["id"]]
+    assert later["last"]["day"]!=record["last"]["day"]
+    tap("exit")
+    print("HEARD_WORDS_OK",band,size,"miss, single retry, new set, next-day retest",flush=True)
+
+
+def extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, closed, geometry, snap, band):
+    f = page.locator
+    original = profile()
+    home()
+    op("scene").nth(1).tap()
+    info = phrase(0,1)
+    wait_until(page, "hearEnded.at(-1)?.file==='phrase-ja0-10'")
+    tap("type")
+    f("#ear-input").fill("<img src=x onerror=alert(1)>")
+    check()
+    expect(f(".ear-diff img")).to_have_count(0)
+    expect(f(".ear-diff")).to_contain_text("<img")
+    tap("next")
+    tap("type")
+    tap("read")
+    tiles(phrase(1,1)["parts"])
+    check()
+    tap("next")
+    tap("read")
+    tiles(phrase(2,1)["parts"])
+    page.evaluate("""key=>{
+      window.oldSet=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,value){
+        if(k===key)throw new DOMException('test','QuotaExceededError');
+        return oldSet.call(this,k,value);
+      };
+    }""", KEY)
+    check()
+    tap("next")
+    done("0 / 1")
+    expect(op("save")).to_be_visible()
+    assert profile()["listenPractice"]==original["listenPractice"]
+    tap("retry")
+    tiles(info["parts"])
+    check()
+    tap("next")
+    page.evaluate("Storage.prototype.setItem=oldSet")
+    tap("save")
+    done("0 / 1")
+    expect(op("save")).to_have_count(0)
+    record=profile()["listenPractice"][band]
+    assert record["last"]["hits"]==0 and record["serial"]==3 and list(record["pending"])==["phrase-ja0-10"]
+    tap("exit")
+    home()
+    # Simulate a device without a working decoder or speech engine.
+    page.evaluate("""()=>{
+      window.oldMedia=window.WordSounds;
+      window.WordSounds={stop:()=>{},play:(actions,entry,opts)=>opts.failed()};
+    }""")
+    op("scene").nth(2).tap()
+    for i in range(3):
+        expect(f(".ear-note")).to_contain_text("소리가 안 나요")
+        tiles(phrase(i,2)["parts"])
+        expect(op("check")).to_be_disabled()
+        tap("read")
+        check()
+        tap("next")
+    done("글로 연습")
+    assert profile()["listenPractice"][band]==record
+    tap("exit")
+    page.evaluate("window.WordSounds=oldMedia")
+    # N1 mixed kanji and kana; no meaning or written reading appears before help.
+    page.select_option("#desk-level","4")
+    expect(f("#desk-level")).to_have_value("4")
+    home()
+    op("scene").first.tap()
+    expect(f(".ear-bank ruby")).to_have_count(0)
+    tap("kana")
+    expect(f(".ear-bank ruby").first).to_be_visible()
+    geometry()
+    snap("n1")
+    tap("type")
+    f("#ear-input").fill(page.evaluate("ListeningScenes.ja[4][0].lines[0].kana.slice(0,-2).join('')"))
+    check()
+    expect(f(".ear-diff")).to_have_count(0)
+    expect(f(".ear-reading")).to_be_visible()
+    closed()
+    assert "phrases-ja4" not in profile()["listenPractice"]
+
+
+if __name__ == "__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("url",nargs="?")
+    parser.add_argument("--webkit",action="store_true")
+    parser.add_argument("--output",type=Path)
+    args=parser.parse_args()
+    if args.output:
+        args.output.mkdir(parents=True,exist_ok=True)
+    with (nullcontext(args.url) if args.url else serving()) as url, sync_playwright() as pw:
+        client=pw.webkit.launch() if args.webkit else pw.chromium.launch(channel=BROWSER_CHANNEL)
+        for settings in [("ko",320,568,"light"),("ja",390,844,"dark"),("en",412,915,"light")]:
+            scenario(client,url,*settings,dest=args.output,full=not args.url and not args.webkit)
+        client.close()

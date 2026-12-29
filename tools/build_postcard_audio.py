@@ -83,8 +83,8 @@ def sources():
     return lookup
 
 
-def start_model(wait_seconds):
-    memory_room(wait_seconds=wait_seconds)
+def start_model(wait_seconds, *, low_memory=False):
+    memory_room(commit=3584 if low_memory else 3072, wait_seconds=wait_seconds)
     # Avoid __pycache__ writes beside the read-only supplied helper.
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(HELPER))
@@ -97,6 +97,8 @@ def start_model(wait_seconds):
     options.inter_op_num_threads = 1
     options.enable_cpu_mem_arena = False
     options.enable_mem_pattern = False
+    if low_memory:
+        options.add_session_config_entry('session.disable_prepacking', '1')
     ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
     folder = str(MODEL / "onnx")
     print("Loading existing local Supertonic 3 F1 model (CPU, one thread)", flush=True)
@@ -106,11 +108,12 @@ def start_model(wait_seconds):
     return np, sf, tts, style
 
 
-def render(row, engine, variant, speed):
-    memory_room(320, 1536, 60)
+def render(row, engine, variant, speed, *, cache=CACHE, max_ms=4000, prompt_override=None, wait_seconds=180):
+    memory_room(320, 1536, wait_seconds)
     np, sf, tts, style = engine
     key = row["lang"] + "|" + row["spoken"]
     prompt = TAKES[key][0] if key in TAKES else row["spoken"]
+    prompt = prompt_override or prompt
     seed = int(hashlib.sha256((row["lang"] + prompt).encode()).hexdigest()[:7], 16) + variant
     np.random.seed(seed)
     wav, duration = tts(prompt, row["lang"], style, 12, speed=speed)
@@ -129,7 +132,7 @@ def render(row, engine, variant, speed):
     x = np.pad(x, (int(sr * .045), int(sr * .065)))
     x *= 10 ** (-3 / 20) / max(float(np.max(np.abs(x))), 1e-8)
     stem = row["lang"] + "-" + hashlib.sha256(key.encode()).hexdigest()[:16]
-    raw, mp3, metadata = (CACHE / (stem + ext) for ext in (".wav", ".mp3", ".json"))
+    raw, mp3, metadata = (cache / (stem + ext) for ext in (".wav", ".mp3", ".json"))
     sf.write(raw, x, sr, subtype="PCM_16")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-map_metadata", "-1",
                     "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", "48k", str(mp3)],
@@ -137,7 +140,7 @@ def render(row, engine, variant, speed):
     decoded, rate = sf.read(mp3, dtype="float32")
     peak = float(np.max(np.abs(decoded)))
     ms = round(len(decoded) * 1000 / rate)
-    if rate != 24000 or not .18 < peak < .99 or not 350 < ms < 4000:
+    if rate != 24000 or not .18 < peak < .99 or not 350 < ms < max_ms:
         raise ValueError((key, rate, peak, ms))
     result = {"kind": "generated", "path": mp3.relative_to(ROOT).as_posix(), "sha256": digest(mp3),
               "ms": ms, "style": "F1", "steps": 12, "speed": speed, "variant": variant,

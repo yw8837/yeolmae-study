@@ -11,15 +11,19 @@ import re
 from zipfile import ZipFile, ZIP_DEFLATED
 from eleven_audio import build_bindings, recording_bindings_source
 from build_postcard_audio import postcard_script
+from build_listening import sentence_script
 
 root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 assets = ['index.html','privacy/index.html','install.js','recorder.js','dictation.js','reading-lab.js','conversation.js','english.js','japanese.js','words.js','word-deck.js','core-en.js','core-ja.js','korean.js','word-index.js','word-lexicon.js','word-memory.js','ipa-en.js','spelling.js','word-view.js','legacy.js','topik.js','account.js','foundations.js','recordings.js','letter-practice.js','ui.js','engine.js','offline.js','style.css','morning.webp','manifest.webmanifest','icon-192.png','icon-512.png']
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-share-v2.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
-illustrations = ["orchard.webp","travelers.webp","covers.webp","growth.webp","buddy.webp","postcards-1.webp","postcards-2.webp","postcards-3.webp"]
+illustrations = ["orchard.webp","travelers.webp","covers.webp","growth.webp","buddy.webp","postcards-1.webp","postcards-2.webp","postcards-3.webp",
+                 "listen-life.webp","listen-work.webp","listen-city.webp"]
 assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "postcard-deck.js", "postcard-audio.js", *illustrations])
-activities = ("picnic", "cafe", "signs", "mini", "postcards")
+activities = ("picnic", "cafe", "signs", "mini", "postcards", "listening", "meaning")
+assets.extend(["listening-deck.js","listening-scenes.js","letter-index.css","trip-guide.css"])
+phrase_audio=sorted("listen/"+p.name for p in (site/"listen").glob("*.mp3"))
 assets.extend(["vendor/ts-fsrs-6.0.1.js","vendor/ts-fsrs-LICENSE.txt"])
 assets.extend(["word-round.js", "word-pictures.js", "course-sounds.js", "word-sounds.js", "word-journey.js", "word-round.css",
                "sound-pairs.js", "sound-guide.js", "sound-guide.css"])
@@ -149,6 +153,7 @@ def outputs():
         return "sha256-"+base64.b64encode(digest).decode("ascii")
     audio=['young-bank.js']+sorted('audio/'+p.name for p in (site/'audio').glob('*.mp3'))
     audio.extend(word_voices)
+    audio.extend(phrase_audio)
     worker = """const CACHE = 'malssi-@REV@';
 const PATHS = @ASSETS@;
 const INTEGRITY = @INTEGRITY@;
@@ -282,7 +287,7 @@ self.addEventListener('fetch', event => {
     }
     const letter = /^\\/(?:jamo|alphabet|kana)\\/[^/]+\\.mp3$/.test(url.pathname);
     if (letter || (url.pathname.startsWith('/audio/') && url.pathname.endsWith('.mp3')) ||
-        (url.pathname.startsWith('/voices/') && AUDIO[url.pathname])) {
+        ((url.pathname.startsWith('/voices/') || url.pathname.startsWith('/listen/')) && AUDIO[url.pathname])) {
       // Store the full clip once so replay and seeking work without the network.
       const key = url.href;
       if (AUDIO[url.pathname]) await resumeAudio(cache);
@@ -318,7 +323,7 @@ self.addEventListener('fetch', event => {
     html=(site/'index.html').read_text(encoding='utf-8-sig')
     html=re.sub(r'  <link rel="manifest"[^>]+>\n','',html)
     html=html.replace('href="icon-192.png"', 'href="'+uri(site/'icon-192.png','image/png')+'"')
-    for name in ("style", *activities, "word-round", "sound-guide"):
+    for name in ("style", *activities, "word-round", "sound-guide", "letter-index", "trip-guide"):
         html=html.replace(f'<link rel="stylesheet" href="{name}.css">','<style>\n'+(site/f'{name}.css').read_text(encoding='utf-8-sig')+'\n</style>')
     # Keep the variable font and its OFL together in the single-file edition.
     font_license=(site/'fonts/SUIT-OFL.txt').read_text(encoding='utf8')
@@ -333,6 +338,9 @@ self.addEventListener('fetch', event => {
         if match[1] == "graded-practice.js":
             source = "\n".join(korean_catalog() if name=="graded-ko.js" else (site/name).read_text(encoding="utf8")
                                for name in graded_data + ["young-bank.js"]) + "\n" + source
+        if match[1] == "listening-scenes.js":
+            media={Path(n).stem:uri(site/n,"audio/mpeg") for n in phrase_audio}
+            source="window.portablePhraseSounds="+json.dumps(media)+";\n"+source
         if match[1] == "word-sounds.js":
             source="window.portableWordSounds="+voice_marker+";\n"+source
         if match[1] == "ui.js":
@@ -371,7 +379,7 @@ for path in alphabet:
         target.write_bytes(path.read_bytes())
 for name,generate in (('letter-bank.js',letter_bank),('letter-sources.js',letter_sources),('young-bank.js',young_bank),
                       ('graded-ko.js',korean_with_audio),('word-index.js',dictionary_index),('course-sounds.js',course_sounds),
-                      ('postcard-audio.js',postcard_script)):
+                      ('postcard-audio.js',postcard_script),('listening-scenes.js',sentence_script)):
     bank=site/name
     expected=generate()
     if args.check:
@@ -427,10 +435,13 @@ package_files += [path.relative_to(root).as_posix() for folder in ('tools','test
 package_files += sorted(p.relative_to(root).as_posix() for folder in ('migrations','server') for p in (root/folder).glob('*') if p.is_file())
 package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools/data').glob('graded-*') if p.is_file())
 package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools').glob('graded_*.tsv') if p.is_file())
-package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용자-모집.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
+package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용자-모집.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md','docs/듀오링고-실사용검토.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
 package_files.extend("site/"+name for name in word_voices)
+package_files.extend("site/"+name for name in phrase_audio)
+package_files.extend("tools/data/listening-"+name+".json" for name in ("ko","en","ja","voices"))
+package_files.extend("tools/data/meaning-"+lang+".json" for lang in ("ko","en","ja"))
 package_files.extend(["tools/data/word-voices.json","tools/data/course-voices.json","docs/단어장-설계조사.md"])
-package_files.extend(["tools/share-card.html","tools/data/postcard-voices.json"])
+package_files.append("tools/data/postcard-voices.json")
 postcard_files=json.loads((root/"tools/data/postcard-voices.json").read_text("utf8"))["clips"]
 package_files.extend(sorted({clip["path"] for clip in postcard_files.values() if clip["kind"]=="generated"}))
 for pattern in ("voca-*.png","gallery-*.png"):
@@ -515,6 +526,8 @@ def check_links(names):
             if resolved not in files and not any(f.startswith(resolved+'/') for f in files):
                 raise ValueError(f'Unpackaged link in {path}: {href}')
 
+if len(package_files)!=len(set(package_files)):
+    raise ValueError("A release path appears twice")
 check_links(package_files)
 if not args.check:
     # Do not truncate a usable release when a build is interrupted.

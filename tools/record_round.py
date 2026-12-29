@@ -24,7 +24,7 @@ def record(browser, url, folder):
                   else route.abort())
     try:
         page.goto(url)
-        expect(page.locator(".orchard-cover")).to_be_visible()
+        expect(page.locator("#trial-round .traveler")).to_be_visible()
         expect(page).to_have_url(url)
         # Pauses set the viewing pace of the recording, not the readiness of controls.
         page.wait_for_timeout(850)

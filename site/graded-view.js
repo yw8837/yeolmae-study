@@ -205,6 +205,7 @@
           ${showRetry?`<p id="round-retry">${retry}</p>`:""}${win}</div></div>
         ${shortRound?pictureReplay:""}${follow}${shortRound?"":target}
         ${!shortRound || correction?`<div class="round-notes">${correction}${shortRound?"":recap}</div>`:""}
+        ${window.Listening?.invite(vm,icon,esc,"round") || ""}
         ${!shortRound && games?'<button type="button" class="scene-invite" data-followup hidden></button>':""}
         <div class="round-play">${games}${window.StudyMini?.invite(vm,icon,esc,true)||go(icon("chat")+"<span>말하기 여행</span>","trip","trip-invite")}</div>
         ${!available && !resume?"<p>이 단계의 단어를 모두 연습했어요. 위에서 다른 단계를 고를 수 있어요.</p>":""}
