@@ -303,6 +303,12 @@ public final class Checks extends Instrumentation {
             }
             until("!!document.querySelector('[data-ear=check]:enabled')");
             press("[data-ear=check]");
+            if (j == 0) {
+                until("Array.from(document.querySelectorAll('.ear-diff mark'),el=>el.textContent)" +
+                      ".join('|')==='ちゃ|みず'");
+                until("document.querySelector('.ear-diff div:last-child dd')?.textContent==='すみません、おみずをください。'");
+                report("ANDROID_EXACT_CORRECTION_OK changed kana only, shared particles unmarked");
+            }
             press("[data-ear=next]");
         }
         String score = "document.querySelector('.ear-cheer h2')?.textContent.includes('첫 답 2 / 3')";
@@ -313,7 +319,7 @@ public final class Checks extends Instrumentation {
         until("document.querySelector('#ear-target')?.textContent===''");
         play("[data-ear=recite-slow]", "'/listen/phrase-ja0-01.mp3'");
         press("[data-ear=reveal-line]");
-        until("document.querySelector('#ear-target p')?.textContent==='これはあまいですか'");
+        until("document.querySelector('#ear-target p')?.textContent==='これはあまいですか？'");
         press("[data-ear=back-line]");
         until(score);
         press("[data-ear=exit]");

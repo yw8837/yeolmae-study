@@ -174,13 +174,17 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         assert op("remove").inner_text()==target["parts"][1]
         op("remove").tap()
         order = op("tile").all_text_contents()
-        # Replace only the first chunk. The unchanged rest must remain unmarked.
-        tiles([target["extra"][0],*target["parts"][1:]])
+        # Pick a plausible wrong answer. Don't flag the shared "of", "お", "を" or "을".
+        selection = list(target["parts"])
+        selection[0 if lang=="ko" else 1] = target["extra"][0]
+        tiles(selection)
         geometry()
         snap("arranged")
         check()
         expect(f(".ear-diff mark")).to_have_count(2)
-        assert f(".ear-diff mark").all_text_contents()==[target["extra"][0],target["parts"][0]]
+        assert f(".ear-diff mark").all_text_contents()=={"en":["milk","water"],"ja":["ちゃ","みず"],"ko":["발","손"]}[lang]
+        expect(f(".ear-diff dd").first).to_have_text(("" if lang=="ja" else " ").join(selection))
+        expect(f(".ear-diff dd").last).to_have_text(target["display"])
         expect(f(".ear-tip")).to_have_text(target["tip"])
         snap("feedback")
         tap("next")
@@ -615,7 +619,7 @@ def extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, close
     units=page.evaluate("()=>{const l=ListeningScenes.ja[4][0].lines[0];return l.kana.slice(0,l.parts.length)}")
     expect(f(".ear-reading .ear-kana")).to_have_text(units)
     written=f(".ear-answer .ear-unit")
-    expect(written).to_have_text(["急な方針転換を","余儀なくされました"])
+    expect(written).to_have_text(["急な方針転換を","余儀なくされました。"])
     assert written.evaluate_all("nodes=>nodes.every(el=>el.offsetHeight<=parseFloat(getComputedStyle(el).lineHeight)+1)")
     geometry()
     snap("kana-groups")

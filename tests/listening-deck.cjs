@@ -31,6 +31,55 @@ assert.deepEqual(game.recent({storyHints:journal.storyHints},"en",0,day),
   [{kind:"story",day,hits:0,heard:0,read:1}]);
 let seed=41891;
 const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+const combine=parts=>parts.map(p=>p.text).join("");
+const marked=parts=>parts.filter(p=>p.mark).map(p=>p.text);
+let wrongChoices=0, singleEdits=0;
+function checkCorrections(item){
+  const {lang,parts,extra,display,term,kana,id}=item;
+  assert(display,id);
+  if(lang==="ja"){
+    const marks=game.marksAfter(item);
+    assert.equal(parts.map((p,i)=>p+marks[i]).join(""),display,id);
+    assert.match(display,/[。？]$/u);
+  }
+  for(const text of [display,term,...(kana?[kana.slice(0,parts.length).join("")]:[])]){
+    const {got,need}=game.corrections(item,[],text);
+    assert.equal(combine(got),text,id);
+    assert.deepEqual(marked(got.concat(need)),[],id);
+  }
+  // One missing word or syllable shouldn't move the rest of the highlights.
+  const en=lang==="en", units=en?term.split(/[ -]+/u):Array.from(term.replace(/\s/gu,""));
+  for(let i=0;i<units.length;i++){
+    for(const replacement of ["",en?"test":lang==="ja"?"を":"를"]){
+      const edit=units.slice();
+      if(replacement)edit[i]=replacement;
+      else edit.splice(i,1);
+      const answer=edit.join(en?" ":"");
+      if(game.accepts(item,answer))continue;
+      const {got,need}=game.corrections(item,[],answer);
+      assert.equal(combine(got),answer,id);
+      assert(marked(need).length+marked(got).length>0,id);
+      assert(marked(need).length<=1 && marked(got).length<=1,id);
+      singleEdits++;
+    }
+  }
+  // Exercise both decoys in every position. An insertion can be wrong
+  // even if nothing needs to be added to the reference line.
+  for(let i=0;i<parts.length;i++)for(const decoy of extra){
+    const picked=parts.slice();
+    picked[i]=decoy;
+    const answer=game.join(lang,picked);
+    assert(!game.accepts(item,answer),id);
+    const {got,need}=game.corrections(item,picked,"");
+    assert.equal(combine(got),answer,id);
+    assert.equal(combine(need),display,id);
+    assert(marked(got.concat(need)).length,id);
+    const typed=game.corrections(item,[],answer);
+    assert.equal(combine(typed.got),answer,id);
+    assert(marked(typed.got.concat(typed.need)).length,id);
+    wrongChoices++;
+  }
+}
 function exerciseLines(lang,level,unique){
   const {list,next}=game.episodes({},lang,level);
   assert.equal(next.scene,0);
@@ -91,6 +140,7 @@ function exerciseLines(lang,level,unique){
       assert.equal(new Set(parts.concat(extra)).size,parts.length+2);
       assert.equal(game.accepts(item,term),true);
       assert.equal(game.accepts(item,item.display || term),true);
+      if(!unique.has(id))checkCorrections(item);
       assert.equal(game.accepts(item,term+" x"),false);
       assert.equal(game.accepts(item,""),false);
       if(lang==="ja"){
@@ -104,6 +154,8 @@ function exerciseLines(lang,level,unique){
         assert(!game.accepts(item,other),id);
         assert(game.accepts(item,other,true),id);
         const alternative=order.map(i=>parts[i]);
+        const accepted=game.corrections(item,alternative,"",true);
+        assert.deepEqual(marked(accepted.got.concat(accepted.need)),[],id);
         const miss=alternative.slice(0,-1).concat(extra[0]);
         assert.equal(game.tileDiff(item,miss,true).filter(x=>!x.same).length,1,id);
         assert(game.tileDiff(item,miss).filter(x=>!x.same).length>1,id);
@@ -206,7 +258,22 @@ async function main(){
     .filter(row=>!row.same),[{need:"water",got:"tea"}]);
   assert.deepEqual(game.typedDiff(game.sentence("ko",0,"phrase-ko0-00"),"발을씻어요.")
     .filter(row=>!row.same),[{need:"손",got:"발"}]);
-  console.log("LISTEN_DECK_OK",total,"words,",bands,"bands,",unique.size,"sentences");
+  for(const [lang,id,answer,bad,expected,full] of [
+    ["en","00","A CUP of tea, please!","tea","water","A cup of water, please."],
+    ["ja","01","これわあまいですか？","わ","は","これはあまいですか？"],
+    ["ja","00","すみません、おちゃをください！","ちゃ","みず","すみません、おみずをください。"],
+    ["ko","00","발을씻어요.","발","손","손을 씻어요."],
+    ["ko","01","손수건으로 닦아요.","손","","수건으로 닦아요."]
+  ]){
+    const item=game.sentence(lang,0,"phrase-"+lang+"0-"+id);
+    const {got,need}=game.corrections(item,[],answer);
+    assert.equal(combine(got),answer);
+    assert.equal(combine(need),full);
+    assert.deepEqual(marked(got),[bad]);
+    assert.deepEqual(marked(need),expected?[expected]:[]);
+  }
+  assert.equal(wrongChoices,1620);
+  console.log("LISTEN_DECK_OK",total,"words,",bands,"bands,",unique.size,"sentences,",wrongChoices,"tile changes,",singleEdits,"typing changes");
   const file=path.join(base,"tools/data/listening-voices.json");
   const clips=JSON.parse(fs.readFileSync(file,"utf8")).clips;
   const audio=path.join(base,"site/listen");

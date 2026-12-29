@@ -131,8 +131,9 @@
     const link=(op,text,attrs="")=>button(op,text,"ear-text",attrs);
     const readingGroups=parts=>parts.map(part=>`<span class="ear-kana">${esc(part)}</span>`).join("<wbr>");
     function written(item){
-      if(lang!=="ja" || !item.parts || item.display)return esc(item.display || item.term);
-      return item.parts.map(part=>`<span class="ear-unit">${esc(part)}</span>`).join("<wbr>");
+      if(lang!=="ja" || !item.parts)return esc(item.display || item.term);
+      const marks=deck.marksAfter(item);
+      return item.parts.map((part,i)=>`<span class="ear-unit">${esc(part+marks[i])}</span>`).join("<wbr>");
     }
     function readingOf(item){
       const kana=item.kana?.slice(0,item.parts.length);
@@ -630,20 +631,11 @@
       if(!run.retry && run.pos===run.items.length-1)persist(false);
     }
     function markedDiff(item,selection,typed,read){
-      const diff=typed?deck.typedDiff(item,typed,read):deck.tileDiff(item,selection,read);
-      const separator=lang==="ja" || (typed && lang==="ko")?"":" ";
+      const diff=deck.corrections(item,selection,typed,read);
       function render(key){
-        const parts=diff.filter(x=>x[key]);
-        const text=key==="got"?typed:item.term;
-        const tokens=typed && lang==="ko"?Array.from(text.normalize("NFKC").replace(/[.,!?。，、！？]/gu,"").replace(/\s+/gu," ").trim()):null;
-        let i=0;
-        return parts.map(x=>{
-          const gap=tokens?.[i]===" ";
-          i+=gap?2:1;
-          return (gap?" ":"")+(x.same?esc(x[key]):`<mark>${esc(x[key])}</mark>`);
-        }).join(separator);
+        return diff[key].map(p=>p.mark?`<mark>${esc(p.text)}</mark>`:esc(p.text)).join("");
       }
-      return `<dl class="ear-diff"><div><dt>내 답</dt><dd lang="${lang}">${render("got") || esc(typed)}</dd></div>
+      return `<dl class="ear-diff"><div><dt>내 답</dt><dd lang="${lang}">${render("got")}</dd></div>
         <div><dt>${read?"예문":"들린 말"}</dt><dd lang="${lang}">${render("need")}</dd></div></dl>`;
     }
     function explanation(row){

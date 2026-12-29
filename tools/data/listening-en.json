@@ -3,17 +3,17 @@
     {
       "title": "카운터에서",
       "lines": [
-        {"parts": ["a cup", "of water", "please"], "extra": ["of milk", "of tea"], "gloss": "물 한 잔 주세요.", "tip": "a cup of 뒤에서 마실 것이 나와요. water는 물, milk는 우유, tea는 차예요.", "spoken": "A cup of water, please."},
-        {"parts": ["here", "is your water"], "extra": ["is your milk", "is your tea"], "gloss": "여기 물 나왔어요.", "tip": "Here is your는 주문한 것을 건넬 때 자주 써요. 끝에 들린 water가 손님에게 건넨 물이에요.", "spoken": "Here is your water."},
-        {"parts": ["thank you", "for the water"], "extra": ["for the milk", "for the tea"], "gloss": "물 주셔서 고마워요.", "tip": "Thank you for 다음에는 고마운 이유가 와요. 이번엔 물을 받아서 인사했죠.", "spoken": "Thank you for the water."}
+        {"parts": ["a cup", "of water", "please"], "extra": ["of milk", "of tea"], "gloss": "물 한 잔 주세요.", "tip": "a cup of 뒤에 음료 이름이 들려요. water는 물, milk는 우유, tea는 차예요.", "spoken": "A cup of water, please."},
+        {"parts": ["here", "is your water"], "extra": ["is your milk", "is your tea"], "gloss": "여기 물 나왔어요.", "tip": "Here is your …는 주문한 것을 건넬 때 써요. 마지막 말이 water라서 물을 건넨 거예요.", "spoken": "Here is your water."},
+        {"parts": ["thank you", "for the water"], "extra": ["for the milk", "for the tea"], "gloss": "물 주셔서 고마워요.", "tip": "Thank you for 뒤에 고마운 이유가 나와요. 여기서는 물을 받아서 인사했어요.", "spoken": "Thank you for the water."}
       ]
     },
     {
       "title": "처음 만난 날",
       "lines": [
-        {"parts": ["hello", "my name is Alex"], "extra": ["my name is Emma", "my name is Sam"], "gloss": "안녕하세요. 제 이름은 알렉스예요.", "tip": "my name is 다음에 자기 이름을 말해요. 여기서 들린 이름은 Alex예요.", "spoken": "Hello, my name is Alex."},
-        {"parts": ["nice", "to meet you"], "extra": ["to talk to you", "to see you"], "gloss": "처음 뵙네요. 만나서 반가워요.", "tip": "처음 만난 사람에게 Nice to meet you라고 인사할 수 있어요. meet를 한 번 더 들어 보세요.", "spoken": "Nice to meet you."},
-        {"parts": ["please", "sit here"], "extra": ["stand here", "sit there"], "gloss": "여기 앉으세요.", "tip": "sit는 ‘앉다’, stand는 ‘서다’예요. here는 말하는 사람이 있는 쪽을 가리켜요.", "spoken": "Please sit here."}
+        {"parts": ["hello", "my name is Alex"], "extra": ["my name is Emma", "my name is Sam"], "gloss": "안녕하세요. 제 이름은 알렉스예요.", "tip": "자기 이름을 말할 때 My name is …로 시작해요. 이번에 들린 이름은 Alex예요.", "spoken": "Hello, my name is Alex."},
+        {"parts": ["nice", "to meet you"], "extra": ["to talk to you", "to see you"], "gloss": "만나서 반가워요.", "tip": "처음 만났을 때 Nice to meet you라고 인사해요. meet는 ‘만나다’라는 뜻이에요.", "spoken": "Nice to meet you."},
+        {"parts": ["please", "sit here"], "extra": ["stand here", "sit there"], "gloss": "여기 앉으세요.", "tip": "sit는 ‘앉다’, stand는 ‘서다’예요. here는 ‘여기’, there는 ‘저기’를 가리켜요.", "spoken": "Please sit here."}
       ]
     },
     {
@@ -38,7 +38,7 @@
       "title": "정류장 근처에서",
       "lines": [
         {"parts": ["does this bus", "stop near", "the library"], "extra": ["the station", "the hospital"], "gloss": "이 버스는 도서관 근처에 서나요?", "tip": "버스가 어디에 서는지 물을 때 stop을 써요. near the library는 도서관 근처예요.", "spoken": "Does this bus stop near the library?"},
-        {"parts": ["no", "you need", "the bus", "across the street"], "extra": ["behind the park", "beside the bank"], "gloss": "아니요. 길 건너편 버스를 타셔야 해요.", "tip": "across the street는 길 건너편이에요. 지금 서 있는 곳에서 길을 건너야 해요.", "spoken": "No, you need the bus across the street."},
+        {"parts": ["no", "you need", "the bus", "across the street"], "extra": ["behind the park", "beside the bank"], "gloss": "아니요. 길 건너편 버스를 타셔야 해요.", "tip": "across the street는 ‘길 건너편’이에요. 길 건너편에서 버스를 타라고 알려 줬어요.", "spoken": "No, you need the bus across the street."},
         {"parts": ["is that", "the stop", "next to the bank"], "extra": ["behind the bank", "near the park"], "gloss": "은행 바로 옆에 있는 정류장인가요?", "tip": "next to는 바로 옆, behind는 뒤예요. 은행을 기준으로 정류장의 위치를 묻는 말이에요.", "spoken": "Is that the stop next to the bank?"}
       ]
     },
@@ -46,7 +46,7 @@
       "title": "나들이 준비",
       "lines": [
         {"parts": ["it may rain", "this afternoon"], "extra": ["tomorrow morning", "this evening"], "gloss": "오늘 오후에는 비가 올지도 몰라.", "tip": "may rain은 비가 올 수도 있다는 말이에요. this afternoon으로 언제일지도 짚었어요.", "spoken": "It may rain this afternoon."},
-        {"parts": ["let us take", "our umbrellas"], "extra": ["our jackets", "our lunch"], "gloss": "우리 우산을 챙기자.", "tip": "take는 여기서 챙겨 가자는 말이에요. 비 소식이 있어서 umbrellas를 챙기자는 거예요.", "spoken": "Let us take our umbrellas."},
+        {"parts": ["let us take", "our umbrellas"], "extra": ["our jackets", "our lunch"], "gloss": "우리 우산을 챙기자.", "tip": "우산을 챙겨 가자는 말이에요. take 뒤에서 our umbrellas를 들어 보세요.", "spoken": "Let us take our umbrellas."},
         {"parts": ["we can still", "walk to", "the museum"], "extra": ["the library", "the station"], "gloss": "그래도 박물관까지 걸어갈 수 있어.", "tip": "still에 ‘그래도’라는 뜻이 담겨요. 비가 올 수 있어도 박물관까지 걸어갈 수 있대요.", "spoken": "We can still walk to the museum."}
       ]
     }
@@ -56,14 +56,14 @@
       "title": "여행 숙소에서",
       "lines": [
         {"parts": ["I booked", "a room", "for two nights"], "extra": ["for three nights", "for two people"], "gloss": "방을 2박으로 예약했어요.", "tip": "two nights는 이틀 밤이에요. 사람 수를 말하려면 two people이라고 해요.", "spoken": "I booked a room for two nights."},
-        {"parts": ["your room", "will be ready", "after three"], "extra": ["before noon", "after four"], "gloss": "객실은 세 시가 지나면 준비됩니다.", "tip": "after three라고 했으니 세 시가 지난 뒤예요. after 다음에 나온 시각을 들어 보세요.", "spoken": "Your room will be ready after three."},
+        {"parts": ["your room", "will be ready", "after three"], "extra": ["before noon", "after four"], "gloss": "객실은 세 시가 지나면 준비됩니다.", "tip": "three는 세 시예요. after가 앞에 붙어서 세 시가 지나야 방이 준비된다는 뜻이에요.", "spoken": "Your room will be ready after three."},
         {"parts": ["could you keep", "my bag", "until then"], "extra": ["my coat", "my keys"], "gloss": "그때까지 제 가방을 맡아 주실 수 있나요?", "tip": "until then은 앞에서 말한 그때까지예요. 방이 준비될 때까지 가방을 맡아 달라는 말이에요.", "spoken": "Could you keep my bag until then?"}
       ]
     },
     {
       "title": "친구와 약속 잡기",
       "lines": [
-        {"parts": ["I cannot meet you", "at six", "today"], "extra": ["at seven", "at noon"], "gloss": "오늘 여섯 시에는 너를 만날 수 없어.", "tip": "cannot은 할 수 없다는 뜻이에요. 뒤에 들린 at six가 오늘 만나기 힘든 시간이에요.", "spoken": "I cannot meet you at six today."},
+        {"parts": ["I cannot meet you", "at six", "today"], "extra": ["at seven", "at noon"], "gloss": "오늘 여섯 시에는 못 만나.", "tip": "cannot에 주목하세요. 오늘 여섯 시에는 만나기 어렵다는 말이에요.", "spoken": "I cannot meet you at six today."},
         {"parts": ["would", "tomorrow morning", "work for you"], "extra": ["tomorrow evening", "this afternoon"], "gloss": "내일 아침은 괜찮아?", "tip": "Would … work for you?로 제안한 시간이 상대에게 괜찮은지 물을 수 있어요.", "spoken": "Would tomorrow morning work for you?"},
         {"parts": ["yes", "let us meet", "outside the station"], "extra": ["inside the station", "beside the library"], "gloss": "응, 역 밖에서 만나자.", "tip": "outside는 바깥, inside는 안쪽이에요. 약속 장소가 역 안인지 밖인지 가르는 말이에요.", "spoken": "Yes, let us meet outside the station."}
       ]
@@ -89,7 +89,7 @@
     {
       "title": "역 안내 창구에서",
       "lines": [
-        {"parts": ["the train left", "before", "I reached", "the platform"], "extra": ["the station", "the ticket office"], "gloss": "제가 승강장에 도착하기 전에 기차가 떠났어요.", "tip": "before 뒤의 일이 더 나중이에요. 기차가 먼저 떠났고 그 뒤에 승강장에 도착했어요.", "spoken": "The train left before I reached the platform."},
+        {"parts": ["the train left", "before", "I reached", "the platform"], "extra": ["the station", "the ticket office"], "gloss": "제가 승강장에 도착하기 전에 기차가 떠났어요.", "tip": "before 다음 일이 나중에 일어났어요. 기차가 떠난 뒤에야 승강장에 도착했죠.", "spoken": "The train left before I reached the platform."},
         {"parts": ["your ticket", "is valid", "on the next service"], "extra": ["on the last service", "on the morning service"], "gloss": "그 표는 다음 열차에서도 유효합니다.", "tip": "여기서 the next service는 다음에 운행하는 열차예요. valid는 그 표를 쓸 수 있다는 말이에요.", "spoken": "Your ticket is valid on the next service."},
         {"parts": ["could I use", "this ticket", "without", "reserving a seat"], "extra": ["changing trains", "paying extra"], "gloss": "좌석을 예약하지 않고도 이 표를 쓸 수 있나요?", "tip": "without reserving a seat는 ‘좌석을 예약하지 않고’예요. 그렇게 해도 되는지 묻고 있어요.", "spoken": "Could I use this ticket without reserving a seat?"}
       ]
@@ -116,7 +116,7 @@
       "title": "사내 행사 안내",
       "lines": [
         {"parts": ["the presentation", "has been moved", "to the larger room"], "extra": ["to the smaller room", "to the main hall"], "gloss": "발표 장소가 더 큰 회의실로 변경되었습니다.", "tip": "발표 장소가 이미 바뀌었어요. larger는 원래 쓰던 방보다 더 크다는 뜻이에요.", "spoken": "The presentation has been moved to the larger room."},
-        {"parts": ["will the meeting", "still begin", "at nine thirty"], "extra": ["at ten thirty", "at nine fifteen"], "gloss": "회의 시작 시간은 아홉 시 반 그대로인가요?", "tip": "nine thirty는 아홉 시 삼십 분이에요. fifteen으로 끝나면 십오 분이니 끝까지 들어 보세요.", "spoken": "Will the meeting still begin at nine thirty?"},
+        {"parts": ["will the meeting", "still begin", "at nine thirty"], "extra": ["at ten thirty", "at nine fifteen"], "gloss": "회의 시작 시간은 아홉 시 반 그대로인가요?", "tip": "nine thirty는 9시 30분, nine fifteen은 9시 15분이에요. 끝소리까지 들어 보세요.", "spoken": "Will the meeting still begin at nine thirty?"},
         {"parts": ["yes but", "please allow", "extra time", "for the security check"], "extra": ["for registration", "for the shuttle bus"], "gloss": "네, 다만 보안 검색에 걸릴 시간을 넉넉히 잡아 주세요.", "tip": "allow extra time for는 어떤 일에 시간을 더 잡아 두라는 말이에요. 여기서는 보안 검색 때문이에요.", "spoken": "Yes, but please allow extra time for the security check."}
       ]
     },
@@ -135,13 +135,13 @@
       "lines": [
         {"parts": ["urban trees", "can reduce", "surface temperatures"], "extra": ["traffic noise", "air pollution"], "gloss": "도시의 나무는 지표면 온도를 낮출 수 있습니다.", "tip": "reduce는 낮추거나 줄인다는 뜻이에요. 이 강의에서는 나무가 지표면 온도에 미치는 영향을 설명해요.", "spoken": "Urban trees can reduce surface temperatures."},
         {"parts": ["however", "the effect varies", "with local conditions"], "extra": ["with tree height", "with the time of year"], "gloss": "그러나 그 효과는 지역의 조건에 따라 달라집니다.", "tip": "varies with는 뒤에 오는 조건에 따라 달라진다는 말이에요. 냉각 효과가 지역마다 다를 수 있어요.", "spoken": "However, the effect varies with local conditions."},
-        {"parts": ["we therefore compared", "sites", "with similar land use"], "extra": ["with different soil types", "with greater road access"], "gloss": "그래서 우리는 토지 이용 방식이 비슷한 지점들을 비교했습니다.", "tip": "therefore는 앞의 이유와 뒤의 결정을 이어 줘요. 지역 차이가 있으니 땅 쓰임이 비슷한 곳끼리 비교한 거예요.", "spoken": "We therefore compared sites with similar land use."}
+        {"parts": ["we therefore compared", "sites", "with similar land use"], "extra": ["with different soil types", "with greater road access"], "gloss": "그래서 우리는 토지 이용 방식이 비슷한 지점들을 비교했습니다.", "tip": "therefore는 ‘그래서’예요. 주변 여건에 따라 효과가 달라져서 땅의 용도가 비슷한 곳끼리 비교했어요.", "spoken": "We therefore compared sites with similar land use."}
       ]
     },
     {
       "title": "실험 결과 회의",
       "lines": [
-        {"parts": ["the first trial", "produced", "an unexpected pattern"], "extra": ["a consistent result", "a sharp decline"], "gloss": "첫 실험에서 예상하지 못한 양상이 나타났습니다.", "tip": "unexpected는 예상 밖이었다는 뜻이에요. 첫 실험에서 무엇인가 뜻밖의 결과가 나왔어요.", "spoken": "The first trial produced an unexpected pattern."},
+        {"parts": ["the first trial", "produced", "an unexpected pattern"], "extra": ["a consistent result", "a sharp decline"], "gloss": "첫 실험에서 예상하지 못한 양상이 나타났습니다.", "tip": "unexpected는 ‘뜻밖의’예요. 첫 실험에서 예상하지 못한 패턴이 나타났어요.", "spoken": "The first trial produced an unexpected pattern."},
         {"parts": ["we repeated the test", "to rule out", "a faulty sensor"], "extra": ["a timing error", "a data entry error"], "gloss": "센서 고장 가능성을 배제하려고 검사를 반복했습니다.", "tip": "rule out은 어떤 가능성을 배제하는 거예요. 센서 고장 때문인지 확인하려고 다시 실험했어요.", "spoken": "We repeated the test to rule out a faulty sensor."},
         {"parts": ["the pattern persisted", "despite", "the equipment change"], "extra": ["the temperature drop", "the longer trial"], "gloss": "장비를 바꾸었는데도 그 양상은 계속 나타났습니다.", "tip": "persisted는 계속 나타났다는 말이에요. despite 뒤에서 장비를 바꿨다는 사실을 덧붙였어요.", "spoken": "The pattern persisted despite the equipment change."}
       ]
@@ -159,7 +159,7 @@
     {
       "title": "세미나 토론",
       "lines": [
-        {"parts": ["the proposal", "is feasible", "provided", "funding is secured"], "extra": ["approval is granted", "demand remains stable"], "gloss": "자금이 확보된다면 그 제안은 실행 가능합니다.", "tip": "provided는 여기서 ‘~라는 조건으로’예요. 자금을 확보할 수 있을 때에만 제안을 실행할 수 있어요.", "spoken": "The proposal is feasible provided funding is secured."},
+        {"parts": ["the proposal", "is feasible", "provided", "funding is secured"], "extra": ["approval is granted", "demand remains stable"], "gloss": "자금이 확보된다면 그 제안은 실행 가능합니다.", "tip": "provided 뒤에 실행 조건이 나와요. 이 제안은 자금이 확보되면 실행할 수 있다는 말이에요.", "spoken": "The proposal is feasible provided funding is secured."},
         {"parts": ["even so", "its long term benefits", "remain uncertain"], "extra": ["its immediate costs", "its practical applications"], "gloss": "그렇다 해도 장기적인 이익은 여전히 불확실합니다.", "tip": "Even so로 앞의 내용을 인정한 뒤 한계를 짚었어요. 실행할 수 있어도 장기 효과는 불확실하대요.", "spoken": "Even so, its long-term benefits remain uncertain."},
         {"parts": ["we need", "to distinguish", "possibility", "from probability"], "extra": ["from certainty", "from necessity"], "gloss": "가능성과 개연성을 구별해야 합니다.", "tip": "possibility는 일어날 수 있는지, probability는 일어날 가능성이 얼마나 큰지를 가리켜요.", "spoken": "We need to distinguish possibility from probability."}
       ]
@@ -168,7 +168,7 @@
       "title": "학생 지원 안내",
       "lines": [
         {"parts": ["students may appeal", "if", "their application", "is rejected"], "extra": ["is incomplete", "is approved"], "gloss": "학생은 신청이 거절되면 이의를 제기할 수 있습니다.", "tip": "may appeal은 이의를 제기할 수 있다는 뜻이에요. if 뒤에서 신청을 거절당한 경우로 한정했어요.", "spoken": "Students may appeal if their application is rejected."},
-        {"parts": ["supporting documents", "must be submitted", "within a week"], "extra": ["after a month", "before the deadline"], "gloss": "증빙 서류는 일주일 이내에 제출해야 합니다.", "tip": "within a week는 일주일 안에라는 뜻이에요. 일주일이 지난 다음에 내면 기한을 넘긴 셈이에요.", "spoken": "Supporting documents must be submitted within a week."},
+        {"parts": ["supporting documents", "must be submitted", "within a week"], "extra": ["after a month", "before the deadline"], "gloss": "증빙 서류는 일주일 이내에 제출해야 합니다.", "tip": "within a week는 ‘일주일 안에’예요. 이 기간 안에 증빙 서류를 제출해야 해요.", "spoken": "Supporting documents must be submitted within a week."},
         {"parts": ["otherwise", "the original decision", "will remain", "in force"], "extra": ["under review", "on hold"], "gloss": "그렇지 않으면 원래 결정이 계속 유효합니다.", "tip": "remain in force는 효력이 계속된다는 말이에요. 문서 제출 기한을 놓치면 처음 결정이 유지돼요.", "spoken": "Otherwise, the original decision will remain in force."}
       ]
     },

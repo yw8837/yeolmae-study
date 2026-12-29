@@ -8,6 +8,7 @@ python tools/build_listening.py --publish --lang ja        # after listening
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 from build_postcard_audio import REVISION, ROOT, digest, render, start_model
@@ -50,6 +51,11 @@ def items(lang):
             for j, row in enumerate([*scene["lines"], scene["changedLine"]]):
                 key = f"{lang}{level}-{i}{j}"
                 choices = row["parts"] + row["extra"]
+                if lang == "ja":
+                    # Line wrapping keeps punctuation with its preceding word.
+                    parts = r"[、。]?".join(map(re.escape, row["parts"]))
+                    if not re.fullmatch(parts + r"[。？]", row.get("display", "")):
+                        raise ValueError("Check Japanese punctuation in " + key)
                 if (len(row["extra"]) != 2 or not 2 <= len(row["parts"]) <= 5
                         or len({text.casefold() for text in choices}) != len(choices)
                         or row["spoken"] in seen or not all(s and s == s.strip() for s in
@@ -129,7 +135,7 @@ def scene_text():
                 for name, row in zip(("question", "followUp", "twist"), quizzes, strict=True):
                     prompt, right, alt1, alt2, line_number, why, cue = row
                     source = scene["changedLine"] if name == "twist" else scene["lines"][line_number - 1]
-                    text = "".join(source["parts"]) if lang == "ja" else source["spoken"]
+                    text = source["display"] if lang == "ja" else source["spoken"]
                     if text.count(cue) != 1:
                         raise ValueError(f"Ambiguous or missing cue in {lang}{level}-{i}: {cue!r}")
                     scene[name] = {"prompt": prompt, "choices": [right, alt1, alt2],

@@ -10,6 +10,17 @@ PROBE = """window.letterPlays=[];window.decodedLetters=[];window.rejectLetterPla
 const originalPlay=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){
   this.muted=true;letterPlays.push(this);
+  if(window.loadingForever){
+    let paused=false;
+    Object.defineProperties(this,{
+      networkState:{value:this.NETWORK_LOADING},
+      readyState:{value:this.HAVE_NOTHING},
+      paused:{get:()=>paused}
+    });
+    const stop=this.pause.bind(this);
+    this.pause=()=>{paused=true;stop()};
+    return new Promise(()=>{});
+  }
   return rejectLetterPlay?Promise.reject(Error('test media rejection')):originalPlay.call(this);
 };
 const originalStart=AudioBufferSourceNode.prototype.start;
@@ -85,13 +96,23 @@ def verify(browser, base):
       return urls.includes('/letter-bank.js')&&!urls.some(p=>p.startsWith('/alphabet/')||p.startsWith('/jamo/')||p.startsWith('/kana/'));
     }""")
     ctx.set_offline(True)
-    page.reload()
+    assert page.reload().from_service_worker
     expect(page.locator('.alphabet-demo [data-sound="A"]')).to_be_visible()
     page.locator('.alphabet-demo [data-sound="A"]').click()
     wait_until(page,"letterPlays.length===1&&letterPlays[0].currentTime>0")
     page.evaluate("rejectLetterPlay=true")
     page.locator('.alphabet-demo [data-sound="apple"]').click()
     wait_until(page,"decodedLetters.length===1&&decodedLetters[0].ended",timeout=8)
+    # A native media request may never settle after the network drops.
+    # The same offline bytes must still play once through the other decoder.
+    # A reload can reset navigator.onLine even while real requests fail.
+    assert page.evaluate("fetch('/api/account').then(()=>false,()=>true)")
+    page.evaluate("window.rejectLetterPlay=false;window.loadingForever=true")
+    page.locator('.alphabet-demo [data-sound="A"]').click()
+    wait_until(page,"decodedLetters.length===2&&decodedLetters[1].ended",timeout=8)
+    assert page.evaluate("""letterPlays.length===3 && letterPlays[2].paused &&
+      letterPlays[2].src===hangulAudio.clipFor("A","en") && decodedLetters[1].duration>.4""")
+    print("CACHED_STALL_OK offline native loading, one completed Web Audio fallback")
     # Every clip, including clips never used online, must match the source bytes.
     hashes=page.evaluate("""async()=>{
       const rows={}, context=new AudioContext();

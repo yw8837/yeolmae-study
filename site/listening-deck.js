@@ -236,14 +236,29 @@
     return lang==="ja"?value.replace(/\s/gu,"").replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96)):
       lang==="ko"?value.replace(/\s/gu,""):value.replace(/[-‐‑]/gu," ");
   }
-  function spellings(item,parts=item.parts){
-    if(item.lang!=="ja" || !item.kana)return [join(item.lang,parts)];
+  // Japanese sentences wrap at phrase boundaries. Keep 、。？ attached
+  // to the preceding phrase, even when written in kana instead of kanji.
+  function marksAfter(item){
+    let offset=0;
+    return item.parts.map(part=>{
+      offset+=part.length;
+      const mark=item.display?.[offset];
+      if(!mark || !"、。？".includes(mark))return "";
+      offset++;
+      return mark;
+    });
+  }
+  function spellings(item,parts=item.parts,display=false){
+    if(item.lang!=="ja" || !item.kana){
+      return [display && item.display && parts===item.parts?item.display:join(item.lang,parts)];
+    }
+    const marks=display?marksAfter(item):[];
     // A learner may write some chunks in kana and others in kanji.
     // Particle spellings still matter (は, へ, を), even when audio differs.
     let variants=[""];
-    for(const part of parts){
+    for(const [i,part] of parts.entries()){
       const kana=item.kana[item.parts.indexOf(part)];
-      variants=variants.flatMap(prefix=>[...new Set([part,kana])].map(p=>prefix+p));
+      variants=variants.flatMap(prefix=>[...new Set([part,kana])].map(p=>prefix+p+(marks[i] || "")));
     }
     return variants;
   }
@@ -261,26 +276,71 @@
     return orders(item,reading).some(parts=>spellings(item,parts).some(
       text=>typed===written(item.lang,text)));
   }
-  function closest(versions,given){
+  function closest(versions,given,keys=v=>v){
     let best, distance=Infinity;
     for(const version of versions){
-      const diff=difference(version,given);
+      const diff=difference(keys(version),given);
       const cost=diff.filter(part=>!part.same).length;
-      if(cost<distance){distance=cost;best=diff;}
+      if(cost<distance){distance=cost;best={version,diff};}
       if(!cost)break;
     }
     return best;
   }
   function tileDiff(item,selection,reading=false){
-    return closest(orders(item,reading),selection);
+    return closest(orders(item,reading),selection).diff;
+  }
+  // Compare words in English and individual syllables or kana in Korean
+  // and Japanese. Keep the source offsets so punctuation and case survive.
+  function units(lang,text){
+    const parts=[];
+    const token=lang==="en"?/[^\s‐‑－-]+/gu:/[ｦ-ﾝ][ﾞﾟ]|\S/gu;
+    for(const m of text.matchAll(token)){
+      const word=m[0].replace(/^[.,!?。，、！？]+|[.,!?。，、！？]+$/gu,"");
+      if(!word)continue;
+      const start=m.index+m[0].indexOf(word);
+      parts.push({key:written(lang,word),start,end:start+word.length});
+    }
+    return parts;
+  }
+  function compareText(item,typed,reading,selection){
+    const {lang}=item;
+    const got=typed?typed.normalize("NFC").trim():join(lang,selection);
+    const choices=orders(item,reading);
+    // Preserve the chosen chunks when a translation allows another order.
+    const lines=typed?choices.flatMap(parts=>spellings(item,parts,true)):
+      [spellings(item,closest(choices,selection).version,true)[0]];
+    const keys=str=>units(lang,str).map(unit=>unit.key);
+    const {version:need,diff}=closest(lines,keys(got),keys);
+    return {got,need,diff};
   }
   function typedDiff(item,typed,reading=false){
-    const split=text=>{
-      const key=written(item.lang,text);
-      return item.lang==="en"?key.split(" "):Array.from(key);
-    };
-    // A missed kana shouldn't mark the rest of the reading as wrong.
-    return closest(orders(item,reading).flatMap(parts=>spellings(item,parts).map(split)),split(typed));
+    return compareText(item,typed,reading,[]).diff;
+  }
+  function corrections(item,selection,typed,reading=false){
+    const line=compareText(item,typed,reading,selection);
+    function decorate(key){
+      const text=line[key], letters=units(item.lang,text);
+      const ranges=[];
+      let i=0;
+      for(const change of line.diff){
+        if(change[key]===undefined)continue;
+        const {start,end}=letters[i++];
+        if(change.same)continue;
+        const last=ranges.at(-1);
+        if(last?.end===start)last.end=end;
+        else ranges.push({start,end});
+      }
+      const tokens=[];
+      let cursor=0;
+      for(const {start,end} of ranges){
+        if(cursor<start)tokens.push({text:text.slice(cursor,start)});
+        tokens.push({text:text.slice(start,end),mark:true});
+        cursor=end;
+      }
+      if(cursor<text.length)tokens.push({text:text.slice(cursor)});
+      return tokens;
+    }
+    return {got:decorate("got"),need:decorate("need")};
   }
   function difference(correct,selected){
     // Match in order with the fewest insertions, replacements and deletions.
@@ -305,5 +365,5 @@
     return diff;
   }
   window.ListeningDeck=Object.freeze({shelf,sentence,episodes,stories,record,recent,picked,pending,wordBatch,wordChoices,
-    tiles,difference,tileDiff,typedDiff,shuffled,join,finished,accepts});
+    tiles,difference,tileDiff,typedDiff,corrections,marksAfter,shuffled,join,finished,accepts});
 })();

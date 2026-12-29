@@ -193,11 +193,29 @@
       // still use Web Audio, just like an immediate play() rejection.
       // NETWORK_IDLE can precede 'playing' while the first sample is decoded.
       // Give this transition one poll before interrupting the original player.
+      // A stalled native request can bypass service worker storage.
+      // onLine alone is unreliable after an offline reload. Use the cache
+      // only as a signal, then read through fetch so the active worker
+      // supplies the current version. Leave slow online transfers alone.
+      let checkedCache=false;
+      async function tryStoredCopy(){
+        if(!context || checkedCache)return;
+        checkedCache=true;
+        if(navigator.onLine===false || uri.startsWith("data:"))return fallback();
+        try {
+          if(!navigator.serviceWorker?.controller || !window.caches)return;
+          const url=new URL(uri,location.href);
+          const letter=/^\/(?:jamo|alphabet|kana)\//.test(url.pathname);
+          const match=await caches.match(letter?"./letter-bank.js":url.href);
+          if(match?.ok && !job.started && !audio.currentTime)fallback();
+        } catch { /* A restricted cache must not interrupt the original request. */ }
+      }
       let allowedDecode=false;
       const check=()=>{
         if(current!==job || job.started || job.fallback || audio.currentTime>0) return;
         if(!audio.paused && audio.networkState===audio.NETWORK_LOADING && audio.readyState<audio.HAVE_CURRENT_DATA) {
           job.timer=setTimeout(check,400);
+          tryStoredCopy();
         } else if(!allowedDecode && !audio.paused && !audio.error && audio.networkState===audio.NETWORK_IDLE) {
           allowedDecode=true;
           job.timer=setTimeout(check,400);

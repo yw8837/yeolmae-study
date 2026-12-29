@@ -118,6 +118,43 @@ def check_cache(page,name,paths):
     assert not bad,bad
 
 
+def verify_offline_audio(page,engine):
+    # Playwright's Windows WebKit has no Web Audio decoder. Its native
+    # player bypasses the offline worker. Decode the actual offline fetch
+    # responses externally, and keep that distinct from device playback.
+    if engine=="webkit" and sys.platform=="win32" and not page.evaluate("!!window.OfflineAudioContext"):
+        from array import array
+        from base64 import b64decode
+        from subprocess import check_output
+        for path in WORDS:
+            encoded=page.evaluate("""async path=>{
+              const response=await fetch(path);
+              if(response.status!==200)throw Error("Offline audio status "+response.status);
+              const bytes=new Uint8Array(await response.arrayBuffer());
+              let data="";
+              for(const byte of bytes)data+=String.fromCharCode(byte);
+              return btoa(data);
+            }""",path)
+            body=b64decode(encoded,validate=True)
+            assert body==(SITE/path).read_bytes(),path
+            pcm=check_output(["ffmpeg","-v","error","-i","pipe:0","-ac","1","-ar","24000",
+                              "-f","s16le","pipe:1"],input=body,timeout=20)
+            samples=array("h",pcm)
+            assert len(samples)>=7200 and max(map(abs,samples))>327,path
+        print("WEBKIT_OFFLINE_BYTES_OK",len(WORDS),"fetched offline, decoded by FFmpeg, no Web Audio")
+        return
+    # Confirm audio samples, not only status codes, are usable offline.
+    assert page.evaluate("""async paths=>{
+      const audio=new OfflineAudioContext(1,1,24000);
+      for(const path of paths){
+        const bytes=await (await fetch(path)).arrayBuffer();
+        const sound=await audio.decodeAudioData(bytes);
+        if(sound.duration<.3 || !sound.getChannelData(0).some(x=>Math.abs(x)>.01))return false;
+      }
+      return true;
+    }""",WORDS)
+
+
 def mark(page):
     return page.evaluate("""()=>{const p=studyCloudLocal.snapshot().profiles[0];
       return [p.days,p.xp,p.correct,p.answered,p.picnicDays,p.gradedVocab]}""")
@@ -290,16 +327,7 @@ def verify(ctx,engine,url,server=None):
         }""",CLIP)
         for unused in [UNPLAYED,UNHEARD,UNORDERED]:
             assert not again.evaluate("async path=>!!await caches.match(path)",unused)
-        # Confirm audio samples, not only status codes, are usable offline.
-        assert again.evaluate("""async paths=>{
-          const audio=new OfflineAudioContext(1,1,24000);
-          for(const path of paths){
-            const bytes=await (await fetch(path)).arrayBuffer();
-            const sound=await audio.decodeAudioData(bytes);
-            if(sound.duration<.3 || !sound.getChannelData(0).some(x=>Math.abs(x)>.01))return false;
-          }
-          return true;
-        }""",WORDS)
+        verify_offline_audio(again,engine)
         if engine=="chromium":
             again.goto(url+"?lang=en#words",timeout=45000)
             again.evaluate("""()=>{
