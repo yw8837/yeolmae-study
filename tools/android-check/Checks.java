@@ -442,6 +442,14 @@ public final class Checks extends Instrumentation {
         report("ANDROID_WORD_PAIR_OK both words, slow gap_ms=" + gap + ", optional listening kept score");
     }
 
+    private void openQuietPicture(String control) throws Exception {
+        int n = Integer.parseInt(read("qaPlayback.count()"));
+        press(control);
+        until("document.querySelector('.picture-sounds [role=status]')?.textContent.includes('누르면')");
+        until("document.querySelectorAll('.picture-sounds [data-meaning]:disabled').length===3");
+        if (n != Integer.parseInt(read("qaPlayback.count()"))) throw new AssertionError("Automatic clue in quiet mode");
+    }
+
     private void pictureListen() throws Exception {
         visit("?lang=ja#picturecards", "[data-action=startPictureRound]");
         String butterfly = "'/picture-lines/card-ja-butterfly-word.mp3'";
@@ -489,7 +497,8 @@ public final class Checks extends Instrumentation {
         String used = "";
         for (int i = 0; i < 3; i++) {
             int n = Integer.parseInt(read("qaPlayback.count()"));
-            play(i == 0 ? ".picture-ear" : "[data-ear-next]", track);
+            openQuietPicture(i == 0 ? ".picture-ear" : "[data-ear-next]");
+            play(".picture-sounds .voca-audio", track);
             JSONObject end = new JSONObject(read("qaPlayback.result(" + n + ",[" + track + "])"));
             String sound = end.getString("path");
             String tile = sound.contains("butterfly") ? "나비" : sound.contains("umbrella") ? "우산" : "모자";
@@ -505,6 +514,47 @@ public final class Checks extends Instrumentation {
         until("!document.querySelector('.picture-sounds') && document.querySelector('.picture-ear')");
         if (!before.equals(read(progress))) throw new AssertionError("Bonus changed the original result");
         report("ANDROID_PICTURE_BONUS_OK 8 finished clips, corrected the book, three blind matches and first score retained");
+
+        String clues = "'/picture-lines/riddle-ja-butterfly.mp3','/picture-lines/riddle-ja-hat.mp3',"
+            + "'/picture-lines/riddle-ja-umbrella.mp3'";
+        int start = Integer.parseInt(read("qaPlayback.count()"));
+        openQuietPicture(".picture-riddle");
+        double baseline = play(".riddle-game .voca-audio", clues, 0.8, 7.5);
+        String path = new JSONObject(read("qaPlayback.result(" + start + ",[" + clues + "])")).getString("path");
+        String tile = path.contains("butterfly") ? "나비" : path.contains("umbrella") ? "우산" : "모자";
+        String answer = tile.equals("나비") ? butterfly : tile.equals("우산") ? umbrella : hat;
+        String other = tile.equals("나비") ? "모자" : "나비";
+        String line = JSONObject.quote(path);
+        until("document.querySelectorAll('.riddle-game [data-meaning]:enabled').length===3 && "
+            + "!document.querySelector('.riddle-line,.riddle-answer')");
+        int slowStart = Integer.parseInt(read("qaPlayback.count()"));
+        double spoken = play("[data-slow-clue]", line, 0.8, 10.0);
+        JSONObject slow = new JSONObject(read("qaPlayback.result(" + slowStart + ",[" + line + "])"));
+        if ("media".equals(slow.getString("route"))) {
+            if (!slow.getBoolean("pitch")) throw new AssertionError("Riddle pitch changed");
+            spoken /= slow.getDouble("rate");
+        }
+        if (spoken < baseline * 1.2) throw new AssertionError("No slower riddle");
+        String good = ".riddle-game [data-meaning]:has(.tile-" + tile + ")";
+        String pos = "document.querySelector(" + JSONObject.quote(good) + ").dataset.meaning";
+        String slot = read(pos);
+        press(".riddle-game [data-meaning]:has(.tile-" + other + ")");
+        until("!!document.querySelector('.riddle-line mark') && !!document.querySelector('.riddle-game .ear-miss')");
+        play(".riddle-answer", answer);
+        play(".riddle-game .voca-compare:not(.riddle-answer)", other.equals("나비") ? butterfly : hat);
+        press("[data-ear-next]");
+        openQuietPicture("[data-ear-replay]");
+        play(".riddle-game .voca-audio", line, 0.8, 7.5);
+        until("document.querySelectorAll('.riddle-game [data-meaning]:enabled').length===3");
+        if (slot.equals(read(pos))) throw new AssertionError("Riddle repeated the same position");
+        press(good);
+        until("!!document.querySelector('.riddle-game .ear-hit') && !document.querySelector('.riddle-game .ear-miss')");
+        press("[data-ear-next]");
+        until("document.querySelector('.riddle-game')?.textContent.includes('첫 시도 0 / 1개')");
+        press(".riddle-game [data-close]");
+        until("!document.querySelector('.riddle-game')");
+        if (!before.equals(read(progress))) throw new AssertionError("Riddle changed the first score");
+        report("ANDROID_RIDDLE_OK 5 finished clips, quiet mode, slow clue, both words and one retry with the first score");
     }
 
     private void n1Readings() throws Exception {

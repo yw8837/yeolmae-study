@@ -89,7 +89,8 @@ def campaign(browser,base):
         n=len(visits)
         with p.expect_request('**/api/campaign-visit',timeout=30000):
             p.goto(link(channel,destination).replace(BASE,base))
-        selector={'jlpt':'[data-daily-sound=ja]','english':'[data-daily-sound=en]','flash-ja':'.page-flash.page-lang-ja .flash-sheet h2','basics-en':'.page-basics.page-lang-en .alphabet-pairs','hangul':'picture-words [data-picture-sound]','launch':'.page-lobby #trial-round .primary'}[destination]
+        selector={**{'picture-'+lang:'.page-picturecards.page-lang-'+lang for lang in ('ko','ja','en')},
+                  'jlpt':'[data-daily-sound=ja]','english':'[data-daily-sound=en]','flash-ja':'.page-flash.page-lang-ja .flash-sheet h2','basics-en':'.page-basics.page-lang-en .alphabet-pairs','hangul':'picture-words [data-picture-sound]','launch':'.page-lobby #trial-round .primary'}[destination]
         expect(p.locator(selector).first).to_be_visible()
         assert len(visits)==n+1 and visits[n]==dict(source=source,medium=medium,content=content,campaign=destination)
         assert 'utm_' not in p.url

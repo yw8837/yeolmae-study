@@ -83,17 +83,20 @@
     return `<button type="button" class="mini-invite" data-listen-start="shelf" aria-haspopup="dialog">
       <i class="sleeve" aria-hidden="true"></i><span>듣고 풀기</span><small>${prefix}${hint}</small></button>`;
   }
+  const quietKey="yeolmae-listening-quiet";
+  function automaticOn(profile){
+    if(profile?.gradedVocab?.readAloud===false)return false;
+    try{return sessionStorage.getItem(quietKey)!=="1";}catch{return true;}
+  }
   let current;
   function dispose(){current?.close(false);}
-  function open(trigger,vm,actions,{esc,icon,levelOptions}){
+  function open(trigger,vm,actions,{esc,icon,levelOptions,startPictures}){
     if(current || !trigger.isConnected)return;
     const {profile:p,studyLang:lang}=vm;
     let level,label,young,guestKorean,situations,meaningFirst,meaning;
     // A quiet train ride can span several rounds. Never enable the speaker
     // in another tab or overwrite the profile's vocabulary preference here.
-    const quietKey="yeolmae-listening-quiet";
-    let automatic=p.gradedVocab?.readAloud!==false;
-    try{if(sessionStorage.getItem(quietKey)==="1")automatic=false;}catch{ /* dialog only */ }
+    let automatic=automaticOn(p);
     const started=actions.today(), start=keyOf(trigger);
     const editable=start==="shelf" && !!levelOptions;
     const dialog=document.createElement("dialog");
@@ -222,6 +225,16 @@
     function cover(s){
       return `<span aria-hidden="true" class="ear-illus ${s.cover}"><i>${s.scene+1}</i>${s.count===3?icon("check"):""}</span>`;
     }
+    function pictureLine(){
+      if(!editable || situations || !startPictures)return "";
+      const m=window.PictureCards.model(p,lang);
+      const playing=m.round && m.round.phase!=="done";
+      const ready=m.riddleCount && !m.returning;
+      const title=playing?"그림 한 판 이어서":ready?"그림 수수께끼 "+m.riddleCount+"개":"그림 한 판";
+      const sub=playing?"세 낱말을 마치면 수수께끼가 나와요":ready?"설명을 듣고 아는 그림을 찾아요":
+        m.dueInPreview?"그림 세 장으로 다시 떠올려요":"세 낱말을 배우고 수수께끼를 풀어요";
+      return lessonLine("pictures",title,sub,"",'<i class="riddle-guide" aria-hidden="true"></i>');
+    }
     function menu(){
       reset("menu");
       run=null;
@@ -265,7 +278,7 @@
         ${levelOptions(lang,level)}</select>${icon("chevron")}</label>`:`<p>${esc(label)}</p>`;
       sheet.innerHTML=`<div class="ear-hello">${buddy("listen")}
         <div>${picker}<h2 tabindex="-1">${situations?"어떤 상황을 들을까요?":"어떤 소리를 들을까요?"}</h2></div></div>
-        ${saved}${due}${!situations || ongoingOrder?cafe:""}${situations?"":vocabLine}
+        ${saved}${due}${!situations || ongoingOrder?cafe:""}${situations?"":vocabLine}${pictureLine()}
         <section class="ear-story"><h3>상황 듣기 <small>${progress} / ${meaning?"3개":"9문장"}</small></h3>
         <div class="ear-format" role="group" aria-label="듣기 방법">
           ${meaningFirst?format("story","내용 맞히기")+format("pieces","한 문장씩"):format("pieces","한 문장씩")+format("story","내용 맞히기")}
@@ -1059,6 +1072,11 @@
         menu();
         return q('[data-ear="format"][aria-pressed="true"]').focus({preventScroll:true});
       }
+      if(op==="pictures" && view==="menu" && editable && !situations && startPictures){
+        const m=window.PictureCards.model(p,lang);
+        close(false);
+        return startPictures(m,automatic);
+      }
       if(op==="counter")return openCounter();
       if(op==="story")return beginStory(Number(btn.dataset.scene));
       if(op==="story-due")return beginStory(deck.stories(p,lang,level,actions.today()).due[0]?.scene);
@@ -1132,5 +1150,5 @@
     }
     else menu();
   }
-  window.Listening=Object.freeze({invite,journal,open,dispose});
+  window.Listening=Object.freeze({invite,journal,open,dispose,automaticOn});
 })();

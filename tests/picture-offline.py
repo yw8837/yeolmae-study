@@ -60,6 +60,31 @@ def verify(base):
         expect(page.locator(".picture-card-options button")).to_have_count(3)
         page.get_by_role("button", name="蝶", exact=True).click()
         expect(page.locator(".picture-card-feedback")).to_contain_text("찾았어요")
+        for term in ("帽子", "傘"):
+            page.locator("[data-action=nextPictureCard]").click()
+            expect(page.locator(".picture-study .picture-term")).to_have_text(term)
+            page.locator("[data-action=tryPictureCard]").click()
+            page.get_by_role("button", name=term, exact=True).click()
+            expect(page.locator(".picture-card-feedback")).to_contain_text("찾았어요")
+        page.locator("[data-action=nextPictureCard]").click()
+        expect(page.locator(".picture-riddle")).to_be_visible()
+        assert page.locator(".riddle-guide").evaluate("""async e=>{
+          const img=new Image();
+          img.src=getComputedStyle(e).backgroundImage.slice(5,-2);await img.decode();
+          return img.naturalWidth>100 && img.naturalHeight===img.naturalWidth;
+        }""")
+        ctx.set_offline(False)
+        n = page.evaluate("mediaPath.length")
+        page.locator(".picture-riddle").click()
+        wait_until(page, "n=>mediaPath.length>n", arg=n)
+        selected = page.evaluate("mediaPath.at(-1)")
+        assert selected.startswith("/picture-lines/riddle-ja-")
+        wait_until(page, "async url=>!!await caches.match(url)", arg=selected)
+        ctx.set_offline(True)
+        page.locator(".riddle-game .voca-audio").click()
+        wait_until(page, "n=>mediaPath.length>n", arg=n + 1)
+        assert page.evaluate("mediaPath.at(-1)") == selected
+        assert not page.evaluate("async ()=>!!await caches.match('/picture-lines/riddle-ja-train.mp3')")
         ctx.close()
         page = browser.new_page()
         page.goto((ROOT / "열매스터디.html").as_uri() + "?lang=en#picturecards")
@@ -68,7 +93,7 @@ def verify(base):
         assert "data:image/webp;base64," in page.locator(".picture-study .picture-tile").evaluate(
             "e => getComputedStyle(e).backgroundImage")
         browser.close()
-    print("PICTURE_OFFLINE_OK offline resume, selected media replays, unused absent, range request, both decoded atlases, answer feedback; portable image")
+    print("PICTURE_OFFLINE_OK offline resume, selected example and riddle replay, unused absent, range request, both decoded atlases, answer feedback; portable image")
 
 
 if __name__ == "__main__":

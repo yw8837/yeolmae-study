@@ -2011,7 +2011,9 @@
       if(view!=="picturecards" || !learner().wordMemory?.records.length) return;
       const owner=learner(), round=owner.pictureCards?.rounds[owner.studyLang];
       if(round?.phase!=="done")return;
-      const visible=window.PictureCards.entries.filter(e=>round.ids.includes(e.id) && ids.includes(e.id));
+      const known=owner.pictureCards.records;
+      const visible=window.PictureCards.entries.filter(e=>e.lang===owner.studyLang && ids.includes(e.id) &&
+        (round.ids.includes(e.id) || known.some(r=>r.id===e.id)));
       if(visible.length) return change(p=>{
         if(p===owner && p.pictureCards?.rounds[p.studyLang]===round)exposePictureWords(p,visible);
       },false);

@@ -870,12 +870,38 @@ picture-words { display:block; padding:12px 0 }
 .picture-story-link {display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;color:var(--action);font-weight:700}
 .picture-story-link .icon {flex:none}
 .picture-round.voca-playing>:not(.voca-ear){display:none}
-.picture-round>.picture-ear{gap:8px;margin:12px 0;background:var(--soft);color:var(--action)}
+/* This game has its own exit. Keep the clue and next action together on
+   short screens, with the main navigation still available below. */
+@media(max-width:760px),(max-height:680px){
+  #app:has(>.page-picturecards .picture-sounds)>.masthead{display:none}
+  .page-picturecards:has(.picture-sounds){padding-top:calc(10px + env(safe-area-inset-top))}
+  html:has(.page-picturecards .picture-sounds){scroll-padding-block:8px calc(10px + env(safe-area-inset-bottom))}
+}
+.picture-extras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.picture-extras .button{flex-direction:column;gap:5px;border:0;min-width:0;padding:8px 4px;background:var(--soft);color:var(--action);line-height:1.35}
+.picture-extras .picture-riddle{background:#fff0df;color:#873409}
+:root[data-theme=dark] .picture-extras .picture-riddle{background:#412c28;color:#ffbf8d}
+.picture-extras .button>span:last-child{display:flex;align-items:center;justify-content:center;gap:5px;min-height:24px}
+.riddle-guide{display:block;width:clamp(54px,14vw,72px);aspect-ratio:1;flex:none;background:url("riddle-guide.webp") center/contain no-repeat}
+.picture-extras .picture-stack{min-height:clamp(54px,14vw,72px)}
+.picture-extras .button:active{transform:translateY(2px)}
 .picture-round .voca-ear .voca-gallery button:not(.quiet){justify-content:center;padding:6px;min-height:72px}
 .picture-sounds .voca-cue .text-link{flex:none}
 .picture-sounds .voca-compare{width:100%}
 .picture-sounds .voca-arrived{justify-content:space-between;text-align:left}
 .picture-sounds .voca-next button{width:100%}
+.riddle-game .voca-review-audio>button{min-height:46px;border-bottom:0}
+.riddle-insight{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:3px;
+  align-items:center;text-align:left;padding:0 0 12px;border-bottom:1px solid var(--line);line-height:1.38}
+.riddle-insight :is(strong,small,span){grid-column:1;overflow-wrap:anywhere}
+.riddle-insight [lang=ja]{word-break:normal;line-break:strict;letter-spacing:0}
+.riddle-insight strong{color:var(--action);font-size:1.02rem;font-weight:760}
+.riddle-insight small,.riddle-insight>span{color:var(--muted);font-size:.94rem}
+.riddle-insight button{grid-column:2;grid-row:1/4;align-self:center;display:flex;align-items:center;gap:4px;
+  min-height:44px;padding:6px 7px;font-size:.94rem;font-weight:690;border-radius:10px;background:var(--soft);color:var(--action)}
+@media(max-width:349px){
+  .riddle-insight button{grid-area:auto / 1 / auto / -1;justify-content:center;margin-top:4px}
+}
 picture-words .picture-tile { background-image:var(--picture-sheet,none) }
 .picture-heading,.picture-controls { display:flex; align-items:center; justify-content:space-between; gap:8px }
 .picture-heading h2 { margin:0 }
@@ -1166,21 +1192,100 @@ picture-words .picture-next button { min-height:52px }
 .picture-stack .picture-tile:last-child{transform:rotate(10deg)}
 .picture-stack .picture-tile:nth-child(2){position:relative;z-index:1;top:-3px}
 .picture-stack .picture-tile+.picture-tile{margin-left:-13px}
-.picture-round .picture-ear{border:0;min-height:68px;padding:12px 6px;line-height:1.35}
-.picture-round .picture-ear .icon{flex:none}
+.picture-round .picture-ear .icon{flex:none;width:18px}
+.riddle-game h2:not(.riddle-line){text-wrap:balance}
+.riddle-game h2 .riddle-guide{margin:0 auto 6px;width:clamp(72px,15vw,102px)}
+.picture-round .riddle-game .riddle-line{display:grid;gap:4px;margin:12px auto 8px;font-size:1.15rem;line-height:1.45;letter-spacing:0}
+.riddle-speak .picture-tile{display:block;width:clamp(112px,31vw,168px);margin:14px auto}
+.picture-round .riddle-speak h2{margin:8px 0 2px}
+.riddle-speak h2+p{margin:0 auto 12px;text-wrap:balance;color:var(--muted)}
+.riddle-speak .riddle-line:empty{display:none}
+.riddle-speak .button{width:100%}
+.riddle-speak [role=status]:empty{display:none}
+.picture-round .riddle-speak .voca-cue{margin-bottom:12px}
+.riddle-line b{font-weight:750;text-wrap:balance}
+.riddle-line [lang=ja]{word-break:normal;line-break:strict}
+.riddle-line :is(small,span){color:var(--muted);font-size:.94rem;font-weight:550}
+.riddle-line mark{color:var(--action);background:transparent;text-decoration:underline 2px;text-underline-offset:3px}
+.picture-round .riddle-game .voca-cue{flex-wrap:wrap;gap:2px 12px}
+.picture-round .riddle-game .voca-cue button{min-height:44px}
+.picture-round .riddle-game .voca-audio{padding-inline:10px}
+.riddle-game .voca-cue .text-link{font-size:.95rem;padding:0 2px}
+.picture-round .riddle-game .riddle-answer{border-radius:10px;background:var(--soft);margin-top:8px}
+.picture-round .riddle-game [role=status]{margin:5px auto;min-height:1.6rem}
+@media(prefers-reduced-motion:no-preference){
+  .picture-sounds .ear-hit .picture-tile{animation:picture-found .32s ease-out}
+  @keyframes picture-found{45%{transform:scale(1.06) rotate(-4deg)}80%{transform:scale(.98) rotate(1deg)}}
+}
 .picture-round :is(h1,h2)[tabindex="-1"]:focus{outline:none}
 @media(max-width:360px){
-  .picture-round .picture-ear{font-size:.97rem;gap:5px}
+  .picture-extras .button{font-size:.94rem;gap:3px}
+  .picture-round .riddle-game .voca-cue{column-gap:8px}
   .picture-round-result h2{font-size:1.07rem}
   .picture-round-result .picture-round-progress{font-size:.86rem}
 }
 @media(max-height:650px){
   .picture-round-result{margin:6px 0 10px}
   .picture-check summary{min-height:44px}
-  .picture-round>.picture-ear{margin-block:8px}
+  .picture-extras{margin-block:8px}
+  .picture-extras .button{padding-block:4px}
+  .picture-extras .picture-stack{min-height:44px}
+  .picture-extras .riddle-guide{width:44px}
+  .riddle-game h2 .riddle-guide{width:55px}
+  .riddle-speak .picture-tile{width:92px;margin:6px auto}
+  .picture-round .riddle-game .riddle-line{margin:6px auto;font-size:1.03rem}
+  .picture-round .riddle-game .riddle-answer{margin-top:4px}
   .picture-round.is-complete .picture-direction{margin-block:8px}
   .picture-round.is-complete .button{min-height:44px}
   .picture-round.is-complete .picture-direction .button{padding-block:6px}
+}
+.riddle-line small[lang=ja],.riddle-insight small[lang=ja]{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.picture-sounds .voca-review-audio>button.picture-missed{
+  display:grid;grid-template-columns:clamp(44px,13vw,60px) minmax(0,1fr) 24px;gap:10px}
+.picture-missed .picture-tile{display:block;width:100%;border-radius:10px}
+.picture-missed .missed-word{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px;overflow-wrap:anywhere}
+.picture-sounds .picture-missed .missed-word span:last-child{margin-left:0}
+@media(max-width:760px) and (orientation:portrait){
+  .picture-round .picture-sounds{display:flex;flex-direction:column;
+    min-height:calc(100svh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .picture-round .picture-sounds>h2{margin-top:auto;padding-top:10px}
+  .picture-round .picture-sounds>.voca-pick{margin-top:auto;width:100%}
+  .picture-round .picture-sounds>.voca-next{margin-top:auto;padding-top:10px}
+  .picture-round .picture-sounds>.voca-arrived{margin-top:clamp(0px,7svh - 36px,42px)}
+  .picture-round .riddle-game h2 .riddle-guide{width:clamp(78px,16svh,162px);margin-bottom:12px}
+  .riddle-game .riddle-speak{flex:1;display:flex;flex-direction:column}
+  .riddle-game .riddle-speak .picture-tile{width:clamp(96px,24svh,210px);margin: auto auto 12px}
+  .riddle-game .riddle-speak .button{margin-top:auto}
+}
+@media(min-width:520px) and (max-height:480px) and (orientation:landscape){
+  /* Keep the spoken prompt and the pictures visible side by side. */
+  .picture-round .picture-sounds:has(>.voca-pick),
+  .picture-round .picture-sounds:has(>.voca-review-audio:not(:empty)){
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;column-gap:14px}
+  .picture-sounds>header{grid-area:1/1}
+  .picture-sounds>.voca-ear-progress{grid-area:1/2}
+  .picture-round .picture-sounds>h2{grid-area:2/1;margin:4px auto}
+  .picture-round .picture-sounds>.riddle-line{font-size:1rem;line-height:1.31}
+  .picture-round .picture-sounds>h2 .riddle-guide{display:inline-block;vertical-align:middle;width:46px;margin:0 5px 0 0}
+  .picture-sounds>.voca-pick{grid-area:2/2;width:100%}
+  .picture-sounds>.voca-pick .picture-tile{width:min(100%,68px)}
+  .picture-sounds>.voca-after{grid-area:3/2/6/3;align-self:start}
+  .picture-round .picture-sounds>.voca-after button{margin-top:3px}
+  .picture-round .picture-sounds>.voca-after .riddle-answer{margin-top:0}
+  .picture-sounds>.voca-cue{grid-area:3/1;flex-wrap:wrap}
+  .picture-sounds>[role=status]{grid-area:4/1}
+  .picture-sounds>.voca-audio-note{grid-area:5/1;margin-block:4px}
+  .picture-sounds>.voca-arrived{grid-area:1/1;padding:12px}
+  .picture-sounds>.voca-review-audio{grid-area:1/2/4/3;align-self:start;margin:0}
+  .picture-sounds>.voca-next{grid-area:2/1/4/2}
+}
+@media(max-height:600px) and (max-width:349px){
+  .picture-round .riddle-game>.riddle-line{padding-top:0;margin:4px auto;line-height:1.33}
+  .picture-round .riddle-game>.voca-next{padding-top:0;margin-bottom:4px}
+  .picture-round .riddle-game>.voca-review-audio{margin:4px 0 12px}
+  .picture-round .riddle-game>.voca-arrived{padding:12px}
+  .picture-round .riddle-game>.voca-arrived h2{margin:4px 0;line-height:1.3;font-size:1.28rem}
+  .picture-round .riddle-game>.voca-arrived p{line-height:1.35}
 }
 @media(hover:hover){
   .picture-play:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--action)}

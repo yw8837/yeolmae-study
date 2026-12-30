@@ -1,6 +1,6 @@
 """Picture and sound rounds with real playback in a new browser context.
 
-Use --all to hear all 96 cues. With no flag play the lesson and bonus round
+Use --all to hear all 96 cues and 48 clues. With no flag play the lesson and bonus round
 on a small screen, including a wrong answer, a reveal and a one-word retry.
 """
 import argparse
@@ -16,16 +16,18 @@ from playwright.sync_api import expect, sync_playwright
 from browser import BROWSER_CHANNEL, ROOT, serving, wait_until
 
 
-CLIPS = json.loads((ROOT / "tools/data/card-voices.json").read_text("utf8"))["clips"]
+VOICE_BANK = json.loads((ROOT / "tools/data/card-voices.json").read_text("utf8"))
+CLIPS = VOICE_BANK["clips"] | VOICE_BANK["riddles"]
 OBSERVE = """() => {
   const play = HTMLMediaElement.prototype.play;
   window.audioEvents = [];
   window.synthCount = 0;
   const available = () => document.querySelectorAll('.picture-sounds [data-meaning]:enabled').length;
   HTMLMediaElement.prototype.play = function (...args) {
+    window.latestAudio = this;
     const row = {src:this.src, before:available()};
     audioEvents.push(row);
-    this.addEventListener('playing', () => { row.started = available(); }, {once:true});
+    this.addEventListener('playing', () => { row.started = available(); row.rate = this.playbackRate; }, {once:true});
     this.addEventListener('ended', () => {
       row.complete = !this.error && this.ended && this.currentTime > 0 &&
         this.currentTime >= this.duration - .05;
@@ -55,6 +57,7 @@ def verify(browser, url, lang, args):
     loc = page.locator
     played = 0
     sentences = set()
+    clues = set()
 
     def tap(selector):
         loc(selector).tap()
@@ -113,6 +116,16 @@ def verify(browser, url, lang, args):
         expect(loc(selector + "[aria-busy=true]")).to_have_count(0)
         assert old == profile(), "Listening submitted a choice or modified an interval"
 
+    def check_tiles():
+        tiles = loc(".picture-sounds .voca-pick .picture-tile")
+        expect(tiles).to_have_count(3)
+        assert tiles.evaluate_all("""nodes => nodes.every(e => {
+           const img=e.getBoundingClientRect();
+           const btn=e.closest('button').getBoundingClientRect();
+           return img.width>=44 && img.height>=44 && img.left>=btn.left &&
+             img.right<=btn.right+1 && btn.width>=48 && btn.height>=48;
+        })"""), "All three pictures must remain large enough to see and tap"
+
     def sound_bonus():
         before = profile()
         tap(".picture-ear")
@@ -121,6 +134,7 @@ def verify(browser, url, lang, args):
             heard = hear(blind=True)
             expect(loc(".picture-sounds [data-meaning]:enabled")).to_have_count(3)
             expect(loc(".picture-sounds h2")).to_have_text("들은 낱말의 그림은?")
+            check_tiles()
             assert heard not in first
             current = heard.split("-")[2]
             tiles = loc(".picture-sounds [data-meaning]").evaluate_all(
@@ -176,6 +190,188 @@ def verify(browser, url, lang, args):
         tap(".picture-sounds [data-close]")
         expect(loc(".picture-ear")).to_be_focused()
         assert before == profile(), "Optional extra play changed the first score, XP or review date"
+
+    def quiet_riddle():
+        # The listening switch must also control the first clue and the next game.
+        before = profile()
+        tap(".wordmark")
+        tap('.activity-shelf [data-listen-start="shelf"]')
+        toggle = '[data-ear="auto"]'
+        expect(loc(toggle)).to_have_attribute("aria-checked", "true")
+        tap(toggle)
+        expect(loc(toggle)).to_have_attribute("aria-checked", "false")
+        expect(loc("[data-ear=pictures]")).to_contain_text("그림 수수께끼 1개")
+        shot("riddle-menu")
+        tap("[data-ear=pictures]")
+        expect(loc(".riddle-game [role=status]")).to_contain_text("누르면")
+        expect(loc(".riddle-game [data-meaning]:enabled")).to_have_count(0)
+        assert page.evaluate("audioEvents.length") == played
+        tap("[data-cue]")
+        spoken = loc(".riddle-line b").inner_text()
+        entry = next(key.split("-")[2] for key, row in CLIPS.items()
+                     if key.startswith("riddle-") and row["spoken"] == spoken)
+        tile = page.evaluate("key=>PictureCards.entries.find(e=>e.key===key).tile", entry)
+        tap(f".riddle-game [data-meaning]:has(.tile-{tile})")
+        tap("[data-ear-next]")
+        expect(loc(".riddle-game")).to_contain_text("글자를 보고")
+        expect(loc("[data-more-riddles]")).to_contain_text("다른 수수께끼 1개")
+        tap("[data-more-riddles]")
+        expect(loc(".riddle-game [data-meaning]:enabled")).to_have_count(0)
+        assert page.evaluate("audioEvents.length") == played
+        tap(".riddle-game .voca-audio")
+        key = hear(blind=True)
+        assert key.startswith(f"riddle-{lang}-") and CLIPS[key]["spoken"] != spoken
+        correct = page.evaluate("key=>PictureCards.entries.find(e=>e.key===key).tile", key.split("-")[2])
+        tap(f".riddle-game [data-meaning]:has(.tile-{correct})")
+        tap("[data-ear-next]")
+        expect(loc("[data-more-riddles]")).to_have_count(0)
+        tap("[data-describe]")
+        shown = set()
+        for n in range(3):
+            expect(loc(".riddle-speak h2")).to_have_text("이름은 비밀!")
+            item = loc(".riddle-speak .picture-tile").evaluate("""e=>PictureCards.entries.find(
+                 x=>e.classList.contains('tile-'+x.tile)).key""")
+            assert item not in shown
+            shown.add(item)
+            expect(loc(".riddle-speak .riddle-line")).to_be_empty()
+            expect(loc("malssi-recorder")).to_have_count(0)
+            assert page.evaluate("audioEvents.length") == played
+            if not n:
+                shot("riddle-speak")
+                sample = f"riddle-{lang}-{item}"
+                tap("[data-sample-sound]")
+                hear(sample)
+                expect(loc(".riddle-speak .riddle-line")).to_be_empty()
+                tap("[data-sample-text]")
+                expect(loc(".riddle-speak .riddle-line b")).to_have_text(CLIPS[sample]["spoken"])
+                shot("riddle-model")
+                tap("[data-sample-text]")
+                expect(loc(".riddle-speak .riddle-line")).to_be_empty()
+            tap("[data-describe-more]")
+        expect(loc(".picture-riddle")).to_be_focused()
+        # A manual question has no autoplay to cancel a sound from the previous answer.
+        tap(".picture-ear")
+        expect(loc(".picture-sounds [role=status]")).to_contain_text("누르면")
+        tap("[data-cue]")
+        tap('[data-meaning="0"]')
+        assert page.evaluate("audioEvents.length") == played
+        tap(".picture-sounds .voca-audio")
+        wait_until(page, "i=>audioEvents[i]?.started===0 && !latestAudio.paused", arg=played)
+        assert page.evaluate("""() => {
+          const sound=window.latestAudio;
+          const wasPlaying=!sound.paused && !sound.ended;
+          document.querySelector("[data-ear-next]").click();
+          return wasPlaying && sound.paused;
+        }"""), "Previous answer carried into the next manual question"
+        expect(loc(".picture-sounds header")).to_contain_text("2 / 3")
+        expect(loc(".picture-sounds [data-meaning]:enabled")).to_have_count(0)
+        assert page.evaluate("audioEvents.length") == played+1
+        tap(".picture-sounds [data-close]")
+        assert before == profile(), "A quiet round altered the learner's scores or intervals"
+        tap(".wordmark")
+        tap('.activity-shelf [data-listen-start="shelf"]')
+        expect(loc(toggle)).to_have_attribute("aria-checked", "false")
+        tap(toggle)
+        tap("[data-ear=exit]")
+        expect(loc(".page-lobby")).to_be_visible()
+
+    def riddle_bonus(check_miss=False):
+        before = profile()
+        current = model()
+        available = current["riddleIds"]
+        total = min(3, len(available) - 2)
+        assert 0 < total == current["riddleCount"] <= 3
+        expect(loc(".picture-riddle")).to_contain_text(f"수수께끼 {total}개")
+        tap(".picture-riddle")
+        tile = page.evaluate("""lang=>Object.fromEntries(PictureCards.entries.filter(e=>e.lang===lang)
+                               .map(e=>[e.key,'tile-'+e.tile]))""", lang)
+        possible = {tile[item.split("-")[2]] for item in available}
+        for i in range(total):
+            key = hear(blind=True)
+            assert key.startswith(f"riddle-{lang}-")
+            clues.add(key)
+            entry = key.split("-")[2]
+            noun = f"card-{lang}-{entry}-word"
+            board = loc(".riddle-game [data-meaning]")
+            expect(board).to_have_count(3)
+            expect(loc(".riddle-game [data-meaning]:enabled")).to_have_count(3)
+            check_tiles()
+            expect(loc(".riddle-game h2")).to_have_text("어떤 그림일까요?")
+            expect(loc(".riddle-line, .riddle-answer, .riddle-insight")).to_have_count(0)
+            assert CLIPS[key]["spoken"] not in loc(".riddle-game").inner_text()
+            choices = board.evaluate_all("els=>els.map(el=>el.querySelector('i').classList[1])")
+            assert len(set(choices)) == 3 and set(choices) <= possible, (choices, possible)
+            right = choices.index(tile[entry])
+            possible.remove(tile[entry])
+            if check_miss:
+                assert total == 1
+                shot("riddle")
+                tap("[data-slow-clue]")
+                hear(key)
+                assert 0 < page.evaluate("audioEvents.at(-1).rate") < 1
+            if i == 1:
+                tap("[data-cue]")
+                expect(loc(".riddle-line b")).to_have_text(CLIPS[key]["spoken"])
+                expect(loc(".riddle-answer, .riddle-line mark")).to_have_count(0)
+                assert before == profile()
+            picked = (right + 1) % 3 if check_miss else right
+            board.nth(picked).tap()
+            expect(loc(".riddle-line mark")).to_have_text(CLIPS[key]["anchor"])
+            expect(loc(".riddle-answer")).to_contain_text(
+                page.evaluate("args=>PictureCards.entries.find(e=>e.key===args[0] && e.lang===args[1]).term",
+                              [entry, lang]))
+            if lang != "ko":
+                expect(loc(".riddle-line")).to_contain_text(CLIPS[key]["translation"])
+            if lang == "ja":
+                expect(loc(".riddle-line")).to_contain_text(CLIPS[key]["reading"])
+            if check_miss:
+                shot("riddle-wrong")
+                if args.width>=320 and args.height>=568:
+                    assert loc(".riddle-line mark").evaluate("""e=>[...e.getClientRects()].every(r=>{
+                      const x=r.x+r.width/2, y=r.y+r.height/2;
+                      return r.top>=0 && r.bottom<=innerHeight && e.contains(document.elementFromPoint(x,y));
+                    })"""), "The clue in the correction should not hide behind the top bar"
+                    assert loc("[data-ear-next]").evaluate("""e=>{
+                      const r=e.getBoundingClientRect();
+                      return r.top>=0 && r.bottom<=innerHeight &&
+                        e.contains(document.elementFromPoint(r.x+r.width/2,r.bottom-4));
+                    }"""), "The first correction and next action need to fit together"
+                tap(".riddle-answer")
+                hear(noun)
+                tap(".riddle-game .voca-compare:not(.riddle-answer)")
+                chosen = hear()
+                assert chosen != noun and tile[chosen.split("-")[2]] == choices[picked]
+            tap("[data-ear-next]")
+        if check_miss:
+            expect(loc("[data-ear-replay]")).to_contain_text("놓친 1개만")
+            expect(loc(".riddle-game .travel-win")).to_have_count(0)
+            expect(loc(".picture-missed ."+tile[entry])).to_have_count(1)
+            expect(loc(".riddle-insight strong")).to_have_text(CLIPS[key]["anchor"])
+            expect(loc(".riddle-insight>span")).to_have_text(CLIPS[key]["hint"])
+            if lang == "ja":
+                expect(loc(".riddle-insight small")).to_have_text(CLIPS[key]["hintKana"])
+            shot("riddle-result")
+            tap("[data-clue-missed]")
+            hear(key)
+            tap("[data-sound-missed]")
+            hear(noun)
+            assert before == profile()
+            tap("[data-ear-replay]")
+            hear(key, blind=True)
+            correct = loc(f".riddle-game [data-meaning]:has(.{tile[entry]})")
+            expect(correct).to_be_enabled()
+            assert int(correct.get_attribute("data-meaning")) != right
+            correct.tap()
+            expect(loc(".riddle-game [role=status]")).to_contain_text("듣고 맞혔어요")
+            shot("riddle-hit")
+            tap("[data-ear-next]")
+            expect(loc(".riddle-game")).to_contain_text("첫 시도 0 / 1개 정답")
+            expect(loc("[data-ear-replay]")).to_have_count(0)
+        elif total == 3:
+            expect(loc(".riddle-game")).to_contain_text("소리만 듣고 2개 · 글자를 보고 1개")
+        tap(".riddle-game [data-close]")
+        expect(loc(".picture-riddle")).to_be_focused()
+        assert before == profile(), "The riddle changed XP or the review interval"
 
     try:
         page.goto(url + f"?lang={lang}#picturecards", wait_until="domcontentloaded", timeout=60000)
@@ -247,11 +443,20 @@ def verify(browser, url, lang, args):
                     }"""), "Sound challenge was covered on the result"
                 shot("result")
                 sound_bonus()
+                riddle_bonus(check_miss=True)
+                if not args.all:
+                    quiet_riddle()
+            elif batch in (1, 3, 5):
+                # Each pair of rounds brings six known pictures. Two games
+                # should offer every clue once before repeating any of them.
+                riddle_bonus()
+                riddle_bonus()
         if args.all:
             assert len(sentences) == 16, sentences
+            assert len(clues) == 16, set(k for k in CLIPS if k.startswith(f"riddle-{lang}-")) - clues
         assert not errors, errors
         print("PICTURE_VOICES_OK", name, played, "real playback endings,", len(sentences),
-              "sentences, controls, review, compare, blind bonus, first score and hint separated")
+              "sentences,", len(clues), "riddles, word comparison, first score and text hint separated")
     except Exception:
         print("PICTURE_FAILURE", name, played, errors[:2], loc("body").inner_text()[:260])
         print("AUDIO_STATE", page.evaluate("""() => [(window.audioEvents||[]).slice(-2).map(

@@ -278,7 +278,7 @@ SOFTWARE.
     return `<picture-words data-order="${esc(order.join(","))}"></picture-words>`;
   }
   function picturePage(vm) {
-    return `<div class="picture-room">${go("← 처음으로","lobby","course-change")}${pictureGame(vm)}${go(icon("picture")+" 낱말과 예문을 듣고 그림으로 익히기 "+icon("chevron"),"picturecards","picture-story-link")}</div>`;
+    return `<div class="picture-room">${go("← 처음으로","lobby","course-change")}${pictureGame(vm)}${go(icon("picture")+" 세 낱말 배우고 수수께끼 풀기 "+icon("chevron"),"picturecards","picture-story-link")}</div>`;
   }
   function basics(vm) {
     const {lang,next,done}=foundation(vm);
@@ -514,8 +514,8 @@ SOFTWARE.
         "어휘 결과에서 ‘내 답과 정답 비교’를 열어요. 듣기 결과에선 틀린 것만 다시 들어요. 다시 맞혀도 첫 점수는 그대로예요. 책갈피를 꽂은 문장은 내일 듣기 목록 맨 위에 나와요.",
         link("review","복습 노트"))}
       ${topic("그림으로 놀고 싶어요",
-        "‘오늘의 엽서’에서는 숨은 물건 세 개를 찾아 도장을 모아요. 귤 카페에서는 주문을 듣고 음료를 눌러요. 헷갈렸다면 그림을 가리고 두 소리만 비교해 보세요.",
-        link("picturecards","낱말과 예문 듣기")+listen("counter","귤 카페"))}
+        "‘그림 한 판’에서 세 낱말을 익힌 뒤 수수께끼를 풀어 보세요. 설명을 듣고 알맞은 그림을 찾는 놀이예요. ‘오늘의 엽서’에서는 숨은 물건 세 개를 찾아 도장을 모아요. 귤 카페에서는 주문을 듣고 음료를 골라요.",
+        link("picturecards","그림 한 판")+listen("counter","귤 카페"))}
       ${topic("회화나 시험은 어디서 시작해요?",
         "회화에서 장면을 고르고 예문 속 낱말을 바꿔 말해 보세요. 내 목소리를 녹음해 예시와 비교할 수 있어요. 시험은 과정에서 목표와 단계를 골라 연습해요.",
         link("trip","회화")+link("courses","시험 준비"))}
@@ -543,6 +543,10 @@ SOFTWARE.
         ${icon(glyph)}<b>${name}</b><small>${esc(hint)}</small>${icon("chevron")}</a>`;
     }).join("");
     const picture=current==="ko"?"pictures":"picturecards";
+    const pictures=current==="ko"?null:window.PictureCards?.model(vm.profile,current);
+    const pictureHint=pictures?.round && pictures.round.phase!=="done"?"이어서":
+      pictures?.dueInPreview?"복습 "+pictures.dueInPreview+"개":
+      pictures?.riddleCount?"수수께끼 "+pictures.riddleCount+"개":pictures?"세 낱말 · 수수께끼":"";
     const due=window.GradedVocab.dueCount(vm.profile,current);
     const review=flash.reviewed?go(icon("check")+"<b>표시한 단어 "+flash.reviewed+"개 복습 완료</b><span>복습 노트 "+icon("chevron")+"</span>","review","desk-review review-done"):
       flash.batch?go(window.Harvest.fruit(true)+"<b>다시 볼 단어 "+flash.batch+"개</b><span>복습하기 "+icon("chevron")+"</span>","marked","desk-review"):"";
@@ -570,7 +574,7 @@ SOFTWARE.
       <nav class="quick-study" aria-label="학습 선택">
         ${scheduled}${gradedLink}${window.SoundGuide?.invite(vm,icon,esc) || ""}${shortcuts}
         <a class="desk-line picture-entry" href="?lang=${current}#${picture}" data-enter-language="${current}" data-entry-view="${picture}">
-          ${icon("picture")}<b>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]}</b>${icon("chevron")}</a>
+          ${icon("picture")}<b>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]}</b>${pictureHint?`<small>${pictureHint}</small>`:""}${icon("chevron")}</a>
       </nav>${studyOptions(vm)}
       ${studyHelp(current,basics,notebookStart)}</section>`;
   }
@@ -1241,7 +1245,12 @@ SOFTWARE.
     app.onclick = function (event) {
       const listen=event.target.closest("[data-listen-start]");
       if(listen && ["lobby","review","graded","records"].includes(view))
-        return window.Listening.open(listen,vm,actions,{icon,esc,levelOptions:view==="lobby"?levelOptions:null});
+        return window.Listening.open(listen,vm,actions,{icon,esc,levelOptions:view==="lobby"?levelOptions:null,
+          startPictures(model,automatic){
+            actions.go("picturecards");
+            if(model.riddleCount && !model.returning)
+              notebook.journey.startRiddle(app,model,actions,automatic);
+          }});
       const postcard=event.target.closest("[data-postcard],[data-post-review]");
       if(postcard && ["lobby","review","records"].includes(view)) return window.Postcards.open(postcard,vm,actions,{icon,esc});
       const dailySound=event.target.closest("[data-daily-sound]");

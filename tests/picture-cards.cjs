@@ -33,6 +33,29 @@ assert.equal(profile.pictureCards.records.find(r=>r.id===first).streak,0,'Same-d
 assert.ok(profile.pictureCards.records.every(r=>r.due===NOW+DAY));
 assert.equal(P.next(profile,'en'),null);
 assert.ok(P.valid(profile.pictureCards));
+const completed=P.model(profile,'en',NOW);
+assert.equal(completed.riddleCount,1);
+assert.equal(completed.returning,false);
+assert.match(P.render(completed,h),/수수께끼 1개/);
+const tomorrow=P.model(profile,'en',NOW+DAY+1);
+assert.equal(tomorrow.returning,true);
+assert.equal(tomorrow.dueInPreview,3);
+assert.match(P.render(tomorrow,h),/지난 그림 한 판/);
+assert.match(P.render(tomorrow,h),/세 낱말 복습하기/);
+{
+  const extended=structuredClone(profile);
+  const record=(id,due)=>extended.pictureCards.records.push({id,due,streak:0,seen:1,lastAt:NOW-1});
+  record('picturecard-ja-train',NOW+1);
+  record('picturecard-en-train',NOW);
+  assert.equal(P.model(extended,'en',NOW).riddleCount,1,'Exclude other languages and old pictures due for review');
+  for(let [n,k] of ['bread','water','book','milk','wave'].entries()){
+    record('picturecard-en-'+k,NOW+1);
+    const round=P.model(extended,'en',NOW);
+    assert.equal(round.riddleIds.length,Math.min(4+n,6));
+    assert.equal(round.riddleCount,Math.min(2+n,3));
+    assert(!round.riddleIds.some(id=>id.endsWith('-train')));
+  }
+}
 const fresh=JSON.parse(JSON.stringify(profile));
 P.setDirection(fresh,'en','word-picture');P.start(fresh,'en',NOW);
 assert.ok(!fresh.pictureCards.rounds.en.ids.includes(first),'Another round introduces other words');
@@ -105,6 +128,57 @@ for(const value of [0,.5,.999999,null]){
   vm.runInNewContext(read('picture-cards'),sandbox);
   verifyReplay(sandbox.window.PictureCards);
 }
+// Keep taking another set, especially after missing every question twice.
+// A tied clock covers fast taps and restored records with the same timestamp.
+let routes=0;
+for(const lang of ["ko","en","ja"])for(const mode of ["word-picture","picture-word"]){
+  for(const tick of [0,1000])for(let masks=0;masks<64;masks++){
+    const learner={};
+    P.setDirection(learner,lang,mode);
+    const introduced=new Set();
+    let previous=[];
+    for(let set=0;set<6;set++){
+      const time=NOW+set*tick;
+      P.start(learner,lang,time);
+      const {ids}=P.model(learner,lang,time).round;
+      assert(ids.every(id=>!previous.includes(id)));
+      for(const id of ids)introduced.add(id);
+      previous=ids;
+      for(let turn=0;turn<=6;turn++){
+        const m=P.model(learner,lang,time);
+        if(m.round.phase==="done")break;
+        if(m.round.phase==="teach")P.learn(learner,lang);
+        const correct=m.choices.indexOf(m.current);
+        const bit=ids.indexOf(m.current.id)+(turn<3?0:3);
+        P.choose(learner,lang,masks&(1<<bit)?(correct+1)%3:correct,time);
+        P.next(learner,lang);
+      }
+      assert.equal(introduced.size,Math.min(16,3*(set+1)),"Same-day misses blocked new pictures");
+    }
+    if(masks===63){
+      assert(learner.pictureCards.records.every(r=>r.due<=NOW+6*tick));
+      const sameDay=P.model(learner,lang,NOW+6*tick);
+      assert.equal(sameDay.due,0,"Do not promise a review the planner postpones until tomorrow");
+      assert.equal(sameDay.dueInPreview,0);
+      assert.equal(sameDay.nextDue,new Date(NOW).setHours(24,0,0,0));
+      const later=P.model(learner,lang,NOW+DAY+6000);
+      assert.equal(later.due,16);
+      assert.equal(later.dueInPreview,3,"No daily review was dropped");
+    }
+    routes++;
+  }
+}
+assert.equal(routes,768);
+const early={};
+for(const e of P.entries.filter(e=>e.lang==="en")){
+  early.pictureCards??={version:1,serial:1,records:[],directions:{},rounds:{}};
+  early.pictureCards.records.push({id:e.id,lastAt:NOW+DAY,due:NOW+4*DAY,seen:2,streak:1});
+}
+P.start(early,"en",NOW+2*DAY);
+P.choose(early,"en",right(early,NOW+2*DAY),NOW+2*DAY);
+assert(early.pictureCards.records.every(r=>r.streak===1 && r.due===NOW+4*DAY),
+  "An optional early game must not turn a three-day interval into a seven-day one");
+console.log("PICTURE_PROGRESS_OK",routes,"six-round paths, including all misses and early practice");
 const mixed={};
 P.start(mixed,"ko",NOW);
 for(let turn=0;turn<6;turn++){
@@ -132,6 +206,50 @@ oldProfile.pictureCards.rounds.ja.slots=[0,1,8];
 assert(!P.valid(oldProfile.pictureCards));
 console.log("PICTURE_RETURN_OK 192 round patterns, 288 retries, 576 next-day prompts, previous backup");
 
+// Returning learners shouldn't be able to guess by choosing the only picture
+// or word they have ever seen. Starting a review freezes its pool for reloads.
+let reviews=0;
+for(const lang of ["ko","en","ja"])for(const direction of ["picture-word","word-picture"]){
+  const learned=P.entries.filter(e=>e.lang===lang);
+  for(let size=3;size<=16;size++){
+    const ids=learned.slice(0,size).map(e=>e.id);
+    const records=ids.map((id,i)=>({id,due:i<3?NOW:NOW+DAY,lastAt:NOW-DAY,seen:1,streak:0}));
+    const p={pictureCards:{version:1,serial:size,records,directions:{[lang]:direction},rounds:{}}};
+    assert(P.start(p,lang,NOW));
+    for(let i=0;i<3;i++){
+      const m=P.model(p,lang,NOW);
+      assert.equal(m.round.phase,"question");
+      assert.equal(m.choices.length,3);
+      assert(m.choices.every(x=>ids.includes(x.id)),"Only one familiar word gave away the answer");
+      if(size>=5)assert(m.choices.every(x=>x===m.current || !m.round.ids.includes(x.id)),
+        "Do not give away a later answer when other pictures are available");
+      const copy=JSON.parse(JSON.stringify(p));
+      assert(P.valid(copy.pictureCards));
+      const reopened=P.model(copy,lang,NOW+3*DAY);
+      assert.deepEqual(reopened.choices.map(x=>x.id).join(),m.choices.map(x=>x.id).join());
+      assert.equal(new Set(m.choices).size,3);
+      P.choose(p,lang,(m.choices.indexOf(m.current)+1)%3,NOW);
+      P.next(p,lang);
+      reviews++;
+    }
+    for(let i=0;i<3;i++){
+      const m=P.model(p,lang,NOW);
+      assert(m.choices.some(o=>o.id===m.round.errors[m.current.id]));
+      if(size>=4)assert(m.choices.every(x=>ids.includes(x.id)));
+      P.choose(p,lang,m.choices.indexOf(m.current),NOW);
+      P.next(p,lang);
+    }
+    assert(P.valid(p.pictureCards));
+    const saved=JSON.parse(JSON.stringify(p.pictureCards));
+    saved.rounds[lang].familiar[0]="picturecard-"+(lang==="ko"?"en":"ko")+"-butterfly";
+    assert(!P.valid(saved),"A foreign or unknown distractor must be rejected");
+    const legacy=JSON.parse(JSON.stringify(p.pictureCards));
+    delete legacy.rounds[lang].familiar;
+    assert(P.valid(legacy),"A previous round need not have frozen distractors");
+  }
+}
+assert.equal(reviews,252);
+console.log("FAMILIAR_REVIEW_OK",reviews,"prompts and retries, two directions, three languages");
 function checkAudio() {
   const location={href:"https://study.example/"};
   const env={window:{}, URL,location};
@@ -139,7 +257,10 @@ function checkAudio() {
   for(const file of ["ipa-en","spelling","course-sounds","listening-deck","picture-cards"])
     vm.runInContext(read(file),env);
   const {PictureCards:cards,Spelling,ListeningDeck,StudyPictureSounds}=env.window;
-  const catalog=JSON.parse(fs.readFileSync(path.join(root,"../tools/data/card-voices.json"),"utf8")).clips;
+  const {clips:catalog,riddles}=JSON.parse(fs.readFileSync(path.join(root,"../tools/data/card-voices.json"),"utf8"));
+  assert.equal(Object.keys(riddles).length,48);
+  assert.equal(Object.keys(env.window.StudyPictureRiddles).length,48);
+  assert.equal(new Set(Object.values({...catalog,...riddles}).map(row=>row.sha256)).size,144);
   assert.equal(Object.keys(catalog).length,96);
   assert.equal(Object.keys(StudyPictureSounds).length,96);
   assert.equal(new Set(Object.values(catalog).map(row=>row.sha256)).size,96);
@@ -148,6 +269,12 @@ function checkAudio() {
     const entries=cards.entries.filter(e=>e.lang===lang);
     for(const e of entries){
       if(lang==="en")assert(Spelling.pronunciation(e.term,e.meaning),e.term);
+      const clue=riddles["riddle-"+lang+"-"+e.key];
+      assert.equal(clue.lang,lang);
+      assert(!clue.spoken.toLowerCase().includes(e.term.toLowerCase()),"Clue names the answer: "+e.id);
+      assert(!(clue.translation || "").includes(e.meaning),"Translation names the answer: "+e.id);
+      assert.equal(clue.spoken.split(clue.anchor).length,2);
+      if(lang==="ja")assert(clue.reading && !clue.reading.includes(e.reading),e.id);
       for(const sentence of [false,true]){
         const key="card-"+lang+"-"+e.key+(sentence?"":"-word");
         const audio=catalog[key];
@@ -160,6 +287,21 @@ function checkAudio() {
     for(let a=0;a<14;a++)for(let b=a+1;b<15;b++)for(let c=b+1;c<16;c++){
       const ids=[entries[a].id,entries[b].id,entries[c].id];
       const batch=cards.listeningSet({ids,phase:"done"});
+      const quiz=cards.riddleSet({riddleIds:ids,riddleCount:1});
+      assert.equal(quiz.length,3);
+      for(const e of quiz){
+        const row=riddles["riddle-"+lang+"-"+e.key];
+        assert.equal(e.riddle.term,row.spoken);
+        assert.equal(e.riddle.anchor,row.anchor);
+        assert.equal(e.riddle.hint,row.hint);
+        assert.ok(row.hint && row.hint!==row.anchor);
+        if(lang==="ja"){
+          assert.equal(e.riddle.hintKana,row.hintKana);
+          assert.ok(e.riddle.reading.includes(row.hintKana));
+        }
+        assert.equal(e.riddle.pictureSource,new URL(row.file,location.href).href);
+        assert.notEqual(e.pictureSource,e.riddle.pictureSource);
+      }
       assert.equal(new Set(batch.map(e=>e.pictureSource)).size,3);
       for(const e of batch){
         const choices=ListeningDeck.wordChoices(e,batch,[],[],()=>.5);
@@ -172,7 +314,7 @@ function checkAudio() {
     }
   }
   assert.equal(count,5040);
-  console.log("PICTURE_AUDIO_MAP_OK",count,"possible audio targets, 96 source texts, 16 IPA");
+  console.log("PICTURE_AUDIO_MAP_OK",count,"possible audio targets, 96 source texts, 48 riddles, 16 IPA");
 }
 checkAudio();
 

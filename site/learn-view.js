@@ -1552,17 +1552,20 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
     return `<button type="button" class="mini-invite" data-listen-start="shelf" aria-haspopup="dialog">
       <i class="sleeve" aria-hidden="true"></i><span>듣고 풀기</span><small>${prefix}${hint}</small></button>`;
   }
+  const quietKey="yeolmae-listening-quiet";
+  function automaticOn(profile){
+    if(profile?.gradedVocab?.readAloud===false)return false;
+    try{return sessionStorage.getItem(quietKey)!=="1";}catch{return true;}
+  }
   let current;
   function dispose(){current?.close(false);}
-  function open(trigger,vm,actions,{esc,icon,levelOptions}){
+  function open(trigger,vm,actions,{esc,icon,levelOptions,startPictures}){
     if(current || !trigger.isConnected)return;
     const {profile:p,studyLang:lang}=vm;
     let level,label,young,guestKorean,situations,meaningFirst,meaning;
     // A quiet train ride can span several rounds. Never enable the speaker
     // in another tab or overwrite the profile's vocabulary preference here.
-    const quietKey="yeolmae-listening-quiet";
-    let automatic=p.gradedVocab?.readAloud!==false;
-    try{if(sessionStorage.getItem(quietKey)==="1")automatic=false;}catch{ /* dialog only */ }
+    let automatic=automaticOn(p);
     const started=actions.today(), start=keyOf(trigger);
     const editable=start==="shelf" && !!levelOptions;
     const dialog=document.createElement("dialog");
@@ -1691,6 +1694,16 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
     function cover(s){
       return `<span aria-hidden="true" class="ear-illus ${s.cover}"><i>${s.scene+1}</i>${s.count===3?icon("check"):""}</span>`;
     }
+    function pictureLine(){
+      if(!editable || situations || !startPictures)return "";
+      const m=window.PictureCards.model(p,lang);
+      const playing=m.round && m.round.phase!=="done";
+      const ready=m.riddleCount && !m.returning;
+      const title=playing?"그림 한 판 이어서":ready?"그림 수수께끼 "+m.riddleCount+"개":"그림 한 판";
+      const sub=playing?"세 낱말을 마치면 수수께끼가 나와요":ready?"설명을 듣고 아는 그림을 찾아요":
+        m.dueInPreview?"그림 세 장으로 다시 떠올려요":"세 낱말을 배우고 수수께끼를 풀어요";
+      return lessonLine("pictures",title,sub,"",'<i class="riddle-guide" aria-hidden="true"></i>');
+    }
     function menu(){
       reset("menu");
       run=null;
@@ -1734,7 +1747,7 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
         ${levelOptions(lang,level)}</select>${icon("chevron")}</label>`:`<p>${esc(label)}</p>`;
       sheet.innerHTML=`<div class="ear-hello">${buddy("listen")}
         <div>${picker}<h2 tabindex="-1">${situations?"어떤 상황을 들을까요?":"어떤 소리를 들을까요?"}</h2></div></div>
-        ${saved}${due}${!situations || ongoingOrder?cafe:""}${situations?"":vocabLine}
+        ${saved}${due}${!situations || ongoingOrder?cafe:""}${situations?"":vocabLine}${pictureLine()}
         <section class="ear-story"><h3>상황 듣기 <small>${progress} / ${meaning?"3개":"9문장"}</small></h3>
         <div class="ear-format" role="group" aria-label="듣기 방법">
           ${meaningFirst?format("story","내용 맞히기")+format("pieces","한 문장씩"):format("pieces","한 문장씩")+format("story","내용 맞히기")}
@@ -2528,6 +2541,11 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
         menu();
         return q('[data-ear="format"][aria-pressed="true"]').focus({preventScroll:true});
       }
+      if(op==="pictures" && view==="menu" && editable && !situations && startPictures){
+        const m=window.PictureCards.model(p,lang);
+        close(false);
+        return startPictures(m,automatic);
+      }
       if(op==="counter")return openCounter();
       if(op==="story")return beginStory(Number(btn.dataset.scene));
       if(op==="story-due")return beginStory(deck.stories(p,lang,level,actions.today()).due[0]?.scene);
@@ -2601,7 +2619,7 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
     }
     else menu();
   }
-  window.Listening=Object.freeze({invite,journal,open,dispose});
+  window.Listening=Object.freeze({invite,journal,open,dispose,automaticOn});
 })();
 ;
 /* graded-view.js */
@@ -3395,6 +3413,10 @@ window.tripKana = [
         round.recovered.some(id=>!round.retried.includes(id) ||
           !round.queue.slice(3,round.attempts).includes(id)) ||
         Math.min(3,round.attempts)-round.retried.length+round.recovered.length!==round.correctCount))return false;
+      if(round.familiar!==undefined && (!Array.isArray(round.familiar) ||
+        round.familiar.length<3 || round.familiar.length>16 ||
+        new Set(round.familiar).size!==round.familiar.length ||
+        round.familiar.some(id=>!ids.has(id) || byId.get(id)?.lang!==lang)))return false;
       if(round.newIds!==undefined && (!Array.isArray(round.newIds)||round.newIds.length>3||!round.newIds.every(id=>round.ids.includes(id))))return false;
       if(round.slots!==undefined && (!Array.isArray(round.slots)||round.slots.length!==round.queue.length||
         !round.slots.every(slot)||round.ids.some((id,i)=>round.queue[i]!==id)||
@@ -3415,19 +3437,25 @@ window.tripKana = [
     if(round && round.phase!=='done')return false;
     store.directions[lang]=direction;return true;
   }
+  // Same-day mistakes have an in-round retry. Display the same review date
+  // that the next-round planner actually uses, including a local day change.
+  const reviewAt=record=>Math.max(record.due,new Date(record.lastAt).setHours(24,0,0,0));
   function plan(store,lang,now){
     const records=new Map((store?.records||[]).map(record=>[record.id,record]));
     const pool=entries.filter(entry=>entry.lang===lang);
-    const due=pool.filter(entry=>records.get(entry.id)?.due<=now).sort((a,b)=>records.get(a.id).due-records.get(b.id).due);
-    const fresh=pool.filter(entry=>!records.has(entry.id));
-    const later=pool.filter(entry=>records.get(entry.id)?.due>now).sort((a,b)=>records.get(a.id).lastAt-records.get(b.id).lastAt);
-    // A miss already returned once in the last round. Let "one more" open
-    // a different set. Nothing leaves the review queue or moves its due date.
+    const today=new Date(now).toDateString();
+    const last=entry=>records.get(entry.id);
+    const touched=entry=>new Date(last(entry).lastAt).toDateString()===today;
+    const oldest=(a,b)=>last(a).lastAt-last(b).lastAt || last(a).seen-last(b).seen;
+    // A same-day miss already had one immediate retry. Keeping those misses
+    // ahead of new material traps a struggling learner on the first six cards.
+    const due=pool.filter(e=>last(e) && reviewAt(last(e))<=now)
+      .sort((a,b)=>last(a).due-last(b).due);
+    const fresh=pool.filter(e=>!last(e));
     const previous=store?.rounds[lang];
-    const justPlayed=entry=>previous?.phase==='done' && previous.ids.includes(entry.id) &&
-      new Date(records.get(entry.id)?.lastAt).toDateString()===new Date(now).toDateString();
-    const all=[...due,...fresh,...later];
-    return all.filter(entry=>!justPlayed(entry)).slice(0,3).map(entry=>entry.id);
+    const rest=pool.filter(e=>last(e) && !due.includes(e) &&
+      !(previous?.phase==='done' && previous.ids.includes(e.id) && touched(e))).sort(oldest);
+    return [...due,...fresh,...rest].slice(0,3).map(e=>e.id);
   }
   function enter(store,round){
     round.aided=!store.records.some(record=>record.id===round.queue[round.position]);
@@ -3450,6 +3478,13 @@ window.tripKana = [
     for(const id of ids)slots.push(pickSlot(store.records.find(record=>record.id===id)?.lastSlot,slots));
     store.rounds[lang]={ids,slots,queue:[...ids],position:0,phase:'teach',direction:store.directions[lang]||directions[0],seed:store.serial,
       newIds:ids.filter(id=>!store.records.some(record=>record.id===id)),retried:[],recovered:[],attempts:0,correctCount:0,startedAt:now};
+    // Snapshot familiar choices. Looking at all current records on every
+    // redraw would change earlier questions as soon as a new card is learned.
+    const known=store.records.filter(r=>byId.get(r.id).lang===lang);
+    if(known.length>=3 && known.some(r=>ids.includes(r.id))){
+      const ready=known.filter(r=>ids.includes(r.id) || r.due>now);
+      store.rounds[lang].familiar=(ready.length>=3?ready:known).map(r=>r.id);
+    }
     enter(store,store.rounds[lang]);
     return true;
   }
@@ -3459,11 +3494,21 @@ window.tripKana = [
     const pool=entries.filter(other=>other.lang===entry.lang && other.id!==entry.id);
     const offset=(round.seed*7+round.position*4)%pool.length;
     const others=[pool[offset],pool[(offset+5)%pool.length]];
+    const ordered=[...pool.slice(offset),...pool.slice(0,offset)];
+    const familiar=round.familiar?.includes(entry.id)?
+      ordered.filter(e=>round.familiar.includes(e.id)):[];
+    if(familiar.length>=2){
+      // Prefer alternatives outside this round so an upcoming answer stays hidden.
+      const outside=familiar.filter(e=>!round.ids.includes(e.id));
+      const inside=familiar.filter(e=>round.ids.includes(e.id));
+      const [a,b]=[...outside,...inside];
+      others.splice(0,2,a,b);
+    }
     if(round.slots && round.position>=3){
       const mistaken=byId.get(round.errors?.[entry.id]);
       if(mistaken && mistaken!==entry && mistaken.lang===entry.lang){
         const original=choices({...round,position:round.ids.indexOf(entry.id)});
-        const fresh=[...pool.slice(offset),...pool.slice(0,offset)].find(
+        const fresh=[...familiar,...ordered].find(
           other=>!original.includes(other) && other!==mistaken);
         if(fresh)others.splice(0,2,...((round.seed+round.position)%2?[mistaken,fresh]:[fresh,mistaken]));
       }
@@ -3497,7 +3542,7 @@ window.tripKana = [
       round.retried.push(entry.id);round.queue.push(entry.id);
     }
     let record=store.records.find(item=>item.id===entry.id);
-    const spaced=record && now-record.lastAt>=DAY && round.aided===false;
+    const spaced=record && record.due<=now && now-record.lastAt>=DAY && round.aided===false;
     if(!record){record={id:entry.id,seen:0,streak:0,due:now,lastAt:now};store.records.push(record);}
     record.lastSlot=target;
     record.seen++;
@@ -3519,10 +3564,21 @@ window.tripKana = [
   function model(profile,lang,now=Date.now()){
     const store=state(profile),round=store?.rounds[lang]||null;
     const records=(store?.records||[]).filter(record=>byId.get(record.id).lang===lang);
-    const nextDue=records.length?Math.min(...records.map(record=>record.due)):null;
+    const due=records.filter(r=>reviewAt(r)<=now);
+    const nextDue=records.length?Math.min(...records.map(reviewAt)):null;
+    const preview=plan(store,lang,now).map(id=>byId.get(id));
+    const dueInPreview=preview.filter(e=>due.some(r=>r.id===e.id)).length;
+    const finished=round?.phase==='done';
+    const fromToday=r=>new Date(r.lastAt).toDateString()===new Date(now).toDateString();
+    const returning=finished && !records.some(r=>round.ids.includes(r.id) && fromToday(r));
+    // The three just seen, plus up to three familiar pictures. Reserve due cards
+    // for recall first. Two choices must remain even after the last answer.
+    const extras=finished?records.filter(r=>!round.ids.includes(r.id) && r.due>now)
+      .sort((a,b)=>b.lastAt-a.lastAt).slice(0,3):[];
+    const riddleIds=finished?[...round.ids,...extras.map(r=>r.id)]:[];
     return {lang,direction:store?.directions[lang]||directions[0],round,current:round&&round.phase!=='done'?byId.get(round.queue[round.position]):null,
-      choices:round&&round.phase!=='done'?choices(round):[],seen:records.length,due:records.filter(record=>record.due<=now).length,total:16,
-      preview:plan(store,lang,now).map(id=>byId.get(id)),nextDue,now};
+      choices:round&&round.phase!=='done'?choices(round):[],seen:records.length,due:due.length,total:16,
+      preview,dueInPreview,returning,riddleIds,riddleCount:riddleCount(riddleIds),nextDue,now};
   }
   // Each control names a single utterance. Select the entry from the current
   // model, never from display text, so an option tap is not an answer.
@@ -3549,12 +3605,69 @@ window.tripKana = [
     return window.portableWordSounds?.[id] || window.portablePhraseSounds?.[id] ||
       new URL(path,location.href).href;
   }
+  function listeningEntry(id){
+    const e=byId.get(id);
+    return {...e,band:e.lang+'-pictures',pictureSource:source(e,false)};
+  }
+  function riddleCount(pool){
+    return Math.max(0,Math.min(3,pool.length-2));
+  }
+  function riddleSet(model){
+    if(!model.riddleCount)return [];
+    return model.riddleIds.map(id=>{
+      const e=listeningEntry(id);
+      const line=window.StudyPictureRiddles[e.lang+'|'+e.key];
+      const clip=line.file.split('/')[1].slice(0,-4);
+      return {...e,riddle:{...line,lang:e.lang,term:line.spoken,
+        pictureSource:window.portablePhraseSounds?.[clip] || new URL(line.file,location.href).href}};
+    });
+  }
   function listeningSet(round){
     if(round?.phase!=='done')return [];
-    return round.ids.map(id=>{
-      const e=byId.get(id);
-      return {...e,band:e.lang+'-pictures',pictureSource:source(e,false)};
-    });
+    return round.ids.map(listeningEntry);
+  }
+  // The learner takes the speaker's role. No microphone, transcript or inferred score.
+  function describe(game,entries,actions,{icon,esc,clue,back,exit}){
+    const languages={ko:'',en:'영어로 ',ja:'일본어로 '};
+    function page(i){
+      window.WordSounds.stop();
+      const item=entries[i],last=i===entries.length-1;
+      game.innerHTML=`<header><b>그림 보고 말하기 · ${i+1} / ${entries.length}</b>
+        <button type="button" data-describe-back data-close>결과로 돌아가기</button></header>
+        <div class="riddle-speak">
+          <span class="picture-tile tile-${item.tile}" role="img" aria-label="${esc(item.alt)}"></span>
+          <h2 tabindex="-1">이름은 비밀!</h2>
+          <p>${languages[item.lang]}그림을 한마디로 설명해 보세요.</p>
+          <div class="riddle-line" aria-live="polite"></div>
+          <div class="voca-cue">
+            <button type="button" class="voca-audio" data-sample-sound>${icon("sound")} 예시 듣기</button>
+            <button type="button" class="text-link" data-sample-text aria-expanded="false">예시 보기</button>
+          </div>
+          <p role="status"></p>
+          <button type="button" class="button primary" data-describe-more>${last?"그림 한 판으로":"다른 그림 보기"}</button>
+          <small class="voca-audio-note">AI 합성 음성</small>
+        </div>`;
+      const q=selector=>game.querySelector(selector);
+      q("[data-describe-back]").onclick=back;
+      q("[data-describe-more]").onclick=last?exit:()=>page(i+1);
+      const toggle=q("[data-sample-text]"),sample=q("[data-sample-sound]"),line=q(".riddle-line");
+      toggle.onclick=()=>{
+        const open=toggle.getAttribute("aria-expanded")!=="true";
+        toggle.setAttribute("aria-expanded",String(open));
+        toggle.textContent=open?"다시 가리기":"예시 보기";
+        line.innerHTML=open?clue(item.riddle,false):"";
+      };
+      sample.onclick=()=>{
+        const status=q("[role=status]");
+        status.textContent="소리 준비 중";
+        window.WordSounds.play(actions,item.riddle,{button:sample,source:item.riddle.pictureSource,
+          started:()=>{status.textContent="";},
+          failed:()=>{status.textContent="소리가 안 나요. 예시를 글자로 볼 수 있어요.";}});
+      };
+      q("h2").focus({preventScroll:true});
+      game.scrollIntoView({block:"nearest",behavior:"instant"});
+    }
+    page(0);
   }
   function play(model,control,actions){
     const cue=control.dataset.pictureVoice;
@@ -3578,7 +3691,7 @@ window.tripKana = [
     const active=round && round.phase!=='done';
     const exit=go('공부방','lobby','course-change');
     const intro=`<section class="picture-round${active?' is-playing':round?' is-complete':''}"><header class="picture-mast">
-      <h1>그림 한 판${round?.phase==='done'?' 끝!':''}</h1>${active?'':exit+'</header>'}`;
+      <h1>${model.returning?'지난 그림 한 판':round?.phase==='done'?'그림 한 판 끝!':'그림 한 판'}</h1>${active?'':exit+'</header>'}`;
     if(!round)return intro+`<div class="picture-round-preview" aria-hidden="true">${model.preview.map(picture).join('')}</div>
       <p class="picture-round-progress">만난 낱말 ${model.seen} / 16${model.due?' · 복습할 낱말 '+model.due+'개':''}</p>${direction}
       <p class="picture-round-intro">${chooseImage?'낱말을 듣고 그림 세 개 중 하나를 골라요.':'그림을 보고 낱말을 골라요. 글자가 어려우면 소리를 눌러 보세요.'}</p>
@@ -3602,13 +3715,19 @@ window.tripKana = [
       const caption=recovered===missed?'모두 다시 맞힘':(missed-recovered)+'개 더 연습';
       const review=mistakes?`<details class="picture-check"><summary><span>처음 틀린 그림 ${missed}개</span>
         <small>${caption}</small>${icon('chevron')}</summary>${mistakes}</details>`:'';
+      const nextLabel=model.dueInPreview===3?'세 낱말 복습하기':model.seen===model.total?'다른 그림으로 복습하기':'다른 그림으로 한 판 더';
       return intro+`<div class="picture-round-result" role="status">
         <div><h2>${summary}</h2><p class="picture-round-progress">만난 낱말 ${model.seen} / 16 · ${reviewWhen}</p></div>
         <span class="traveler travel-win" aria-hidden="true"></span></div>`+review+
-        `<button type="button" class="button secondary picture-ear" data-word-round="listen">
-        <span class="picture-stack" aria-hidden="true">${round.ids.map(id=>picture(byId.get(id))).join('')}</span>
-        ${icon("sound")} 소리 듣고 그림 찾기</button>`+
-        direction+button('다른 그림으로 한 판 더','startPictureRound','button primary')+
+        `<div class="picture-extras">
+          <button type="button" class="button secondary picture-ear" data-word-round="listen">
+            <span class="picture-stack" aria-hidden="true">${round.ids.map(id=>picture(byId.get(id))).join('')}</span>
+            <span>${icon("sound")} 듣고 그림 찾기</span></button>
+          <button type="button" class="button secondary picture-riddle" data-word-round="riddle">
+            <i class="riddle-guide" aria-hidden="true"></i>
+            <span>수수께끼 ${model.riddleCount}개</span></button>
+        </div>`+
+        direction+button(nextLabel,'startPictureRound','button primary')+
         go('여기서 마치기','lobby','text-link')+'</section>';
     }
     const fresh=(round.newIds||[]).includes(current.id)&&round.position<3;
@@ -3641,7 +3760,7 @@ window.tripKana = [
       <div class="picture-pair${miss?' is-miss':''}">${noun(current,'word',miss?'정답':'낱말 듣기')}${both}</div>
       ${sentence}${note}${next}</div></section>`;
   }
-  window.PictureCards=Object.freeze({entries,valid,setDirection,start,learn,relearn,choose,next,model,render,source,play,listeningSet});
+  window.PictureCards=Object.freeze({entries,valid,setDirection,start,learn,relearn,choose,next,model,render,source,play,listeningSet,riddleCount,riddleSet,describe});
 })();
 ;
 /* corrections.js */
@@ -4222,7 +4341,7 @@ SOFTWARE.
     return `<picture-words data-order="${esc(order.join(","))}"></picture-words>`;
   }
   function picturePage(vm) {
-    return `<div class="picture-room">${go("← 처음으로","lobby","course-change")}${pictureGame(vm)}${go(icon("picture")+" 낱말과 예문을 듣고 그림으로 익히기 "+icon("chevron"),"picturecards","picture-story-link")}</div>`;
+    return `<div class="picture-room">${go("← 처음으로","lobby","course-change")}${pictureGame(vm)}${go(icon("picture")+" 세 낱말 배우고 수수께끼 풀기 "+icon("chevron"),"picturecards","picture-story-link")}</div>`;
   }
   function basics(vm) {
     const {lang,next,done}=foundation(vm);
@@ -4458,8 +4577,8 @@ SOFTWARE.
         "어휘 결과에서 ‘내 답과 정답 비교’를 열어요. 듣기 결과에선 틀린 것만 다시 들어요. 다시 맞혀도 첫 점수는 그대로예요. 책갈피를 꽂은 문장은 내일 듣기 목록 맨 위에 나와요.",
         link("review","복습 노트"))}
       ${topic("그림으로 놀고 싶어요",
-        "‘오늘의 엽서’에서는 숨은 물건 세 개를 찾아 도장을 모아요. 귤 카페에서는 주문을 듣고 음료를 눌러요. 헷갈렸다면 그림을 가리고 두 소리만 비교해 보세요.",
-        link("picturecards","낱말과 예문 듣기")+listen("counter","귤 카페"))}
+        "‘그림 한 판’에서 세 낱말을 익힌 뒤 수수께끼를 풀어 보세요. 설명을 듣고 알맞은 그림을 찾는 놀이예요. ‘오늘의 엽서’에서는 숨은 물건 세 개를 찾아 도장을 모아요. 귤 카페에서는 주문을 듣고 음료를 골라요.",
+        link("picturecards","그림 한 판")+listen("counter","귤 카페"))}
       ${topic("회화나 시험은 어디서 시작해요?",
         "회화에서 장면을 고르고 예문 속 낱말을 바꿔 말해 보세요. 내 목소리를 녹음해 예시와 비교할 수 있어요. 시험은 과정에서 목표와 단계를 골라 연습해요.",
         link("trip","회화")+link("courses","시험 준비"))}
@@ -4487,6 +4606,10 @@ SOFTWARE.
         ${icon(glyph)}<b>${name}</b><small>${esc(hint)}</small>${icon("chevron")}</a>`;
     }).join("");
     const picture=current==="ko"?"pictures":"picturecards";
+    const pictures=current==="ko"?null:window.PictureCards?.model(vm.profile,current);
+    const pictureHint=pictures?.round && pictures.round.phase!=="done"?"이어서":
+      pictures?.dueInPreview?"복습 "+pictures.dueInPreview+"개":
+      pictures?.riddleCount?"수수께끼 "+pictures.riddleCount+"개":pictures?"세 낱말 · 수수께끼":"";
     const due=window.GradedVocab.dueCount(vm.profile,current);
     const review=flash.reviewed?go(icon("check")+"<b>표시한 단어 "+flash.reviewed+"개 복습 완료</b><span>복습 노트 "+icon("chevron")+"</span>","review","desk-review review-done"):
       flash.batch?go(window.Harvest.fruit(true)+"<b>다시 볼 단어 "+flash.batch+"개</b><span>복습하기 "+icon("chevron")+"</span>","marked","desk-review"):"";
@@ -4514,7 +4637,7 @@ SOFTWARE.
       <nav class="quick-study" aria-label="학습 선택">
         ${scheduled}${gradedLink}${window.SoundGuide?.invite(vm,icon,esc) || ""}${shortcuts}
         <a class="desk-line picture-entry" href="?lang=${current}#${picture}" data-enter-language="${current}" data-entry-view="${picture}">
-          ${icon("picture")}<b>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]}</b>${icon("chevron")}</a>
+          ${icon("picture")}<b>${{ko:"한글 그림 낱말 놀이",en:"영어 그림 단어",ja:"일본어 그림 단어"}[current]}</b>${pictureHint?`<small>${pictureHint}</small>`:""}${icon("chevron")}</a>
       </nav>${studyOptions(vm)}
       ${studyHelp(current,basics,notebookStart)}</section>`;
   }
@@ -5185,7 +5308,12 @@ SOFTWARE.
     app.onclick = function (event) {
       const listen=event.target.closest("[data-listen-start]");
       if(listen && ["lobby","review","graded","records"].includes(view))
-        return window.Listening.open(listen,vm,actions,{icon,esc,levelOptions:view==="lobby"?levelOptions:null});
+        return window.Listening.open(listen,vm,actions,{icon,esc,levelOptions:view==="lobby"?levelOptions:null,
+          startPictures(model,automatic){
+            actions.go("picturecards");
+            if(model.riddleCount && !model.returning)
+              notebook.journey.startRiddle(app,model,actions,automatic);
+          }});
       const postcard=event.target.closest("[data-postcard],[data-post-review]");
       if(postcard && ["lobby","review","records"].includes(view)) return window.Postcards.open(postcard,vm,actions,{icon,esc});
       const dailySound=event.target.closest("[data-daily-sound]");

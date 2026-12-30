@@ -22,19 +22,39 @@ def checked_pictures(voices=None):
     data = json.loads(DATA.read_text(encoding="utf8"))
     if data["revision"] != REVISION:
         raise ValueError("Unexpected picture voice revision")
-    sources, published = {}, set()
+    sources, riddles, published = {}, {}, set()
+    # Clues are not synonyms for the noun. Only the riddle may read them.
+    expected_clues = {"riddle-" + key[5:] for key in data["clips"] if not key.endswith("-word")}
+    if set(data["riddles"]) != expected_clues or len(expected_clues) != 48:
+        raise ValueError("Each picture must have exactly one spoken clue")
+    utterances = set()
     expected = Counter({lang:32 for lang in ("ko", "en", "ja")})
     if Counter(item["lang"] for item in data["clips"].values()) != expected:
         raise ValueError("Each picture needs both a word and a sentence")
-    for key, item in data["clips"].items():
+    for key, item in (data["clips"] | data["riddles"]).items():
+        riddle = key.startswith("riddle-")
         lang, text, path = item["lang"], item["spoken"], item["file"]
-        if not (re.fullmatch("card-" + re.escape(lang) + "-[a-z]+(-word)?", key)
+        prefix = "riddle-" if riddle else "card-"
+        if not (re.fullmatch(prefix + re.escape(lang) + "-[a-z]+(-word)?", key)
                 and lang in {"ko", "ja", "en"} and text and text.strip() == text
                 and re.fullmatch(r"(?:voices|picture-audio|picture-lines|listen)/[0-9a-z-]+\.mp3", path)):
             raise ValueError("Invalid picture clip " + key)
         label = lang + "|" + text
-        if label in sources or item["listening"] != "checked":
+        if label in utterances or item["listening"] != "checked":
             raise ValueError("Duplicate or unreviewed picture prompt " + key)
+        utterances.add(label)
+        if riddle:
+            tile = key.split("-")[2]
+            part = item.get("anchor")
+            if not (path == f"picture-lines/{key}.mp3" and part and text.count(part) == 1
+                    and (lang == "ko" or item.get("translation"))
+                    and item.get("hint") and item["hint"]!=part
+                    and (lang != "ja" or (item.get("hintKana") and item["hintKana"] in item.get("reading", "")))
+                    and not any(c in (text + item["hint"] + item.get("translation", "") + item.get("reading", ""))
+                                for c in "<>&")):
+                raise ValueError("Check the clue, marked phrase, and reading in " + key)
+            riddles[lang + "|" + tile] = {k:item[k] for k in
+                ("spoken", "anchor", "hint", "hintKana", "translation", "reading", "file") if k in item}
         if path.startswith("picture-lines/"):
             if not (path == f"picture-lines/{key}.mp3" and item["kind"] == "generated"
                     and item["style"] == "F1" and .18 < item["peak"] < .99
@@ -48,23 +68,26 @@ def checked_pictures(voices=None):
                  if voices is not None and path in voices else digest(SITE / path))
         if value != item["sha256"]:
             raise ValueError("Please recheck this recording " + path)
-        sources[label] = path
+        if not riddle:
+            sources[label] = path
     if published != set(MEDIA.glob("*.mp3")):
         raise ValueError("The picture manifest and the media directory differ")
-    return sources
+    return sources, riddles
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate")
     args = parser.parse_args()
-    sounds = checked_pictures()
+    sounds, riddles = checked_pictures()
     if not args.candidate:
         print("PICTURE_AUDIO_OK", len(sounds), "labels,",
               len(set(sounds.values())), "files,",
-              sum(path.startswith("picture-lines/") for path in sounds.values()), "new")
+              sum(path.startswith("picture-lines/") for path in sounds.values()), "new,",
+              len(riddles), "spoken riddles")
         return
-    row = json.loads(DATA.read_text(encoding="utf8"))["clips"].get(args.candidate)
+    data = json.loads(DATA.read_text(encoding="utf8"))
+    row = (data["clips"] | data["riddles"]).get(args.candidate)
     if not row or row["kind"] != "generated":
         parser.error("Choose a generated line from card-voices.json")
     CACHE.mkdir(parents=True, exist_ok=True)

@@ -12,6 +12,9 @@ KIT=ROOT/'marketing'
 KIT.mkdir(exist_ok=True)
 BASE='https://study.studioyeolmae.com/'
 VIDEOS=[
+    ('listening/riddle-ja','우산을 쓰다, 모자를 쓰다',18,'릴스 · 스레드','일본어로는 두 동작을 어떻게 구분할까요? 마지막에 들리는 동사에 귀를 기울여 보세요.'),
+    ('listening/riddle-en','영어로 설명한 그림은 몇 번?',18,'릴스 · 스레드','처음엔 귀로만, 다음엔 밑줄 친 표현을 보며 골라 보세요.'),
+    ('listening/riddle-ko','이름은 비밀!',18,'릴스 · 스레드','설명을 듣고 손으로 가리켜 보세요. 이번엔 아이가 다른 그림으로 문제를 낼 차례예요.'),
     ('listening/order-ja','귤 카페 손님은 뭘 시켰을까?',18,'릴스 · 스레드','일본어 주문을 두 번 듣고 골라 보세요. 정답을 본 뒤에는 음료만 바꿔서 두 문장을 비교해요.'),
     ('listening/listen-ja','미용실일까, 병원일까?',12,'릴스 · 스레드','소리를 두 번 듣고 골라 보세요. 영상 뒤에서 작은 ょ가 만드는 차이를 들려줘요.'),
     ('listening/listen-en','fool일까, full일까?',12,'릴스 · 스레드','처음에 들리는 단어를 골라 보세요. 다음엔 두 단어를 차례로 들려줘요.'),
@@ -27,7 +30,12 @@ LISTENING_LINKS=[
     ('스레드 · 영어 소리 맞히기','threads,social,post','english'),
     ('스토리 · 영어 소리 맞히기','instagram,social,story','english'),
 ]
-LINKS=LISTENING_LINKS+[
+PICTURE_LINKS=[
+    (f'{name} · {title} 그림 수수께끼', channel, 'picture-'+lang)
+    for lang, title in [('ko','한글'),('ja','일본어'),('en','영어')]
+    for name, channel in [('스레드','threads,social,post'),('스토리','instagram,social,story')]
+]
+LINKS=PICTURE_LINKS+LISTENING_LINKS+[
     ('스레드 · 일본어','threads,social,post','flash-ja'),
     ('스레드 · 복습','threads,social,post','launch'),
     ('인스타그램 프로필 · 일본어','instagram,social,profile','flash-ja'),
@@ -43,6 +51,8 @@ LINKS=LISTENING_LINKS+[
 def link(channel,campaign):
     source,medium,content=channel.split(',')
     language,fragment={'jlpt':('ja',''),'english':('en',''),'flash-ja':('ja','flash'),'basics-en':('en','basics'),'hangul':('ko','pictures')}.get(campaign,('',''))
+    if campaign in {'picture-ko','picture-ja','picture-en'}:
+        language,fragment=campaign.split('-')[1],'picturecards'
     prefix=f'lang={language}&' if language else ''
     suffix='#'+fragment if fragment else ''
     return BASE+f'?{prefix}utm_source={source}&utm_medium={medium}&utm_campaign={campaign}&utm_content={content}{suffix}'
@@ -105,7 +115,7 @@ nav a,.videos a{display:inline-flex;min-height:44px;align-items:center}
 @media(max-width:880px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}body{padding-inline:18px}}@media(max-width:540px){.videos{grid-template-columns:1fr}.videos video{max-width:315px;margin:0 auto 10px}.print{grid-template-columns:1fr}.print img{width:200px}h2{margin-top:38px}article p{min-height:0}}
 </style>
 <header><strong>열매스터디</strong><nav><a href="#films">영상</a><a href="#print">이미지</a><a href="#week">첫 주</a><a href="#copy">게시 문구</a><a href="#links">공유 주소</a></nav></header>
-<main><h1>귤 카페에 첫 손님이 왔어요</h1><p>일본어로 주문을 들어 보세요. 첫 영상에서 두 표현을 비교할 수 있어요. <a href="#copy">게시 문구와 정답 댓글</a>을 따로 복사할 수 있어요.</p>
+<main><h1>어떤 그림일까요?</h1><p>우산과 모자, 나비. 세 언어로 문제를 냈어요. 영상마다 정답이 달라요. <a href="#copy">게시 문구와 정답 댓글</a>을 따로 복사할 수 있어요.</p>
 <h2 id="films">세로 영상</h2><p>1080 × 1920 · MP4 · 30fps　화면에 안내가 들어 있습니다. SRT는 별도로 자막을 등록할 때 사용하세요.</p>
 <div class="grid videos">VIDEOS</div>
 <p><a href="listening/order-cafe.png" download>귤 카페 그림 저장</a>　투표 사진으로 올리고 ‘물 / 차 / 우유’ 중 하나를 고르게 해 보세요.</p>
