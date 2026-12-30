@@ -23,7 +23,13 @@ public final class Checks extends Instrumentation {
     private String step = "start";
     private String observer;
 
-    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+    private boolean slowNetwork, launchTest;
+    @Override public void onCreate(Bundle args) {
+        super.onCreate(args);
+        slowNetwork = args != null && "stall".equals(args.getString("network"));
+        launchTest = args != null && "launch".equals(args.getString("network"));
+        start();
+    }
 
     private void report(String text) {
         Bundle b = new Bundle();
@@ -378,8 +384,62 @@ public final class Checks extends Instrumentation {
         until("document.querySelector('.ear-cheer h2')?.textContent.includes('첫 답 5 / 5')");
         press("[data-ear=more]");
         until(cards + ".length===5 && " + cards + ".every(t=>!"+terms+".includes(t))");
+        wordPair(cards);
         press("[data-ear=exit]");
         report("ANDROID_WORD_LISTEN_OK five heard words in a new order and five distinct next words");
+    }
+
+    // Use the following batch, leaving the completed 5/5 score in place.
+    private void wordPair(String cards) throws Exception {
+        String saved = "JSON.stringify(studyCloudLocal.snapshot().profiles[0].listenPractice)";
+        String original = read(saved);
+        String entries = cards + ".map(term=>{"
+            + "const e=GradedVocab.deck('ja',0).find(d=>d.term===term);"
+            + "return {term,meaning:e.meaning,path:new URL(WordSounds.clip(e.reading||term,'ja')).pathname};})";
+        String lesson = read(entries);
+        String choices = read(lesson + ".map(w=>w.path)");
+        int start = Integer.parseInt(read("qaPlayback.count()"));
+        press("[data-ear=ask]");
+        play("[data-ear=play]", choices.substring(1,choices.length()-1));
+        String path = "qaPlayback.result(" + start + "," + choices + ").path";
+        int other = Integer.parseInt(read("Array.from(document.querySelectorAll('[data-ear=choice]'))"
+            + ".findIndex(b=>b.textContent.trim()!==" + lesson + ".find(w=>w.path===" + path + ").meaning)"));
+        if (other<0) throw new AssertionError("Missing second option");
+        press("[data-ear=choice][data-i='" + other + "']");
+        press("[data-ear=check]");
+        until("document.querySelectorAll('[data-ear=compare-word]').length===2");
+        String pair = read("Array.from(document.querySelectorAll('.ear-term strong'),"
+            + "el=>" + lesson + ".find(w=>w.term===el.textContent))");
+        JSONArray words = new JSONArray(pair);
+        String first = words.getJSONObject(0).getString("path");
+        String second = words.getJSONObject(1).getString("path");
+        if (first.equals(second) || !"true".equals(read(path + "===" + JSONObject.quote(first)))) throw new AssertionError("Wrong pair");
+        play("[data-ear=compare-word][data-i='1']", JSONObject.quote(second));
+        play("[data-ear=compare-word][data-i='0']", JSONObject.quote(first));
+
+        int i = Integer.parseInt(read("qaPlayback.count()"));
+        press("[data-ear=compare-slow]");
+        String result = "qaPlayback.split(" + i + "," + JSONObject.quote(first) + "," + JSONObject.quote(second) + ")";
+        until(result);
+        int gap = new JSONObject(read(result)).getInt("gap");
+        if (gap<350) throw new AssertionError("Too close together " + gap);
+        until("document.querySelector('[data-ear=compare-slow]').getAttribute('aria-pressed')==='false'");
+
+        int which = Integer.parseInt(read("qaPlayback.count()"));
+        play("[data-ear=sound-match]", JSONObject.quote(first) + "," + JSONObject.quote(second));
+        String heard = "qaPlayback.result(" + which + "," + pair + ".map(w=>w.path)).path";
+        String term = pair + ".find(w=>w.path===" + heard + ").term";
+        int answer = Integer.parseInt(read("Array.from(document.querySelectorAll('[data-ear=match-pick] strong'))"
+            + ".findIndex(e=>e.textContent===" + term + ")"));
+        if (answer<0) throw new AssertionError("Played term not offered");
+        press("[data-ear=match-pick][data-i='" + answer + "']");
+        until("document.querySelector('.ear-heard strong')?.textContent===" + term);
+        until("document.querySelector('.ear-cheer h2')?.textContent==='맞혔어요!'");
+        press("[data-ear=match-back]");
+        press("[data-ear=next]");
+        until("document.querySelector('.ear-position')?.textContent==='2 / 5'");
+        if (!original.equals(read(saved))) throw new AssertionError("Practice changed score");
+        report("ANDROID_WORD_PAIR_OK both words, slow gap_ms=" + gap + ", optional listening kept score");
     }
 
     private void n1Readings() throws Exception {
@@ -435,6 +495,104 @@ public final class Checks extends Instrumentation {
                 parts.getDouble("second") + " gap_ms=" + gap);
     }
 
+    /** One new installation and one return visit. No sign-in and no submitted answer. */
+    private void measureStart() throws Exception {
+        for (String phase : new String[]{"first", "return"}) {
+            step = "start " + phase;
+            int pages = probe.pageCount;
+            long until = SystemClock.uptimeMillis() + 100000;
+            runOnMainSync(() -> {
+                probe.launchScript = "window.qaLaunch={};" + observer;
+                // The app consumes ?lang=ja and pushes #graded when the lesson opens.
+                web.loadUrl(root + "?lang=ja");
+            });
+            while (probe.launchScript != null && probe.pageError == 0 && SystemClock.uptimeMillis() < until)
+                SystemClock.sleep(50);
+            if (probe.launchScript != null || probe.pageError != 0) throw new AssertionError("No new public document");
+            step = "start " + phase + " first actionable control";
+            while (SystemClock.uptimeMillis() < until && !"true".equals(read("!!window.qaLaunch?.button")))
+                SystemClock.sleep(60);
+            if (!"true".equals(read("!!window.qaLaunch?.button"))) throw new AssertionError("No visible start");
+            press("#trial-round .primary");
+            step = "start " + phase + " lesson";
+            until("window.qaLaunch?.lesson > window.qaLaunch?.tap");
+            report("ANDROID_FIRST_LESSON " + phase + " " + read("window.qaLaunch"));
+            step = "start " + phase + " offline installation";
+            long installEnd = SystemClock.uptimeMillis() + 120000;
+            while (SystemClock.uptimeMillis() < installEnd) {
+                if ("true".equals(read("!!window.qaLaunch?.offline")) && probe.pageCount != pages) break;
+                SystemClock.sleep(350);
+            }
+            String result = read("(()=>{const n=performance.getEntriesByType('navigation')[0];"
+                + "return {...qaLaunch,ttfb:Math.round(n.responseStart),load:Math.round(n.loadEventEnd),"
+                + "cached:!!n.workerStart,protocol:n.nextHopProtocol,state:window.StudyOffline?.state(),"
+                + "scripts:performance.getEntriesByType('resource').filter(e=>e.initiatorType==='script').length};})()");
+            report("ANDROID_LOAD " + phase + " " + result);
+            JSONObject t = new JSONObject(result);
+            if (probe.pageCount == pages || !t.has("offline") || t.getInt("button") > t.getInt("tap")
+                    || t.getInt("tap") >= t.getInt("lesson") || t.getInt("load") <= 0)
+                throw new AssertionError("Missing startup evidence");
+        }
+    }
+
+    /** Run only with -e network stall and an empty, disposable QA profile. */
+    private void slowCafe() throws Exception {
+        visit("?lang=ja", "[data-listen-start='shelf']");
+        press("[data-listen-start='shelf']");
+        press("[data-ear=auto]");
+        until("document.querySelector('[data-ear=auto]')?.getAttribute('aria-checked')==='false'");
+        press("[data-ear=counter]");
+        press("[data-ear=order-stage][data-i='1']");
+        press("[data-ear=order-start]");
+        play("[data-ear=order-play]", "'/orders/order-ja-11.mp3'");
+        press("[data-ear=order-pick][data-i='2']");
+        until("document.querySelector('.counter-line mark')?.textContent==='お水だけ'");
+        String original = "JSON.stringify(studyCloudLocal.snapshot().profiles[0].counterDays.ja1.picks)==='[2]'";
+        until(original);
+
+        step = "water first transfer";
+        int index = Integer.parseInt(read("qaPlayback.count()"));
+        Probe.SlowFile water = probe.slowFile = new Probe.SlowFile("deck-ja-n5-01.mp3", 1);
+        String cup = "[data-ear=order-served][data-i='0']";
+        press(cup);
+        if (!water.entered.await(5, TimeUnit.SECONDS)) throw new AssertionError("No water request");
+        press(cup);
+        press(cup);
+        step = "water recovery";
+        String verdict = "qaPlayback.result(" + index + ",['/voices/deck-ja-n5-01.mp3'])";
+        until(verdict + "?.route==='buffer'");
+        report("ANDROID_WATER_HTTP " + water.events);
+        long elapsed = SystemClock.elapsedRealtime() - water.first;
+        if (water.calls.get() != 2 || water.released.getCount() != 1 || elapsed >= 16500) {
+            throw new AssertionError("Not a live recovery: " + water.calls.get() + " requests, " + elapsed + " ms");
+        }
+        if (!water.released.await(18, TimeUnit.SECONDS)) throw new AssertionError("Water request still held");
+        SystemClock.sleep(1200);
+        until(verdict + "?.route==='buffer' && qaPlayback.unplayed(" + index + ",1) && " + original);
+        report("ANDROID_STALL_WATER_OK 3 taps, 2 requests, one buffer ended in " + elapsed + " ms, score preserved");
+
+        // Withhold BOTH requests for the next cup. Let the learner move to
+        // the next question before either response has been delivered.
+        step = "two tea requests";
+        int teaIndex = Integer.parseInt(read("qaPlayback.count()"));
+        Probe.SlowFile tea = probe.slowFile = new Probe.SlowFile("core-ja0-301.mp3", 2);
+        press("[data-ear=order-served][data-i='1']");
+        if (!tea.entered.await(8, TimeUnit.SECONDS)) {
+            throw new AssertionError("Pending tea request count " + tea.calls.get());
+        }
+        press("[data-ear=order-next]");
+        until("document.querySelectorAll('[data-ear=order-pick]:disabled').length===3");
+        play("[data-ear=order-play]", "'/orders/order-ja-15.mp3'");
+        step = "late tea must be silent";
+        until("document.querySelectorAll('[data-ear=order-pick]:enabled').length===3");
+        if (!tea.released.await(19, TimeUnit.SECONDS)) throw new AssertionError("Tea request still held");
+        SystemClock.sleep(1200);
+        report("ANDROID_TEA_HTTP " + tea.events);
+        if (tea.calls.get() != 2) throw new AssertionError("Unexpected tea reload count " + tea.calls.get());
+        until("qaPlayback.count()===" + (teaIndex + 2) + " && qaPlayback.unplayed(" + teaIndex + ",0) && " + original);
+        report("ANDROID_STALL_NEXT_OK late tea did not play and the next order ended, first choice unchanged");
+    }
+
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
@@ -443,10 +601,23 @@ public final class Checks extends Instrumentation {
                 observer = script.lines().collect(java.util.stream.Collectors.joining("\n"));
             }
             Intent intent = new Intent(getTargetContext(), Probe.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (slowNetwork) intent.putExtra("slowCafe", true);
             probe = (Probe) startActivitySync(intent);
             web = probe.web;
             report("Android " + android.os.Build.VERSION.SDK_INT + " WebView " + WebView.getCurrentWebViewPackage().versionName);
             warmup();
+            if (launchTest) {
+                measureStart();
+                result.putString("result", "ANDROID_LAUNCH_OK");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
+            if (slowNetwork) {
+                slowCafe();
+                result.putString("result", "ANDROID_STALL_OK");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
             visit("", ".lobby-login");
             until("location.href===" + JSONObject.quote(root));
             press(".lobby-login");
@@ -518,6 +689,8 @@ public final class Checks extends Instrumentation {
                     result.putString("playback", "No trace available");
                 }
             }
+            if (probe != null && probe.slowFile != null)
+                result.putString("requests", probe.slowFile.events.toString());
             result.putString("failedStep", step);
             result.putString("kind", failure.toString());
             finish(Activity.RESULT_CANCELED, result);

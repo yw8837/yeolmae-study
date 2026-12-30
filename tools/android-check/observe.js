@@ -2,6 +2,34 @@
 // audio, clock, autoplay and gesture behavior. Never log a data URL.
 (() => {
   "use strict";
+  if (window.qaLaunch) {
+    // Only in the isolated startup run. Do not wait for onPageFinished: large
+    // images may still be in flight even after the lesson accepts a real tap.
+    const times=window.qaLaunch;
+    const mark=name=>{if(times[name]==null)times[name]=Math.round(performance.now());};
+    mark("attached");
+    function hit(selector) {
+      const el=document.querySelector(selector);
+      if(!el || el.disabled)return false;
+      const r=el.getBoundingClientRect();
+      return r.width>0 && r.height>0 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }
+    document.addEventListener("click",ev=>{
+      if(ev.isTrusted && ev.target.closest("#trial-round .primary"))mark("tap");
+    },true);
+    function offline() {
+      if(window.StudyOffline?.state()==="ready")mark("offline");
+    }
+    addEventListener("studyofflinechange",offline);
+    offline();
+    function frame() {
+      if(!times.button && hit("#trial-round .primary"))mark("button");
+      if(times.tap && document.querySelector(".graded-phase-teach") && hit("[data-graded=next]"))mark("lesson");
+      if(!times.lesson && performance.now()<125000)requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
   if (window.qaPlayback) return;
   const events = [], plays = [], bytes = new WeakMap(), clips = new WeakMap();
   const mark = label => {
@@ -35,6 +63,7 @@
         row.mediaEnd = {seconds: this.duration, at: performance.now()};
       }
     }, {once: true});
+    this.addEventListener("playing", () => { row.everPlayed = true; });
     plays.push(row);
     mark("play " + row.path);
     for (const kind of ["playing", "pause", "waiting", "stalled", "canplay", "error", "ended"]) {
@@ -97,10 +126,10 @@
       }
       return null;
     },
-    split(index) {
+    split(index, left = "young/사", right = "young/과") {
       const first = plays[index], second = plays[index + 1];
-      const last = this.result(index + 1, ["young/과"]);
-      if (first?.path !== "young/사" || !last) return null;
+      const last = this.result(index + 1, [right]);
+      if (first?.path !== left || !last) return null;
       const buffer = first.buffers[0];
       let end = first.mediaEnd;
       if (first.buffers.length) {
@@ -109,6 +138,11 @@
       }
       if (!end) return null;
       return {first: end.seconds, second: last.seconds, gap: Math.floor(second.requestedAt - end.at)};
+    },
+    unplayed(index, bufferCount) {
+      const row = plays[index];
+      return !!row && !row.everPlayed && !row.mediaEnd && row.element.paused &&
+        row.element.currentTime === 0 && row.buffers.length === bufferCount;
     },
     trace() {
       const m = plays.at(-1)?.element;

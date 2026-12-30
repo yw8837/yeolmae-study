@@ -7,7 +7,7 @@ global.window={};
 global.location={href:"https://study.example/?lang=en#words"};
 for(const file of ["english","japanese","conversation","words","word-deck","core-en","core-ja",
     "korean","word-memory","word-round","ipa-en","spelling","sound-pairs","course-sounds",
-    "letter-sources","graded-ko","graded-en","graded-ja","word-sounds","sound-guide"]){
+    "letter-sources","graded-ko","graded-en","graded-ja","word-sounds","sound-guide","listening-deck"]){
   require("../site/"+file+".js");
 }
 const S=window.SoundPairs, audio=window.WordSounds;
@@ -39,6 +39,43 @@ for(const entry of window.MALSSI_WORDS){
   if(entry.lang==="en")terms.add(entry.term);
 }
 assert.equal(ids.size,628);
+
+// The sentence notebook reuses the same choice rules with the original
+// terms, including on a retry where only one target remains.
+{
+  const groups=new Map();
+  for(const e of window.MALSSI_WORDS.filter(item=>window.WordRound.entry(item.id))){
+    const band=e.lang+e.level;
+    if(!groups.has(band))groups.set(band,[]);
+    groups.get(band).push({...e,band});
+  }
+  const {wordChoices,recallOrder}=window.ListeningDeck;
+  const n1=groups.get("ja4").filter(e=>["根拠","論拠"].includes(e.term));
+  assert.equal(n1.length,2);
+  assert.equal(wordChoices(n1[0],n1,[]).length,0,"주장의 근거 cannot disambiguate these terms");
+  let checked=0;
+  for(const entries of groups.values()){
+    for(let at=0;at<entries.length;at++){
+      const target=entries[at], batch=entries.slice(at,at+5).concat(entries.slice(0,at)).slice(0,5);
+      for(const draw of [0,.33,.66,.99999]){
+        const random=()=>draw;
+        const play=recallOrder(batch,random);
+        assert.ok(play.some((e,i)=>e!==batch[i]));
+        const a=wordChoices(target,batch,[],[],random);
+        const b=wordChoices(target,batch,[],a,random);
+        assert.ok(a.length>=2 && a.length<=3 && a.includes(target) && b.includes(target),target.id);
+        assert.notEqual(a.indexOf(target),b.indexOf(target),target.id);
+        for(const choices of [a,b]){
+          assert.ok(choices.every(item=>batch.includes(item)));
+          assert.equal(new Set(choices.map(e=>e.meaning)).size,choices.length);
+          assert.ok(!n1.every(e=>choices.includes(e)));
+        }
+        checked++;
+      }
+    }
+  }
+  console.log("NOTEBOOK_LISTENING_OK",checked,"five-word groups with fixed shuffle and one-target replay");
+}
 const allIPA=new Set();
 for(const [term,value] of Object.entries(window.StudyIPA)){
   const parts=S.pieces(value);

@@ -10,12 +10,20 @@ from browser import BROWSER_CHANNEL, KEY, check_listening_covers, choose_languag
 
 START = datetime(2026, 12, 15, 3, tzinfo=timezone.utc)
 OBSERVE = """window.hearEnded=[];window.hearPlaying=[];
+// Check the same label against its actual transport, not the player under test.
+window.expectedPictureAudio=term=>{
+  if(window.letterSources && !window.AudioContext && !window.webkitAudioContext && /^https?:$/.test(location.protocol)){
+    const slug=Array.from(term,c=>c.codePointAt(0).toString(16)).join("-");
+    return new URL("picture-audio/ko-"+slug+".mp3",location.href).href;
+  }
+  return window.youngClips?.[term] || window.youngStarterClips?.[term];
+};
 const oldPlay=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){
   const uri=window.lastHeardSource=this.src;
   const info=()=>({file:uri.startsWith('data:')?Object.keys(window.portablePhraseSounds || {}).find(
     id=>window.portablePhraseSounds[id]===uri)||"inline":new URL(uri).pathname.split('/').pop().split('.')[0],
-    speed:this.playbackRate, pitch:this.preservesPitch, sample:uri===window.expectedSample});
+    pair:window.pairClips?.indexOf(uri),speed:this.playbackRate, pitch:this.preservesPitch, sample:uri===window.expectedSample});
   this.addEventListener("playing",()=>hearPlaying.push(info()),{once:true});
   this.addEventListener("ended",()=>hearEnded.push(info()),{once:true});
   return oldPlay.call(this);
@@ -137,7 +145,7 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
                 target=page.evaluate("""([lang,term])=>{
                   const word=GradedVocab.deck(lang,0).find(e=>e.term===term);
                   const ipa=lang==="en"?Spelling.pronunciation(term,word.meaning):undefined;
-                  window.expectedSample=lang==="ko"?(window.youngClips?.[term] || window.youngStarterClips?.[term]):
+                  window.expectedSample=lang==="ko"?expectedPictureAudio(term):
                     WordSounds.clip(word.reading || term,lang,false,false,ipa);
                   return Boolean(expectedSample);
                 }""",[lang,term])
@@ -414,7 +422,7 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         assert "listenPins" not in profile()
         assert record["last"]["day"]!=later["last"]["day"]
         tap("exit")
-        if full:
+        if full or lang in ("ko","ja"):
             word_round(page, lang, profile, home, op, tap, check, done, closed, geometry, snap)
         if full and lang=="ja":
             extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, closed, geometry, snap, band)
@@ -483,6 +491,72 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
       return {label:lang==="ko"?term:e.meaning,id:e.id};
     })""",[lang,terms])
 
+    def hear_pair(action, n=1):
+        offset=page.evaluate("hearEnded.length")
+        action()
+        wait_until(page,"length=>hearEnded.length>=length",arg=offset+n,timeout=18)
+        return page.evaluate("i=>hearEnded.slice(i).map(x=>x.pair)",offset)
+
+    def check_pair():
+        # Use media that really reached 'ended', including inline files.
+        entries=f(".ear-term strong").all_text_contents()
+        assert page.evaluate("""([lang,entries])=>{
+          window.pairClips=entries.map(term=>{
+            const w=GradedVocab.deck(lang,0).find(e=>e.term===term);
+            return lang==="ko"?expectedPictureAudio(term):
+              WordSounds.clip(w.reading || term,lang,false,false,
+                lang==="en"?Spelling.pronunciation(term,w.meaning):undefined);
+          });
+          return pairClips.every(Boolean) && new Set(pairClips).size===2 && pairClips[0]===lastHeardSource;
+        }""",[lang,entries])
+        prior=profile()
+        for i in (1,0):
+            row=op("compare-word").nth(i)
+            expect(row).to_have_accessible_name(re.compile("듣기"))
+            expect(row.locator("strong")).to_have_attribute("lang",lang)
+            assert hear_pair(row.tap)==[i]
+        if lang=="en":
+            expect(f('.ear-term small[lang=en]')).to_have_count(2)
+        if young:
+            expect(f('.ear-term .picnic-picture')).to_have_count(2)
+        assert hear_pair(op("compare-slow").tap,2)==[0,1]
+        assert page.evaluate("hearEnded.slice(-2).every(e=>Math.abs(e.speed-.76)<.005 && e.pitch!==false)")
+        expect(op("compare-slow")).to_have_attribute("aria-pressed","false")
+        previous=None
+        for miss in (True,False):
+            heard,=hear_pair(op("sound-match").tap)
+            assert heard in (0,1)
+            geometry()
+            expect(op("next")).to_be_in_viewport()
+            expect(op("next")).to_have_accessible_name("연습 끝내고 다음 문제")
+            choices=op("match-pick")
+            expect(choices).to_have_count(2)
+            options=choices.locator("strong").all_text_contents()
+            assert sorted(options)==sorted(entries)
+            expect(f(".ear-heard")).to_have_count(0)
+            expect(f(".ear-match+.ear-fine")).to_contain_text("점수는 그대로예요")
+            expect(choices.first).to_be_enabled()
+            answer=options.index(entries[heard])
+            assert previous!=(heard,answer)
+            previous=(heard,answer)
+            if miss:
+                assert hear_pair(op("match-slow").tap)==[heard]
+                snap("sound-match")
+                choices.nth(1-answer).tap()
+            else:
+                page.keyboard.press(str(answer+1))
+            expect(f(".ear-cheer h2")).to_have_text("이 소리였어요" if miss else "맞혔어요!")
+            expect(f(".ear-heard strong")).to_have_text(entries[heard])
+            expect(op("next")).to_have_accessible_name("연습 끝내고 다음 문제")
+            assert hear_pair(f(".ear-heard").tap)==[heard]
+            geometry()
+        snap("sound-match-won")
+        tap("match-back")
+        expect(op("next")).to_have_accessible_name("다음")
+        assert f(".ear-term strong").all_text_contents()==entries
+        assert profile()==prior
+        print("WORD_PAIR_OK",lang,"two real clips, slow pair, optional miss and hit, no grade change",flush=True)
+
     asked=[]
     def choose(wanted=None, miss=False):
         expect(op("choice")).to_have_count(3)
@@ -491,7 +565,7 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
         i=page.evaluate("""([lang,terms])=>terms.findIndex(term=>{
           const word=GradedVocab.deck(lang,0).find(e=>e.term===term);
           const ipa=lang==="en"?Spelling.pronunciation(term,word.meaning):undefined;
-          const src=lang==="ko"?(window.youngClips?.[term] || window.youngStarterClips?.[term]):
+          const src=lang==="ko"?expectedPictureAudio(term):
             WordSounds.clip(word.reading || term,lang,false,false,ipa);
           return src && src===window.lastHeardSource;
         })""",[lang,terms])
@@ -507,6 +581,9 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
             expect(f(".ear-term")).to_have_count(2)
             expect(f(".ear-term").last).to_contain_text("내가 고른 말")
             snap("word-difference")
+            check_pair()
+        else:
+            expect(op("sound-match")).to_have_count(0)
         tap("next")
         return correct
 
@@ -524,6 +601,12 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
     assert record["last"]["hits"]==size-1 and record["last"]["heard"]==size
     assert record["serial"]==1 and list(record["pending"])==[keys[missed]["id"]]
     assert profile().get("gradedVocab")==before.get("gradedVocab")
+    f(".ear-result-row summary").tap()
+    expect(op("compare-word")).to_have_count(2)
+    assert hear_pair(op("compare-word").last.tap)==[1]
+    expect(op("sound-match")).to_have_count(0)
+    geometry()
+    assert profile()["listenPractice"][band]==record
     tap("retry")
     expect(f(".ear-position")).to_contain_text("1 / 1")
     assert choose(missed)!=first
@@ -578,6 +661,29 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
     expect(op("sample")).to_have_count(size)
     assert f(".ear-glance strong").all_text_contents()==next_words
     print("WORD_RESUME_OK",band,"new preview preserved across one-word review, reload and records",flush=True)
+    if young:
+        # Skip the optional sound choice on the last card of an all-picture set.
+        # The fixed bottom button exits practice. It must not submit an answer.
+        tap("ask")
+        for i in range(size):
+            tap("read")
+            label=f(".ear-hint-picture strong").inner_text()
+            choices=op("choice").evaluate_all("els=>els.map(e=>e.getAttribute('aria-label'))")
+            target=choices.index(label)
+            last=i==size-1
+            op("choice").nth((target+int(last))%len(choices)).tap()
+            check()
+            if last:
+                expect(op("next")).to_have_text("결과 보기")
+                tap("sound-match")
+                expect(op("next")).to_have_accessible_name("연습 끝내고 결과 보기")
+                geometry()
+                snap("practice-exit")
+            tap("next")
+        expect(f(".ear-cheer h2")).to_have_text("그림으로 연습했어요")
+        expect(op("match-pick")).to_have_count(0)
+        assert profile()["listenPractice"][band]==later
+        print("WORD_PAIR_EXIT_OK",band,"last card, practice skipped, no listening credit",flush=True)
     closed()
     assert profile()["listenPractice"][band]==later
     f('.wordmark[data-go="lobby"]').tap()

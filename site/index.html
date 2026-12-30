@@ -24,22 +24,18 @@
   <meta name="twitter:image:alt" content="열매스터디 한글·영어·일본어. 책 읽는 귤, 헤드폰을 쓴 귤, 지도를 든 귤">
   <script src="install.js"></script>
   <title>열매스터디</title>
+  <!-- Keep recovery legible when the main stylesheet is missing. -->
+  <style>
+    .opening{box-sizing:border-box;min-height:90vh;min-height:90svh;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;text-align:center;font:1rem/1.5 system-ui,sans-serif;word-break:keep-all}
+    .opening strong{font-size:1.5rem;color:var(--action,#234fbe);letter-spacing:-.05em}
+    .opening p{margin:0;max-width:19em;color:var(--muted,#52627a)}
+    #opening-retry{border:0;min-height:48px;margin-top:10px;border-radius:12px;background:var(--button,#10213d);color:var(--on-button,#fff);font:inherit;font-weight:700;padding:10px 28px;cursor:pointer}
+  </style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="picnic.css">
-  <link rel="stylesheet" href="cafe.css">
-  <link rel="stylesheet" href="signs.css">
-  <link rel="stylesheet" href="mini.css">
-  <link rel="stylesheet" href="postcards.css">
-  <link rel="stylesheet" href="word-round.css">
-  <link rel="stylesheet" href="sound-guide.css">
-  <link rel="stylesheet" href="trip-guide.css">
-  <link rel="stylesheet" href="letter-index.css">
-  <link rel="stylesheet" href="listening.css">
-  <link rel="stylesheet" href="meaning.css">
-  <link rel="stylesheet" href="counter.css">
+  <link rel="stylesheet" href="learn-games.css">
 </head>
 <body>
   <div id="app">
@@ -51,70 +47,11 @@
       <noscript>열매스터디에서 문제를 풀려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
     </div>
   </div>
-  <script src="campaign.js"></script>
-  <script src="english.js"></script>
-  <script src="japanese.js"></script>
-  <script src="ja-readings.js"></script>
-  <script src="conversation.js"></script>
-  <script src="words.js"></script>
-  <script src="word-deck.js"></script>
-  <script src="core-en.js"></script>
-  <script src="core-ja.js"></script>
-  <script src="korean.js"></script>
-  <script src="word-index.js"></script>
-  <script src="ja-answers.js"></script>
-  <script src="kana-input.js"></script>
-  <script src="word-memory.js"></script>
-  <script src="word-round.js"></script>
-  <script src="sound-pairs.js"></script>
-  <script src="course-sounds.js"></script>
-  <script src="word-sounds.js"></script>
-  <script src="sound-guide.js"></script>
-  <script src="word-pictures.js"></script>
-  <script src="word-journey.js"></script>
-  <script src="vendor/wanakana-5.3.1.min.js"></script>
-  <script src="ipa-en.js"></script>
-  <script src="spelling.js"></script>
-  <script src="word-view.js"></script>
-  <script src="legacy.js"></script>
-  <script src="dictation.js"></script>
-  <script src="recorder.js"></script>
-  <script src="topik.js"></script>
-  <script src="account.js"></script>
-  <script src="foundations.js"></script>
-  <script src="recordings.js"></script>
-  <script src="letter-sources.js"></script>
-  <script src="flash.js"></script>
-  <script src="letter-practice.js"></script>
-  <script src="vendor/ts-fsrs-6.0.1.js"></script>
-  <script src="graded-practice.js"></script>
-  <script src="harvest.js"></script>
-  <script src="recall-ko.js"></script>
-  <script src="recall-en.js"></script>
-  <script src="recall-ja.js"></script>
-  <script src="scene-play.js"></script>
-  <script src="recall-play.js"></script>
-  <script src="picnic.js"></script>
-  <script src="cafe.js"></script>
-  <script src="sign-posts.js"></script>
-  <script src="signs.js"></script>
-  <script src="mini.js"></script>
-  <script src="postcard-deck.js"></script>
-  <script src="postcard-audio.js"></script>
-  <script src="postcards.js"></script>
-  <script src="listening-scenes.js"></script>
-  <script src="listening-deck.js"></script>
-  <script src="meaning.js"></script>
-  <script src="counter-lines.js"></script>
-  <script src="counter.js"></script>
-  <script src="listening.js"></script>
-  <script src="graded-view.js"></script>
-  <script src="trip-scenes.js"></script>
-  <script src="trip.js"></script>
-  <script src="picture-cards.js"></script>
-  <script src="corrections.js"></script>
-  <script src="ui.js"></script>
-  <script src="reading-lab.js"></script>
+  <script src="learn-catalog.js"></script>
+  <script src="learn-words.js"></script>
+  <script src="learn-practice.js"></script>
+  <script src="learn-games.js"></script>
+  <script src="learn-view.js"></script>
   <script src="engine.js"></script>
   <script src="offline.js"></script>
 </body>

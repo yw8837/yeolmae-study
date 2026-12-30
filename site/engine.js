@@ -1,10 +1,18 @@
 /* The curriculum is read-only. A saved session references stable question ids. */
 (() => {
   "use strict";
+  // Do not validate saved answers or open a partial lesson if a first-load
+  // script or stylesheet failed. install.js can offer a safe retry instead.
+  const page=window.document;
+  if(page?.querySelector?.('script[src^="learn-"]')){
+    if(!window.MALSSI_WORD_INDEX || page.querySelector('script[src^="learn-"]:not([data-loaded])'))return;
+    // A failed load can still leave link.sheet present. Verify the final
+    // rule from both of our stylesheets, ignoring unrelated injected CSS.
+    const css=window.getComputedStyle(page.documentElement);
+    if(["--study-shell","--study-activities"].some(name=>css.getPropertyValue(name).trim()!=="ready"))return;
+  }else if(page?.querySelector?.('script[src="word-index.js"]') && !window.MALSSI_WORD_INDEX)return;
   const courses = window.MALSSI_COURSES;
   const languages = courses.some(c => /^ko(?:-|$)/i.test(c.lang || "")) ? ["en","ja","ko"] : ["en","ja"];
-  // Never validate an existing dictionary draft against a partial list.
-  if(window.document?.querySelector?.('script[src="word-index.js"]') && !window.MALSSI_WORD_INDEX) return;
   const dictionaryIndex = new Map(Object.entries(window.MALSSI_WORD_INDEX || {}).map(([id,term]) =>
     [id,{id,term,lang:id.slice(4,6),type:"dictionary"}]));
   // Only identity checks and exposure tracking use the compact headword index.
@@ -1440,7 +1448,7 @@
   }
   // Only one reading may own the gap between two syllables. A new tap,
   // navigation or a re-render invalidates both playback and its continuation.
-  const youngClip = text => window.youngClips?.[text] || window.youngStarterClips?.[text];
+  const youngClip = text => window.hangulAudio?.youngClip?.(text);
   let youngReading;
   function stopYoungAudio() {
     if(!youngReading) return;

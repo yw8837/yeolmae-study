@@ -99,6 +99,20 @@ def verify(browser, base, lang):
         page.evaluate("document.documentElement.dataset.theme='dark'")
         layout(360,730,"dark")
         if lang=="ja":
+            # The flash card must play the same verified reading as the quiz.
+            # Finish the first ten cards from the test session, starting at 二.
+            for index in range(2,11):
+                if index!=2:
+                    tap("[data-flash=flip]")
+                tap("[data-flash=know]")
+                if index in (5,10):
+                    tap("[data-flash=next]")
+            expect(f(".flash-sheet>h2")).to_have_text("一日")
+            tap("[data-flash=flip]")
+            tap(".flash-context summary")
+            expect(f(".flash-context mark")).to_have_text("一日")
+            listen("[data-flash=example]","usage-ja-000")
+            print("FLASH_EXAMPLE_OK 一日 ついたち usage-ja-000",flush=True)
             f(".flash-head select").select_option("1")
             expect(f(".flash-sheet>h2")).to_have_text("息子")
             listen("[data-flash=say]","core-ja1-000")

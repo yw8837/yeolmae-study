@@ -80,6 +80,14 @@ WORDS=["voices/"+k+".mp3" for k in ("deck-en-book","deck-ja-n5-01","core-ja0-001
        "read-ja-023","usage-ja-003","usage-ja-048")]
 WORDS.extend("listen/phrase-"+key+".mp3" for key in ("en0-00","ja0-00","ko0-00","ja0-03"))
 WORDS.extend("orders/order-"+key+".mp3" for key in ("en-04","ja-11","ko-w0","ko-00"))
+# Same recordings as the inline picture words, served separately only
+# for players that cannot decode embedded data. Check all three languages.
+def picture(lang, word):
+    return "picture-audio/" + lang + "-" + "-".join(f"{ord(c):x}" for c in word) + ".mp3"
+
+
+WORDS.extend([picture("ko","사과"), picture("en","scissors"), picture("ja","はさみ")])
+UNUSED_PICTURE=picture("ko","사")
 UNORDERED="orders/order-ja-26.mp3"
 UNPLAYED="voices/pair-fool.mp3"
 UNHEARD="listen/phrase-ja4-22.mp3"
@@ -189,7 +197,7 @@ def verify(ctx,engine,url,server=None):
         assert page.evaluate("""async paths=>{
           for(const p of paths) if(await caches.match(p)) return false;
           return true;
-        }""",WORDS+[UNPLAYED,UNHEARD,UNORDERED,UNUSED_EXAMPLE])
+        }""",WORDS+[UNPLAYED,UNHEARD,UNORDERED,UNUSED_EXAMPLE,UNUSED_PICTURE])
         for path in WORDS:
             assert page.evaluate("""async path=>{
               const r=await fetch(path,{headers:{Range:'bytes=50-99'}});
@@ -206,13 +214,15 @@ def verify(ctx,engine,url,server=None):
             # installation. Two distinct errors can have the same panel state.
             repair=out/"missing-file"
             repair.mkdir(exist_ok=True)
-            # Check a missing file even if the worker is already active.
-            assert page.evaluate("async name=>(await caches.open(name)).delete('./flash.js')",CACHE)
+            # Flash cards are served in the practice group. Remove a real
+            # required resource, then verify the active worker repairs it.
+            assert "./learn-practice.js" in FILES and "./flash.js" not in FILES
+            assert page.evaluate("async name=>(await caches.open(name)).delete('./learn-practice.js')",CACHE)
             page.reload()
             panel(page,repair,"failed")
             page.get_by_role("button",name="오프라인 자료 다시 받기").tap()
             panel(page,repair,"ready")
-            check_cache(page,CACHE,["./flash.js"])
+            check_cache(page,CACHE,["./learn-practice.js"])
         play=ctx.new_page()
         play.goto(url+"?lang=ko",timeout=45000)
         before=mark(play)
@@ -333,7 +343,7 @@ def verify(ctx,engine,url,server=None):
           const r=await fetch(file,{headers:{Range:'bytes=0-49'}});
           return r.status===206 && (await r.arrayBuffer()).byteLength===50;
         }""",CLIP)
-        for unused in [UNPLAYED,UNHEARD,UNORDERED,UNUSED_EXAMPLE]:
+        for unused in [UNPLAYED,UNHEARD,UNORDERED,UNUSED_EXAMPLE,UNUSED_PICTURE]:
             assert not again.evaluate("async path=>!!await caches.match(path)",unused)
         verify_offline_audio(again,engine)
         if engine=="chromium":

@@ -73,7 +73,15 @@ def verify(browser,base):
         expect(loc(".flash-sheet")).to_contain_text("しゅし")
         shot("back",".flash-buttons>*,.flash-context summary")
         loc(".flash-context summary").tap()
-        wait_until(page,"document.querySelector('[data-flash=example]').getBoundingClientRect().bottom<=innerHeight-55")
+        expect(loc(".flash-context p[lang=ja] mark")).to_have_text("趣旨")
+        wait_until(page,"""()=>{
+          const inView=selector=>{
+            const el=document.querySelector(selector), r=el.getBoundingClientRect();
+            return [r.top+2,r.bottom-2].every(y=>el.contains(document.elementFromPoint(r.left+r.width/2,y)));
+          };
+          return [".flash-sheet h2",".flash-sheet>p[lang=ja]","[data-flash=example]"].every(inView)
+            && document.querySelector('[data-flash=example]').getBoundingClientRect().bottom<=innerHeight-55;
+        }""")
         shot("example",".flash-buttons>*,[data-flash=example]")
         op("again")
         ready()

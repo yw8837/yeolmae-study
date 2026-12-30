@@ -221,7 +221,7 @@
 .voca-ear h2{margin:20px 0 14px;text-align:center;font-size:clamp(1.65rem,5vw,2.7rem);overflow-wrap:anywhere}
 .voca-ear [hidden]{display:none!important}
 .voca-ear .voca-cue{margin:0 auto;justify-content:center;gap:16px}
-.voca-ear .voca-audio{display:flex;align-items:center;gap:8px;min-height:48px;background:var(--soft);color:var(--action);padding:8px 16px;border:0;border-radius:14px;font-weight:700}
+.voca-ear .voca-audio{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;overflow-wrap:anywhere;min-height:48px;background:var(--soft);color:var(--action);padding:8px 16px;border:0;border-radius:14px;font-weight:700}
 .voca-ear [role=status]{min-height:2rem;text-align:center;color:var(--action);font-weight:700;margin:12px auto}
 .voca-after button{width:100%;margin-top:14px}
 .voca-ear-progress{display:flex;justify-content:center;margin-top:8px}
@@ -232,6 +232,8 @@
 .voca-ear .voca-next [data-close].secondary{border:1px solid var(--line)}
 .voca-ear .voca-compare{display:flex;justify-content:center;gap:5px;align-items:center;flex-wrap:wrap;
  min-height:44px;background:transparent;color:var(--action);border:0;margin:4px auto 0;font-size:.93rem;overflow-wrap:anywhere}
+.voca-ear :is(.voca-audio,.voca-compare) .us-ipa{font-size:1rem;line-height:1.35;letter-spacing:0}
+.voca-ear :is(.voca-audio,.voca-compare)>span[lang=ja]{font-weight:550;letter-spacing:0}
 .voca-ear .voca-compare + button{margin-top:4px}
 .voca-ear [data-ear-next]{scroll-margin-bottom:calc(82px + env(safe-area-inset-bottom))}
 .voca-review-audio{margin:12px 0}

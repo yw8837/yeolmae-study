@@ -47,9 +47,10 @@ if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
     -not ($report -match 'ANDROID_GOOGLE_REDIRECT_OK') -or
     -not ($report -match 'ANDROID_WORD_ROUND_AND_IPA_OK') -or
     -not ($report -match 'ANDROID_WORD_LISTEN_OK') -or
+    -not ($report -match 'ANDROID_WORD_PAIR_OK') -or
     -not ($report -match 'ANDROID_N1_READINGS_OK') -or
     -not ($report -match 'ANDROID_EXACT_CORRECTION_OK') -or
-    @($report -match 'via (media|buffer) ended').Count -ne 42 -or
+    @($report -match 'via (media|buffer) ended').Count -ne 46 -or
     $report -notcontains 'INSTRUMENTATION_RESULT: result=ANDROID_STUDY_OK' -or
     $report -notcontains 'INSTRUMENTATION_CODE: -1') {
     throw "The test did not complete"
@@ -62,4 +63,31 @@ if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
 
 일본어 이야기의 정답 근거를 눌러 그 문장만 다시 들을 수 있어야 한다. 이어 귤 카페에서 차 이름을 누른 뒤 주문 변경을 고른다. 자동 재생을 끈 상태에서 먼저 답을 누를 수 없고, 물만 달라는 주문에 우유를 고르면 두 잔에 다른 표시가 나와야 한다. 물만 따로 듣고 두 번째 주문을 대본으로 풀어 해설을 확인한다. 세 번째 주문은 듣고 맞힌다. 오답 재도전에서 주문과 두 음료를 그림 없이 듣고 맞혀도 처음 점수가 유지돼야 한다. 무작위인 음료 순서는 실제 재생된 파일로 확인한다. 글로 푼 주문을 다시 듣고 ‘기록’에서 같은 단계를 열어도 첫 점수는 같다. 이어 일본어 세 문장을 조각으로 완성하고 하나는 일부러 틀린다. 첫 문장의 `おちゃを`와 `おみずを`에서 `ちゃ`와 `みず`만 표시되고 `すみません、おみずをください。`가 문장부호와 함께 보이면 `ANDROID_EXACT_CORRECTION_OK`가 남는다. 처음 맞힌 문장을 골라 ‘가리고 말하기’에서 천천히 듣고 예문만 확인한다. 마이크는 사용하지 않는다. 일본어 ‘듣고 뜻 찾기’에서는 미리 본 단어 다섯 개와 실제 재생 순서가 다른지 확인한다. 끝까지 재생된 소리의 파일에 해당하는 뜻을 누르고, 첫 답 5개가 모두 정답으로 남는지 확인한다. ‘다른 단어 듣기’에서 처음 다섯 단어가 다시 나오면 실패로 처리한다.
 
+두 번째 묶음의 첫 문제는 다른 낱말을 골라 틀린다. 내 답과 실제 들린 말을 각각 눌러 보고, ‘둘 다 천천히’에서 두 파일이 같은 순서로 이어지는지 확인한다. 둘 중 하나를 무작위로 읽는 ‘소리 맞히기’에서 실제로 재생된 파일과 일치하는 단어를 골라 본다. 다음 문제로 넘어갔을 때 직전 한 판의 듣기 기록이 그대로면 `ANDROID_WORD_PAIR_OK`가 남는다. 단일 재생 46회와 두 파일씩 이어 듣는 검사는 따로 센다.
+
 일본어 단어장에서는 단계 선택값을 N1으로 지정한다. 화면에 있는 히라가나 자판을 터치해 いきさつ를 입력하고 나서 정답 여부를 확인한다. 経緯의 ‘두 읽기 모두 정답’ 표시를 확인하고, けいい와 いきさつ 그리고 예문을 따로 눌러 세 녹음 모두 끝까지 재생되면 `ANDROID_N1_READINGS_OK`가 남는다. 개별 재생 42회와 연속 재생 2회가 끝나야 한다. 순서와 간격은 `ANDROID_YOUNG_KO_OK` 행에 따로 기록한다. 성공 시 마지막 결과는 `ANDROID_STUDY_OK`다. 좌표 터치, 가로 넘침, 음원 주소와 재생 종료, 가나 보통·느린 재생 길이, 단어 힌트와 발음 비교를 확인한다. 재생 종료는 기기의 스피커 출력이나 사람의 청취 만족도를 보장하지 않는다. 갤럭시 실물, 삼성 인터넷, Chrome 앱과 WebView의 차이는 별도 검토 대상이다.
+
+## 첫 화면과 느린 연결
+
+위 기본 검사와 같은 전용 에뮬레이터만 사용한다. 아래 두 실행 사이에 검사 APK의 임시 기록을 지운다. 실제 휴대폰과 다른 AVD에는 실행하지 않는다.
+
+```powershell
+foreach ($case in "launch", "stall") {
+    if ($id -ne "emulator-5592" -or (& $adb -s $id shell getprop ro.kernel.qemu) -ne "1" -or
+        (& $adb -s $id emu avd name | Select-Object -First 1) -ne "studyvoice35") {
+        throw "Expected the dedicated test emulator"
+    }
+    if ((& $adb -s $id shell pm clear kr.yeolmae.disposable.studyqa) -ne "Success") { throw "Need fresh test state" }
+    $report = & $adb -s $id shell am instrument -w -e network $case kr.yeolmae.disposable.studyqa/.Checks
+    $code = $LASTEXITCODE
+    $report
+    $result = "INSTRUMENTATION_RESULT: result=ANDROID_" + $case.ToUpperInvariant() + "_OK"
+    if ($code -ne 0 -or $report -match 'failedStep=' -or $report -notcontains $result -or
+        $report -notcontains 'INSTRUMENTATION_CODE: -1') { throw "Check did not finish" }
+}
+```
+
+- `launch`는 새 설치와 재방문을 나눈다. [WebView가 페이지를 그리기 시작할 때](https://developer.android.com/reference/android/webkit/WebViewClient#onPageCommitVisible(android.webkit.WebView,%20java.lang.String)) 관찰 코드를 넣는다. `ANDROID_LOAD`의 시각은 페이지 탐색을 시작한 뒤 지난 밀리초다. `attached`는 관찰 시작, `button`은 시작 버튼 가운데를 실제로 누를 수 있을 때, `tap`은 터치를 받아들였을 때, `lesson`은 첫 단어 화면의 다음 버튼이 눌릴 때다. `offline`은 설치할 파일을 다 저장했을 때다. 화면을 측정한 시점, 에뮬레이터의 부하와 검사 도구가 누르기까지 걸린 시간도 포함한다.
+- `stall`은 일본어 귤 카페에서 물을 달라는 주문에 우유를 고른다. 水를 세 번 누른다. 한 요청만 16.5초 지연한 상태에서 실제 파일이 한 번 끝나야 한다. お茶는 요청 두 건을 모두 늦추고 그 사이에 다음 주문을 듣는다. 이전에 고른 이름이 섞이면 실패다. 소리와 화면만 확인한다. 사용자 음성은 녹음하지 않는다.
+
+이 검사는 [WebResourceResponse](https://developer.android.com/reference/android/webkit/WebResourceResponse)의 바이트 스트림에서 실제 운영 파일 본문을 늦춘다. 첫 요청을 가로채는 함수 안에서 대기하면 다음 요청까지 늦어져 재생기와 검사 장치의 영향을 분리하기 어렵다. `ANDROID_WATER_HTTP`와 `ANDROID_TEA_HTTP`로 첫 요청부터 두 번째 요청까지의 시간도 확인한다. 기본 동작, 느린 연결, 새 설치와 재방문은 각각 다른 기록으로 남긴다.

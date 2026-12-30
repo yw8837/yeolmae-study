@@ -2,6 +2,16 @@
   "use strict";
   const api = window.GradedVocab;
   const names = {ko:"한글·국어",en:"영어",ja:"일본어"};
+  window.gradedExample = (text,term,esc) => {
+    const source=String(text), target=String(term || "");
+    const folded=source.toLowerCase(), lookup=target.toLowerCase();
+    let start=target?folded.indexOf(lookup):-1;
+    while(start>=0 && ((/^[a-z]/i.test(target) && /[a-z]/i.test(source[start-1] || "")) || (/[a-z]$/i.test(target) && /[a-z]/i.test(source[start+target.length] || "")))) {
+      start=folded.indexOf(lookup,start+target.length);
+    }
+    if(start<0) return esc(source);
+    return esc(source.slice(0,start))+`<mark>${esc(source.slice(start,start+target.length))}</mark>`+esc(source.slice(start+target.length));
+  };
   // Scheduling stays timestamp-based; show its date and clock in the device timezone.
   window.gradedReviewTime = (timestamp,now=Date.now()) => {
     if(timestamp<=now) return "지금";
@@ -74,16 +84,6 @@
     const button=(label,action,style="secondary",value="") =>
       `<button type="button" class="button ${style}" data-graded="${action}" data-value="${esc(value)}">${label}</button>`;
     const speak=(example=false)=>`<button type="button" class="button graded-sound" data-graded="${example?"example":"sound"}" aria-label="${example?"예문 듣기":"소리 듣기"}">${icon("sound")}</button>`;
-    function highlighted(text,term) {
-      const source=String(text), target=String(term || "");
-      const folded=source.toLowerCase(), lookup=target.toLowerCase();
-      let start=target?folded.indexOf(lookup):-1;
-      while(start>=0 && ((/^[a-z]/i.test(target) && /[a-z]/i.test(source[start-1] || "")) || (/[a-z]$/i.test(target) && /[a-z]/i.test(source[start+target.length] || "")))) {
-        start=folded.indexOf(lookup,start+target.length);
-      }
-      if(start<0) return esc(source);
-      return esc(source.slice(0,start))+`<mark>${esc(source.slice(start,start+target.length))}</mark>`+esc(source.slice(start+target.length));
-    }
     function retryFeedback(e,scene) {
       const mode=api.modeFor(p,lang,r,e), reading=mode==="reading";
       const message=reading?"이번엔 읽기를 맞혔어요!":
@@ -124,7 +124,7 @@
       const count=buttons && !sense?window.JapaneseAnswers.alternatives(e):"";
       const meaning=scene?.after && recovery && lang!=="ko"?
         `<p class="scene-outcome">${esc(scene.after)}</p>`:"";
-      const example=exampleText?`<div class="graded-example${scene?" scene-reason":""}"><div class="graded-example-head"><span>${scene?"다른 문장으로 익히기":"예문"}</span>${speak(true)}</div><p lang="${lang}">${highlighted(exampleText,e.term)}</p>${meaning}${translation && translation!==exampleText?`<p>${esc(translation)}</p>`:""}</div>`:"";
+      const example=exampleText?`<div class="graded-example${scene?" scene-reason":""}"><div class="graded-example-head"><span>${scene?"다른 문장으로 익히기":"예문"}</span>${speak(true)}</div><p lang="${lang}">${window.gradedExample(exampleText,e.term,esc)}</p>${meaning}${translation && translation!==exampleText?`<p>${esc(translation)}</p>`:""}</div>`:"";
       // On a successful retry the new sentence is the lesson. Keep the full
       // bilingual dictionary entry available without repeating it above the example.
       const split=scene && recovery && e.definition ? e.meaning.indexOf(" · ") : -1;

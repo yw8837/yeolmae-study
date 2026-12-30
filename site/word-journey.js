@@ -93,14 +93,19 @@
       const d=new Date(pin.from);
       return (d.getMonth()+1)+"월 "+d.getDate()+"일부터 복습할 때 먼저 나와요. 7일 확인이 있으면 그다음이에요.";
     }
-    function sameSound(a,b) {
-      if(a.lang==="en")return window.Spelling.pronunciation(a.term,a.meaning)===window.Spelling.pronunciation(b.term,b.meaning);
-      return (a.reading || a.term)===(b.reading || b.term);
+    function reading(e,help=false) {
+      return e.reading && e.reading!==e.term?`<span lang="ja">${esc(e.reading)}</span>`:
+        window.Spelling?.ipa(e.term,e.lang,help,e.meaning) || "";
     }
     function listeningEntries(rows) {
-      const all=rows.map(row=>window.WordRound.entry(row.id));
-      // A deck can end after one word. Never offer a one-button "quiz".
-      return all.every(e=>all.some(other=>other.meaning!==e.meaning && !sameSound(e,other))) ? all : [];
+      const pool=rows.map(row=>{
+        const e=window.WordRound.entry(row.id);
+        return {...e,band:e.lang+e.level};
+      });
+      // Some glosses overlap (e.g. 根拠 and 論拠). Ask the same selector
+      // as the listening lessons, without consuming a random draw at render.
+      const valid=e=>window.ListeningDeck.wordChoices(e,pool,[],[],()=>0).length>=2;
+      return pool.every(valid)?pool:[];
     }
     function finish(round) {
       const {rows,missed,remaining,wrongLeft,waiting}=round;
@@ -141,8 +146,7 @@
           <ul>${rows.map((row,i)=>{
             const e=window.WordRound.entry(row.id);
             const again=row.again==="solo"?"다시 써서 맞힘":row.again==="picked"?"다시 골라 맞힘":row.again==="heard"?"듣고 써서 맞힘":row.again==="aided"?"보고 써서 맞힘":row.again?"복습 예정":"";
-            const sound=e.reading && e.reading!==e.term?`<span lang="ja">${esc(e.reading)}</span>`:
-              window.Spelling?.ipa(e.term,e.lang,true,e.meaning) || "";
+            const sound=reading(e,true);
             return `<li><button type="button" data-word-audio="${i}" aria-label="${title(e)} 발음 듣기">${icon("sound")}</button>
               <div><b lang="${e.lang}">${title(e)}</b>${sound}<small>${esc(e.meaning)}</small></div>
               <span class="voca-mark" data-credited="${row.first==="solo"}">${tag[row.first]}${again?`<strong>${again}</strong>`:""}</span>
@@ -196,25 +200,20 @@
     }
     // One answer per word. This optional listening round never calls a scoring action.
     function listen(panel,round,actions) {
-      const mixed=list=>{
-        list=list.slice();
-        for(let i=list.length-1;i>0;i--){
-          const j=Math.floor(Math.random()*(i+1));
-          [list[i],list[j]]=[list[j],list[i]];
-        }
-        return list;
-      };
+      const {wordChoices,recallOrder}=window.ListeningDeck;
       const pool=listeningEntries(round.rows);
       if(pool.length<2)return;
-      let deck=mixed(pool), first=null;
+      const previous=new Map();
+      let deck=recallOrder(pool), first=null;
       const trigger=panel.querySelector('[data-word-round="listen"]');
       const game=document.createElement("section");
       game.className="voca-ear";
       panel.classList.add("voca-playing");
       panel.append(game);
       const scores=[];
-      let pos=0,wins=0, byEar=0;
+      let pos=0,wins=0,byEar=0,watchdog;
       function close() {
+        clearTimeout(watchdog);
         window.WordSounds.stop();
         panel.classList.remove("voca-playing");
         game.remove();
@@ -224,8 +223,8 @@
       function show() {
         const e=deck[pos];
         // In a one-word replay the other words still make good distractors.
-        const rest=mixed(pool.filter(item=>item.meaning!==e.meaning && !sameSound(item,e)));
-        const candidates=mixed([e,...rest.filter((item,i)=>rest.findIndex(x=>x.meaning===item.meaning)===i).slice(0,2)]);
+        const candidates=wordChoices(e,pool,[],previous.get(e));
+        previous.set(e,candidates);
         // A missing picture can identify the right answer. Mix like with like.
         const tiles=candidates.map(window.WordPictures.forEntry);
         const pictures=tiles.every(Boolean) && new Set(tiles.map(t=>t.css)).size===tiles.length;
@@ -250,26 +249,51 @@
         const enable=()=>buttons.forEach(b=>{b.disabled=false;});
         buttons.forEach(b=>{b.disabled=true;});
         function reveal(){
+          clearTimeout(watchdog);
           revealed=true;
           titleEl.lang=e.lang;
           titleEl.textContent=e.term;
+          sound.innerHTML=icon("sound")+"다시 듣기 "+reading(e);
           cue.hidden=true;
           if(!settled)enable();
         }
-        const replay=()=>window.WordSounds.play(actions,e,{
-          started(){
-            if(!titleEl.isConnected || settled)return;
-            heard=true;
-            enable();
-          },
-          failed(){
-            if(!titleEl.isConnected)return;
-            if(!settled)reveal();
-            status.textContent="소리가 나오지 않아 글자로 보여 드려요.";
-          }
-        });
+        const replay=()=>{
+          if(sound.hasAttribute("aria-busy"))return;
+          clearTimeout(watchdog);
+          if(!settled && !revealed && !heard)status.textContent="소리 준비 중";
+          let played=false;
+          window.WordSounds.play(actions,e,{
+            button:sound,
+            started(){
+              played=true;
+              if(!titleEl.isConnected || settled || revealed)return;
+              status.textContent="듣는 중";
+              // A device can start speaking and never signal completion.
+              watchdog=setTimeout(()=>{
+                if(!titleEl.isConnected || settled || revealed)return;
+                window.WordSounds.stop();
+                unavailable();
+              },12000);
+            },
+            ended(){
+              clearTimeout(watchdog);
+              if(!titleEl.isConnected || settled || revealed)return;
+              if(!played)return unavailable();
+              heard=true;
+              status.textContent="";
+              enable();
+            },
+            failed:unavailable
+          });
+        };
+        function unavailable(){
+          clearTimeout(watchdog);
+          if(!titleEl.isConnected)return;
+          if(!settled)reveal();
+          status.textContent=settled?"소리가 안 나요. 음량과 연결을 확인해 주세요.":"소리가 나오지 않아 글자로 보여 드려요.";
+        }
         sound.onclick=replay;
-        cue.onclick=()=>{window.WordSounds.stop();reveal();};
+        cue.onclick=()=>{window.WordSounds.stop();status.textContent="";reveal();};
         buttons.forEach((b,i)=>b.onclick=()=>{
           if(settled || (!heard && !revealed))return;
           settled=true;
@@ -284,8 +308,8 @@
             const compare=document.createElement("button");
             compare.type="button";
             compare.className="voca-compare";
-            compare.innerHTML=icon("sound")+`내가 고른 <b lang="${chosen.lang}">${title(chosen)}</b> · ${esc(chosen.meaning)}`;
-            compare.setAttribute("aria-label","내가 고른 "+chosen.term+" 듣기 · "+chosen.meaning);
+            compare.innerHTML=icon("sound")+`내가 고른 <b lang="${chosen.lang}">${title(chosen)}</b>
+              ${reading(chosen)}<span>${esc(chosen.meaning)}</span><span class="sr-only">듣기</span>`;
             compare.onclick=()=>play(actions,chosen,()=>{
               if(compare.isConnected)status.textContent="소리를 재생할 수 없어요. 정답은 "+e.meaning+"예요.";
             });
@@ -326,7 +350,7 @@
           <p>${withText===scores.length?"모두 글자를 보고 풀었어요. 듣기 기록에는 넣지 않아요.":withText?"소리만 듣고 "+byEar+"개 · 글자를 보고 "+(wins-byEar)+"개":missed.length?"헷갈린 소리를 다시 들어 보세요.":"소리만으로 모두 찾았어요."}</p></div>${celebration()}</section>
           <p role="status"></p>
           <div class="voca-review-audio">${missed.map(({entry})=>`<button type="button" data-sound-missed>
-            ${icon("sound")}<b lang="${entry.lang}">${title(entry)}</b>${entry.reading && entry.reading!==entry.term?`<span lang="ja">${esc(entry.reading)}</span>`:window.Spelling?.ipa(entry.term,entry.lang,false,entry.meaning) || ""}<span>${esc(entry.meaning)}</span>
+            ${icon("sound")}<b lang="${entry.lang}">${title(entry)}</b>${reading(entry)}<span>${esc(entry.meaning)}</span>
           </button>`).join("")}</div>
           <div class="voca-next">
           ${!first && missed.length?`<button type="button" class="button primary" data-ear-replay>놓친 ${missed.length}개만 다시 듣기</button>`:""}
@@ -339,7 +363,7 @@
         const replay=game.querySelector("[data-ear-replay]");
         if(replay)replay.onclick=()=>{
           first={wins};
-          deck=mixed(missed.map(x=>x.entry));
+          deck=recallOrder(missed.map(x=>x.entry));
           scores.length=0;
           pos=wins=byEar=0;
           show();

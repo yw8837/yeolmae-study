@@ -470,6 +470,14 @@ def first_round(browser,srv,url,lang):
     page.on("pageerror",lambda error:errors.append(str(error)))
     try:
         page.goto(url+"?lang="+lang)
+        # The HTML tags, requests and installed copies should agree. Dynamic
+        # language extensions are allowed, duplicate eager sources are not.
+        names=page.evaluate("""() => Array.from(document.querySelectorAll(
+            'script[src],link[rel="stylesheet"]'), e=>new URL(e.src || e.href).pathname)""")
+        assert {"/learn-games.css", "/learn-catalog.js", "/learn-words.js",
+                "/learn-games.js", "/learn-practice.js", "/learn-view.js"} <= set(names), names
+        assert len(names)==len(set(names)) and len(names)<=12, names
+        assert not set(names).intersection(("/graded-practice.js", "/listening.js", "/listening.css"))
         level={"ja":"4","en":"0","ko":"0"}[lang]
         page.locator("#desk-level").select_option(level)
         page.locator("#trial-round .primary").tap()
@@ -563,6 +571,9 @@ def revalidate(browser,srv,url):
         assert page.evaluate("StudyOffline.state()")=="ready","Check the worker build and asset hashes."
         assert ("/style.css",304) in srv.installs,srv.installs
         assert ("/letter-bank.js",200) in srv.installs,srv.installs
+        paths={path for path,_ in srv.installs}
+        assert {"/learn-games.css", "/learn-words.js", "/learn-games.js"} <= paths
+        assert paths.isdisjoint({"/word-index.js", "/picnic.js", "/picnic.css", "/listening.js"})
         ctx.set_offline(True)
         page.reload()
         expect(page.locator(".alphabet-demo")).to_be_visible()

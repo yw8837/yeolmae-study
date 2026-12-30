@@ -173,6 +173,7 @@
       ++voice;
       window.WordSounds.stop();
       all("[data-speaking]").forEach(el=>el.removeAttribute("data-speaking"));
+      all(".ear-pair-note:not(:empty)").forEach(el=>el.textContent="");
       sheet.removeAttribute("data-playing");
     }
     function close(restore=true){
@@ -387,7 +388,7 @@
     const pictureTurn=()=>young && !run.phrases;
     function wordSound(item){
       if(!young)return null;
-      return window.youngClips?.[item.term] || window.youngStarterClips?.[item.term];
+      return window.hangulAudio.youngClip(item.term);
     }
     function term(item){
       const ipa=lang==="en"?window.Spelling?.pronunciation(item.term,item.meaning):"";
@@ -488,7 +489,7 @@
       const id=voice;
       const live=()=>!closed && id===voice;
       const challenge=view==="question";
-      const note=q("[data-voice-status]");
+      const note=btn.closest(".ear-compare")?.querySelector(".ear-pair-note") || q("[data-voice-status]");
       if(run?.mode==="focus")item=run.utterance;
       const phrase=!!item.parts;
       let began=false;
@@ -506,7 +507,8 @@
         if(!live())return;
         stop();
         if(onError)return onError();
-        message(challenge && pictureTurn()?"소리가 멈췄어요. 그림 힌트를 눌러 봐요.":"재생이 멈췄어요. 다시 듣거나 글로 풀어 보세요.");
+        message(!challenge?"소리가 멈췄어요. 다시 눌러 주세요.":pictureTurn()?
+          "소리가 멈췄어요. 그림 힌트를 눌러 봐요.":"재생이 멈췄어요. 다시 듣거나 글로 풀어 보세요.");
       },20000);
       window.WordSounds.play(actions,{...item,lang},{
         source:view==="counter"?orderPath(item.sound):phrase?voicePath(item.id):wordSound(item),slow,
@@ -655,6 +657,101 @@
       return `<dl class="ear-diff"><div><dt>내 답</dt><dd lang="${lang}">${render("got")}</dd></div>
         <div><dt>${read?"예문":"들린 말"}</dt><dd lang="${lang}">${render("need")}</dd></div></dl>`;
     }
+    // These are the exact two entries from this attempt. A retry may use
+    // different distractors, while the report always refers to the first try.
+    const canCompare=row=>!run.phrases && !run.pictures && !row.correct && !!row.selection[0];
+    const compared=row=>[row.item,row.selection[0]];
+    function pairRow(item,role,index,pick=false){
+      const detail=`<span class="ear-term-copy">${role?`<small>${esc(role)}</small>`:""}
+        ${term(item)}${young?"":wordMeaning(item)}</span>`;
+      const mark=pick?`<b aria-hidden="true">${index+1}</b>`:
+        `<span class="ear-speaker">${icon("sound")}<span class="sr-only">듣기</span></span>`;
+      return button(pick?"match-pick":"compare-word",(young?artwork(item):"")+detail+mark,
+        pick?"ear-term ear-option":"ear-term ear-hear",`data-i="${index}"${pick?" disabled":""}`);
+    }
+    function compareWords(row){
+      const read=row.answer==="read";
+      const roles=read && young?["문제의 그림","내가 고른 그림"]:[read?"문제의 단어":"들린 말","내가 고른 말"];
+      return `<div class="ear-compare"${view==="result"?` data-row="${run.first.indexOf(row)}"`:""}>
+        ${compared(row).map((item,i)=>pairRow(item,roles[i],i)).join("")}
+        ${view==="result"?'<p class="ear-pair-note" role="status"></p>':""}</div>`;
+    }
+    function slowPair(btn){
+      const active=playlist?.button===btn;
+      stop();
+      q("[data-voice-status]").textContent="";
+      if(active)return;
+      const entries=compared(turn.feedback);
+      const rows=all('[data-ear="compare-word"]');
+      const session=playlist={button:btn,label:btn.querySelector("b").textContent};
+      btn.setAttribute("aria-pressed","true");
+      btn.querySelector("b").textContent="멈추기";
+      function play(i){
+        if(session!==playlist)return;
+        listen(entries[i],rows[i],true,()=>{
+          if(session!==playlist)return;
+          if(i===1)return endSequence();
+          pauseTimer=setTimeout(()=>play(1),460);
+        });
+      }
+      play(0);
+    }
+    // An optional, unscored sound check. It never changes the main question,
+    // the first result, the retry list or the next day's review.
+    function matchSound(){
+      stop();
+      const last=turn.match;
+      const choices=deck.shuffled(compared(turn.feedback));
+      const answer=Math.floor(Math.random()*2);
+      // Do not repeat the same recording in the same spot on "one more".
+      if(last && last.answer===answer && last.choices[answer]===choices[answer])choices.reverse();
+      turn.match={choices,answer,heard:false};
+      bottom.innerHTML=main("next",run.pos===run.items.length-1?
+        "연습 끝내고 결과 보기":"연습 끝내고 다음 문제 "+icon("arrow"));
+      sheet.innerHTML=`<div class="ear-cheer">${buddy("listen")}<h2 tabindex="-1">어느 쪽이 들렸나요?</h2></div>
+        <div class="ear-replay">${button("match-play",icon("sound")+"다시 듣기")+button("match-slow","천천히 듣기")}</div>
+        ${status()}<div class="ear-choices ear-match">${choices.map((item,i)=>pairRow(item,"",i,true)).join("")}</div>
+        <p class="ear-fine">틀려도 괜찮아요. 점수는 그대로예요.</p>
+        ${link("match-back","두 단어로 돌아가기")}`;
+      focus();
+      playMatch(q('[data-ear="match-play"]'));
+    }
+    function playMatch(btn){
+      const match=turn.match;
+      stop();
+      listen(match.choices[match.answer],btn,btn.dataset.ear==="match-slow",()=>{
+        match.heard=true;
+        all('[data-ear="match-pick"]').forEach(el=>el.disabled=false);
+        q("[data-voice-status]").textContent=young?"소리에 맞는 그림을 골라요.":"들은 단어를 골라요.";
+      });
+    }
+    function resolveMatch(i){
+      const match=turn.match;
+      if(!match.heard || match.done)return;
+      stop();
+      match.done=true;
+      const hit=i===match.answer;
+      sheet.innerHTML=`<div class="ear-cheer">${buddy(hit?"cheer":"look")}
+        <h2 tabindex="-1">${hit?"맞혔어요!":"이 소리였어요"}</h2></div>
+        <div class="ear-compare ear-reveal">
+        ${match.choices.map((item,n)=>pairRow(item,n===match.answer?"방금 들은 말":hit?"다른 말":"내가 고른 말",n)).join("")}</div>
+        ${status()}<div class="ear-match-actions">${link("match-back","비교로 돌아가기")+
+          button("sound-match",icon("repeat")+"한 번 더","ear-text ear-match-start")}</div>`;
+      q(`[data-ear="compare-word"][data-i="${match.answer}"]`).classList.add("ear-heard");
+      focus();
+    }
+    function compareAction(op,btn,i){
+      if(op==="compare-word"){
+        const entries=view==="result"?compared(run.first[Number(btn.closest(".ear-compare").dataset.row)]):
+          turn.match?.choices || compared(turn.feedback);
+        return listen(entries[i],btn);
+      }
+      if(op==="compare-slow")return slowPair(btn);
+      if(op==="sound-match")return matchSound();
+      if(op==="match-slow" || op==="match-play")return playMatch(btn);
+      if(op==="match-pick")return resolveMatch(i);
+      if(op==="match-back")return feedback(turn.feedback);
+    }
     function explanation(row){
       const {item,selection,correct,typed}=row;
       if(run.pictures){
@@ -670,14 +767,16 @@
           <p class="ear-gloss" lang="${guestKorean?"en":"ko"}">${esc(item.gloss)}</p>
           <p class="ear-tip" lang="${guestKorean?"en":"ko"}">${esc(item.tip)}</p>`;
       }
-      const word=(e,title)=>`<div class="ear-term">${young?artwork(e):""}<div>${title?`<small>${title}</small>`:""}
-        ${term(e)}${young?"":wordMeaning(e)}</div></div>`;
-      return `${word(item,correct?"":"들린 말")}${correct?"":word(selection[0],"내가 고른 말")}
+      const words=canCompare(row)?compareWords(row):
+        `<div class="ear-term">${young?artwork(item):""}<div>${term(item)}${young?"":wordMeaning(item)}</div></div>`;
+      return `${words}
         ${item.example?`<p class="ear-tip" lang="${lang}">${esc(item.example)}
         ${item.translation?`<small lang="${guestKorean?"en":"ko"}">${esc(item.translation)}</small>`:""}</p>`:""}`;
     }
     function feedback(row){
       reset("feedback");
+      turn.feedback=row;
+      turn.match=null;
       progress();
       const guided=row.answer==="read";
       const again=run.retry && !guided;
@@ -686,9 +785,12 @@
       const title=guided && pictureTurn()?row.correct?"같은 그림을 찾았어요!":"두 그림을 볼까요?":
         guided?row.correct?"뜻을 잘 찾았어요":"글로 확인했어요":
         row.correct?again?"이번엔 들었어요!":streak>=2?streak+"개 연속 정답!":"맞았어요!":run.phrases?"다른 부분을 볼까요?":"두 단어를 비교해 봐요";
+      const replay=canCompare(row)?
+        `<div class="ear-match-actions">${button("compare-slow",icon("sound")+"<b>둘 다 천천히</b>","ear-text",'aria-pressed="false"')+
+          button("sound-match",icon("choices")+"소리 맞히기","ear-text ear-match-start")}</div>`:
+        `<div class="ear-replay">${button("play",icon("sound")+"다시 듣기") + button("slow","천천히 듣기")}</div>`;
       sheet.innerHTML=`<div class="ear-cheer">${buddy(row.correct?"cheer":"look")}
-        <h2 tabindex="-1">${title}</h2></div>${explanation(row)}
-        <div class="ear-replay">${button("play",icon("sound")+"다시 듣기") + button("slow","천천히 듣기")}</div>${status()}`;
+        <h2 tabindex="-1">${title}</h2></div>${explanation(row)}${replay}${status()}`;
       if(run.mode==="focus"){
         const again="이 문장 다시 듣기", more="새 이야기 듣기";
         const primary=row.correct?main("focus-next",more+" "+icon("arrow")):main("focus-again",again);
@@ -805,7 +907,7 @@
       const detail=row=>`<div class="ear-result-row"><details><summary><span lang="${lang}">${written(row.item)}</span>
           <small>${badge(row)}</small>${icon("chevron")}</summary>
           ${explanation(row)}
-          ${button("again",icon("sound")+"다시 듣기","ear-text",`data-i="${run.first.indexOf(row)}"`)}${run.phrases?
+          ${canCompare(row)?"":button("again",icon("sound")+"다시 듣기","ear-text",`data-i="${run.first.indexOf(row)}"`)}${run.phrases?
             link("recite",young?"듣고 따라 말하기":"가리고 말하기",`data-i="${run.first.indexOf(row)}"`):""}</details>${canPin?pinLine(row):""}</div>`;
       const fixed=run.fixed.size, {next,list}=deck.episodes(p,lang,level,run.scene);
       const episode=list[run.scene];
@@ -927,6 +1029,11 @@
         event.preventDefault();
         return story.choose(Number(event.key)-1);
       }
+      if(view==="feedback" && turn.match && /^[12]$/.test(event.key)){
+        const choice=q(`[data-ear="match-pick"][data-i="${Number(event.key)-1}"]`);
+        if(choice && !choice.disabled){event.preventDefault();choice.click();}
+        return;
+      }
       if(view!=="question")return;
       if(event.key==="Enter" && event.target.id==="ear-input"){
         event.preventDefault();
@@ -967,6 +1074,8 @@
       if(op==="next-scene")return beginScene(view==="result"?deck.episodes(p,lang,level,run.scene).next.scene:undefined);
       if(op==="sample" && view==="preview")return listen(run.plan[i],btn);
       if(op==="ask")return ask();
+      if(op==="compare-word" || (view==="feedback" &&
+        (op==="compare-slow" || op==="sound-match" || op.startsWith("match-"))))return compareAction(op,btn,i);
       if(op==="again")return listen(run.first[i].item,btn);
       if(view==="result" && op==="sequence")return sequence(btn);
       if(op==="play" || op==="slow")return listen(turn.item,btn,op==="slow");

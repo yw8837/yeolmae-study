@@ -7,10 +7,10 @@ from playwright.sync_api import expect, sync_playwright
 from browser import choose_language, BROWSER_CHANNEL, serving
 
 
-def check_recovery(browser, base):
-    """Lose the first engine request. The retry must reopen the chosen lesson."""
+def check_recovery(browser, base, asset):
+    """Lose one file on an anonymous visit. The retry must reopen the chosen lesson."""
     page = browser.new_page(viewport={"width": 320, "height": 568}, service_workers="block")
-    pending, failed, engine_status = {}, [], []
+    pending, failed, asset_status = {}, [], []
     started = monotonic()
     stage = "first navigation"
 
@@ -21,32 +21,47 @@ def check_recovery(browser, base):
         failed.append((pending.pop(request, None), request.failure))
 
     def responded(response):
-        if urlsplit(response.url).path.endswith("/engine.js"):
-            engine_status.append(response.status)
+        if urlsplit(response.url).path.endswith("/"+asset):
+            asset_status.append(response.status)
 
     page.on("request", requested)
     page.on("requestfinished", lambda request: pending.pop(request, None))
     page.on("requestfailed", lost)
     page.on("response", responded)
-    page.route("**/engine.js", lambda route: route.abort("connectionfailed"), times=1)
+    # Keep interception active through the retry. Removing the final
+    # route in the middle of parallel requests can strand a font request.
+    def lose_first(route):
+        if stage == "first navigation":
+            route.abort("connectionfailed")
+        else:
+            route.continue_()
+
+    page.route("**/"+asset, lose_first)
     try:
-        page.goto(base+"?lang=ja#home", wait_until="load", timeout=30_000)
+        # install.js offers retry on DOMContentLoaded even if a font is late.
+        page.goto(base+"?lang=ja#home", wait_until="domcontentloaded", timeout=30_000)
         stage = "recovery message"
         expect(page.locator("#opening-message")).to_contain_text("열지 못했어요")
-        expect(page.locator("#opening-retry")).to_be_visible()
+        retry = page.locator("#opening-retry")
+        expect(retry).to_be_in_viewport()
+        size = retry.bounding_box()
+        assert size["width"] >= 44 and size["height"] >= 44, (asset, size)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        assert [name for name, _ in failed].count("engine.js") == 1 and not engine_status
+        assert [name for name, _ in failed].count(asset) == 1 and not asset_status
+        assert page.evaluate('localStorage.getItem("malssi-garden-v2")') is None, asset
         stage = "retry"
-        page.locator("#opening-retry").click()
+        retry.click()
         expect(page.locator(".page-home.page-lang-ja")).to_be_visible()
         expect(page.locator("#opening-message")).to_have_count(0)
-        assert engine_status == [200], engine_status
+        page.wait_for_load_state("load", timeout=30_000)
+        assert page.evaluate('document.fonts.ready.then(() => document.fonts.check("16px SUIT"))')
+        assert asset_status == [200], asset_status
         assert urlsplit(page.url).fragment == "home"
-        print("OPENING_RECOVERED engine.js blocked once, HTTP 200, Japanese lesson")
+        print("OPENING_RECOVERED", asset, "blocked once, no profile write, HTTP 200, Japanese lesson")
     except Exception:
         print("OPENING_FAILURE", stage, round(monotonic()-started, 2),
               "pending", list(pending.values())[:15], "failed", failed[:10],
-              "engine", engine_status, flush=True)
+              asset, asset_status, flush=True)
         raise
     finally:
         page.context.close()
@@ -55,7 +70,9 @@ def check_recovery(browser, base):
 def verify(base):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
-        check_recovery(browser, base)
+        for asset in ("engine.js", "style.css", "learn-games.css", "learn-catalog.js",
+                      "learn-words.js", "learn-practice.js", "learn-games.js", "learn-view.js"):
+            check_recovery(browser, base, asset)
         # Independent top-level visits must land on the same screen in one load,
         # irrespective of fragments, a saved scroll position or an existing profile.
         entry = browser.new_page(viewport={"width": 360, "height": 640}, service_workers="block")

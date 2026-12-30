@@ -22,7 +22,11 @@ SPEECH = """() => {
     cancel:()=>{}, getVoices:()=>[], speak:u=>{
       window.testSpoken.push([u.text,u.lang,u.rate]);
       if(window.stopSpeech)u.onerror?.({error:'synthesis-failed'});
-      else {u.onstart?.(); u.onend?.();}
+      else {
+        u.onstart?.();
+        if(window.waitForWord)window.endWord=()=>u.onend?.();
+        else u.onend?.();
+      }
     }}});
 }"""
 
@@ -166,6 +170,7 @@ def verify(browser, base, path):
     assert [r["first"] for r in profile()["wordRounds"]["en0"]["rows"]]==[r["first"] for r in marked]
     tap(".voca-report>summary")
     expect(f(".voca-report li")).to_have_count(5)
+    source_order=f(".voca-report li>div>b").all_text_contents()
     expect(f(".voca-report li .us-ipa")).to_have_count(5)
     page.evaluate(SPEECH)
     tap("[data-word-audio='0']")
@@ -173,7 +178,13 @@ def verify(browser, base, path):
     tap(".voca-report>summary")
     # Listening is voluntary and is never credited toward recall.
     after_bonus=profile()
+    page.evaluate("window.waitForWord=true")
     tap("[data-word-round=listen]")
+    expect(f("[data-meaning]:enabled")).to_have_count(0)
+    expect(f(".voca-ear .us-ipa")).to_have_count(0)
+    expect(f(".voca-ear [role=status]")).to_contain_text("듣는 중")
+    page.evaluate("()=>{window.waitForWord=false;endWord()}")
+    expect(f("[data-meaning]:enabled")).to_have_count(3)
     expect(f(".voca-ear h2")).to_contain_text("어떤 뜻")
     expect(f(".voca-gallery .picture-tile")).to_have_count(3)
     for w,h in [(320,568),(360,740),(390,844),(1366,900)]:
@@ -210,6 +221,9 @@ def verify(browser, base, path):
         if pos<2:
             chosen_term=next(t for t,m in meanings.items() if m==options[chosen])
             expect(f(".voca-compare")).to_contain_text(chosen_term)
+            for selector,term in [(".voca-compare",chosen_term),(".voca-audio",spoken)]:
+                guide=page.evaluate("term=>Spelling.pronunciation(term)",term)
+                expect(f(selector+" .us-ipa")).to_have_text("/"+guide+"/")
             tap(".voca-compare")
             assert page.evaluate("testSpoken.at(-1)[0]")==chosen_term
             tap(".voca-audio")
@@ -226,14 +240,20 @@ def verify(browser, base, path):
     assert profile()==after_bonus
     # One miss and all misses must offer the same single, optional replay.
     # Retain the original distractors and show both results after it.
+    # Force the shuffle that leaves every item in the same place.
+    page.evaluate("()=>{window.realRandom=Math.random; Math.random=()=>0.99999}")
     for missed in (1,5):
         width(320,568)
         tap("[data-word-round=listen]")
         missed_terms=[]
+        positions={}
         def choose_meaning(hit):
             word=page.evaluate("testSpoken.at(-1)[0]")
             opts=f("[data-meaning] b").all_text_contents()
             assert len(set(opts))==len(opts)==3
+            correct=opts.index(meanings[word])
+            assert positions.get(word)!=correct
+            positions[word]=correct
             index=next(i for i,x in enumerate(opts) if (x==meanings[word])==hit)
             tap(f"[data-meaning='{index}']")
             expect(f("[data-ear-next]")).to_be_visible()
@@ -245,6 +265,7 @@ def verify(browser, base, path):
             word=choose_meaning(i>=missed)
             if i<missed:
                 missed_terms.append(word)
+        assert sorted(positions)==sorted(source_order) and list(positions)!=source_order
         expect(f("[data-ear-replay]")).to_contain_text(f"놓친 {missed}개만")
         if missed==1:
             save("listen-miss-320")
@@ -252,6 +273,7 @@ def verify(browser, base, path):
         expect(f(".voca-ear header")).to_contain_text(f"다시 듣기 · 1 / {missed}")
         replayed=[choose_meaning(i==0) for i in range(missed)]
         assert sorted(replayed)==sorted(missed_terms)
+        assert missed==1 or replayed!=missed_terms
         expect(f("[data-ear-replay]")).to_have_count(0)
         expect(f(".voca-ear .voca-arrived")).to_contain_text(f"첫 시도 {5-missed} / 5")
         expect(f(".voca-ear .voca-arrived h2")).to_contain_text("다시 풀어 1개")
@@ -260,6 +282,7 @@ def verify(browser, base, path):
             save("listen-retry-320")
         tap(".voca-ear [data-close]")
         assert profile()==after_bonus
+    page.evaluate("()=>{Math.random=realRandom;delete window.realRandom}")
     width()
     tap("[data-word-round=more]")
     expect(f("#word-answer")).to_have_attribute("data-id","deck-en-rice")

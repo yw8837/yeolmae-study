@@ -57,10 +57,6 @@ button:disabled{cursor:default}
 .share-page button{color:var(--on-button);background:var(--button);margin:16px 0 8px;font-weight:750;border:0}
 .skip-link{position:fixed;top:6px;left:12px;z-index:5;background:var(--paper);padding:10px;transform:translateY(-150%)}
 .skip-link:focus{transform:none}
-.opening{min-height:90vh;min-height:90svh;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px}
-.opening strong{font-size:1.5rem;color:var(--action);letter-spacing:-.07em}
-.opening p{max-width:19em;color:var(--muted)}
-#opening-retry{min-height:48px;margin-top:10px;border-radius:12px;background:var(--button);color:var(--on-button);font-weight:700;padding:10px 28px}
 .masthead{border-bottom:1px solid var(--line)}
 .mast-inner,.page{max-width:1184px;margin:auto;padding-inline:clamp(20px,5vw,64px)}
 .mast-inner{height:76px;display:flex;align-items:center;gap:clamp(24px,5.5vw,80px)}
@@ -1193,7 +1189,7 @@ picture-words .picture-next button { min-height:52px }
 .graded-example-head>span {font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.04em}
 .graded-example p {margin:.4em 0;font-size:1.12rem;line-height:1.75;overflow-wrap:anywhere}
 .graded-example p+p {color:var(--muted);font-size:.92rem;line-height:1.65;margin-top:10px}
-.graded-example mark {background:transparent;color:var(--action);font-weight:750;text-decoration:underline;text-decoration-color:#dba44f;text-decoration-thickness:3px;text-underline-offset:.2em}
+.graded-example mark,.flash-context mark {background:transparent;color:var(--action);font-weight:750;text-decoration:underline;text-decoration-color:#dba44f;text-decoration-thickness:3px;text-underline-offset:.2em}
 .graded-panel .button.graded-sound {display:inline-grid;place-items:center;flex:none;width:46px;height:46px;min-height:46px;padding:0;margin:0;border-radius:50%;border:0;background:var(--soft);color:var(--action)}
 .graded-sound svg {width:21px;height:21px}
 .graded-example .button.graded-sound {background:var(--paper)}
@@ -2474,3 +2470,38 @@ study-account:has([data-account=retry].primary) + .settings-backup .primary{back
   animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;
   transition-duration:0s!important;transition-delay:0s!important;scroll-behavior:auto!important
 }
+/* Keep the word and its reading in sight when the example unfolds. */
+.flash-room:has(.flash-context[open]) .flash-sheet.is-open{
+  min-height:0;padding:12px 0 16px
+}
+.flash-room:has(.flash-context[open]) .flash-sheet.is-open>small{display:none}
+.flash-room:has(.flash-context[open]) .flash-answer{margin-top:6px}
+.flash-room:has(.flash-context[open]) .flash-tools{margin-top:3px}
+.flash-context[open]+footer{margin-top:12px}
+@media(max-height:660px){
+  .flash-room:has(.flash-context[open])>.flash-buttons{margin-block:5px 4px}
+  .flash-context[open]{padding-bottom:0}
+  .flash-room:has(.flash-context[open]) .flash-sheet.is-open{padding:5px 0 8px}
+  .flash-room:has(.flash-context[open]) .flash-sheet.is-open:has(>p[lang=ja]) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;
+  }
+  .flash-room:has(.flash-context[open]) .flash-sheet.is-open:has(>p[lang=ja]) .flash-tools{
+    grid-column:2;grid-row:1/3;margin:0;justify-self:end
+  }
+  .flash-room:has(.flash-context[open]) .flash-sheet.is-open:has(>p[lang=ja]) [aria-live]{grid-column:1/-1}
+  .flash-room:has(.flash-context[open]) .flash-answer{margin-top:3px;padding:0}
+  .flash-context[open] p[lang=ja]{line-height:1.58}
+  .flash-context[open] summary{margin-bottom:0}
+  .flash-context[open] button{margin-top:3px}
+}
+@media(min-width:540px) and (orientation:landscape) and (max-height:520px){
+  .flash-room:has(.flash-context[open]) .flash-sheet.is-open{grid-row:2;align-self:end}
+  .flash-room:has(.flash-context[open])>.flash-buttons{grid-column:1;grid-row:3;align-self:start}
+  .flash-room:has(.flash-context[open])>.flash-audio-notice{grid-column:1}
+  .flash-context[open]{grid-column:2;grid-row:2/4;align-self:center;justify-self:center}
+  .flash-context[open] p{line-height:1.42;text-wrap:wrap;word-break:normal}
+  .flash-context[open] p+p{font-size:.9375rem}
+}
+
+/* Last rule checked before opening saved practice. */
+:root{--study-shell:ready}

@@ -10,10 +10,11 @@ from tempfile import NamedTemporaryFile
 import re
 from zipfile import ZipFile, ZIP_DEFLATED
 from eleven_audio import build_bindings, recording_bindings_source
-from build_postcard_audio import postcard_script
+from build_postcard_audio import postcard_script, published_clips
 from build_reading_audio import checked_readings, checked_sentences
 from build_listening import sentence_script
 from build_counter import counter_script
+import page_assets
 
 root = Path(__file__).resolve().parents[1]
 site = root / 'site'
@@ -45,6 +46,7 @@ graded_data = [f"graded-{prefix}{lang}.js" for lang in ("ko","en","ja") for pref
 assets.extend(graded_data + ["graded-practice.js","harvest.js","recall-ko.js","recall-en.js",
                             "recall-ja.js","scene-play.js","recall-play.js","graded-view.js"])
 
+assets.extend(page_assets.GROUPS)
 jamo = sorted((site/"jamo").glob("*.mp3"))
 if len(jamo)!=42:
     raise SystemExit("Expected 40 Korean letter names and 2 syllable clips")
@@ -146,10 +148,34 @@ def dictionary_index():
             "window.MALSSI_WORD_INDEX=Object.freeze("+json.dumps(names,ensure_ascii=False,separators=(",",":"))+");\n"
             "window.MALSSI_WORD_INTEGRITY="+json.dumps(integrity)+";\n")
 
-def outputs():
+def hosted_pictures():
+    """Offer the exact picture audio via HTTP for media-only browsers."""
+    sources = {}
+
+    def bind(lang, label, source):
+        slug = "-".join(f"{ord(c):x}" for c in label)
+        if not slug or lang not in ("ko", "en", "ja"):
+            raise ValueError("Invalid picture audio key")
+        name = f"picture-audio/{lang}-{slug}.mp3"
+        if name in sources:
+            raise ValueError(f"Duplicate picture clip: {name}")
+        sources[name] = source
+
+    for path in sorted((root / "tools/data/young-audio").glob("*.mp3")):
+        bind("ko", path.stem, path)
+    for key, row in published_clips().items():
+        if row["kind"] == "generated":
+            lang, label = key.split("|", 1)
+            bind(lang, label, root / row["path"])
+    return sources
+
+def outputs(site_only=False):
     # Cache the bank once, then serve its individual original clips from the worker.
     # Avoid individual install requests and main-thread parsing of the bank.
-    precache=[n for n in assets if not n.startswith(("jamo/","alphabet/","kana/")) and n not in ("study-share-v1.jpg","study-share-v2.jpg","young-bank.js")]
+    # The short page bundles already contain these individual sources.
+    precache = [n for n in assets if n not in page_assets.SOURCES
+                and not n.startswith(("jamo/", "alphabet/", "kana/"))
+                and n not in ("study-share-v1.jpg", "study-share-v2.jpg", "young-bank.js")]
     # The Japanese reading lesson has a full recording in addition to the letter buttons.
     precache.append("audio/foundation-ja.mp3")
     def checksum(name):
@@ -159,6 +185,7 @@ def outputs():
     audio=['young-bank.js']+sorted('audio/'+p.name for p in (site/'audio').glob('*.mp3'))
     audio.extend(word_voices)
     audio.extend(phrase_audio)
+    audio.extend(picture_audio)
     worker = """const CACHE = 'malssi-@REV@';
 const PATHS = @ASSETS@;
 const INTEGRITY = @INTEGRITY@;
@@ -292,7 +319,7 @@ self.addEventListener('fetch', event => {
     }
     const letter = /^\\/(?:jamo|alphabet|kana)\\/[^/]+\\.mp3$/.test(url.pathname);
     if (letter || (url.pathname.startsWith('/audio/') && url.pathname.endsWith('.mp3')) ||
-        ((url.pathname.startsWith('/voices/') || url.pathname.startsWith('/listen/') || url.pathname.startsWith('/orders/')) && AUDIO[url.pathname])) {
+        (/^\\/(?:voices|listen|orders|picture-audio)\\/.+\\.mp3$/.test(url.pathname) && AUDIO[url.pathname])) {
       // Store the full clip once so replay and seeking work without the network.
       const retry = url.search === '?playback=retry';
       const key = retry ? url.origin+url.pathname : url.href;
@@ -329,9 +356,19 @@ self.addEventListener('fetch', event => {
 """.replace('@ASSETS@',json.dumps(['./' if n == 'index.html' else './'+n for n in precache]))
     worker = worker.replace('@INTEGRITY@',json.dumps([checksum(n) for n in precache]))
     worker = worker.replace('@AUDIO@',json.dumps({'/'+n:checksum(n) for n in audio}))
-    version = hashlib.sha256(worker.encode() + (site/'_headers').read_bytes() + b''.join((site / n).read_bytes() for n in assets) + b''.join(p.read_bytes() for p in sorted((site/'audio').glob('*.mp3')))).hexdigest()[:18]
+    # Keep the cache identity byte-for-byte stable without joining the full
+    # site and all the audio in memory on the editor's machine.
+    revision = hashlib.sha256(worker.encode())
+    revision.update((site / '_headers').read_bytes())
+    for name in assets:
+        revision.update((site / name).read_bytes())
+    for mp3 in sorted((site / 'audio').glob('*.mp3')):
+        revision.update(mp3.read_bytes())
+    version = revision.hexdigest()[:18]
     worker = worker.replace('@REV@',version)
-    html=(site/'index.html').read_text(encoding='utf-8-sig')
+    if site_only:
+        return {site/'sw.js':worker}
+    html=page_assets.unpack((site/'index.html').read_text(encoding='utf-8-sig'))
     html=re.sub(r'  <link rel="manifest"[^>]+>\n','',html)
     html=html.replace('href="icon-192.png"', 'href="'+uri(site/'icon-192.png','image/png')+'"')
     for name in ("style", *activities, "word-round", "sound-guide", "letter-index", "trip-guide"):
@@ -377,17 +414,26 @@ self.addEventListener('fetch', event => {
     return {site/'sw.js':worker,root/'열매스터디.html':html}
 parser=argparse.ArgumentParser()
 parser.add_argument('--check',action='store_true')
+parser.add_argument('--site-only',action='store_true',
+                    help='Prepare just the hosted site for local preview. Omit for the portable HTML and release ZIP.')
 parser.add_argument('--hide-paid-audio-attribution',action='store_true',
                     help='Confirm your ElevenLabs agreement permits omission; applies only to matched paid-generation evidence.')
 args=parser.parse_args()
-for path in alphabet:
-    target=site/"alphabet"/path.name
+picture_audio = hosted_pictures()
+unknown = {p.relative_to(site).as_posix() for p in (site/"picture-audio").glob("*.mp3")} - picture_audio.keys()
+if unknown:
+    raise SystemExit("unbound picture clips: " + ", ".join(sorted(unknown)))
+hosted_audio = {"alphabet/" + p.name: p for p in alphabet}
+hosted_audio.update(picture_audio)
+for name, path in hosted_audio.items():
+    target = site / name
+    data = path.read_bytes()
+    if target.exists() and target.read_bytes() == data:
+        continue
     if args.check:
-        if not target.exists() or target.read_bytes()!=path.read_bytes():
-            raise SystemExit("stale: alphabet/"+path.name)
-    elif not target.exists() or target.read_bytes()!=path.read_bytes():
-        target.parent.mkdir(exist_ok=True)
-        target.write_bytes(path.read_bytes())
+        raise SystemExit("stale: " + name)
+    target.parent.mkdir(exist_ok=True)
+    target.write_bytes(data)
 for name,generate in (('letter-bank.js',letter_bank),('letter-sources.js',letter_sources),('young-bank.js',young_bank),
                       ('graded-ko.js',korean_with_audio),('word-index.js',dictionary_index),('course-sounds.js',course_sounds),
                       ('postcard-audio.js',postcard_script),('listening-scenes.js',sentence_script),
@@ -406,6 +452,8 @@ if args.check:
     if current_recordings!=bound_recordings: raise SystemExit('stale: recordings.js advanced audio bindings')
 elif current_recordings!=bound_recordings:
     recordings.write_text(bound_recordings,encoding='utf8',newline='\n')
+# Group regenerated audio and dictionary data only after all bindings are final.
+page_assets.prepare(site, assets, args.check)
 # Keep the second copy of the portable edition out of memory during
 # comparison. Bound the encoding buffer as well, before the atomic replace.
 def text_blocks(value):
@@ -430,7 +478,7 @@ def matches_text(path,value):
     with path.open(encoding='utf-8-sig') as source:
         return all(source.read(len(block))==block for block in text_blocks(value)) and not source.read(1)
 
-for path,value in outputs().items():
+for path,value in outputs(args.site_only).items():
     if matches_text(path,value): continue
     if args.check: raise SystemExit('stale: '+path.name)
     # Never reuse an incomplete file left open by an interrupted build.
@@ -439,6 +487,9 @@ for path,value in outputs().items():
         pending=Path(target.name)
         target.writelines(text_blocks(value))
     pending.replace(path)
+if args.site_only:
+    print('SITE_ONLY_OK', 'checked' if args.check else 'built', 'site/ (no portable HTML or ZIP)')
+    raise SystemExit(0)
 archive=root/'열매스터디-배포.zip'
 package_files=['site/'+n for n in assets+['sw.js','_headers','_redirects']]+['wrangler.jsonc','README.md','docs/사용법.md','docs/배포.md','docs/학습설계.md','docs/이용권과첫학습.md']
 # Ship the reproducible sources and checks (including tests/young-audio.py) alongside the deployable site.
@@ -450,6 +501,7 @@ package_files += sorted(p.relative_to(root).as_posix() for p in (root/'tools').g
 package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용자-모집.md','docs/단어학습-근거와측정.md','docs/사용자리뷰-불편사항.md','docs/듀오링고-실사용검토.md'] + sorted(p.relative_to(root).as_posix() for p in (site/'audio').glob('*.mp3'))
 package_files.extend("site/"+name for name in word_voices)
 package_files.extend("site/"+name for name in phrase_audio)
+package_files.extend("site/"+name for name in picture_audio)
 package_files.extend("tools/data/listening-"+name+".json" for name in ("ko","en","ja","voices"))
 package_files.extend("tools/data/"+prefix+lang+".json" for prefix in ("meaning-","meaning-more-","meaning-shift-")
                      for lang in ("ko","en","ja"))

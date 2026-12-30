@@ -8,6 +8,15 @@ require("../site/ja-answers");
 require("../site/graded-practice");
 require("../site/scene-play");
 require("../site/graded-view");
+// Shared by the quiz explanation and the optional example on a flash card.
+// Medicine contains "me", but the learner needs to find the separate word.
+const escapeText=s=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+assert.equal(gradedExample("Medicine for ME.", "me", escapeText), "Medicine for <mark>ME</mark>.");
+assert.equal(gradedExample("Meeting a friend.", "me", escapeText), "Meeting a friend.");
+assert.equal(gradedExample("질문 & <답변>", "답변", escapeText), "질문 &amp; &lt;<mark>답변</mark>&gt;");
+assert.equal(gradedExample("質問の趣旨を確認", "趣旨", escapeText), "質問の<mark>趣旨</mark>を確認");
+assert.equal(gradedExample("one < two", "<", escapeText), "one <mark>&lt;</mark> two");
+assert.equal(gradedExample("<one>", "", escapeText), "&lt;one&gt;");
 const blank=()=>"";
 window.Harvest={fruit:blank};
 const view={esc:String,go:blank,icon:blank,number:String};

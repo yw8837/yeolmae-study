@@ -41,6 +41,18 @@
     if(source) source.stop();
     button?.classList.remove("playing");
   }
+  // A few media engines can play HTTP MP3s but reject inline and blob
+  // sources and have no Web Audio decoder. The single-file version must
+  // stay self-contained, even when served over HTTP.
+  function pictureSource(lang,label,data){
+    if(!data || !window.letterSources || window.AudioContext || window.webkitAudioContext ||
+       !/^https?:$/.test(location.protocol)) return data;
+    const slug=Array.from(label,c=>c.codePointAt(0).toString(16)).join("-");
+    return new URL("picture-audio/"+lang+"-"+slug+".mp3",location.href).href;
+  }
+  function youngClip(label){
+    return pictureSource("ko",label,window.youngClips?.[label] || window.youngStarterClips?.[label]);
+  }
   function clipFor(sound,lang,slow=false) {
     if(lang==="en") {
       const clips=window.alphabetClips || window.letterSources?.en;
@@ -248,7 +260,7 @@
       if(current!==job || job.started || job.fallback || !waitingForData()) return;
       const url=new URL(uri,location.href);
       if(url.origin===location.origin && /^https?:$/.test(url.protocol) &&
-          /^\/(?:jamo|alphabet|kana|audio|voices|listen|orders)\/.+\.mp3$/.test(url.pathname)){
+          /^\/(?:jamo|alphabet|kana|audio|voices|listen|orders|picture-audio)\/.+\.mp3$/.test(url.pathname)){
         if(context?.state==="running") playCopy(true);
         else if(!url.search) retryMedia(url);
       }
@@ -316,7 +328,7 @@
         `${i?`<span aria-hidden="true">${i===1?"+":"="}</span>`:""}<button type="button" data-action="letterSound" data-sound="${sound}" aria-label="${glyph} · ${sound} 듣기"><b>${glyph}</b><span>${i===2?"읽기":sound}</span></button>`).join("")}</div>
       <small>AI 합성 음성</small><p role="status" data-letter-status></p></div>`;
   }
-  window.hangulAudio={play:playLetter,stop:stopLetter,demo,englishDemo,clipFor};
+  window.hangulAudio={play:playLetter,stop:stopLetter,demo,englishDemo,clipFor,youngClip,pictureSource};
   class StudyLetters extends HTMLElement {
     static get observedAttributes() {return ["data-completed"];}
     attributeChangedCallback() {

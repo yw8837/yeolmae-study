@@ -6,16 +6,17 @@
     if (!item || !["ko", "en", "ja"].includes(lang)) return null;
     const entry = item[lang];
     if (!entry || typeof entry.term !== "string") return null;
+    const picture = (label, data) => window.hangulAudio?.pictureSource?.(lang, label, data) || data;
     if (lang === "ko") {
       const data = window.youngClips?.[entry.term];
-      return typeof data === "string" && data.startsWith("data:audio/") ? data : null;
+      return typeof data === "string" && data.startsWith("data:audio/") ? picture(entry.term, data) : null;
     }
     const spoken = lang === "ja" ? entry.reading : entry.term;
     if (typeof spoken !== "string") return null;
     const key = lang + "|" + spoken;
     if (!Object.prototype.hasOwnProperty.call(clips, key)) return null;
     const source = clips[key];
-    if (source.data) return source.data;
+    if (source.data) return picture(spoken, source.data);
     const portable = window.portableWordSounds?.[source.id];
     return typeof portable === "string" && portable ? portable : "voices/" + source.id + ".mp3";
   }

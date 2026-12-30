@@ -3,6 +3,7 @@
 Default: disposable local browser. Optional arguments: anonymous site base URLs.
 No personal profile or login is used; device speech synthesis is intercepted.
 """
+import json
 import re
 import sys
 import time
@@ -354,6 +355,57 @@ def fallback(browser, base):
         print("YOUNG_AUDIO_FALLBACK_OK delayed download, TTS word and split", flush=True)
 
 
+def media_only(browser, base):
+    """An HTTP MP3 can play even when a browser cannot decode inline media."""
+    ctx = browser.new_context(viewport={"width": 320, "height": 568}, has_touch=True,
+                              is_mobile=True, service_workers="block", reduced_motion="reduce")
+    try:
+        ctx.add_init_script(PROBE)
+        ctx.add_init_script("""for(const key of ['AudioContext','webkitAudioContext']) {
+          Object.defineProperty(window,key,{value:undefined,configurable:true});
+        }""")
+        page = ctx.new_page()
+        requested = []
+        page.on("request", lambda request: requested.append(urlsplit(request.url).path)
+                if "/picture-audio/" in request.url else None)
+        page.goto(base+"?lang=ko", wait_until="domcontentloaded", timeout=60000)
+        expect(page.locator("#trial-round .primary")).to_be_visible()
+        assert not requested
+        page.locator("#trial-round .primary").tap()
+        expect(page.locator(".graded-term h2")).to_have_text("사과", timeout=15000)
+        wait_until(page, "youngAudioProbe.players[0]?.ended", timeout=10)
+        assert requested == ["/picture-audio/ko-c0ac-acfc.mp3"], requested
+        assert not page.evaluate("youngAudioProbe.spoken.length")
+        wait_until(page, "!!window.youngClips", timeout=20)
+
+        # Collect the actual links for every syllable and postcard. Compare
+        # the hosted payloads with the reviewed originals, not only the names.
+        found = page.evaluate("""() => {
+          const files=Object.entries(youngClips).map(([k])=>["ko|"+k,hangulAudio.youngClip(k)]);
+          for(const card of PostcardDeck.cards)for(const item of card.items)
+            for(const lang of ["en","ja","ko"]){
+              const url=PostcardAudio.clip(lang,item);
+              const spoken=lang==="ja"?item.ja.reading:item[lang].term;
+              if(new URL(url,location.href).pathname.startsWith("/picture-audio/"))
+                files.push([lang+"|"+spoken,url]);
+            }
+          return files;
+        }""")
+        source = ROOT / "tools/data"
+        original = {"ko|"+p.stem: p for p in (source/"young-audio").glob("*.mp3")}
+        metadata = json.loads((source/"postcard-voices.json").read_text("utf8"))
+        original.update({k: ROOT/v["path"] for k,v in metadata["clips"].items() if v["kind"]=="generated"})
+        assert len(original) == 256
+        assert {k for k,_ in found} == original.keys(), set(original).difference(k for k,_ in found)
+        for key, url in found:
+            path = urlsplit(url)
+            assert path.netloc == urlsplit(base).netloc and re.fullmatch(r"/picture-audio/(?:ko|en|ja)-[0-9a-f-]+\.mp3", path.path), path
+            assert (ROOT/"site"/path.path[1:]).read_bytes() == original[key].read_bytes(), key
+        print("PICTURE_MEDIA_OK", len(original), "matching MP3s, one request for the first word, no TTS")
+    finally:
+        ctx.close()
+
+
 def main():
     with serving() as local, sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=BROWSER_CHANNEL, timeout=30000)
@@ -361,6 +413,7 @@ def main():
             for base in sys.argv[1:] or [local]:
                 verify(browser, base)
             if len(sys.argv)==1:
+                media_only(browser, local)
                 first_picnic(browser, local)
                 delayed_library(browser, local)
                 fallback(browser, local)

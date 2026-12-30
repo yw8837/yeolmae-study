@@ -129,6 +129,12 @@
       const seen=new Set([...(run.past||[]),...run.queue]);
       return markedIds.filter(id=>!seen.has(id));
     }
+    function silence() {
+      window.WordSounds?.stop();
+      actions.stopYoungAudio();
+      window.hangulAudio.stop();
+      window.speechSynthesis?.cancel();
+    }
     function writing(value) {
       saving=value;
       root.setAttribute("aria-busy",String(value));
@@ -138,9 +144,7 @@
     // An unseen extension word can still be on tomorrow's review list.
     const savedIds=()=>saved(p,lang).filter(id=>!api.ready(lang) || api.getEntry(id)?.band.startsWith(lang));
     function open(selected=false) {
-      actions.stopYoungAudio();
-      window.hangulAudio.stop();
-      window.speechSynthesis?.cancel();
+      silence();
       markedIds=savedIds();
       const plan=marked && reviewPlan(p,lang,vm.today,markedIds);
       if(!marked) deck=api.deck(lang,level);
@@ -211,7 +215,7 @@
       const young=card?.band==="ko0", picture=young && card.picture;
       const cue=starterCue(card);
       const audioNote=young?'<p class="flash-audio-note" role="status"></p>':"";
-      const example=card?.example ? `<details class="flash-context"><summary>예문 보기</summary><p lang="${lang}">${esc(card.example)}</p>
+      const example=card?.example ? `<details class="flash-context"><summary>예문 보기</summary><p lang="${lang}">${window.gradedExample(card.example,card.term,esc)}</p>
         ${card.translation && card.translation!==card.example?`<p>${esc(card.translation)}</p>`:""}<button type="button" data-flash="example">${icon("sound")} 예문 듣기</button></details>`:"";
       const art=revealed && card ? picture ? window.Picnic?.picture?.(card) :
         window.WordPictures?.courseArt(card,esc) : "";
@@ -291,7 +295,8 @@
       }
       bindLevel();
       root.onclick=e=>{
-        const op=e.target.closest("[data-flash]")?.dataset.flash;
+        const control=e.target.closest("[data-flash]");
+        const op=control?.dataset.flash;
         if(!op) return;
         if(op==="say" && young) {
           if(audioBusy) return;
@@ -311,6 +316,7 @@
         }
         if(op==="say")return window.WordSounds.play(actions,{...card,lang});
         if(op==="example"){
+          if(lang==="ja" && window.WordSounds.example(actions,card.example,control))return;
           window.WordSounds.stop();
           return actions.speak(card.example,locale);
         }
@@ -379,9 +385,7 @@
         revealed=false;
         if(!marked) {save(p,lang,"level",level);remember(p,lang,"flash");}
         save(p,lang,runKey(),run);
-        actions.stopYoungAudio();
-        window.hangulAudio.stop();
-        window.speechSynthesis?.cancel();
+        silence();
         const persisted=actions.flashSeen(lang,card?.term,p.flashCards,p.id);
         draw(true);
         writing(true);
@@ -426,9 +430,7 @@
       const core=!marked && level<api.coreLevels[lang];
       if(core && lang==="ko" && level===0) api.loadYoungAudio();
       if(core?api.deck(lang,level):api.ready(lang)) return show();
-      actions.stopYoungAudio();
-      window.hangulAudio.stop();
-      window.speechSynthesis?.cancel();
+      silence();
       root.onclick=null;
       root.innerHTML=header()+'<p role="status">단어장을 여는 중이에요.</p>';
       bindLevel();
