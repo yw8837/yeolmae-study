@@ -22,12 +22,71 @@ const oldPlay=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){
   const uri=window.lastHeardSource=this.src;
   const info=()=>({file:uri.startsWith('data:')?Object.keys(window.portablePhraseSounds || {}).find(
-    id=>window.portablePhraseSounds[id]===uri)||"inline":new URL(uri).pathname.split('/').pop().split('.')[0],
+    id=>window.portablePhraseSounds[id]===uri)||Object.keys(window.portableWordSounds || {}).find(
+    id=>window.portableWordSounds[id]===uri)||"inline":new URL(uri).pathname.split('/').pop().split('.')[0],
     pair:window.pairClips?.indexOf(uri),speed:this.playbackRate, pitch:this.preservesPitch, sample:uri===window.expectedSample});
   this.addEventListener("playing",()=>hearPlaying.push(info()),{once:true});
   this.addEventListener("ended",()=>hearEnded.push(info()),{once:true});
   return oldPlay.call(this);
 };"""
+
+
+def decode_parts(page, *, padding_ms=1):
+    """Decode the reviewed phrases, one at a time, without playing them."""
+    import json
+    source = Path(__file__).resolve().parents[1] / "tools/data/listening-parts-audio.json"
+    clips = json.loads(source.read_text(encoding="utf8"))["clips"].values()
+    expected = {c["file"][:-4]: [c["ms"],c["sha256"]] for c in clips}
+    result = page.evaluate("""async ([expected,padding])=>{
+      const local=location.protocol==="file:";
+      // On Windows the Playwright WebKit build can play media without
+      // exposing Web Audio. It can still verify every bundled file.
+      const ctx=window.AudioContext?new AudioContext({sampleRate:24000}):null;
+      const names=new Set();
+      let used=0;
+      try{
+        for(const levels of Object.values(ListeningScenes)){
+          for(const scene of levels.flat())for(const line of [...scene.lines,scene.changedLine]){
+            if(line.parts.length!==line.cues.length)throw Error(line.display);
+            for(const cue of line.cues){
+              used++;
+              const {file}=cue;
+              if(names.has(file))continue;
+              const name=file.split("/").pop();
+              const bank=file.startsWith("voices/")?window.portableWordSounds:window.portablePhraseSounds;
+              let data;
+              if(local){
+                data=Uint8Array.from(atob(bank[name].split(",")[1]),x=>x.charCodeAt(0)).buffer;
+              }else{
+                const request=await fetch(file+".mp3");
+                if(!request.ok)throw Error(file+" returned "+request.status);
+                data=await request.arrayBuffer();
+              }
+              const hash=await crypto.subtle.digest("SHA-256",data);
+              const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+              const [ms,digest]=expected[file];
+              if(hex!==digest)throw Error("Bundled audio differs for "+file);
+              names.add(file);
+              if(!ctx)continue;
+              const sound=await ctx.decodeAudioData(data);
+              const peak=sound.getChannelData(0).reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+              // WebKit may keep MP3 encoder padding at either end.
+              if(sound.numberOfChannels!==1 || !(peak>.15 && peak<1) ||
+                 !(Math.abs(sound.duration*1000-ms)<=padding)){
+                throw Error([file,sound.duration,ms,peak].join(" "));
+              }
+            }
+          }
+        }
+        return [used,names.size,!!ctx];
+      }finally{
+        if(ctx)await ctx.close();
+      }
+    }""", [expected,padding_ms])
+    assert result[:2] == [810,735] and len(expected)==735, result
+    if not result[2]:
+        assert page.context.browser.browser_type.name=="webkit"
+    print("LISTEN_PARTS_DECODED" if result[2] else "LISTEN_PARTS_BYTES_OK",*result[:2])
 
 
 def scenario(browser, url, lang, width, height, theme, dest, full=False):
@@ -42,6 +101,11 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
     page.add_init_script(OBSERVE)
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     f = page.locator
+    # Reuse this fresh browser for both release formats. Check the remote
+    # deployment separately in verify_deployment, never preload 735 clips
+    # while observing real network traffic.
+    if lang=="ja" and url.startswith(("file:", "http://127.0.0.1:")):
+        decode_parts(page, padding_ms=90 if browser.browser_type.name=="webkit" else 1)
     choose_language(page, lang)
     expect(f('[data-listen-start="shelf"]')).to_be_visible()
 
@@ -261,14 +325,27 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         assert f(".ear-diff mark").all_text_contents()=={"en":["milk","water"],"ja":["ちゃ","みず"],"ko":["발","손"]}[lang]
         expect(f(".ear-diff dd").first).to_have_text(("" if lang=="ja" else " ").join(selection))
         expect(f(".ear-diff dd").last).to_have_text(target["display"])
-        expect(f(".ear-tip")).to_have_text(target["tip"])
+        # This button reads just the missed group, never the learner's input.
+        missed_slot=0 if lang=="ko" else 1
+        cue=target["cues"][missed_slot]
+        expect(op("part")).to_have_count(1)
+        expect(op("part")).to_have_text(target["parts"][missed_slot])
+        expect(f(".ear-tip")).to_have_text(cue["note"])
+        expect(f(".ear-tip")).not_to_have_text(target["tip"])
+        old=profile()
         snap("feedback")
+        page.evaluate("hearEnded.length=0")
+        tap("part")
+        hear(cue["file"].split("/")[-1],1)
+        assert page.evaluate("hearEnded.length")==1
+        assert profile()==old
         # Restore the feedback itself. The user must not get a second first try.
         closed()
         home()
         expect(op("resume")).to_contain_text("첫 문장 풀이")
         tap("resume")
         expect(f(".ear-diff dd").first).to_have_text(("" if lang=="ja" else " ").join(selection))
+        expect(op("part")).to_have_text(target["parts"][missed_slot])
         tap("next")
         second = phrase(1)
         hear(f"phrase-{lang}0-01")
@@ -372,6 +449,17 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
             known.locator(".ear-pin").tap()
             expect(known.locator(".ear-pin")).to_have_attribute("aria-pressed","false")
         known.locator(".ear-result-row summary").tap()
+        pieces=known.locator('[data-ear="part"]')
+        expect(pieces).to_have_text(second["parts"])
+        expect(pieces.first).to_have_attribute("aria-pressed","true")
+        page.evaluate("hearEnded.length=0")
+        pieces.last.tap()
+        expect(pieces.last).to_have_attribute("aria-pressed","true")
+        expect(pieces.first).to_have_attribute("aria-pressed","false")
+        expect(known.locator(".ear-tip")).to_have_text(second["cues"][-1]["note"])
+        hear(second["cues"][-1]["file"].split("/")[-1],1)
+        assert profile()["listenPractice"][band]==record
+        snap("segments")
         picked_line=known.locator('[data-ear="recite"]')
         initial=profile()
         page.evaluate("hearEnded.length=0;hearPlaying.length=0")

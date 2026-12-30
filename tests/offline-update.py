@@ -79,6 +79,8 @@ WORDS=["voices/"+k+".mp3" for k in ("deck-en-book","deck-ja-n5-01","core-ja0-001
        "core-en0-001","core-ko1-001","pair-full","contrast-fool","echo-01",
        "read-ja-023","usage-ja-003","usage-ja-048")]
 WORDS.extend("listen/phrase-"+key+".mp3" for key in ("en0-00","ja0-00","ko0-00","ja0-03"))
+WORDS.extend("listen/parts/cue-"+key+".mp3" for key in ("en-001","ja-001","ko-000"))
+WORDS.append("voices/core-ja0-574.mp3")  # also the reused すみません in the phrase drill
 WORDS.extend("orders/order-"+key+".mp3" for key in ("en-04","ja-11","ko-w0","ko-00"))
 # Same recordings as the inline picture words, served separately only
 # for players that cannot decode embedded data. Check all three languages.
@@ -91,6 +93,7 @@ UNUSED_PICTURE=picture("ko","사")
 UNORDERED="orders/order-ja-26.mp3"
 UNPLAYED="voices/pair-fool.mp3"
 UNHEARD="listen/phrase-ja4-22.mp3"
+UNUSED_PART="listen/parts/cue-ja-157.mp3"
 UNUSED_EXAMPLE="voices/usage-ja-084.mp3"
 GUEST={"access":{"plan":"free","billingEnabled":False},"providers":{"google":True,"kakao":True},"user":None}
 
@@ -197,7 +200,7 @@ def verify(ctx,engine,url,server=None):
         assert page.evaluate("""async paths=>{
           for(const p of paths) if(await caches.match(p)) return false;
           return true;
-        }""",WORDS+[UNPLAYED,UNHEARD,UNORDERED,UNUSED_EXAMPLE,UNUSED_PICTURE])
+        }""",WORDS+[UNPLAYED,UNHEARD,UNUSED_PART,UNORDERED,UNUSED_EXAMPLE,UNUSED_PICTURE])
         for path in WORDS:
             assert page.evaluate("""async path=>{
               const r=await fetch(path,{headers:{Range:'bytes=50-99'}});
@@ -355,7 +358,7 @@ def verify(ctx,engine,url,server=None):
           const r=await fetch(file,{headers:{Range:'bytes=0-49'}});
           return r.status===206 && (await r.arrayBuffer()).byteLength===50;
         }""",CLIP)
-        for unused in [UNPLAYED,UNHEARD,UNORDERED,UNUSED_EXAMPLE,UNUSED_PICTURE]:
+        for unused in [UNPLAYED,UNHEARD,UNUSED_PART,UNORDERED,UNUSED_EXAMPLE,UNUSED_PICTURE]:
             assert not again.evaluate("async path=>!!await caches.match(path)",unused)
         verify_offline_audio(again,engine)
         if engine=="chromium":
@@ -374,6 +377,17 @@ def verify(ctx,engine,url,server=None):
             again.locator("[data-listen-start=shelf]").tap()
             again.locator("[data-ear=scene]").first.tap()
             wait_until(again,"wordEnds.includes('/listen/phrase-en0-00.mp3')")
+            before=mark(again)
+            again.locator("[data-ear=type]").tap()
+            again.locator("#ear-input").fill("A cup of milk, please.")
+            again.locator("[data-ear=check]").tap()
+            missed=again.locator("[data-ear=part]")
+            expect(missed).to_have_count(1)
+            expect(missed).to_have_text("of water")
+            missed.tap()
+            wait_until(again,"wordEnds.includes('/listen/parts/cue-en-001.mp3')")
+            assert before==mark(again)
+            print("OFFLINE_PART_OK of water after update")
             again.keyboard.press("Escape")
             # Exercise the actual café playback path offline. A range request
             # before the update must have saved the whole first order.

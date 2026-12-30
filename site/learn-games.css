@@ -1366,6 +1366,12 @@ study-letters .letter-index :is(summary,button):focus-visible {
 .ear-sheet h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:1.1rem}
 .ear-sheet h3 small{color:var(--action);font-weight:750;font-size:.98rem;font-variant-numeric:tabular-nums}
 .ear-actions{flex:none;padding:8px clamp(16px,5vw,26px) max(12px,env(safe-area-inset-bottom));background:var(--paper);text-align:center}
+.ear-actions:has(.ear-jump:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
+.ear-actions:has(.ear-jump:not([hidden])) .button{min-width:0;width:100%;padding-inline:6px}
+.ear-actions:has(.ear-jump:not([hidden])) .ear-text{grid-column:1/-1;justify-self:center}
+.ear-jump{display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 8px;color:var(--action);background:var(--soft);border-radius:10px;font-size:.92rem}
+.ear-jump .icon{width:18px;transform:rotate(90deg)}
+.ear-jump[data-to=start] .icon{transform:rotate(-90deg)}
 .ear-actions:empty{display:none}
 .sound-record{border-top:1px solid var(--line);padding:10px 0}
 .sound-record header,.sound-record button{display:flex;align-items:center;gap:10px}
@@ -1445,6 +1451,14 @@ study-letters .letter-index :is(summary,button):focus-visible {
 .ear-note{min-height:21px;color:var(--muted);font-size:.91rem;line-height:1.42;text-align:center}
 .ear-help{padding:8px 10px;background:var(--wash);border-radius:8px}
 .ear-help p{font-weight:720}
+.ear-sheet:has(.ear-help:not([hidden])) .ear-note:empty{display:none}
+@media(max-height:690px),(max-width:355px){
+  .ear-sheet:has(.ear-spread) .ear-help{padding:4px 6px;line-height:1.35}
+}
+@media(min-width:481px){
+  .ear-spread .ear-tile:has(ruby){padding-block:3px}
+}
+
 .ear-hint-picture{display:flex;gap:12px;align-items:center;justify-content:center;text-align:left}
 .ear-actions .ear-text .icon{width:20px;height:20px}
 .ear-help small{display:block;font-size:.9rem;color:var(--muted)}
@@ -1523,6 +1537,19 @@ study-letters .letter-index :is(summary,button):focus-visible {
   .ear-match-actions{gap:5px}
 }
 .ear-tip{padding:14px;background:var(--wash);border-radius:10px;line-height:1.62;letter-spacing:0}
+.ear-coach{border-block:1px solid var(--line);padding:7px 0 11px}
+.ear-boundary{font-weight:650;line-height:1.5;margin:1px 0 5px}
+.ear-parts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.ear-parts>span{font-size:.9rem;font-weight:650;color:var(--muted)}
+.listening .ear-part{display:flex;min-width:44px;max-width:100%;align-items:center;gap:6px;padding:4px 2px;line-height:1.45;color:var(--action);text-align:left;font-size:1.05rem;letter-spacing:0}
+.ear-part .icon{width:21px;flex:none}
+.ear-part span{overflow-wrap:anywhere}
+.ear-part[aria-pressed=false]{color:var(--muted)}
+.ear-part[aria-pressed=true] span,.ear-part[data-speaking] span{text-decoration:underline;text-underline-offset:4px}
+.ear-part[data-speaking] .icon{color:var(--ink)}
+.ear-coach .ear-tip{padding:0;background:none;line-height:1.5}
+.ear-coach .ear-pair-note:empty{display:none}
+.ear-coach .ear-pair-note{margin-top:4px;text-align:left}
 .ear-tip small{display:block;color:var(--muted);font-size:.95rem;margin-top:5px}
 .ear-replay{margin-top:6px}
 .ear-replay button{min-width:99px}
@@ -1638,6 +1665,17 @@ study-letters .letter-index :is(summary,button):focus-visible {
   .ear-result-list{margin-top:3px}
   .ear-result-list summary{font-size:.99rem}
 }
+@media(min-height:714px){
+  .ear-sheet:has(.ear-spread) .ear-topic{margin-top:auto}
+  .ear-puzzle:has(.ear-spread){margin-bottom:auto}
+}
+@media(min-width:356px) and (min-height:780px) and (max-width:480px){
+  .ear-sheet:has(.ear-spread){gap:8px}
+  .ear-sheet:has(.ear-spread) .ear-player .buddy{width:93px}
+  .ear-sheet:has(.ear-spread) .ear-player{margin-top:8px}
+  .ear-arrange{margin-bottom:16px}
+  .ear-modes{margin-top:10px}
+}
 @media(max-height:625px) and (orientation:portrait){
   .ear-sheet:has(.ear-bank[lang=en]){display:grid;grid-template-columns:1fr auto;grid-auto-rows:max-content;gap:3px 6px}
   .ear-sheet:has(.ear-bank[lang=en]) :is(.ear-help,.ear-puzzle,.ear-note){grid-column:1/-1}
@@ -1664,6 +1702,10 @@ study-letters .letter-index :is(summary,button):focus-visible {
   .ear-actions{display:flex;justify-content:center;align-items:center;gap:10px;padding-block:4px}
   .ear-actions .button{width:auto;min-width:170px}
   .ear-actions .button+.button{margin-top:0}
+  .ear-sheet:has(.ear-spread):has(.ear-help:not([hidden])) .ear-topic{display:none}
+  .ear-sheet:has(.ear-spread) .ear-help small{margin-top:4px}
+  .ear-sheet:has(.ear-help:not([hidden])) .ear-player{grid-row:3;align-self:start;margin-top:3px}
+  .ear-sheet:has(.ear-help:not([hidden])) .ear-puzzle:has(.ear-spread){display:block}
   .ear-continue{max-width:240px}
 }
 @container (max-width:18rem){

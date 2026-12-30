@@ -160,7 +160,7 @@
       "title": "세미나 토론",
       "lines": [
         {"parts": ["the proposal", "is feasible", "provided", "funding is secured"], "extra": ["approval is granted", "demand remains stable"], "gloss": "자금이 확보된다면 그 제안은 실행 가능합니다.", "tip": "provided 뒤에 실행 조건이 나와요. 이 제안은 자금이 확보되면 실행할 수 있다는 말이에요.", "spoken": "The proposal is feasible provided funding is secured."},
-        {"parts": ["even so", "its long term benefits", "remain uncertain"], "extra": ["its immediate costs", "its practical applications"], "gloss": "그렇다 해도 장기적인 이익은 여전히 불확실합니다.", "tip": "Even so로 앞의 내용을 인정한 뒤 한계를 짚었어요. 실행할 수 있어도 장기 효과는 불확실하대요.", "spoken": "Even so, its long-term benefits remain uncertain."},
+        {"parts": ["even so", "its long-term benefits", "remain uncertain"], "extra": ["its immediate costs", "its practical applications"], "gloss": "그렇다 해도 장기적인 이익은 여전히 불확실합니다.", "tip": "Even so로 앞의 내용을 인정한 뒤 한계를 짚었어요. 실행할 수 있어도 장기 효과는 불확실하대요.", "spoken": "Even so, its long-term benefits remain uncertain."},
         {"parts": ["we need", "to distinguish", "possibility", "from probability"], "extra": ["from certainty", "from necessity"], "gloss": "가능성과 개연성을 구별해야 합니다.", "tip": "possibility는 일어날 수 있는지, probability는 일어날 가능성이 얼마나 큰지를 가리켜요.", "spoken": "We need to distinguish possibility from probability."}
       ]
     },

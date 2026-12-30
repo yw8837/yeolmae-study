@@ -13,6 +13,185 @@ require("../site/listening-deck");
 const api=window.GradedVocab, game=window.ListeningDeck;
 const day="2026-11-07", before="2026-11-06";
 const base=path.join(__dirname,"..");
+// Build the expected positions from the original tiles independently of the
+// grader. A keyboard can convert just one of several kana chunks into kanji.
+function checkSpokenAlignment(ids){
+  const counts={forms:0,mutations:0,repeated:0,accepted:0};
+  for(const id of ids){
+    const lang=id.slice(7,9), english=lang==="en";
+    const item=game.sentence(lang,Number(id[9]),id);
+    const orders=[item.parts.map((_,i)=>i),...(item.alsoRead || [])];
+    for(const [n,order] of orders.entries()){
+      let variants=[[]];
+      for(const slot of order){
+        const words=new Set([item.parts[slot],...(item.forms?.[slot] || [])]);
+        if(item.kana)words.add(item.kana[slot]);
+        variants=variants.flatMap(v=>Array.from(words,word=>v.concat(word)));
+      }
+      for(const parts of variants){
+        const split=s=>english?s.split(/[ -]+/u):Array.from(s.replace(/\s/gu,""));
+        const slots=parts.flatMap((word,i)=>split(word).map(()=>order[i]));
+        const letters=parts.flatMap(split);
+        const read=n>0;
+        assert(game.accepts(item,game.join(lang,parts),read),id);
+        counts.forms++;
+        for(const [i,slot] of slots.entries()){
+          for(const change of [[],[english?"typo":lang==="ja"?"ヶ":"힣"]]){
+            const edit=letters.slice();
+            edit.splice(i,1,...change);
+            const answer=edit.join(english?" ":"");
+            const row=game.phraseAnswer(item,[],answer,read);
+            const review=game.reviewParts(row);
+            if(row.correct){
+              assert(!change.length && lang==="ja" && !review.slots.length,id);
+              counts.accepted++;
+              continue;
+            }
+            if(review.repeat){
+              // Even a deleted 出 in みんなで出かける can produce the
+              // same input as a missing で from みんなででかける.
+              const [a,b]=review.slots;
+              assert(lang==="ja" && !change.length && review.slots.includes(slot),id);
+              assert.equal(order.indexOf(a)+1,order.indexOf(b),id);
+              assert(item.kana[a].endsWith(review.repeat) && item.kana[b].startsWith(review.repeat),id);
+              counts.repeated++;
+            }else assert.deepEqual(review.slots,[slot],id+" "+answer);
+            counts.mutations++;
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual(counts,{forms:1024,mutations:35486,repeated:30,accepted:8});
+  console.log("LISTEN_ALIGNMENT_OK",JSON.stringify(counts));
+}
+// Match the feedback for the same answer from the keyboard and the
+// choice bank. Do not reassign a right word between two mistakes.
+function checkTwoMisses(ids){
+  let total=0;
+  for(const id of ids){
+    const lang=id.slice(7,9),item=game.sentence(lang,Number(id[9]),id);
+    const {parts,extra:[a,b]}=item;
+    for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++){
+      for(const [left,right] of [[a,b],[b,a],[a,""],[b,""],["",a],["",b],["",""]]){
+        const edited=parts.slice();
+        edited[i]=left;
+        edited[j]=right;
+        const picked=edited.filter(Boolean);
+        if(!picked.length)continue;
+        const written=game.join(lang,picked);
+        const label=id+" "+written;
+        for(const [tiles,text] of [[picked,""],[[],written]]){
+          const answer=game.phraseAnswer(item,tiles,text,false);
+          assert(!answer.correct,label);
+          assert.deepEqual(game.reviewParts(answer).slots,[i,j],label);
+        }
+        const feedback=game.corrections(item,[],written);
+        assert.deepEqual(feedback,game.corrections(item,picked,""),label);
+        for(const [slot,part] of parts.entries()){
+          if(slot===i || slot===j)continue;
+          assert(feedback.got.some(piece=>!piece.mark && piece.text.includes(part)),label);
+        }
+        total++;
+      }
+    }
+  }
+  assert.equal(total,6152);
+  console.log("LISTEN_MULTI_OK",total,"two-part corrections");
+}
+function checkParts(ids){
+  const catalog=JSON.parse(fs.readFileSync(path.join(base,"tools/data/listening-parts-audio.json"),"utf8"));
+  const seen=new Map(), unique=new Set();
+  let typed=0,swaps=0,omitted=0,added=0;
+  for(const id of ids){
+    const lang=id.slice(7,9);
+    const item=game.sentence(lang,Number(id[9]),id);
+    const {parts,extra,cues}=item;
+    assert.equal(cues.length,parts.length,id);
+    const noPunctuation=s=>s.toLowerCase().replace(/[,!?，.。？、]/gu,"");
+    assert.equal(noPunctuation(game.join(lang,parts)),noPunctuation(item.display),id+" spelling");
+    const result=(selection,text="")=>game.reviewParts(game.phraseAnswer(item,selection,text,false)).slots;
+    assert.deepEqual(result(parts),[],id);
+    for(const [slot,term] of parts.entries()){
+      const cue=cues[slot], label=lang+"|"+term, info=catalog.clips[label];
+      assert.equal(cue.file+".mp3",info.file,label);
+      assert.equal(info.spoken,cue.say || term,label);
+      assert.equal(info.listening,"checked");
+      assert.equal(info.style,"F1");
+      assert.match(cue.note,lang==="ko" && Number(id[9])>=7?/[a-z]{2}/i:/[가-힣]/);
+      if(!seen.has(label)){
+        const hash=crypto.createHash("sha256").update(fs.readFileSync(path.join(base,"site",info.file))).digest("hex");
+        assert.equal(hash,info.sha256,label);
+        assert(!unique.has(hash),"duplicate spoken group "+label);
+        unique.add(hash);
+        seen.set(label,cue.file);
+      }
+      assert.equal(seen.get(label),cue.file);
+      for(const word of extra){
+        const changed=parts.slice();
+        changed[slot]=word;
+        assert.deepEqual(result(changed),[slot],id+" buttons "+slot);
+        assert.deepEqual(result([],game.join(lang,changed)),[slot],id+" typed "+slot);
+        swaps++; typed++;
+      }
+      const left=parts.filter((_,i)=>i!==slot);
+      assert.deepEqual(result(left),[slot],id);
+      assert.deepEqual(result([],game.join(lang,left)),[slot],id+" missing "+slot);
+      omitted++; typed++;
+    }
+    for(const word of extra){
+      for(let slot=0;slot<=parts.length;slot++){
+        const addedWord=parts.slice();
+        addedWord.splice(slot,0,word);
+        assert.deepEqual(result(addedWord),[],id+" extra "+slot);
+        assert.deepEqual(result([],game.join(lang,addedWord)),[],id+" typed extra "+slot);
+        added++;
+      }
+    }
+  }
+  assert.equal(unique.size,735);
+  assert.equal(unique.size,Object.keys(catalog.clips).length);
+  assert.equal(omitted,810);
+  assert.equal(swaps,1620);
+  assert.equal(typed,2430);
+  assert.equal(added,2148);
+  const hear=(lang,n,g)=>game.sentence(lang,n,"phrase-"+lang+n+"-"+g);
+  for(const compound of ["long-term","long term"]){
+    const text="Even so, its "+compound+" benefits remain uncertain.";
+    assert(game.accepts(hear("en",6,"01"),text,false),text);
+  }
+  for(const [lang,n,g,text,slots] of [
+    ["en",4,"11","Will the meeting still begin at 8:30?",[2]],
+    ["en",0,"00","A glass of coffee, please!",[0,1]],
+    ["en",0,"00","A glass of water, thanks.",[0,2]],
+    ["en",0,"00","A very big cup of water please",[]],
+    ["ja",2,"11","工事が終わるまで台所は閉めます。",[0,3]],
+    ["ko",2,"13","모둠마다 사회자를 두 명 정하세요.",[1,3]],
+    ["ko",7,"10","사과 5개 주세요.",[1]],
+    ["ja",0,"10","明日、駅に会いましょう。",[1]],
+    ["ja",4,"00","急なほうしんてんかんが余儀なくされました。",[0]]
+  ])assert.deepEqual(game.reviewParts(game.phraseAnswer(hear(lang,n,g),[],text,false)).slots,slots,text);
+  const coffee=game.corrections(hear("en",0,"00"),[],"A glass of coffee, please!");
+  assert.deepEqual(marked(coffee.got),["glass","coffee"]);
+  assert.deepEqual(marked(coffee.need),["cup","water"]);
+  const contracted=hear("ja",2,"03");
+  const typo="代わりに打つ合せの内容を聞いておいてもらえませんか？";
+  assert.deepEqual(marked(game.corrections(contracted,[],typo).need),["ち"]);
+  assert.deepEqual(game.reviewParts(game.phraseAnswer(contracted,[],typo,false)).slots,[1]);
+  for(const [level,g,text,read,slots,repeat] of [
+    [2,"22","今度こそみんなでかけられるといいですね。",false,[1,2],"で"],
+    [3,"12","念のため、不足がないかくにんしましょう。",true,[0,2],"か"],
+    [3,"21","人数だけでは負担はんだんできません。",false,[1,2],"は"],
+    [3,"21","負担は人数だけではんだんできません。",true,[0,2],"は"]
+  ]){
+    const row=game.phraseAnswer(hear("ja",level,g),[],text,read);
+    assert.deepEqual(game.reviewParts(row),{slots,repeat},text);
+  }
+  assert.notEqual(hear("ko",7,"20").cues.at(-1).note,hear("ko",8,"12").cues.at(-1).note);
+  const omission=game.corrections(hear("ja",2,"01"),[],"代わりにもらえませんか");
+  assert.deepEqual(marked(omission.need),["会議に出て"]);
+  console.log("LISTEN_CUES_OK",unique.size,"clips",typed+added,"typed",swaps,"substitutions",omitted,"omissions",added,"insertions");
+}
 function interruptedSentences(){
   let count=0;
   for(const lang of ["ko","en","ja"]){
@@ -357,6 +536,9 @@ async function main(){
   assert.equal(bands,33);
   console.log("LISTEN_ROTATION_OK",bands,"levels, full cycles from menu and result, pending words hidden");
   assert.equal(unique.size,264);
+  checkParts(unique);
+  checkTwoMisses(unique);
+  checkSpokenAlignment(unique);
   const here=api.getEntry("en/here"),hear=api.getEntry("en/hear");
   assert(here && hear);
   assert.deepEqual(game.wordChoices(here,[here,hear],[]),[],"here and hear sound the same");
@@ -399,6 +581,10 @@ async function main(){
     ["ja",4,"00","急なほうしんてんかんを余儀なくされました。","急なほうしんてんかんが余儀なくされました。","が","を"],
     ["ko",7,"10","사과 3개 주세요.","사과 2개 주세요.","2","3"],
     ["en",1,"00","I would like 2 rolls, please.","I would like 3 rolls, please.","3","2"],
+    ["en",1,"03","I would like ３ rolls,please.","I would like -3 rolls, please.","-3","3"],
+    ["en",3,"01","A plumber can come between 10 and noon.","A plumber can come between 1.0 and noon.","1.0","10"],
+    ["en",6,"13","Supporting documents must arrive within １０ business days.","Supporting documents must arrive within １．０ business days.","１．０","10"],
+    ["en",4,"11","Will the meeting still begin at 9:30?","Will the meeting still begin at 9:3.0?","9:3.0","9:30"],
     ["en",4,"11","Will the meeting still begin at 09:30?","Will the meeting still begin at 8:30?","8:30","9:30"]
   ]){
     const item=game.sentence(lang,level,"phrase-"+lang+level+"-"+id);
@@ -407,6 +593,14 @@ async function main(){
     const diff=game.corrections(item,[],wrong);
     assert.deepEqual(marked(diff.got),[got],wrong);
     assert.deepEqual(marked(diff.need),[need],wrong);
+  }
+  for(const [level,id] of [[5,"23"],[6,"01"]]){
+    const item=game.sentence("en",level,"phrase-en"+level+"-"+id);
+    for(const dash of [" "," - ","‐","‑","–","－"]){
+      const variant=item.display.replace("-",dash);
+      assert(game.accepts(item,variant),variant);
+      assert(game.typedDiff(item,variant).every(d=>d.same),variant);
+    }
   }
   const meet=game.sentence("ja",0,"phrase-ja0-10");
   assert(game.accepts(meet,"駅で明日会いましょう。",true));
@@ -418,7 +612,7 @@ async function main(){
   const file=path.join(base,"tools/data/listening-voices.json");
   const clips=JSON.parse(fs.readFileSync(file,"utf8")).clips;
   const audio=path.join(base,"site/listen");
-  assert.equal(fs.readdirSync(audio).length,264);
+  assert.equal(fs.readdirSync(audio).filter(name=>name.endsWith(".mp3")).length,264);
   const hashes=new Set();
   for(const id of unique){
     const short=id.slice(7), info=clips[short];

@@ -188,6 +188,8 @@
     function close(restore=true){
       if(current!==session)return;
       closed=true;
+      sizes?.disconnect();
+      if(jumpFrame)cancelAnimationFrame(jumpFrame);
       current=null;
       story?.close();
       stop();
@@ -201,7 +203,15 @@
       target?.focus({preventScroll:true});
     }
     const session=current={close};
+    let jumpFrame=0;
+    function checkJumpSoon(){
+      if(jumpFrame)return;
+      jumpFrame=requestAnimationFrame(()=>{jumpFrame=0;updateJump();});
+    }
+    const sizes=window.ResizeObserver?new ResizeObserver(checkJumpSoon):null;
+    sheet.addEventListener("scroll",updateJump);
     function reset(next){
+      sizes?.disconnect();
       story?.close();
       story=null;
       stop();
@@ -566,8 +576,10 @@
       const id=voice;
       const live=()=>!closed && id===voice;
       const challenge=view==="question";
-      const note=btn.closest(".ear-compare")?.querySelector(".ear-pair-note") || q("[data-voice-status]");
-      if(run?.mode==="focus")item=run.utterance;
+      const note=btn.closest(".ear-compare,.ear-coach")?.querySelector(".ear-pair-note") || q("[data-voice-status]");
+      const part=btn.dataset.ear==="part";
+      if(part)q("[data-voice-status]")?.replaceChildren();
+      if(run?.mode==="focus" && !part)item=run.utterance;
       const phrase=!!item.parts;
       let began=false;
       const message=value=>{if(note)note.textContent=value;};
@@ -588,7 +600,7 @@
           "소리가 멈췄어요. 그림 힌트를 눌러 봐요.":"재생이 멈췄어요. 다시 듣거나 글로 풀어 보세요.");
       },20000);
       window.WordSounds.play(actions,{...item,lang},{
-        source:view==="counter"?orderPath(item.sound):phrase?voicePath(item.id):wordSound(item),slow,
+        source:view==="counter" || part?orderPath(item.sound):phrase?voicePath(item.id):wordSound(item),slow,
         started(){
           if(!live())return;
           began=true;
@@ -632,13 +644,43 @@
       const scene=run.mode==="focus"?"이 문장만 연습해요":run.mode==="picked"?"내가 고른 문장":run.phrases?item.title:label;
       sheet.innerHTML=`<p class="ear-topic">${esc(scene)}</p><h2 tabindex="-1"></h2>
         ${player()}<div class="ear-help" hidden></div><div class="ear-puzzle"></div>`;
-      bottom.innerHTML=main("check","확인","disabled")+link("read",run.phrases?"소리 없이 뜻으로 풀기":young?icon("picture")+"그림 힌트":"글로 보기");
+      const jump=run.phrases?button("jump","","ear-jump","hidden"):"";
+      bottom.innerHTML=main("check","확인","disabled")+jump+link("read",run.phrases?"소리 없이 뜻으로 풀기":young?icon("picture")+"그림 힌트":"글로 보기");
       if(turn.read)return read();
       puzzle();
       focus();
       if(run.first.length)saveScene();
       if(automatic)listen(item,q('[data-ear="play"]'));
       else q("[data-voice-status]").textContent="듣기를 누르면 소리가 나요.";
+    }
+    // With large text a bank can continue below the fixed action bar.
+    // Offer a two-way jump only when there are choices beyond the fold.
+    function updateJump(){
+      if(closed || view!=="question")return;
+      const jump=q('[data-ear="jump"]');
+      if(!jump)return;
+      const floor=sheet.getBoundingClientRect().bottom;
+      const last=Math.max(...Array.from(all(".ear-bank button:enabled"),b=>b.getBoundingClientRect().bottom));
+      const down=last>floor+1;
+      jump.hidden=last+sheet.scrollTop<=floor+1;
+      if(jump.hidden || jump.dataset.to===(down?"bank":"start"))return;
+      jump.dataset.to=down?"bank":"start";
+      jump.setAttribute("aria-label",down?"화면 아래 낱말 보기":"문장 위로 돌아가기");
+      jump.innerHTML=(down?"보기":"위로")+icon("chevron");
+    }
+    function scrollTiles(btn,keyPress){
+      const down=btn.dataset.to==="bank";
+      const bank=q(".ear-bank");
+      if(down && bank){
+        const shift=bank.getBoundingClientRect().bottom-sheet.getBoundingClientRect().bottom;
+        sheet.scrollTop+=Math.max(0,shift+8);
+      }else sheet.scrollTop=0;
+      if(keyPress){
+        const top=sheet.getBoundingClientRect().top;
+        const first=down?Array.from(all(".ear-bank button:enabled")).find(b=>b.getBoundingClientRect().top>=top-1):q("h2");
+        first?.focus({preventScroll:true});
+      }
+      updateJump();
     }
     function checkEnabled(){
       if(view!=="question")return;
@@ -679,7 +721,15 @@
         const append=typeMode?"":link("append","맨 뒤에 붙이기",'hidden aria-label="다음 낱말을 맨 뒤에 붙이기"');
         area.innerHTML=compose+`<div class="ear-modes">${append}${type}${kana}</div>
           <span class="sr-only" role="status" data-order-status></span>`;
-        if(!typeMode)arrange();
+        sizes?.disconnect();
+        q('[data-ear="jump"]').hidden=true;
+        if(!typeMode){
+          arrange();
+          sizes?.observe(sheet);
+          sizes?.observe(q(".ear-spread"));
+          sizes?.observe(q(".ear-bank"));
+          sizes?.observe(q("[data-voice-status]"));
+        }
       }
       checkEnabled();
     }
@@ -699,6 +749,7 @@
         if(b.disabled)b.removeAttribute("aria-keyshortcuts");
         else b.setAttribute("aria-keyshortcuts",String(key++));
       });
+      checkJumpSoon();
       checkEnabled();
     }
     function mark(i){
@@ -716,7 +767,7 @@
         box.innerHTML=`<div class="ear-hint-picture">${artwork(turn.item)}
           <div>${term(turn.item)}<small>그림으로 연습해요.</small></div></div>`;
       }else{
-        box.innerHTML=`<p>${run.phrases?esc(turn.item.gloss):term(turn.item)}</p><small>글로 푼 문제는 듣기 점수에서 빼요.</small>`;
+        box.innerHTML=`<p>${run.phrases?esc(turn.item.gloss):term(turn.item)}</p><small>듣기 점수에서 빼요.</small>`;
       }
       q("[data-voice-status]").textContent="";
       q('[data-ear="read"]').hidden=true;
@@ -843,6 +894,43 @@
       if(op==="match-pick")return resolveMatch(i);
       if(op==="match-back")return feedback(turn.feedback);
     }
+    function phraseHints(row){
+      const {item}=row, locale=guestKorean?"en":"ko";
+      const all=view==="result" && row.correct;
+      const {slots,repeat}=all?{slots:item.parts.map((_,i)=>i)}:deck.reviewParts(row);
+      if(!row.correct && item.cues && !slots.length){
+        const trim=guestKorean?"Leave out the highlighted extra words and listen again.":
+          row.answer==="read"?"내 답에 더 들어간 부분을 빼고 읽어 보세요.":"내 답에 더 들어간 부분을 빼고 들어 보세요.";
+        return `<p class="ear-tip" lang="${locale}">${trim}</p>`;
+      }
+      if(!slots.length || !item.cues){
+        return `<p class="ear-tip" lang="${locale}">${esc(item.tip)}</p>`;
+      }
+      const rowId=view==="result"?run.first.indexOf(row):-1;
+      const cues=slots.map((slot,k)=>{
+        const text=esc(item.parts[slot]);
+        const state=slots.length===1?"":` aria-pressed="${!k}"`;
+        return button("part",icon("sound")+`<span lang="${lang}">${text}</span>`,"ear-part",
+          `data-i="${slot}" aria-label="${text} 부분만 듣기"${state}`);
+      }).join("");
+      const hint=all?"나눠 듣기":repeat?"이어지는 두 부분":"놓친 부분만 듣기";
+      const boundary=repeat==="は"?"같은 は가 이어져요. 앞은 조사라 ‘와’, 뒤는 判断의 첫소리 ‘하’예요.":
+        repeat?`앞말 끝과 뒷말 첫머리에 ‘${repeat}’가 한 번씩 들어가요.`:"";
+      return `<section class="ear-coach" data-row="${rowId}" aria-label="${hint}">
+        ${boundary?`<p class="ear-boundary">${esc(boundary)}</p>`:""}
+        <div class="ear-parts"><span>${hint}</span>${cues}</div>
+        <p class="ear-tip" aria-live="polite" lang="${locale}">${esc(item.cues[slots[0]].note)}</p>
+        <p class="ear-pair-note" role="status"></p>
+      </section>`;
+    }
+    function playPart(btn,slot){
+      const group=btn.closest(".ear-coach");
+      const row=view==="result"?run.first[Number(group.dataset.row)]:turn.feedback;
+      const {item}=row, cue=item.cues[slot];
+      group.querySelectorAll("button[aria-pressed]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+      group.querySelector(".ear-tip").textContent=cue.note;
+      return listen({term:item.parts[slot],reading:cue.say,sound:cue.file},btn);
+    }
     function explanation(row){
       const {item,selection,correct,typed}=row;
       if(run.pictures){
@@ -856,7 +944,7 @@
         return `${correct?`<p lang="${lang}" class="ear-answer">${written(item)}</p>`:markedDiff(item,selection,typed,row.answer==="read")}
           ${guide?`<p class="ear-reading" lang="ja">${guide}</p>`:""}
           <p class="ear-gloss" lang="${guestKorean?"en":"ko"}">${esc(item.gloss)}</p>
-          <p class="ear-tip" lang="${guestKorean?"en":"ko"}">${esc(item.tip)}</p>`;
+          ${phraseHints(row)}`;
       }
       const words=canCompare(row)?compareWords(row):
         `<div class="ear-term">${young?artwork(item):""}<div>${term(item)}${young?"":wordMeaning(item)}</div></div>`;
@@ -1146,6 +1234,7 @@
       if(busy || (btn.dataset.speaking==="waiting" && btn!==playlist?.button))return;
       if(view==="recite")return speechAction(op,btn,i);
       if(op==="menu")return menu();
+      if(op==="jump")return scrollTiles(btn,!event.detail);
       if(op==="auto")return autoplay(!automatic);
       if(op==="resume" && view==="menu")return resumeScene();
       if(op==="format"){
@@ -1175,6 +1264,7 @@
       if(op==="ask")return ask();
       if(op==="compare-word" || (view==="feedback" &&
         (op==="compare-slow" || op==="sound-match" || op.startsWith("match-"))))return compareAction(op,btn,i);
+      if(op==="part" && (view==="feedback" || view==="result"))return playPart(btn,i);
       if(op==="again")return listen(run.first[i].item,btn);
       if(view==="result" && op==="sequence")return sequence(btn);
       if(op==="play" || op==="slow")return listen(turn.item,btn,op==="slow");

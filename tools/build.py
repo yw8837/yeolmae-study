@@ -27,7 +27,7 @@ illustrations = ["orchard.webp","travelers.webp","riddle-guide.webp","covers.web
 assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "postcard-deck.js", "postcard-audio.js", *illustrations])
 activities = ("picnic", "cafe", "signs", "mini", "postcards", "listening", "meaning", "counter")
 assets.extend(["listening-deck.js","listening-scenes.js","counter-lines.js","letter-index.css","trip-guide.css"])
-phrase_audio=sorted(p.relative_to(site).as_posix() for folder in ("listen","orders","picture-lines")
+phrase_audio=sorted(p.relative_to(site).as_posix() for folder in ("listen","listen/parts","orders","picture-lines")
                     for p in (site/folder).glob("*.mp3"))
 assets.extend(["vendor/ts-fsrs-6.0.1.js","vendor/ts-fsrs-LICENSE.txt"])
 assets.extend(["word-round.js", "word-pictures.js", "course-sounds.js", "word-sounds.js", "word-journey.js", "word-round.css",
@@ -511,7 +511,7 @@ package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용�
 package_files.extend("site/"+name for name in word_voices)
 package_files.extend("site/"+name for name in phrase_audio)
 package_files.extend("site/"+name for name in picture_audio)
-package_files.extend("tools/data/listening-"+name+".json" for name in ("ko","en","ja","voices","writing"))
+package_files.extend("tools/data/listening-"+name+".json" for name in ("ko","en","ja","voices","writing","parts","parts-audio"))
 package_files.extend("tools/data/"+prefix+lang+".json" for prefix in ("meaning-","meaning-more-","meaning-shift-")
                      for lang in ("ko","en","ja"))
 package_files.extend(["tools/data/reading-sentences.json","tools/data/reading-voices.json"])

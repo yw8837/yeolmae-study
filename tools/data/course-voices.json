@@ -22,7 +22,7 @@
     "core-en0-016": {"lang":"en","term":"those","spoken":"those","ms":870,"sha256":"8e1563223d9f9d6f2c590b2d8e893de5685204d557d7f54736dd58ca5a9ae2d4","ipa":"ðoʊz"},
     "core-en0-017": {"lang":"en","term":"who","spoken":"who","ms":710,"sha256":"d69aec1cabde74743a2dbe91b84700c4eb5441bfbfcc568545a9951291726088","ipa":"hu"},
     "core-en0-018": {"lang":"en","term":"what","spoken":"what","ms":840,"sha256":"c10760c2311ff3be438ae8a9b17b825578873f9fd7b186164ca5896b23f72a99","ipa":"wʌt"},
-    "core-en0-019": {"lang":"en","term":"where","spoken":"where","ms":960,"sha256":"8681121acfb8b7a8dfac2dcf1fdbffeca501beb374afe70229f13a8c5a7aed1c","ipa":"wɛɹ"},
+    "core-en0-019": {"lang":"en","term":"where","spoken":"where","ms":750,"sha256":"ff014d2b00b278c1a42f0b21341efab83c3309eedc90cddf35f270d32cea0a46","ipa":"wɛɹ"},
     "core-en0-020": {"lang":"en","term":"when","spoken":"when","ms":760,"sha256":"fde84c2574419631b6b8628dfce6fe80a18bebe4fa9c5ed1819b10c7de1b331a","ipa":"wɛn"},
     "core-en0-021": {"lang":"en","term":"why","spoken":"why","ms":760,"sha256":"119a06292d0445f7f2e765b21231b538fe0d255a3e321913549acd292119700f","ipa":"waɪ"},
     "core-en0-022": {"lang":"en","term":"how","spoken":"how","ms":810,"sha256":"fb2862d623907410d92464ff0862856a7018925cb73872921ac185322cf96192","ipa":"haʊ"},

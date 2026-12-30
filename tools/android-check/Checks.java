@@ -351,6 +351,10 @@ public final class Checks extends Instrumentation {
                       ".join('|')==='ちゃ|みず'");
                 until("document.querySelector('.ear-diff div:last-child dd')?.textContent==='すみません、おみずをください。'");
                 report("ANDROID_EXACT_CORRECTION_OK changed kana only, shared particles unmarked");
+                until("document.querySelectorAll('.ear-coach .ear-part').length===1 && " +
+                      "document.querySelector('.ear-coach .ear-part').textContent==='おみずを'");
+                play(".ear-coach [data-ear=part]", "'/listen/parts/cue-ja-001.mp3'");
+                until("document.querySelector('.ear-coach .ear-tip').textContent.includes('물')");
             }
             press("[data-ear=next]");
         }
@@ -358,6 +362,14 @@ public final class Checks extends Instrumentation {
         until(score);
         press(".ear-known>summary");
         press(".ear-known .ear-result-row summary");
+        String parts = ".ear-known .ear-result-row details[open] [data-ear=part]";
+        until("document.querySelectorAll(" + JSONObject.quote(parts) + ").length===2");
+        play(parts + "[data-i='0']", "'/listen/parts/cue-ja-003.mp3'");
+        play(parts + "[data-i='1']", "'/listen/parts/cue-ja-004.mp3'");
+        until("document.querySelector(" + JSONObject.quote(parts + "[aria-pressed=true]") +
+                ")?.textContent==='あまいですか'");
+        until(score);
+        report("ANDROID_PARTS_OK missed group only, both parts of known line, same first score");
         press("[data-ear=recite][data-i='1']");
         until("document.querySelector('#ear-target')?.textContent===''");
         play("[data-ear=recite-slow]", "'/listen/phrase-ja0-01.mp3'");

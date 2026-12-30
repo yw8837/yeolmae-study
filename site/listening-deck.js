@@ -246,11 +246,14 @@
     }
     return out;
   }
+  function normalizeCase(lang,s){
+    const value=s.normalize("NFKC").toLowerCase().replace(/[\u2018\u2019]/gu,"'");
+    return lang==="ja"?value.replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96)):value;
+  }
   function written(lang,s){
-    const value=s.normalize("NFKC").trim().toLowerCase().replace(/[\u2018\u2019]/gu,"'")
-      .replace(/[.,!?。，、！？]/gu,"").replace(/\s+/gu," ");
-    return lang==="ja"?value.replace(/\s/gu,"").replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96)):
-      lang==="ko"?value.replace(/\s/gu,""):value.replace(/[-‐‑]/gu," ");
+    // Compare exactly the same English tokens that feedback can highlight.
+    if(lang==="en")return units(lang,s).map(word=>word.key).join(" ");
+    return normalizeCase(lang,s).replace(/[\s,!?。、]|\.(?![0-9])/gu,"");
   }
   // Japanese sentences wrap at phrase boundaries. Keep 、。？ attached
   // to the preceding phrase, even when written in kana instead of kanji.
@@ -264,6 +267,9 @@
       return mark;
     });
   }
+  function partForms(item,term,i){
+    return [...new Set([term,item.kana?.[i],...(item.forms?.[i] || [])].filter(Boolean))];
+  }
   function spellings(item,parts=item.parts,display=false){
     if(item.lang!=="ja" || !item.kana){
       return [display && item.display && parts===item.parts?item.display:join(item.lang,parts),...(item.numbers || [])];
@@ -274,7 +280,7 @@
     let variants=[""];
     for(const [i,part] of parts.entries()){
       const slot=item.parts.indexOf(part);
-      const forms=[...new Set([part,item.kana[slot],...(item.forms?.[slot] || [])])];
+      const forms=partForms(item,part,slot);
       variants=variants.flatMap(prefix=>forms.map(p=>prefix+p+(marks[i] || "")));
     }
     return variants;
@@ -330,11 +336,23 @@
       current:{picked,insert,read,text,order:orders.get(scene.lines[pos].id)}};
   }
   function closest(versions,given,keys=v=>v){
+    // A one-character substitution explains 打つ合せ more directly than
+    // deleting つ to obtain 打合せ. For a missing repeated kana, prefer
+    // みんなででかける to an equally close mixed-script alternative.
+    function priority(changes){
+      const i=changes.findIndex(d=>!d.same);
+      const {need,got}=changes[i];
+      if(got!==undefined && need!==undefined)return 2;
+      if(got===undefined && /^[ぁ-ゖ]$/u.test(need) &&
+        (changes[i-1]?.need===need || changes[i+1]?.need===need))return 1;
+      return 0;
+    }
     let best, distance=Infinity;
     for(const version of versions){
       const diff=difference(keys(version),given);
       const cost=diff.filter(part=>!part.same).length;
-      if(cost<distance){distance=cost;best={version,diff};}
+      const tie=cost===1 && distance===1 && priority(diff)>priority(best.diff);
+      if(cost<distance || tie){distance=cost;best={version,diff};}
       if(!cost)break;
     }
     return best;
@@ -346,14 +364,87 @@
   // and Japanese. Keep the source offsets so punctuation and case survive.
   function units(lang,text){
     const parts=[];
-    const token=lang==="en"?/[^\s‐‑－-]+/gu:/[ｦ-ﾝ][ﾞﾟ]|\S/gu;
+    // Ignore punctuation and word breaks in follow-up / follow - up.
+    // Keep the sign, decimal point and separators of 1.0, -3 and 9:30.
+    const token=lang==="en"?
+      /(?:[^\s.,!?。，、！？．‐‑－–-]|[.,，．‐‑－–-](?=[0-9０-９]))+/gu:
+      /[ｦ-ﾝ][ﾞﾟ]|[.．](?=[0-9０-９])|[^\s.,!?。，、！？．]/gu;
     for(const m of text.matchAll(token)){
-      const word=m[0].replace(/^[.,!?。，、！？]+|[.,!?。，、！？]+$/gu,"");
-      if(!word)continue;
-      const start=m.index+m[0].indexOf(word);
-      parts.push({key:written(lang,word),start,end:start+word.length});
+      const word=m[0],start=m.index;
+      parts.push({key:normalizeCase(lang,word),start,end:start+word.length});
     }
     return parts;
+  }
+  const unchanged=word=>({need:word,got:word,same:true});
+  const sameWords=(a,b)=>a.length===b.length && a.every((w,i)=>b[i]===w);
+  function changedSlots(item,steps){
+    return steps.filter(d=>!d.same && d.need!==undefined).map(d=>item.parts.indexOf(d.need));
+  }
+  // Compare the words between intact phrases together. In "a glass of
+  // coffee" vs "a cup of water", both "a" and "of" should stay unmarked.
+  function alignedWords(item,steps,input,words,groups){
+    const diff=[];
+    let pos=0;
+    const from=[],to=[];
+    const whole=input.every(t=>t.term);
+    function flush(){
+      diff.push(...difference(from,to));
+      from.length=to.length=0;
+    }
+    for(const step of steps){
+      const slot=item.parts.indexOf(step.need);
+      const expected=slot<0?[]:words.filter((_,i)=>groups[i]===slot);
+      const actual=step.got===undefined?[]:input[pos++].words;
+      if(step.same){
+        if(!sameWords(expected,actual))return null;
+        flush();
+        diff.push(...actual.map(unchanged));
+      }else{
+        from.push(...expected);
+        to.push(...actual);
+        if(whole)flush();
+      }
+    }
+    flush();
+    return diff;
+  }
+  // Recover intact words from a keyboard answer. Prefer the longest match
+  // so 손수건으로 cannot be mistaken for 수건으로. Unknown stretches stay
+  // together until a full choice gives us a reliable boundary again.
+  function recognizeTiles(item,supplied,keys){
+    const bank=item.parts.concat(item.extra).flatMap((term,i)=>
+      partForms(item,term,i)
+        .map(text=>({term,words:keys(text)}))).sort((a,b)=>b.words.length-a.words.length);
+    const pieces=[];
+    for(let pos=0;pos<supplied.length;){
+      const match=bank.find(t=>t.words.every((w,i)=>w===supplied[pos+i]));
+      if(match){
+        if(pieces.some(p=>p.term===match.term))return null;
+        pieces.push(match);
+        pos+=match.words.length;
+      }else{
+        if(pieces.at(-1)?.term!==null)pieces.push({term:null,words:[]});
+        pieces.at(-1).words.push(supplied[pos++]);
+      }
+    }
+    return pieces.some(p=>p.term!==null)?pieces:null;
+  }
+  function compareTiles(item,input,reading,reference,keys){
+    const {version:parts,diff:steps}=closest(orders(item,reading),input.map(t=>t.term));
+    const target=parts.map(term=>item.parts.indexOf(term));
+    const slots=input.every(t=>t.term)?changedSlots(item,steps):undefined;
+    // Keep the learner's accepted spellings in the parts they got right.
+    // Typing the exact bank words should show the same answer as tapping
+    // them, e.g. "nine thirty" here, not an unexpected switch to "9:30".
+    const forms=spellings(item,parts,true);
+    if(input.some(t=>!t.term || !sameWords(t.words,keys(t.term))))forms.unshift(reference);
+    for(const need of new Set(forms)){
+      const groups=groupMap(item,need,reading), order=[...new Set(groups)];
+      if(!sameWords(order,target))continue;
+      const diff=alignedWords(item,steps,input,keys(need),groups);
+      if(diff)return {need,diff,groups,slots};
+    }
+    return null;
   }
   function compareText(item,typed,reading,selection){
     const {lang}=item;
@@ -368,11 +459,95 @@
       lines.sort((a,b)=>numeric(b)-numeric(a));
     }
     const keys=str=>units(lang,str).map(unit=>unit.key);
-    const {version:need,diff}=closest(lines,keys(got),keys);
-    return {got,need,diff};
+    const supplied=keys(got);
+    const {version:need,diff}=closest(lines,supplied,keys);
+    if(diff.every(d=>d.same))return {got,need,diff,groups:[]};
+    // With two mistakes, character alignment alone can move a correct
+    // middle tile. For a single typo retain the finer comparison below.
+    if(diff.filter(d=>!d.same).length>1){
+      const input=typed?recognizeTiles(item,supplied,keys):selection.map(term=>({term,words:keys(term)}));
+      const aligned=input && compareTiles(item,input,reading,need,keys);
+      if(aligned)return {got,...aligned};
+    }
+    const groups=groupMap(item,need,reading);
+    // If just one spoken group changed, keep the groups on either side.
+    // For example, omitting 会議に出て must not steal the に in 代わりに.
+    const reference=keys(need);
+    for(const slot of new Set(groups)){
+      const start=groups.indexOf(slot), end=groups.lastIndexOf(slot)+1;
+      const after=supplied.length-(reference.length-end);
+      if(after<start)continue;
+      const left=reference.slice(0,start),right=reference.slice(end);
+      if(!left.every((key,i)=>key===supplied[i]) || !right.every((key,i)=>key===supplied[after+i]))continue;
+      const input=supplied.slice(start,after);
+      const changes=difference(reference.slice(start,end),input);
+      const aligned=left.map(unchanged).concat(changes,right.map(unchanged));
+      // A decoy might contain the entire correct term (손수건 vs 수건).
+      const decoy=item.extra.some(alt=>{
+        const words=keys(alt);
+        return input.length===words.length && input.every((key,i)=>key===words[i]);
+      });
+      return {got,need,diff:aligned,groups,decoy:decoy?slot:undefined};
+    }
+    return {got,need,diff,groups};
   }
   function typedDiff(item,typed,reading=false){
     return compareText(item,typed,reading,[]).diff;
+  }
+  // Link the corrected writing back to the recorded groups. A number can
+  // occupy one or two English words, and Japanese input can change scripts
+  // halfway through a phrase. Match the accepted form before counting.
+  function groupMap(item,text,reading){
+    const keys=units(item.lang,text).map(u=>u.key);
+    const alternatives=item.parts.map((part,i)=>
+      partForms(item,part,i)
+        .map(value=>units(item.lang,value).map(u=>u.key)));
+    for(const order of orders(item,reading)){
+      function assign(part,offset){
+        if(part===order.length)return offset===keys.length?[]:null;
+        const slot=item.parts.indexOf(order[part]);
+        for(const form of alternatives[slot]){
+          if(!form.every((key,j)=>key===keys[offset+j]))continue;
+          const rest=assign(part+1,offset+form.length);
+          if(rest)return Array(form.length).fill(slot).concat(rest);
+        }
+        return null;
+      }
+      const result=assign(0,0);
+      if(result)return result;
+    }
+    return [];
+  }
+  function reviewParts(row){
+    if(row.correct)return {slots:[]};
+    const {item,selection,typed}=row, read=row.answer==="read";
+    if(!typed){
+      return {slots:changedSlots(item,tileDiff(item,selection,read))};
+    }
+    const {diff,groups,decoy,slots}=compareText(item,typed,read,[]);
+    if(slots)return {slots};
+    if(decoy!==undefined)return {slots:[decoy]};
+    // In みんなで + でかける a single missing で can belong to either
+    // side. Show that boundary once, without inventing two mistakes.
+    if(item.lang==="ja" && diff.filter(d=>!d.same).length===1){
+      const i=diff.findIndex(d=>d.got===undefined);
+      if(i>=0 && groups[i]!==undefined){
+        for(const j of [i-1,i+1]){
+          if(groups[j]!==undefined && groups[j]!==groups[i] && diff[i].need===diff[j].need){
+            return {slots:groups.slice(Math.min(i,j),Math.max(i,j)+1),repeat:diff[i].need};
+          }
+        }
+      }
+    }
+    const missed=new Set();
+    let unit=0;
+    for(const d of diff){
+      // An extra sound doesn't imply that a correct neighbor was wrong.
+      if(d.need===undefined)continue;
+      if(!d.same && groups[unit]!==undefined)missed.add(groups[unit]);
+      ++unit;
+    }
+    return {slots:[...missed]};
   }
   function corrections(item,selection,typed,reading=false){
     const line=compareText(item,typed,reading,selection);
@@ -423,5 +598,5 @@
     return diff;
   }
   window.ListeningDeck=Object.freeze({shelf,sentence,episodes,stories,record,recent,picked,pending,wordBatch,wordChoices,recallOrder,
-    tiles,phraseAnswer,interrupted,difference,tileDiff,typedDiff,corrections,marksAfter,shuffled,join,finished,accepts});
+    tiles,phraseAnswer,interrupted,difference,tileDiff,typedDiff,corrections,reviewParts,marksAfter,shuffled,join,finished,accepts});
 })();
