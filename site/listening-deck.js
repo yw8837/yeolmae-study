@@ -266,15 +266,16 @@
   }
   function spellings(item,parts=item.parts,display=false){
     if(item.lang!=="ja" || !item.kana){
-      return [display && item.display && parts===item.parts?item.display:join(item.lang,parts)];
+      return [display && item.display && parts===item.parts?item.display:join(item.lang,parts),...(item.numbers || [])];
     }
     const marks=display?marksAfter(item):[];
-    // A learner may write some chunks in kana and others in kanji.
+    // A keyboard can also convert only part of a chunk to kanji.
     // Particle spellings still matter (は, へ, を), even when audio differs.
     let variants=[""];
     for(const [i,part] of parts.entries()){
-      const kana=item.kana[item.parts.indexOf(part)];
-      variants=variants.flatMap(prefix=>[...new Set([part,kana])].map(p=>prefix+p+(marks[i] || "")));
+      const slot=item.parts.indexOf(part);
+      const forms=[...new Set([part,item.kana[slot],...(item.forms?.[slot] || [])])];
+      variants=variants.flatMap(prefix=>forms.map(p=>prefix+p+(marks[i] || "")));
     }
     return variants;
   }
@@ -361,6 +362,11 @@
     // Preserve the chosen chunks when a translation allows another order.
     const lines=typed?choices.flatMap(parts=>spellings(item,parts,true)):
       [spellings(item,closest(choices,selection).version,true)[0]];
+    // On equal edit distances, correct "2개" with "3개", not a word-form rewrite.
+    if(typed && /[0-9]/u.test(got.normalize("NFKC"))){
+      const numeric=s=>Number(/[0-9]/u.test(s));
+      lines.sort((a,b)=>numeric(b)-numeric(a));
+    }
     const keys=str=>units(lang,str).map(unit=>unit.key);
     const {version:need,diff}=closest(lines,keys(got),keys);
     return {got,need,diff};

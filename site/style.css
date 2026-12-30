@@ -2146,7 +2146,7 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 .flash-head,.flash-progress,.flash-room footer,.study-week header,.desk-review,.desk-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .today-desk{display:grid;grid-template-columns:clamp(244px,23vw,284px) minmax(0,1fr);column-gap:clamp(38px,5vw,72px);align-items:start}
 .desk-tabs,.desk-start,.quick-study{grid-column:2;min-width:0}
-.desk-tabs{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.desk-tabs{container-type:inline-size;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
 .desk-tabs .study-languages{display:flex;gap:clamp(16px,3vw,34px);margin:0;width:auto}
 .desk-tabs .study-languages button{font-size:1.14rem;min-width:52px;min-height:56px;padding-inline:2px}
 .desk-tabs .study-languages [aria-pressed=true]{color:var(--ink)}
@@ -2408,6 +2408,24 @@ a.desk-review{padding:8px 10px;margin-top:4px;background:var(--soft);border-radi
   @keyframes sprout-nod{0%,100%{transform:rotate(0)}35%{transform:rotate(12deg)}72%{transform:rotate(-5deg)}}
   .flash-progress .ripe:last-child,.flash-answer{animation:unfold .18s ease-out}
   @keyframes unfold{from{opacity:0;transform:translateY(5px)}}
+}
+/* When a larger reading size leaves too little room for both controls,
+   give the level and the first action a full line each. */
+@container (max-width:17.8rem){
+  .desk-tabs .study-languages{width:100%;justify-content:space-between;gap:4px}
+  .desk-tabs .study-languages button{flex:auto}
+  .desk-tabs .desk-level{width:100%;max-width:none;margin-bottom:8px}
+}
+@media (max-width:480px){
+  .desk-start,.lobby-mast .desk-links{container-type:inline-size}
+}
+@container (max-width:13rem){
+  .desk-start .desk-lesson{grid-template-columns:1fr;gap:8px}
+  .desk-lesson #lobby-title{font-size:1.1rem}
+  .desk-subject .primary{margin-top:10px}
+  .desk-lesson .starter-letters{grid-template-columns:28% auto;align-items:center}
+  .desk-lesson>.traveler{display:none}
+  .desk-links .nav-link{flex:1 0 auto;padding-inline:0;font-size:.72rem}
 }
 /* Independent playback targets */
 .cover-listen{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:flex-start;justify-content:flex-end;padding:10px}

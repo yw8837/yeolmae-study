@@ -78,7 +78,27 @@ const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 const combine=parts=>parts.map(p=>p.text).join("");
 const marked=parts=>parts.filter(p=>p.mark).map(p=>p.text);
 let wrongChoices=0, singleEdits=0;
+const writtenCounts={ko:0,en:0,ja:0};
+function checkSpellings(item){
+  let forms=[item.term,...(item.numbers || [])];
+  if(item.lang==="ja"){
+    forms=[""];
+    for(const [i,chunk] of item.parts.entries()){
+      const options=new Set([chunk,item.kana[i],...(item.forms?.[i] || [])]);
+      forms=forms.flatMap(prefix=>Array.from(options,word=>prefix+word));
+    }
+  }
+  assert.equal(new Set(forms).size,forms.length,item.id);
+  for(const text of forms){
+    assert(game.accepts(item,text),item.id+" "+text);
+    assert(game.accepts(item,text,true),item.id);
+    assert(!game.accepts(item,text+"z"),item.id);
+    assert.deepEqual(game.typedDiff(item,text).filter(x=>!x.same),[],item.id+" "+text);
+  }
+  writtenCounts[item.lang]+=forms.length;
+}
 function checkCorrections(item){
+  checkSpellings(item);
   const {lang,parts,extra,display,term,kana,id}=item;
   assert(display,id);
   if(lang==="ja"){
@@ -370,6 +390,29 @@ async function main(){
     assert.deepEqual(marked(got),[bad]);
     assert.deepEqual(marked(need),expected?[expected]:[]);
   }
+  assert.deepEqual(writtenCounts,{ko:124,en:96,ja:764});
+  for(const [lang,level,id,right,wrong,got,need] of [
+    ["ja",0,"00","すみません、お水をください。","すみません、お水おください。","お","を"],
+    ["ja",0,"00","すみません、お水を下さい。","すみません、お茶をください。","茶","水"],
+    ["ja",0,"10","明日駅で会いましょう。","明日駅に会いましょう。","に","で"],
+    ["ja",0,"12","９時にそこへ行きます。","5時にそこへ行きます。","5","9"],
+    ["ja",4,"00","急なほうしんてんかんを余儀なくされました。","急なほうしんてんかんが余儀なくされました。","が","を"],
+    ["ko",7,"10","사과 3개 주세요.","사과 2개 주세요.","2","3"],
+    ["en",1,"00","I would like 2 rolls, please.","I would like 3 rolls, please.","3","2"],
+    ["en",4,"11","Will the meeting still begin at 09:30?","Will the meeting still begin at 8:30?","8:30","9:30"]
+  ]){
+    const item=game.sentence(lang,level,"phrase-"+lang+level+"-"+id);
+    assert(game.accepts(item,right),right);
+    assert(!game.accepts(item,wrong),wrong);
+    const diff=game.corrections(item,[],wrong);
+    assert.deepEqual(marked(diff.got),[got],wrong);
+    assert.deepEqual(marked(diff.need),[need],wrong);
+  }
+  const meet=game.sentence("ja",0,"phrase-ja0-10");
+  assert(game.accepts(meet,"駅で明日会いましょう。",true));
+  assert(!game.accepts(meet,"駅で明日会いましょう。"));
+  assert(!game.accepts(meet,"明日駅で合いましょう。"));
+  console.log("DICTATION_FORMS_OK",writtenCounts);
   assert.equal(wrongChoices,1620);
   console.log("LISTEN_DECK_OK",total,"words,",bands,"bands,",unique.size,"sentences,",wrongChoices,"tile changes,",singleEdits,"typing changes");
   const file=path.join(base,"tools/data/listening-voices.json");

@@ -152,18 +152,24 @@ def windows_memory_mb():
 def wait_for_memory():
     """Delay launching a new process, never stretch the test's own deadlines."""
     start = monotonic()
+    best_ram = best_commit = 0
     while True:
         ram, commit = windows_memory_mb()
         elapsed = monotonic() - start
+        if (ram, commit) > (best_ram, best_commit):
+            best_ram, best_commit = ram, commit
         if ram >= 1024 and commit >= 3072:
             if elapsed >= 1:
                 print(f"MEMORY_READY waited={elapsed:.1f}s available={ram}MiB commit_free={commit}MiB", flush=True)
             return
         if elapsed >= 600:
-            raise TimeoutError(f"Insufficient memory before launch: available={ram}MiB commit_free={commit}MiB")
-        if elapsed < 1:
+            raise TimeoutError(f"Insufficient memory before launch: available={ram}MiB commit_free={commit}MiB "
+                               f"best_available={best_ram}MiB commit_at_best={best_commit}MiB")
+        if elapsed < 0.5:
             print(f"MEMORY_WAIT available={ram}MiB commit_free={commit}MiB", flush=True)
-        sleep(5)
+        # Short periods of headroom are common on Windows. Keep the minimum
+        # RAM, commit reserve and ten-minute deadline the same for every child.
+        sleep(min(0.5, 600 - elapsed))
 
 
 def main():

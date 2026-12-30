@@ -511,7 +511,7 @@ package_files += ['docs/검증결과.md','docs/개발기록.md','docs/첫사용�
 package_files.extend("site/"+name for name in word_voices)
 package_files.extend("site/"+name for name in phrase_audio)
 package_files.extend("site/"+name for name in picture_audio)
-package_files.extend("tools/data/listening-"+name+".json" for name in ("ko","en","ja","voices"))
+package_files.extend("tools/data/listening-"+name+".json" for name in ("ko","en","ja","voices","writing"))
 package_files.extend("tools/data/"+prefix+lang+".json" for prefix in ("meaning-","meaning-more-","meaning-shift-")
                      for lang in ("ko","en","ja"))
 package_files.extend(["tools/data/reading-sentences.json","tools/data/reading-voices.json"])

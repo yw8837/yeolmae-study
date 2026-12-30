@@ -204,6 +204,14 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         assert op("remove").inner_text()==target["parts"][1]
         op("remove").tap()
         order = op("tile").all_text_contents()
+        # 1 always selects the first remaining word, even after a slot disappears.
+        op("tile").first.focus()
+        page.keyboard.press("1")
+        expect(op("tile").nth(1)).to_have_attribute("aria-keyshortcuts","1")
+        page.keyboard.press("1")
+        assert op("remove").all_text_contents()==order[:2]
+        op("remove").last.tap()
+        op("remove").last.tap()
         # One bad chip can be replaced without rebuilding the rest. Switching
         # modes must retain the insertion point and leave the original bank intact.
         correct = target["parts"]
@@ -217,6 +225,16 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         expect(op("append")).to_be_visible()
         geometry()
         snap("replace")
+        # Enlarging the text used to push the level picker beyond the page
+        # underneath the dialog in WebKit. Both surfaces must still fit.
+        if width==320:
+            original=page.evaluate("document.documentElement.style.fontSize")
+            for scale in ("150%", "200%"):
+                page.evaluate("v=>document.documentElement.style.fontSize=v",scale)
+                geometry()
+                assert f("#desk-level").evaluate("n=>n.getBoundingClientRect().right<=innerWidth+0.5")
+                expect(op("append")).to_be_visible()
+            page.evaluate("v=>document.documentElement.style.fontSize=v",original)
         tap("type")
         tap("type")
         expect(f(".ear-gap")).to_be_visible()

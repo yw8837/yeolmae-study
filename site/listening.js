@@ -673,9 +673,9 @@
         const compose=typeMode?
           `<label class="ear-dictate"><span>${lang==="ja"?"가나로만 적어도 돼요.":lang==="en"?"대문자와 마침표는 달라도 돼요.":"받아쓰기는 낱말의 소리와 표기를 함께 확인해요."}</span>
             <textarea id="ear-input" rows="3" maxlength="160" autocapitalize="off" autocomplete="off" spellcheck="false" autocorrect="off" lang="${lang}" aria-label="받아쓰기">${esc(turn.text)}</textarea></label>`:
-          `<div class="ear-arrange" role="group" aria-label="내가 고른 순서" lang="${lang}"></div>
+          `<div class="ear-spread"><div class="ear-arrange" role="group" aria-label="내가 고른 순서" lang="${lang}"></div>
            <div class="ear-bank" role="group" aria-label="낱말 보기" lang="${lang}">
-           ${turn.order.map((part,i)=>button("tile",tile(part),"ear-tile",`data-i="${i}"`)).join("")}</div>`;
+           ${turn.order.map((part,i)=>button("tile",tile(part),"ear-tile",`data-i="${i}"`)).join("")}</div></div>`;
         const append=typeMode?"":link("append","맨 뒤에 붙이기",'hidden aria-label="다음 낱말을 맨 뒤에 붙이기"');
         area.innerHTML=compose+`<div class="ear-modes">${append}${type}${kana}</div>
           <span class="sr-only" role="status" data-order-status></span>`;
@@ -693,7 +693,12 @@
       q('[data-ear="append"]').hidden=!replacing;
       q("[data-order-status]").textContent=replacing?`다음 낱말은 ${insert+1}번째에 들어가요.`:
         added>=0?`${order[picked[added]]}, ${added+1}번째에 넣었어요.`:"";
-      all('[data-ear="tile"]').forEach(b=>{b.disabled=picked.includes(Number(b.dataset.i));});
+      let key=1;
+      all('[data-ear="tile"]').forEach(b=>{
+        b.disabled=picked.includes(Number(b.dataset.i));
+        if(b.disabled)b.removeAttribute("aria-keyshortcuts");
+        else b.setAttribute("aria-keyshortcuts",String(key++));
+      });
       checkEnabled();
     }
     function mark(i){
@@ -1126,7 +1131,8 @@
         event.preventDefault();
         check();
       }else if(event.target.id!=="ear-input" && /^[1-7]$/.test(event.key)){
-        const option=q(`[data-ear="${run.phrases?"tile":"choice"}"][data-i="${Number(event.key)-1}"]`);
+        const option=run.phrases?q(`[data-ear="tile"][aria-keyshortcuts="${event.key}"]`):
+          q(`[data-ear="choice"][data-i="${Number(event.key)-1}"]`);
         if(option && !option.disabled){event.preventDefault();option.click();}
       }
     });
