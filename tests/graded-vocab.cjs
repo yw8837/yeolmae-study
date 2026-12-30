@@ -23,6 +23,17 @@ async function main() {
       const {total}=api.summary(profile,lang,level,startTime);
       assert.ok(total>=50,name+" needs a usable curriculum");
       counts[lang].push(total);
+      for(const e of api.deck(lang,level)){
+        assert.ok(!e.meaning.toLowerCase().includes(e.term.toLowerCase()),"Answer in prompt: "+e.id);
+        if(e.id.startsWith("learn-ko/")){
+          assert.ok(e.gloss?.trim() && !/no equivalent expression/i.test(e.gloss),e.id);
+          assert.ok(e.example?.trim(),e.id);
+        }
+        if(["開発途上国","発展途上国"].includes(e.term)){
+          assert.equal(e.meaning,"개발도상국");
+          assert.ok(e.example.includes(e.term) && e.translation.includes("개발도상국"));
+        }
+      }
       api.start(profile,lang,startTime);
       const r=api.current(profile,lang);
       const size=lang==="ko" && level===0?3:5;

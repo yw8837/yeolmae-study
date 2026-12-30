@@ -104,6 +104,7 @@ function japaneseVariants() {
           assert.ok(prompt.includes(esc(e.meaning)),e.term+" sense should accompany the reading task");
           assert.ok(!prompt.includes(esc(a)) || e.term.includes(a),e.term+" no alternative hinted");
           assert.equal(api.choices(p,"ja",r,e,"reading").length,0,e.term+" no trivial single option");
+          assert.equal(api.accepts(e,"ja","reading",input),true,e.term+" "+input);
           assert.equal(api.assess(p,"ja",input,true,now).correct,true,e.term+" "+input);
           const answer=render(p,"ja");
           assert.ok(answer.includes(a));
@@ -151,6 +152,7 @@ function japaneseVariants() {
     assert.equal(uses.example.reading,e.reading);
     if(e.example)assert.equal(uses.example.text,e.example,term);
     assert.equal(uses.other.reading,other);
+    assert.equal(api.accepts(e,"ja","reading",kata(other)),false,term);
     assert.equal(api.assess(p,"ja",kata(other),true,now).correct,false,term);
     const comparison=JapaneseAnswers.contrast(e,kata(other));
     const sounds=JapaneseAnswers.sounds(e,comparison);
@@ -246,6 +248,16 @@ function japaneseVariants() {
   assert.ok(!html.includes("しゅじ") && !html.includes("シュシ"));
   assert.ok(html.includes("趣旨의 마지막 し에는 탁점(゛)이 없어요."));
   assert.ok(!html.includes("趣向"),"Keep the reading correction focused on the sound");
+  const language=api.getEntry("ja/外国語");
+  assert.equal(api.writingHint(language,"ja","ガイゴクゴ"),"外国語의 3번째 こ에는 탁점(゛)이 없어요.");
+  assert.equal(api.writingHint(api.getEntry("ja/経緯"),"ja","いきさつ"),"");
+  assert.match(api.writingHint(api.getEntry("ja/経緯"),"ja","いぎさつ"),/2번째 き/);
+  assert.match(api.writingHint({term:"apple"},"en","aple"),/3번째 자리에/);
+  assert.match(api.writingHint({term:"ice cream"},"en","icecream"),/띄어쓰기/);
+  assert.match(api.writingHint({term:"lunch"},"en","lunhc"),/4번째와 5번째/);
+  assert.match(api.writingHint({term:"사과"},"ko","사과아"),/3번째 글자를 빼고/);
+  assert.match(api.writingHint({term:"사과"},"ko","사가"),/2번째 글자만/);
+  for(const typed of ["apple","APPLE","  ","peach","<script>"])assert.equal(api.writingHint({term:"apple"},"en",typed),"");
   assert.equal(api.readingMarkHint({term:"学校",reading:"がっこう"},"かっこう"),"学校의 밑줄 친 が에는 탁점(゛)이 있어요.");
   assert.equal(api.readingMarkHint({term:"散歩",reading:"さんぽ"},"さんぼ"),"散歩의 마지막 ぽ에는 반탁점(゜)이 있어요.");
   for(const other of ["しゅし","しゅ","しゅち","じゅじ","<x>"])

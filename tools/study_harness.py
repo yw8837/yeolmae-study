@@ -41,6 +41,9 @@ def checks(suite, *, webkit=False):
         if live:
             pictures.append(LIVE)
         commands.extend([words, delayed, postcards, listening, meaning, counter, pictures])
+        # Check the last available word and accepted kana in both layout engines.
+        commands.append([PY, "tests/review-timing-browser.py", "--webkit"] + ([LIVE] if live else []))
+        commands.append([PY, "tests/reading-examples.py", "--webkit"] + (["--live"] if live else []))
         if not live:
             # Also exercise recovery without the Web Audio decoder.
             commands.append([PY, "tests/first-load.py", "--webkit"])
@@ -79,6 +82,8 @@ def standard_checks(suite):
                 continue
             if path.suffix in (".py",".cjs",".mjs"):
                 commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
+        commands.extend([["node", "tests/graded-progress.cjs", "--term"],
+                         [PY, "tools/check_profile_recall.py", "--all-grades"]])
         commands.append([PY, "tests/card-voices.py", PORTABLE, "--lang", "ko"])
         commands.extend([[PY, "tests/course-sounds-browser.py", PORTABLE], [PY, "tests/sound-guide-browser.py", PORTABLE], [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tools/check_profile_recall.py"]])
         commands.extend([[PY, "tests/counter-browser.py", PORTABLE, "--lang", "ja"], [PY, "tests/meaning-browser.py", PORTABLE, "--lang", "ko"], [PY, "tests/listening-browser.py", PORTABLE], [PY, "tests/postcards-browser.py", PORTABLE], [PY, "tests/spelling-browser.py", PORTABLE], [PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],

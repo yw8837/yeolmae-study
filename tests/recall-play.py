@@ -83,6 +83,14 @@ def verify(browser, url):
             page.screenshot(path=ROOT / "output" / f"play-{tag}.png")
             page.evaluate("document.documentElement.dataset.theme='light'")
 
+        def include_hints(expected):
+            if lang=="ko":return
+            include=game.locator("[data-recall-include]")
+            expect(include).not_to_be_checked()
+            expect(game.locator("[data-recall-retry]")).to_have_text("틀린 1개만 다시")
+            include.check()
+            expect(game.locator("[data-recall-retry]")).to_have_text(f"선택한 {expected}개 다시")
+
         last_picture_positions={}
         def finish_game(*, wrong=False, hint=False):
             seen, missed = [], []
@@ -147,9 +155,10 @@ def verify(browser, url):
                         assert not game.locator(".recall-slots").inner_text().strip()
                         expect(game.locator("[data-recall-next]")).to_have_count(0)
                         missed.append(ident)
-                    if lang == "ja" and wrong and len(seen) == 3:
+                    if lang in ("ja", "en") and wrong and len(seen) == 3:
                         game.locator("[data-recall-audio]").click()
                         expect(game.locator("[data-recall-next]")).to_have_count(0)
+                        expect(game.locator("[role=status]")).to_contain_text("읽는 소리",timeout=12000)
                         missed.append(ident)
                     if wrong and len(seen) == (2 if hint else 1):
                         pieces = game.locator("[data-piece]:enabled")
@@ -175,6 +184,10 @@ def verify(browser, url):
                         game.locator("[data-piece]:enabled").nth(fitting).click()
                         remaining = remaining[len(part):]
                     assert not remaining, (ident, remaining)
+                    if lang=="en":
+                        ipa=page.evaluate("card=>Spelling.pronunciation(card.term,card.meaning)",card)
+                        assert ipa,ident
+                        expect(game.locator(".recall-solved .us-ipa")).to_have_text("/"+ipa+"/")
                 expect(game.locator("[data-recall-next]")).to_be_visible()
                 game.locator("[data-recall-next]").click()
             expect(game.locator("[data-recall-summary]")).to_be_visible()
@@ -205,6 +218,42 @@ def verify(browser, url):
         expect(game).to_have_count(0)
         expect(opener).to_be_focused()
         assert snapshot() == before
+        # A request that produced no sound is not a hint. Neither is a late
+        # callback after the learner has changed the input mode.
+        if lang=="en" and level==0:
+            launch()
+            page.evaluate("""()=>{
+              const clip=hangulAudio.play, tts=window.speechSynthesis, device=tts?.speak;
+              window.hintTest={calls:[],restore(){
+                hangulAudio.play=clip;
+                if(tts)tts.speak=device;
+              }};
+              hangulAudio.play=(button,lang,text,options)=>{
+                hintTest.calls.push(options);
+                if(hintTest.calls.length===1)options.failed();
+                return true;
+              };
+              if(tts)tts.speak=()=>{throw Error("No voice");};
+            }""")
+            try:
+                sound=game.locator("[data-recall-audio]")
+                sound.click()
+                assert page.evaluate("hintTest.calls.length")==1
+                expect(game.locator("[role=status]")).to_contain_text("재생하지 못했어요")
+                sound.click()
+                assert page.evaluate("hintTest.calls.length")==2
+                game.locator("[data-switch]").click()
+                page.evaluate("hintTest.calls[1].started();hintTest.calls[1].ended()")
+                expect(game.locator("[role=status]")).to_have_text("")
+                passed,_=finish_game()
+                assert len(passed)==2
+                expect(game.locator("[data-recall-retry]")).to_have_count(0)
+                expect(game.locator("[data-recall-summary] h3")).to_have_text("모두 한 번에 맞혔어요!")
+                assert snapshot()==before
+            finally:
+                page.evaluate("hintTest.restore()")
+            page.keyboard.press("Escape")
+            expect(game).to_have_count(0)
         launch()
         if lang != "ko":
             game.locator("[data-switch]").click()
@@ -227,6 +276,7 @@ def verify(browser, url):
             expect(game.locator(".recall-form")).to_have_count(0)
             expect(game.locator("[data-piece]").first).to_be_visible()
         seen, missed = finish_game(wrong=True, hint=lang != "ko")
+        include_hints(len(missed))
         assert set(seen) == set(second["fresh"][:2]), seen
         assert missed
         expect(game.locator("[data-recall-retry]")).to_be_visible()
@@ -265,6 +315,7 @@ def verify(browser, url):
         entry_screenshot("result")
         launch()
         seen, missed = finish_game(wrong=True, hint=lang != "ko")
+        include_hints(len(missed))
         assert set(seen) == set(completed["queue"][:n]), seen
         assert set(missed) < set(seen), (missed, seen)
         game.locator("[data-recall-retry]").click()
@@ -278,9 +329,11 @@ def verify(browser, url):
         assert set(replayed) == set(seen)
         if lang != "ko":
             assert len(typed_missed) == 2
+            expect(game.locator("[data-recall-include]")).not_to_be_checked()
+            expect(game.locator("[data-recall-retry]")).to_have_text("틀린 1개만 다시")
             game.locator("[data-recall-retry]").click()
             typed_retried, _ = finish_game()
-            assert set(typed_retried) == set(typed_missed)
+            assert typed_retried == [typed_missed[0]], "A hint-only answer should be opt-in"
             expect(game.locator("[data-recall-retry]")).to_have_count(0)
             assert snapshot() == before
             game.locator("[data-recall-again]").click()

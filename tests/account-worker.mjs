@@ -135,6 +135,13 @@ if(process.argv[2]==="--browser"){
       for(const [name,value] of response.headers)
         if(!["set-cookie","content-encoding","content-length","transfer-encoding","connection"].includes(name))
           res.setHeader(name,value);
+      // Only the local measurement run has a single disposable learner.
+      if(process.argv[4]==="--measure" && req.method==="PUT" && path.pathname==="/api/progress" && response.ok){
+        const rows=sqlite.prepare("SELECT length(progress) AS bytes FROM learners").all();
+        assert.equal(rows.length,1);
+        res.setHeader("x-test-request-bytes",chunks.reduce((n,chunk)=>n+chunk.length,0));
+        res.setHeader("x-test-stored-bytes",rows[0].bytes);
+      }
       res.setHeader("set-cookie",response.headers.getSetCookie());
       if(response.status===303 && /^\/api\/auth\/(google|kakao)$/.test(path.pathname)){
         const provider=path.pathname.split("/").pop();

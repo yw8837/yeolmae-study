@@ -1804,6 +1804,7 @@
         if (selected(learner())) { notice = "단어장을 열지 못했어요. 연결을 확인하고 다시 눌러 주세요."; render(); }
         return;
       }
+      if(selected(learner()) && api.caughtUp(learner(),lang))return true;
       await change(p => {
         if (!selected(p)) return;
         switchStudy(p,lang);
@@ -1952,6 +1953,8 @@
         selectStudyLevel(p,lang,Number(value));
         if(lang==="ko" && api.levelFor(p,lang)===0) api.loadYoungAudio();
       }
+      if(action==="review-level" && api.current(p,lang)?.phase==="done" &&
+          !p.gradedVocab.paused?.[lang+api.levelFor(p,lang)])api.start(p,lang,Date.now(),true);
       if(action==="start") api.start(p,lang,Date.now());
       if((action==="next" || action==="results") && api.advance(p,lang,{resultsOnly:action==="results"})) {
         p.sessions++; p.xp+=5;
@@ -1964,7 +1967,7 @@
           if(!p.days.includes(key)) p.days.push(key);
         }
       }
-      if(["start","next","results","answer","type","level","hint","writing"].includes(action)) gradedExposure(p);
+      if(["start","review-level","next","results","answer","type","level","hint","writing"].includes(action)) gradedExposure(p);
       if(lang==="ko" && api.levelFor(p,lang)===0 && p.gradedVocab?.readAloud!==false) {
         const r=api.current(p,lang);
         if(r && r.phase!=="done") {
@@ -2264,11 +2267,7 @@
         if(!sample || sample.text!==section?.querySelector("[lang=ja]")?.textContent)return;
         return window.WordSounds.example(actions,sample.text,button);
       }
-      const index=Number(button.dataset.readingIndex);
-      if(!Number.isInteger(index) || index<0)return;
-      const text=api.sounds(e,comparison)[index];
-      if(!text || text!==button.querySelector("[lang=ja]")?.textContent)return;
-      return window.WordSounds.play(actions,{lang:"ja",term:e.term,reading:text},{button});
+      return api.playReading(e,comparison,button,actions);
     },
     hearExample: button => actions.hearWord(true,button),
     hearWord: (sentence=false,button=null) => {

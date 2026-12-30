@@ -2783,7 +2783,8 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
       const win=regained?`<p class="memory-win">지난번에 헷갈린 ${regained}개를 한 번에 맞혔어요.</p>`:
         harvested && !shortRound?`<p class="memory-win">복습에서 기억 열매 ${harvested}개를 모았어요.</p>`:"";
       const first=r.size-r.missed.length;
-      const score=first===r.size?`${r.size}개 모두 한 번에 맞혔어요!`:`첫 시도 ${first} / ${r.size}개 정답`;
+      const perfect=r.size===1?"한 번에 맞혔어요!":`${r.size}개 모두 한 번에 맞혔어요!`;
+      const score=first===r.size?perfect:`첫 시도 ${first} / ${r.size}개 정답`;
       const now=Date.now(), ids=r.queue.slice(0,r.size), cards=p.gradedVocab.cards;
       // A scheduled test should start without showing its answer on the way in.
       const id=r.recalled?.[0];
@@ -2794,10 +2795,18 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
       const goal=p.gradedVocab.practiceDays || 3;
       const week=vm.week.filter(d=>d.studied).length;
       const growth=next?`${next[0]-days}일 더 공부하면 ${next[1]}`:`지금까지 ${number(days)}일 공부했어요`;
-      const reminder=reviewNotice(ids,cards,shortRound,now);
-      const follow=reminder?`<p class="round-return">${icon("repeat")}${reminder}</p>`:"";
+      const plan=api.nextBatch(p,lang,now);
+      const reminder=!resume && plan.due.length && stats.due>plan.due.length?
+        `다시 볼 ${shortRound?"그림":"단어"} ${number(stats.due)}개 중 ${plan.due.length}개부터 풀어요.`:
+        reviewNotice(ids,cards,shortRound,now);
+      const reviewOnly=!resume && plan.fresh.length && stats.due>plan.due.length;
+      const reviewLabel=stats.due>perDay?`복습할 ${number(stats.due)}개 중 ${perDay}개만 풀기`:
+        `새 ${shortRound?"그림":"단어"} 없이 ${stats.due}개 복습하기`;
+      const follow=reviewOnly?`<button type="button" class="round-return review-only" data-graded="review-level">
+        ${icon("repeat")}<span>${reviewLabel}</span>${icon("chevron")}</button>`:
+        reminder?`<p class="round-return">${icon("repeat")}${reminder}</p>`:"";
       const nextKind=stats.due>=nextCount?"복습":(stats.due || shortRound)?"다음":"새 단어";
-      const nextLabel=window.gradedMixLabel(api.nextBatch(p,lang,now),lang) || nextKind+" "+nextCount+"개";
+      const nextLabel=window.gradedMixLabel(plan,lang) || nextKind+" "+nextCount+"개";
       const unknown=r.missed.filter(id=>r.errors?.[id]?.pick===null).length;
       const scope=unknown && !shortRound?`<p class="round-scope">‘잘 모르겠어요’를 고른 ${unknown}개는 ‘이번 판 단어’에 있어요.</p>`:"";
       const correction=errors.length?`<details class="round-mistakes"><summary>내 답과 정답 비교 ${icon("chevron")}</summary>${scope}${sheet(errors)}</details>`:"";
@@ -2836,7 +2845,7 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
       const matched=shortRound && r.errors?r.missed.filter(id=>!r.errors[id] && !r.recalled?.includes(id)).length:0;
       const showRetry=retry && (!matched || r.recalled?.length);
       const foundAgain=!first && !matched && r.recalled?.length===r.size;
-      const youngScore=foundAgain?(r.size===1?"다시 찾았어요!":"다 찾았어요!") : matched && !first?`${matched<r.size?"처음엔 ":""}그림으로 ${matched}개 찾았어요!`:first===r.size?`${first}개 다 맞혔어요!`:`처음에 ${first}개 맞혔어요`;
+      const youngScore=foundAgain?(r.size===1?"다시 찾았어요!":"다 찾았어요!") : matched && !first?`${matched<r.size?"처음엔 ":""}그림으로 ${matched}개 찾았어요!`:first===r.size?(r.size===1?"한 번에 찾았어요!":`${first}개 다 맞혔어요!`):`처음에 ${first}개 맞혔어요`;
       panel=`<section class="graded-panel vocab-result${shortRound?" young-result":""}">
         <div class="round-celebration">${shortRound?'<span class="buddy buddy-cheer ripe" aria-hidden="true"></span>':portrait(index)}
           <div><h2 data-graded-focus tabindex="-1"${showRetry?' aria-describedby="round-retry"':""}>${shortRound?youngScore:score}</h2>
@@ -2849,10 +2858,11 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
           ${!shortRound && games?'<button type="button" class="scene-invite" data-followup hidden></button>':""}
         </div>
         <div class="round-play">${games}${window.StudyMini?.invite(vm,icon,esc,true)||go(icon("chat")+"<span>말하기 여행</span>","trip","trip-invite")}</div>
-        ${!available && !resume?"<p>이 단계의 단어를 모두 연습했어요. 위에서 다른 단계를 고를 수 있어요.</p>":""}
+        ${!available && !resume?`<p>이 단계의 ${shortRound?"낱말":"단어"} ${number(stats.total)}개를 다 봤어요.</p>`:""}
         <footer class="round-bottom"><div class="graded-exits">
-          ${resume?button("풀던 한 판 이어가기","start","primary"):available?button(nextLabel+" "+icon("arrow"),"start","primary"):""}
-          ${go("오늘은 여기까지","lobby","button "+(available || resume?"secondary":"primary"))}
+          ${resume?button("풀던 한 판 이어가기","start","primary"):available?button(nextLabel+" "+icon("arrow"),"start","primary"):
+            `<button type="button" class="button primary" data-more-words>${shortRound?"다른 그림으로 놀기":"다른 단어로 한 판"} ${icon("arrow")}</button>`}
+          ${go("오늘은 여기까지","lobby","button secondary")}
         </div>${shortRound?"":account}</footer></section>`;
     } else if(!active) {
       const preview=api.preview(lang,level).slice(0,shortRound?3:4).map(e=>esc(e.term)).join(" · ");
@@ -4424,6 +4434,8 @@ SOFTWARE.
   function trialLabel(profile,lang,planned) {
     const data=profile.gradedVocab, level=window.GradedVocab.levelFor(profile,lang);
     const run=data?.runs[lang+level];
+    if(window.GradedVocab.caughtUp(profile,lang))
+      return lang==="ko" && level===0?"그림자 찾기":lang==="ja"?"가나 맞추기":"단어 조립";
     if(!run) {
       const size=window.GradedVocab.batchSize(profile,lang);
       return (lang==="ko"?"낱말 ":"단어 ")+size+"개 배우기";
@@ -4562,11 +4574,15 @@ SOFTWARE.
       } else if(p.gradedVocab?.paused?.[lang+level]) {
         title="복습을 마쳤어요";
         hint="잠시 멈춘 곳부터 이어서 풀어요.";
-      } else if(run) {
+      } else if(run || api.caughtUp(p,lang)) {
         // Count the words this button actually serves, not the whole backlog.
         planned=api.nextBatch(p,lang);
         const {due}=planned;
-        title=due.length?reviewTitle(p,due,unit):firstWords?"다음 그림을 만나 볼까요?":"다음 단어를 만나 볼까요?";
+        const deck=api.deck(lang,level);
+        if(due.length)title=reviewTitle(p,due,unit);
+        else if(deck && !planned.fresh.length)title=`${unit} ${number(deck.length)}개를 다 봤어요`;
+        else if(!deck)title=firstWords?"무슨 그림일까?":`오늘의 ${lang==="ko"?"우리말":name+" 단어"}`;
+        else title=firstWords?"다음 그림을 만나 볼까요?":"다음 단어를 만나 볼까요?";
         if(!due.length && !api.dueCount(p,lang)) {
           const dates=Object.entries(p.gradedVocab.cards).filter(([id])=>id.startsWith(lang+"/") ||
             (lang==="ko" && id.startsWith("learn-ko/"))).map(([,record])=>record[1]);
@@ -4584,7 +4600,8 @@ SOFTWARE.
     </form>`;
     const resume=mode!=="quiz" && vm.run ? button(esc(vm.course.name)+" 이어서 풀기 "+icon("chevron"),"resume","desk-line lobby-resume"):"";
     const quizHint=graded?trialLabel(p,lang):run?"결과 보기":"자동 채점";
-    const gradedLink=mode==="graded"?"":go(icon("pencil")+"<b>단계별 어휘 퀴즈</b><small>"+quizHint+"</small>"+icon("chevron"),"graded","desk-line");
+    const gradedLink=mode==="graded"?(run?.phase==="done"?
+      go(icon("pencil")+"<b>지난 어휘 결과</b><small>이번 단계</small>"+icon("chevron"),"graded","desk-line"):""):go(icon("pencil")+"<b>단계별 어휘 퀴즈</b><small>"+quizHint+"</small>"+icon("chevron"),"graded","desk-line");
     return {lesson,picker,resume,gradedLink,mode,notebookStart};
   }
   function studyWeek(vm,editable=false) {
@@ -5247,7 +5264,14 @@ SOFTWARE.
     }
     if(["flash","marked"].includes(view)) window.Flash.bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked:view==="marked"});
     advanceFlash=false;
+    function moreWords(control) {
+      return window.RecallPlay.bind(app,vm,{esc,icon,speak:actions.speak,
+        playPictureWord:actions.playPictureWord,stopYoungAudio:actions.stopYoungAudio,more:control,
+        child:vm.studyLang==="ko" && window.GradedVocab.levelFor(vm.profile,"ko")===0});
+    }
     if(view==="graded"){
+      const extra=app.querySelector("[data-more-words]");
+      if(extra)extra.onclick=()=>{if(!moreWords(extra))actions.refreshGraded();};
       const settings=app.querySelector(".round-settings");
       if(settings) {
         const auto=app.querySelector('[data-graded="auto"]');
@@ -5333,7 +5357,7 @@ SOFTWARE.
       if(!picker || picker.disabled)return;
       const id=picker.id, desk=id!=="graded-level";
       const panel=desk?picker.form:app.querySelector(".graded-panel");
-      const controls=desk?"#trial-round button":"button[data-graded], #graded-answer button, #graded-input";
+      const controls=desk?"#trial-round button":"button[data-graded], [data-more-words], #graded-answer button, #graded-input";
       const link=desk && panel?.querySelector("a.primary");
       picker.disabled=true;
       panel?.setAttribute("aria-busy","true");
@@ -5630,7 +5654,9 @@ SOFTWARE.
         start.disabled=true;
         // Avoid a flash on cached rounds but acknowledge a slow first download.
         const pending=setTimeout(()=>{if(start.isConnected) label.textContent="단어장을 열고 있어요…";},300);
-        actions.startGuestRound(vm.studyLang).finally(() => {
+        actions.startGuestRound(vm.studyLang).then(extra=>{
+          if(extra && start.isConnected && !moreWords(start))render(view,vm,actions);
+        }).finally(() => {
           clearTimeout(pending);
           if(start.isConnected) {
             label.textContent=original;

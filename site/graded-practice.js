@@ -125,6 +125,9 @@
     const decks=levels.map((rows,i)=>{
       const level=i+offset, band=lang+level;
       return rows.map(([term, meaning, reading, example, translation, picture, gloss, definition]) => {
+        // A few Japanese glosses repeat the target kanji in parentheses.
+        // Keep the pinned source intact and remove only the answer annotation.
+        if(lang==="ja" && meaning.endsWith("("+term+")"))meaning=meaning.slice(0,-term.length-2);
         const entry = {id: cardId(lang==="ko" && level>=coreLevels.ko ? "learn-ko" : lang,term), term, meaning, reading, example, translation, picture, gloss, definition, band};
         if (cards.has(entry.id) || entries.has(entry.id)) throw Error("Repeated vocabulary headword: " + entry.id);
         entries.set(entry.id,entry);
@@ -265,6 +268,30 @@
       if(due.length+fresh.length>size)due.pop();
     }
     return {due,fresh};
+  }
+  function caughtUp(p,lang,now=Date.now()) {
+    const band=lang+levelFor(p,lang), rows=bands.get(band), data=p.gradedVocab;
+    const run=data?.runs?.[band];
+    if(!rows?.length || !data || data.paused?.[band] || (run && run.phase!=="done"))return false;
+    return rows.every(e=>data.cards[e.id]?.[1]>now);
+  }
+  // Optional play never changes grades or the schedule. Rotate through this
+  // level outside the last quiz. The cursor belongs to this open profile only.
+  const cursors=new WeakMap();
+  function moreWords(p,lang,now=Date.now()) {
+    if(!caughtUp(p,lang,now))return [];
+    const band=lang+levelFor(p,lang), last=current(p,lang), count=batchSize(p,lang);
+    const recent=new Set(last?.queue);
+    const pool=bands.get(band).filter(e=>!recent.has(e.id));
+    if(pool.length<count)return [];
+    const turns=cursors.get(p) || new Map();
+    const date=Math.floor((now-new Date(now).getTimezoneOffset()*60000)/day);
+    const turn=turns.get(band);
+    const start=turn && turn.last===last && turn.date===date ? turn.next :
+      (date*count+(last?.seed || 0))%pool.length;
+    turns.set(band,{last,date,next:(start+count)%pool.length});
+    cursors.set(p,turns);
+    return Array.from({length:count},(_,i)=>pool[(start+i)%pool.length]);
   }
   function start(p,lang,now,dueOnly=false) {
     const data=dataFor(p), band=lang+levelFor(p,lang), old=current(p,lang);
@@ -491,7 +518,7 @@
     return text;
   }
   // Only explain a single voicing mark. Never quote a learner's free text.
-  function readingMarkHint(e,mine) {
+  function readingMarkHint(e,mine,underlined=true) {
     const answer=e.reading;
     if(!answer || mine.length!==answer.length || !/^[ぁ-ゖァ-ヺー]+$/u.test(answer)) return "";
     const i=Array.from(answer).findIndex((c,n)=>mine[n]!==c);
@@ -499,8 +526,34 @@
     const [from,oldMark]=mine[i].normalize("NFD"), [to,newMark]=answer[i].normalize("NFD");
     if(from!==to || oldMark===newMark) return "";
     const mark=(newMark || oldMark)==="\u309a"?"반탁점(゜)":"탁점(゛)";
-    const position=i===answer.length-1?"마지막":"밑줄 친";
+    const position=i===answer.length-1?"마지막":underlined?"밑줄 친":`${i+1}번째`;
     return `${e.term}의 ${position} ${answer[i]}에는 ${mark}이 ${newMark?'있어요':'없어요'}.`;
+  }
+  // Free practice has no underlined answer. Point to a single edit after
+  // submission, without echoing what the person typed or giving the word away.
+  function writingHint(e,lang,value) {
+    const japanese=lang==="ja" && e.reading;
+    const form=japanese?hira:normalize;
+    const typed=form(value);
+    if(!typed || accepts(e,lang,japanese?"reading":"term",value))return "";
+    const mine=Array.from(typed), notes=new Set();
+    for(const word of japanese?[e.reading,...otherReadings(e)]:[e.term]){
+      const answer=Array.from(form(word));
+      if(Math.abs(mine.length-answer.length)>1)continue;
+      const mark=japanese && readingMarkHint({term:e.term,reading:word},matchReadingScript(typed,word),false);
+      if(mark){notes.add(mark);continue;}
+      if(answer.length<2)continue;
+      let i=0,a=mine.length,b=answer.length;
+      while(i<Math.min(a,b) && mine[i]===answer[i])i++;
+      while(a>i && b>i && mine[a-1]===answer[b-1]){a--;b--;}
+      const where=`${i+1}번째`;
+      if(a-i===1 && b===i)notes.add(`${where} 글자를 빼고 한 번 더 써 보세요.`);
+      else if(a===i && b-i===1)notes.add(`${where} 자리에 ${answer[i]===" "?"띄어쓰기":"한 글자"}가 빠졌어요.`);
+      else if(a-i===1 && b-i===1)notes.add(`${where} 글자만 바꿔 보세요.`);
+      else if(a-i===2 && b-i===2 && mine[i]===answer[i+1] && mine[i+1]===answer[i])
+        notes.add(`${where}와 ${i+2}번째 글자의 순서를 바꿔 보세요.`);
+    }
+    return notes.size===1?[...notes][0]:"";
   }
   function spelling(e,lang,mode,value) {
     const mine=value.normalize("NFKC").trim().replace(/\s+/gu," ");
@@ -637,6 +690,6 @@
     if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,draftText,setDraft,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,nextBatch,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
-    valid,harvestProgress,speech,spelling,otherReadings,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,draftText,setDraft,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,nextBatch,caughtUp,moreWords,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
+    valid,harvestProgress,speech,spelling,accepts,otherReadings,matchReadingScript,readingMarkHint,writingHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

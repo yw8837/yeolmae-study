@@ -175,7 +175,26 @@ def verify(browser, base):
     expect(page.locator('.round-return')).to_have_text('그림 3개를 내일 22:32부터 다시 봐요.')
     page.clock.set_fixed_time(due)
     page.reload(wait_until='domcontentloaded')
+    # Three earlier pictures are due too. The very next set should give them
+    # priority, not suggest it will contain the latest set's one due card.
+    expect(page.locator('.round-return')).to_have_text('다시 볼 그림 4개 중 3개부터 풀어요.')
+    assert page.evaluate("""()=>{
+      const p=studyCloudLocal.snapshot().profiles[0],api=GradedVocab,r=api.current(p,'ko');
+      const plan=api.nextBatch(p,'ko');
+      return api.dueCount(p,'ko')===4 && !plan.fresh.length &&
+        plan.due.length===3 && plan.due.every(e=>!r.queue.includes(e.id));
+    }""")
+    # Now isolate the staggered batch. Its last two due times are in the future.
+    assert page.evaluate("""async ()=>{
+      const db=studyCloudLocal.snapshot(),p=db.profiles[0],v=p.gradedVocab;
+      for(const [id,record] of Object.entries(v.cards)){
+        if(!v.runs.ko0.queue.includes(id))record[1]=Date.now()+86400000;
+      }
+      return (await studyCloudLocal.restore(db)).ok;
+    }""")
+    page.goto(base+'?lang=ko#graded',wait_until='domcontentloaded')
     expect(page.locator('.round-return')).to_have_text('그림 1개를 지금 다시 봐요.')
+    assert page.evaluate("GradedVocab.dueCount(studyCloudLocal.snapshot().profiles[0],'ko')")==1
     ctx.close()
 
     # A timestamp has the learner's local calendar/clock, including DST changes.
@@ -248,6 +267,133 @@ def n1_interruption(browser,base):
     print("N1_INTERRUPTION_OK teach 2/5, review only 趣旨, reload, しゅし, resume same word 2/5, one grade")
 
 
+def completed_level(browser,base,output=None):
+    """One fresh word remains. Finish, play other words, then come back when it is due."""
+    for lang,level,count in [("ko",0,3),("ja",4,5),("en",12,5)]:
+        ctx=browser.new_context(viewport={"width":320,"height":568},timezone_id="Asia/Seoul",
+                                reduced_motion="reduce",service_workers="block",is_mobile=True,has_touch=True)
+        try:
+            page=ctx.new_page()
+            page.on("dialog",lambda dialog:dialog.accept())
+            errors=[]
+            page.on("pageerror",lambda error:errors.append(str(error)))
+            now=datetime(2026,12,21,0,12,tzinfo=timezone.utc)
+            page.clock.set_fixed_time(now)
+            page.goto(base+"?lang="+lang+"#graded",wait_until="domcontentloaded",timeout=45000)
+            loc=page.locator
+            expect(loc("#graded-level")).to_be_visible(timeout=20000)
+            if level:
+                loc("#graded-level").select_option(str(level))
+                wait_until(page,"([l,n])=>studyCloudLocal.snapshot().profiles[0].gradedVocab?.levels?.[l]===n",
+                           arg=[lang,level])
+            result=page.evaluate("""async ([lang,level])=>{
+              const s=studyCloudLocal.snapshot(),p=s.profiles[0],a=GradedVocab,now=Date.now();
+              a.select(p,lang,level);
+              p.gradedVocab.readAloud=false;
+              await a.loadLevel(lang,level,p);
+              const deck=a.deck(lang,level);
+              for(const e of deck.slice(0,-1))p.gradedVocab.cards[e.id]=[2,now+172800000];
+              a.start(p,lang,now);
+              const r=a.current(p,lang);
+              if(r.size!==1 || r.phase!=="teach")throw Error("One word expected");
+              if(!(await studyCloudLocal.restore(s)).ok)throw Error("Last word fixture");
+              return {n:deck.length,id:r.queue[0]};
+            }""",[lang,level])
+            page.reload(wait_until="domcontentloaded")
+            expect(loc(".graded-phase-teach")).to_be_visible(timeout=20000)
+            loc("[data-graded=next]").tap()
+            expect(loc(".graded-phase-ask")).to_be_visible()
+            answer=loc(f'[data-graded="answer"][data-value="{result["id"]}"]')
+            if lang=="ko":loc(".young-replay").tap()
+            expect(answer).to_be_enabled(timeout=20000)
+            answer.tap()
+            expect(loc(".graded-feedback")).to_be_visible()
+            loc("[data-graded=next]").tap()
+            expect(loc(".vocab-result")).to_be_visible(timeout=20000)
+            expect(loc(".vocab-result h2")).to_have_text("한 번에 찾았어요!" if lang=="ko" else "한 번에 맞혔어요!")
+            expect(loc(".vocab-result")).to_contain_text(f'{result["n"]}개를 다 봤어요')
+            expect(loc(".graded-exits [data-graded=start]")).to_have_count(0)
+            extra=loc(".graded-exits [data-more-words]")
+            board=loc("dialog.recall-game[open]")
+            current=board.locator("[data-recall-id]")
+            def save(name):
+                if output:
+                    page.evaluate("document.fonts.ready")
+                    if name=="home":
+                        page.evaluate("""async ()=>{
+                          const el=document.querySelector("[data-postcard] .postal-art");
+                          if(!el)throw Error("No postcard on study desk");
+                          const url=getComputedStyle(el,'::before').backgroundImage.match(/url\\("([^"]+)"\\)/);
+                          if(!url)throw Error("Postcard art not found");
+                          const img=new Image();
+                          img.src=url[1];
+                          await img.decode();
+                        }""")
+                    page.screenshot(path=output/f"{lang}-complete-{name}.png",animations="disabled")
+            def score():
+                return page.evaluate("""()=>{
+                  const p=studyCloudLocal.snapshot().profiles[0];
+                  return [p.gradedVocab,p.answered,p.correct,p.xp,p.days];
+                }""")
+            before=score()
+            assert before[1:3]==[1,1] and before[4]==["2026-12-21"]
+            save("result")
+            extra.tap()
+            seen={result["id"]}
+            for n in range(count):
+                task=current.get_attribute("data-recall-id")
+                assert task not in seen and task in before[0]["cards"],task
+                seen.add(task)
+                entry=page.evaluate("id=>GradedVocab.getEntry(id)",task)
+                assert entry["band"]==lang+str(level)
+                if n==0:
+                    assert board.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+                    save("play")
+                if lang=="ko":
+                    expect(board.locator(".shadow-question")).to_be_visible()
+                    button=board.locator("[data-picture-id]")
+                    pos=button.evaluate_all("(bs,id)=>bs.findIndex(b=>b.dataset.pictureId===id)",task)
+                    assert pos>=0
+                    button.nth(pos).tap()
+                else:
+                    if board.locator("[data-piece]").count():board.locator("[data-switch]").tap()
+                    board.locator("input").fill(entry.get("reading") or entry["term"])
+                    board.locator("form button").tap()
+                board.locator("[data-recall-next]").tap()
+            save("end")
+            board.locator("[data-recall-continue]").tap()
+            wait_until(page,"ids=>!ids.includes(document.querySelector('dialog[open] [data-recall-id]')?.dataset.recallId || '')",
+                       arg=["",*seen])
+            board.locator("[data-recall-close]").tap()
+            expect(board).to_have_count(0)
+            expect(extra).to_be_focused()
+            assert score()==before
+            loc(".graded-exits [data-go=lobby]").tap()
+            button=loc("#trial-round .primary")
+            expect(loc("#lobby-title")).to_contain_text(f'{result["n"]}개를 다 봤어요')
+            expect(button).to_be_in_viewport(ratio=1)
+            save("home")
+            page.reload(wait_until="domcontentloaded")
+            expect(button).to_be_enabled(timeout=20000)
+            button.tap()
+            expect(current).to_be_visible(timeout=20000)
+            assert current.get_attribute("data-recall-id")!=result["id"]
+            board.locator("[data-recall-close]").tap()
+            expect(board).to_have_count(0)
+            expect(button).to_be_focused()
+            assert score()==before
+            page.clock.set_fixed_time(now+timedelta(days=1))
+            page.reload(wait_until="domcontentloaded")
+            expect(button).to_contain_text("복습 한 판 시작",timeout=20000)
+            button.tap()
+            expect(loc(".graded-phase-ask")).to_be_visible(timeout=20000)
+            assert score()[0]["runs"][lang+str(level)]["queue"]==[result["id"]]
+            assert not errors,errors
+            print("LEVEL_RETURN_OK",lang,level,"bonus from result and home, fresh set, unchanged record, due word")
+        finally:
+            ctx.close()
+
+
 def daily_mix(browser,base,output=None):
     # Two completed days, correct only on retries. Start today through the
     # main invitation, then interrupt it for a review-only session.
@@ -290,6 +436,9 @@ def daily_mix(browser,base,output=None):
               const expected=a.deck(lang,level).slice(0,a.batchSize(p,lang)+1).map(e=>e.id);
               for(let d=2;d;d--){
                 const t=Date.now()-d*86400000;
+                // This fixture bypasses the UI when setting up two completed
+                // sessions. Show those two study days in the gallery, too.
+                p.days.push(new Date(t).toISOString().slice(0,10));
                 PictureCards.start(p,lang,t);
                 for(let step=0;step<20;step++){
                   const m=PictureCards.model(p,lang,t);
@@ -314,6 +463,9 @@ def daily_mix(browser,base,output=None):
             page.reload(wait_until="domcontentloaded")
             label=f"복습 {size-1} · 새 "+("낱말" if lang=="ko" else "단어")+" 1"
             expect(loc(".graded-exits .primary")).to_contain_text(label)
+            only=loc('.round-return[data-graded=review-level]')
+            expect(only).to_have_text(("새 그림 없이 " if lang=="ko" else "새 단어 없이 ")+f"{size}개 복습하기")
+            assert only.evaluate("b=>b.getBoundingClientRect().height>=44 && b.scrollWidth<=b.clientWidth+1")
             expect(loc("#graded-level")).to_have_value(str(level))
             shot("result")
             if lang=="ko":
@@ -355,6 +507,18 @@ def daily_mix(browser,base,output=None):
                 loc(".prior-round > summary").tap()
                 expect(loc(".picture-replay button").first).to_be_visible()
                 loc(".prior-round > summary").tap()
+            # The ordinary action keeps one new word. The other action must
+            # stay in this same level, begin with no preview and write no answer.
+            ready=page.evaluate("studyCloudLocal.snapshot()")
+            only.tap()
+            expect(loc(".graded-step")).to_contain_text(f"떠올리기 1 / {size}")
+            separate=page.evaluate("studyCloudLocal.snapshot().profiles[0].gradedVocab")
+            preview=separate["runs"][lang+str(level)]
+            assert preview["fresh"]==[] and preview["queue"]==data["expected"][:size]
+            assert separate["cards"]==data["cards"]
+            assert page.evaluate("async s=>(await studyCloudLocal.restore(s)).ok",ready)
+            page.reload(wait_until="domcontentloaded")
+            expect(only).to_be_visible(timeout=20000)
             loc(".wordmark").tap()
             invite=loc("#trial-round [type=submit]")
             expect(invite).to_contain_text(label)
@@ -371,6 +535,7 @@ def daily_mix(browser,base,output=None):
                 return page.evaluate("studyCloudLocal.snapshot().profiles[0].gradedVocab")
             sid=lang+str(level)
             expect(loc("#lobby-title")).to_contain_text(f"헷갈렸던 {size-1}개")
+            expect(loc(".journal-goal .study-week")).to_contain_text("2 / 3일")
             if lang=="ja":
                 assert page.evaluate("studyCloudLocal.snapshot().profiles[0].wordPrefs.level===4")
                 expect(loc(".activity-shelf")).not_to_contain_text("N5")
@@ -441,5 +606,6 @@ if __name__=='__main__':
                     verify(browser,base)
                 n1_interruption(browser,target)
             daily_mix(browser,target,args.output)
+            completed_level(browser,target,args.output)
         finally:
             browser.close()

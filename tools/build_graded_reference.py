@@ -139,6 +139,20 @@ def apply_examples(bands, source):
         row[7] = ""  # The original dictionary gloss may describe a different sense.
 
 
+def apply_korean_usage(bands, source):
+    """Keep the prompt independent of its target. Only the example names it."""
+    by_term = {row[0]: row for band in bands for row in band}
+    seen = set()
+    for line in source.read_text(encoding="utf-8").splitlines():
+        term, meaning, example, gloss = line.split("\t")
+        if (term in seen or term not in by_term or term in meaning or term not in example
+                or not meaning or not gloss or len(example) > 125):
+            raise ValueError(f"Invalid Korean prompt in {source.name}: {term}")
+        seen.add(term)
+        row = by_term[term]
+        row[1], row[3], row[6] = meaning, example, gloss
+
+
 def main():
     CACHE.mkdir(parents=True,exist_ok=True)
     cefr = english_levels()
@@ -161,6 +175,7 @@ def main():
             bands[level].append(row)
         result[lang]=bands
         print(lang,[len(group) for group in bands],flush=True)
+    apply_korean_usage(result["ko"], ROOT / "tools/data/graded-ko-usage.tsv")
     apply_examples(result["en"], ROOT / "tools/data/graded-en-usage.tsv")
     apply_examples(result["ja"], ROOT / "tools/data/graded-ref-ja-usage.tsv")
     for lang,bands in result.items():

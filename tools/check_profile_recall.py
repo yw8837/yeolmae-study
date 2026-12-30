@@ -1,4 +1,5 @@
 """Exercise two disposable devices with a local provider. No live sign-in."""
+import argparse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import subprocess
@@ -213,13 +214,84 @@ def check(browser, url):
     print("ACCOUNT_WORD_ROUND_RESTORED_OK pin, first results, hint, draft and next-day order on a second device")
 
 
+def check_all_grades(browser, url):
+    """A single local learner, with history for every selectable level and no course answers."""
+    assert url.startswith("http://127.0.0.1:")
+    start = datetime(2026, 12, 27, 1, tzinfo=timezone.utc)
+    page = device(browser, url, start)
+    choose_language(page, "ja")
+    page.set_default_timeout(25000)
+    levels, terms = page.evaluate("""async ()=>{
+        const s=studyCloudLocal.snapshot(),p=s.profiles[0],a=GradedVocab;
+        if(s.profiles.length!==1 || studyCloudLocal.ownerKey())throw Error("Local guest required");
+        const v={version:1,levels:{ko:0,en:0,ja:4},runs:{},cards:{},memory:{}};
+        let i=0, levels=0, seed=642843;
+        const value=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+        for(const lang of ["ko","en","ja"]){
+          await a.load(lang);
+          for(const level of a.labels[lang].keys()){
+            levels++;
+            for(const {id} of a.deck(lang,level)){
+              if(Object.hasOwn(v.cards,id))throw Error("Duplicate in "+lang+level);
+              const last=Date.now()-Math.floor(value()*20*86400000);
+              const reps=3+Math.floor(value()*16), lapses=Math.floor(value()*3);
+              v.cards[id]=[1+i%3,last+(1+Math.floor(value()*27))*86400000];
+              v.memory[id]=[last,+(0.15+value()*16).toFixed(6),+(1+value()*8).toFixed(6),reps,lapses,i%2];
+              i++;
+            }
+          }
+        }
+        if(!a.valid(v))throw Error("Invalid history");
+        p.gradedVocab=v;
+        if(!(await studyCloudLocal.restore(s)).ok)throw Error("Local save failed");
+        return [levels,i];
+    }""")
+    key = "studyCloudLocal.snapshot().profiles[0].gradedVocab"
+    assert levels == 33 and terms == page.evaluate(f"Object.keys({key}.memory).length")
+    serialized = f"JSON.stringify({key})"
+    expected = page.evaluate(serialized)
+    page.reload()
+    expect(page.locator(".lobby-login")).to_be_visible(timeout=20000)
+    login(page)
+    assert page.evaluate(serialized) == expected
+    with page.expect_response(lambda r: r.url == url+"api/progress" and r.request.method == "PUT") as saved:
+        page.locator('[data-account="save"]').tap()
+    expect(page.locator("study-account [role=status]")).to_have_text("진도를 계정에 저장했어요.", timeout=25000)
+    request = int(saved.value.headers["x-test-request-bytes"])
+    stored = int(saved.value.headers["x-test-stored-bytes"])
+    assert 0 < stored <= 1900000 and stored < request <= 8*1024*1024
+    page.context.close()
+
+    page = device(browser, url, start+timedelta(days=1))
+    page.set_default_timeout(25000)
+    login(page)
+    page.locator('[data-account="restore"]').tap()
+    expect(page.locator("study-account [role=status]")).to_have_text("계정의 진도를 불러왔어요.", timeout=25000)
+    page.reload()
+    expect(page.locator(".account-study")).to_contain_text("일본어", timeout=25000)
+    assert page.evaluate(serialized) == expected, "A card or review date changed during transfer"
+    page.locator(".wordmark").tap()
+    page.locator("#trial-round .primary").tap()
+    expect(page.locator(".graded-phase-ask")).to_be_visible(timeout=25000)
+    assert page.evaluate(key+".runs.ja4.size") == 5
+    page.context.close()
+    print("ACCOUNT_ALL_GRADES_OK", levels, "levels", terms, "words",
+          request, "request bytes", stored, "gzip bytes in SQLite, N1 reopened")
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--all-grades", action="store_true", help="Store and restore every level in two fresh sessions")
+    full = parser.parse_args().all_grades
     with serving() as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
-        with subprocess.Popen(["node", "tests/account-worker.mjs", "--browser", base], cwd=ROOT,
-                              stdout=subprocess.PIPE, text=True) as server:
+        cmd = ["node", "tests/account-worker.mjs", "--browser", base]
+        if full:
+            cmd.append("--measure")
+        with subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, text=True) as server:
             try:
-                check(browser, f"http://127.0.0.1:{int(server.stdout.readline())}/")
+                run = check_all_grades if full else check
+                run(browser, f"http://127.0.0.1:{int(server.stdout.readline())}/")
             finally:
                 server.terminate()
                 browser.close()

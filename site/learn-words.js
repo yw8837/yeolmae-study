@@ -1019,7 +1019,14 @@ window.MALSSI_WORD_INTEGRITY="sha256-a2GlDd716QUbBf49sUJJbkce0rgz51QcnH2GdPNCwBI
       ${extra}
     </div>`;
   }
-  window.JapaneseAnswers=Object.freeze({others,alternatives,cue,example,contrast,sounds,controls});
+  function playReading(e,comparison,button,actions) {
+    const index=Number(button.dataset.readingIndex);
+    if(!Number.isInteger(index) || index<0 || !button.isConnected)return;
+    const text=sounds(e,comparison)[index];
+    if(!text || text!==button.querySelector("[lang=ja]")?.textContent)return;
+    return window.WordSounds.play(actions,{lang:"ja",term:e.term,reading:text},{button});
+  }
+  window.JapaneseAnswers=Object.freeze({others,alternatives,cue,example,contrast,sounds,controls,playReading});
 })();
 ;
 /* kana-input.js */

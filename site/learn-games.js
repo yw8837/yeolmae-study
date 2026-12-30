@@ -1213,15 +1213,22 @@ window.RecallScenes.ja = [
   }
   // Without a player there is no listening evidence. Offer the visual task immediately.
   const noPlayback=(_term,failed)=>failed();
-  function bind(root,vm,{esc,icon,speak,playPictureWord=noPlayback,stopYoungAudio,ids,next,child,early=false,round,refresh}) {
-    const launch=root.querySelector("[data-recall]");
+  function bind(root,vm,{esc,icon,speak,playPictureWord=noPlayback,stopYoungAudio,ids,next,child,early=false,round,refresh,more}) {
+    const launch=more || root.querySelector("[data-recall]");
     if(!launch) return;
-    const lang=vm.studyLang;
-    const shadowBoard=child && launch.hasAttribute("data-shadow");
+    const lang=vm.studyLang, readings=lang==="ja"?window.JapaneseAnswers:null;
+    const shadowBoard=child && (!!more || launch.hasAttribute("data-shadow"));
     // A first-reader round has three pictures, even with a long learning history.
-    const allowed=new Set(window.Harvest.practiceIds(vm.profile,lang,round,shadowBoard?3:5));
-    const all=[...new Set(ids)].filter(id=>allowed.has(id)).map(id=>window.GradedVocab.getEntry(id)).filter(Boolean);
-    if(all.length<2) {launch.remove();return;}
+    let all;
+    if(more) {
+      all=window.GradedVocab.moreWords(vm.profile,lang);
+      if(all.length<2)return false;
+      next=more;
+    } else {
+      const allowed=new Set(window.Harvest.practiceIds(vm.profile,lang,round,shadowBoard?3:5));
+      all=[...new Set(ids)].filter(id=>allowed.has(id)).map(id=>window.GradedVocab.getEntry(id)).filter(Boolean);
+      if(all.length<2) {launch.remove();return;}
+    }
     const picture=child && all.every(card=>card.picture);
     // The result already offers a listening quiz. This board works by
     // shape alone. Hearing a label here never counts as a listening test.
@@ -1279,9 +1286,25 @@ window.RecallScenes.ja = [
     const title=()=>`<header><h2 id="recall-title">${gameName}</h2>${progress()}<button aria-label="닫기" data-recall-close>${icon("close")}</button></header>`;
     const listen=()=>`<button type="button" data-recall-audio>${icon("sound")} ${picture?"이름 듣기":phase==="ask"?"소리 힌트":"발음 듣기"}</button>`;
     const action=(op,label,style="primary")=>`<button type="button" class="button ${style}" data-recall-${op}>${label}</button>`;
-    const clue=card=>shadow?
-      `<h3>그림자의 짝은?</h3><div class="shadow-question" aria-hidden="true">${artwork(card)}</div>`:picture?'<h3>어떤 그림일까요?</h3>':
-      `<h3>${lang==="ja" && card.reading && card.reading!==card.term?'<span lang="ja">'+esc(card.term)+'</span>':""}${esc(card.meaning)}</h3>`;
+    function clue(card,variants,expanded) {
+      if(shadow)return `<h3>그림자의 짝은?</h3><div class="shadow-question" aria-hidden="true">${artwork(card)}</div>`;
+      if(picture)return '<h3>어떤 그림일까요?</h3>';
+      const term=lang==="ja" && card.reading && card.reading!==card.term?`<span lang="ja">${esc(card.term)}</span>`:"";
+      const learningKorean=card.id.startsWith("learn-ko/") && card.gloss;
+      const full=readings?.cue(card) || card.meaning;
+      const hint=learningKorean?card.gloss:full;
+      // Explanations from the reference dictionary can exceed four lines.
+      // Leave similar clues distinct even when their leading words match.
+      const head=hint.split(" · ")[0];
+      const canFold=card.definition && hint===card.meaning && hint.length>26 && head!==hint &&
+        !all.some(e=>e!==card && e.meaning.split(" · ")[0]===head);
+      const text=canFold?head:hint;
+      const detail=learningKorean?full:canFold?hint.slice(head.length+3):"";
+      return `<div class="recall-clue">
+        <h3${learningKorean?' lang="en"':""}>${term}${esc(text)}</h3>
+        ${detail?`<details${expanded?" open":""}><summary>${learningKorean?"한국어 뜻":"뜻풀이"}</summary><p>${esc(detail)}</p></details>`:""}
+        ${variants?`<p class="jp-allowed">${variants}</p>`:""}</div>`;
+    }
     function start(list,retry=false) {
       stop();
       queue=shuffle(list);
@@ -1301,7 +1324,7 @@ window.RecallScenes.ja = [
       positions.set(card,row.indexOf(card));
       return row.map(item=>`<button data-picture-id="${esc(item.id)}" aria-label="${esc(item.term)}">${artwork(item)}</button>`).join("");
     }
-    function ask() {
+    function ask(expanded=false) {
       stop();heard=false;
       const card=queue[pos];
       phase="ask";
@@ -1309,18 +1332,19 @@ window.RecallScenes.ja = [
       cursor=0;
       ({parts,pool}=tiles(target(card),all,lang));
       const choices=picture?pictureOptions(card):"";
+      const alternatives=readings?.alternatives(card), variants=mode==="write" && alternatives;
       game.innerHTML=title()+`<section class="recall-stage" data-recall-id="${esc(card.id)}">
         <p class="recall-count">${pos+1} / ${queue.length} · ${shadow?"같은 모양을 찾아요":picture?"그림 찾기":mode==="write"?(lang==="ja"?"가나로 써 보세요":"보기 없이 직접 써 보세요"):lang==="ja"?"읽는 순서대로 눌러요":target(card).includes(" ")?"순서대로 이어 보세요":"글자를 순서대로 눌러요"}</p>
-        ${clue(card)}
+        ${clue(card,variants,expanded)}
         ${picture?`<div class="recall-picture-tools"><div class="recall-picture-cue" tabindex="-1" hidden></div>${listen()}<button type="button" data-recall-picture-hint>${icon("picture")} ${shadow?"색깔 힌트":"그림 힌트"}</button></div><div class="recall-pictures">${choices}</div>`:
-        `<div class="recall-slots" lang="${lang}">${parts.map(()=>"<b></b>").join("")}</div>
+        `<div class="recall-slots" lang="${lang}"${variants?" hidden":""}>${parts.map(()=>"<b></b>").join("")}</div>
         ${mode==="write"?`<form class="recall-form"><input aria-label="${lang==="ja"?"가나 읽기":"단어"} 입력" lang="${lang}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="160" required>
           <button class="button primary">확인</button></form>`:
           `<div class="recall-tiles" lang="${lang}">${pool.map((v,i)=>`<button type="button" data-piece="${i}">${esc(v)}</button>`).join("")}</div>`}`}
         <p role="status"></p>
-        ${picture?"":`<footer><button data-hint>${icon("leaf")} 힌트</button>${lang==="ja"?listen():""}<button data-switch>${mode==="write"?"글자 보기":"보기 없이 쓰기"}</button></footer>`}
+        ${picture?"":`<footer><button data-hint>${icon("leaf")} 힌트</button>${listen()}<button data-switch>${mode==="write"?"글자 보기":alternatives?"다른 읽기로 쓰기":"보기 없이 쓰기"}</button></footer>`}
         ${pos===0 && !cursor && mode==="tiles" && queue.length===all.length && scene?scene.launch():""}
-        </section>${picture || lang==="ja"?credit:""}`;
+        </section>${credit}`;
       game.scrollTop=0;
       if(picture && !shadow && vm.profile.gradedVocab?.readAloud!==false) sound(card);
       focus(picture?"[data-recall-audio]":mode==="write"?"input":"[data-piece]");
@@ -1328,12 +1352,13 @@ window.RecallScenes.ja = [
         event.preventDefault();
         const value=find("input").value.trim();
         if(!value || phase!=="ask") return;
-        const clean=s=>{
-          const normalized=s.normalize("NFKC").toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ");
-          return lang==="ja"?normalized.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)):normalized;
-        };
-        if(clean(value)===clean(target(card))) solve();
-        else {mark();message("한 번 더 써 보세요. 힌트로 앞 글자를 볼 수 있어요.");focus("input");}
+        const skill=readings && card.reading?"reading":"term";
+        if(window.GradedVocab.accepts(card,lang,skill,value))return solve();
+        mark();
+        const other=readings?.contrast(card,value);
+        message(other?`${other.entered} · ${other.other}\n‘${other.meaning}’에 맞게 다시 읽어 보세요.`:
+          window.GradedVocab.writingHint(card,lang,value) || "한 번 더 써 보세요. 힌트로 앞 글자를 볼 수 있어요.");
+        focus("input");
       });
     }
     function mark() {
@@ -1343,7 +1368,7 @@ window.RecallScenes.ja = [
     function pictureHint(failed=false) {
       if(!picture || phase!=="ask") return;
       stop();
-      const card=queue[pos];helped.add(card);combo=0;
+      const card=queue[pos];useHint();
       const cue=find(".recall-picture-cue");
       find(".shadow-question")?.remove();
       cue.hidden=false;
@@ -1355,12 +1380,34 @@ window.RecallScenes.ja = [
       if(moveFocus) focus(".recall-picture-cue");
       message(failed?"소리가 안 나요. 그림으로 놀아요.":"");
     }
+    function useHint(){
+      helped.add(queue[pos]);
+      combo=0;
+    }
+    function playHint(button){
+      const card=queue[pos],token=audioToken;
+      const active=()=>token===audioToken && game.open && phase==="ask" && button.isConnected && queue[pos]===card;
+      let heardHint=false;
+      function usedSound(){
+        if(!active() || heardHint)return;
+        heardHint=true;
+        useHint();
+        message("읽는 소리를 듣고 맞혀 보세요.");
+      }
+      // Some device voices deliver only the end event. A rejected play
+      // or switching to typing before it starts must not break the combo.
+      window.WordSounds.play({speak},{...card,lang},{button,started:usedSound,ended:usedSound,failed(){
+        if(active())message("소리를 재생하지 못했어요. 힌트를 누르면 글자를 볼 수 있어요.");
+      }});
+    }
     function hint(){
-      mark();
+      useHint();
       if(mode==="write"){
         cursor=Math.min(parts.length,cursor+1);
         const prefix=parts.slice(0,cursor).join("");
-        find(".recall-slots").querySelectorAll("b")[cursor-1].textContent=parts[cursor-1];
+        const slots=find(".recall-slots");
+        slots.hidden=false;
+        slots.querySelectorAll("b")[cursor-1].textContent=parts[cursor-1];
         message("여기까지 써 볼까요? "+prefix);
         focus("input");
       } else {
@@ -1404,16 +1451,31 @@ window.RecallScenes.ja = [
       const card=queue[pos], clean=!missed.has(card) && !helped.has(card);
       if(clean) best=Math.max(best,++combo);
       const label=shadow && clean?"그림자의 짝을 찾았어요!":picture && helped.has(card)?"같은 그림을 찾았어요!":!clean?"끝까지 맞혔어요!":combo>1?combo+"개 연속으로 맞혔어요!":"맞혔어요!";
+      const listenChoices=readings?.controls(card,null,esc,icon);
       const nextLabel=pos+1===queue.length?"결과 보기":picture?"다음 그림":"다음 단어";
       game.innerHTML=title()+`<section class="recall-solved">
-        <p role="status">${label}</p>
+        ${picture?"":'<div class="recall-main">'}<p role="status">${label}</p>
         ${picture?`<div class="recall-icon${shadow?" shadow-reveal":""}">${artwork(card)}</div>`:""}
         <h3 lang="${lang}">${esc(card.term)}</h3>
-        ${card.reading && card.term!==card.reading?`<p lang="ja">${esc(card.reading)}</p>`:""}
-        <p>${esc(card.meaning)}</p>${listen()}${action("next",nextLabel)}</section>${credit}`;
+        ${window.Spelling?.ipa(card.term,lang,false,card.meaning) || ""}
+        ${!listenChoices && card.reading && card.term!==card.reading?`<p lang="ja">${esc(card.reading)}</p>`:""}
+        <p>${esc(card.meaning)}</p>${picture?"":'</div><div class="recall-actions">'}
+        ${listenChoices?`<p class="jp-allowed">${readings.alternatives(card)}</p>${listenChoices}`:listen()}${action("next",nextLabel)}${picture?"":"</div>"}</section>${credit}`;
       game.scrollTop=0;
       if(shadow && !heard && vm.profile.gradedVocab?.readAloud!==false) sound(card);
       focus("[data-recall-next]");
+    }
+    // Showing a hint is a different event from giving a wrong answer.
+    // In picture mode, matching a visual cue remains a separate activity.
+    function retryWords(includeHints=false){
+      return queue.filter(card=>missed.has(card) ||
+        (!picture && (!missed.size || includeHints) && helped.has(card)));
+    }
+    function retryLabel(includeHints=false){
+      const n=retryWords(includeHints).length;
+      if(picture)return `헷갈린 ${n}개만 다시`;
+      if(!missed.size)return `힌트로 푼 ${n}개 다시`;
+      return includeHints?`선택한 ${n}개 다시`:`틀린 ${n}개만 다시`;
     }
     function finish(){
       phase="done";
@@ -1422,20 +1484,30 @@ window.RecallScenes.ja = [
       const compare=!picture && lastScore!==undefined && num>lastScore?`지난 판보다 ${num-lastScore}개 더 맞혔어요.`:
         best>=2?`최고 연속 정답 ${best}개`:"";
       lastScore=num;
-      const detail=missed.size?[...missed].map(e=>esc(e.term)).join(" · "):"";
-      const bonus=scene && !missed.size && !scene.played;
-      game.innerHTML=title()+`<section data-recall-summary>
+      const review=retryWords(), withHints=retryWords(true);
+      const extra=withHints.length-review.length;
+      const detail=review.map(e=>esc(e.term)).join(" · ");
+      const bonus=scene && !review.length && !scene.played;
+      game.innerHTML=title()+`<section data-recall-summary><div class="recall-main">
         <div class="recall-trophy">${fruit(true)}</div>
-        <h3 tabindex="-1">${shadow?"그림자를 다 찾았어요!":matched?"그림 찾기를 마쳤어요!":!num?"끝까지 풀었어요!":missed.size?`${queue.length}개 중 ${num}개를 한 번에!`:"모두 한 번에 맞혔어요!"}</h3>
+        <h3 tabindex="-1">${shadow?"그림자를 다 찾았어요!":matched?"그림 찾기를 마쳤어요!":!num?"끝까지 풀었어요!":review.length?`${queue.length}개 중 ${num}개를 한 번에!`:"모두 한 번에 맞혔어요!"}</h3>
         ${shadow?`<p class="recall-picture-result">한 번에 찾은 그림 ${num}개${matched?` · 힌트로 찾은 그림 ${matched}개`:""}</p>`:
           matched?`<p class="recall-picture-result">${num?`소리를 듣고 한 번에 찾은 그림 ${num}개<br>그림을 보고 짝지은 그림 ${matched}개`:`그림을 보고 ${matched}개를 짝지었어요.`}</p>`:""}
         ${compare?`<p>${compare}</p>`:""}
-        ${missed.size?`<p class="again-list">${detail}</p>${action("retry",`헷갈린 ${missed.size}개만 다시`)}`:""}
+        ${review.length?`<p class="again-list" lang="${lang}">${detail}</p>`:""}
+        ${extra?`<label class="add-helped"><input type="checkbox" data-recall-include>힌트로 푼 ${extra}개도 함께</label>`:""}
+        </div><div class="recall-actions">
+        ${review.length?action("retry",retryLabel()):""}
         ${bonus?scene.launch(true):""}
-        ${next?action("continue",early?"이어서 배우기":"다음 한 판",missed.size || bonus?"secondary":"primary"):""}
-        ${action("again",picture?"섞어서 한 번 더":mode==="write"?"글자로 다시 조립하기":"보기 없이 도전",next || missed.size || bonus?"scene-back":"primary")}
-        <small>연습 결과는 학습 점수에 더하지 않아요.</small></section>`;
+        ${next?action("continue",early?"이어서 배우기":more?`다른 ${all.length}개로 한 판 더`:"다음 한 판",review.length || bonus?"secondary":"primary"):""}
+        ${action("again",picture?"섞어서 한 번 더":mode==="write"?"글자로 다시 조립하기":"보기 없이 도전",next || review.length || bonus?"scene-back":"primary")}
+        <small>연습 결과는 학습 점수에 더하지 않아요.</small></div></section>`;
       game.scrollTop=0;
+      const toggle=find("[data-recall-include]");
+      if(toggle)toggle.onchange=()=>{
+        find(".again-list").textContent=retryWords(toggle.checked).map(e=>e.term).join(" · ");
+        find("[data-recall-retry]").textContent=retryLabel(toggle.checked);
+      };
       focus("h3");
     }
     function close(advance){
@@ -1458,13 +1530,15 @@ window.RecallScenes.ja = [
         }
         return;
       }
+      if(b.hasAttribute("data-reading-index")){
+        event.stopPropagation();
+        if(phase==="solved")readings?.playReading(queue[pos],null,b,{speak});
+        return;
+      }
       if(b.hasAttribute("data-recall-picture-hint")) return pictureHint();
       if(b.hasAttribute("data-recall-audio")){
-        if(shadow && phase==="ask"){helped.add(queue[pos]);combo=0;}
-        if(!picture && phase==="ask"){
-          mark();
-          message("읽는 소리를 듣고 맞혀 보세요.");
-        }
+        if(shadow && phase==="ask")useHint();
+        if(!picture && phase==="ask")return playHint(b);
         return sound(queue[pos]);
       }
       if(phase==="done"){
@@ -1472,7 +1546,7 @@ window.RecallScenes.ja = [
           if(!picture) mode=mode==="write"?"tiles":"write";
           if(!picture || queue.length!==all.length) lastScore=undefined;
           start(all);
-        } else if(b.hasAttribute("data-recall-retry")) start([...missed],true);
+        } else if(b.hasAttribute("data-recall-retry")) start(retryWords(find("[data-recall-include]")?.checked),true);
         else if(b.hasAttribute("data-recall-continue")) close(true);
       } else if(phase==="solved" && b.hasAttribute("data-recall-next")){
         stop();
@@ -1482,11 +1556,11 @@ window.RecallScenes.ja = [
         else if(b.hasAttribute("data-hint")) hint();
         else if(b.hasAttribute("data-switch")){
           mode=mode==="tiles"?"write":"tiles";
-          ask();
+          ask(!!find(".recall-clue details[open]"));
         }
       }
     });
-    const invite=root.querySelector("[data-followup]");
+    const invite=more?null:root.querySelector("[data-followup]");
     let opener=launch;
     const available=()=>window.GradedVocab.followupScenes(lang,round,Date.now(),vm.profile.gradedVocab.cards);
     const offers=invite && scene && available();
@@ -1528,7 +1602,7 @@ window.RecallScenes.ja = [
       if(opener.isConnected) opener.focus({preventScroll:true});
     };
     game.oncancel=stop;
-    launch.onclick=()=>{
+    function openBoard(){
       if(game.open) return;
       opener=launch;
       positions.clear();
@@ -1537,7 +1611,9 @@ window.RecallScenes.ja = [
       mode="tiles";lastScore=undefined;
       game.showModal();
       start(all);
-    };
+    }
+    if(more){openBoard();return true;}
+    launch.onclick=openBoard;
   }
   window.RecallPlay={bind,launchLabel,tiles};
 })();

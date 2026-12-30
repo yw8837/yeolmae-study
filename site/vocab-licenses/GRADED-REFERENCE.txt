@@ -25,3 +25,4 @@ https://creativecommons.org/licenses/by-sa/4.0/
 tools/build_graded_reference.py
 site/graded-ref-ko.js, site/graded-ref-en.js, site/graded-ref-ja.js
 학습 문맥에 맞춰 뜻을 다듬고 직접 작성한 예문과 해석을 추가한 항목은 tools/data/graded-en-usage.tsv와 tools/data/graded-ref-ja-usage.tsv에 기록합니다.
+한국어 뜻풀이에 정답이 나오거나 영어 풀이가 없는 항목은 tools/data/graded-ko-usage.tsv에 별도로 작성한 뜻풀이, 예문, 영어 풀이를 적용합니다.

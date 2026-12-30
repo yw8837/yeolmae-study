@@ -328,6 +328,8 @@ SOFTWARE.
   function trialLabel(profile,lang,planned) {
     const data=profile.gradedVocab, level=window.GradedVocab.levelFor(profile,lang);
     const run=data?.runs[lang+level];
+    if(window.GradedVocab.caughtUp(profile,lang))
+      return lang==="ko" && level===0?"그림자 찾기":lang==="ja"?"가나 맞추기":"단어 조립";
     if(!run) {
       const size=window.GradedVocab.batchSize(profile,lang);
       return (lang==="ko"?"낱말 ":"단어 ")+size+"개 배우기";
@@ -466,11 +468,15 @@ SOFTWARE.
       } else if(p.gradedVocab?.paused?.[lang+level]) {
         title="복습을 마쳤어요";
         hint="잠시 멈춘 곳부터 이어서 풀어요.";
-      } else if(run) {
+      } else if(run || api.caughtUp(p,lang)) {
         // Count the words this button actually serves, not the whole backlog.
         planned=api.nextBatch(p,lang);
         const {due}=planned;
-        title=due.length?reviewTitle(p,due,unit):firstWords?"다음 그림을 만나 볼까요?":"다음 단어를 만나 볼까요?";
+        const deck=api.deck(lang,level);
+        if(due.length)title=reviewTitle(p,due,unit);
+        else if(deck && !planned.fresh.length)title=`${unit} ${number(deck.length)}개를 다 봤어요`;
+        else if(!deck)title=firstWords?"무슨 그림일까?":`오늘의 ${lang==="ko"?"우리말":name+" 단어"}`;
+        else title=firstWords?"다음 그림을 만나 볼까요?":"다음 단어를 만나 볼까요?";
         if(!due.length && !api.dueCount(p,lang)) {
           const dates=Object.entries(p.gradedVocab.cards).filter(([id])=>id.startsWith(lang+"/") ||
             (lang==="ko" && id.startsWith("learn-ko/"))).map(([,record])=>record[1]);
@@ -488,7 +494,8 @@ SOFTWARE.
     </form>`;
     const resume=mode!=="quiz" && vm.run ? button(esc(vm.course.name)+" 이어서 풀기 "+icon("chevron"),"resume","desk-line lobby-resume"):"";
     const quizHint=graded?trialLabel(p,lang):run?"결과 보기":"자동 채점";
-    const gradedLink=mode==="graded"?"":go(icon("pencil")+"<b>단계별 어휘 퀴즈</b><small>"+quizHint+"</small>"+icon("chevron"),"graded","desk-line");
+    const gradedLink=mode==="graded"?(run?.phase==="done"?
+      go(icon("pencil")+"<b>지난 어휘 결과</b><small>이번 단계</small>"+icon("chevron"),"graded","desk-line"):""):go(icon("pencil")+"<b>단계별 어휘 퀴즈</b><small>"+quizHint+"</small>"+icon("chevron"),"graded","desk-line");
     return {lesson,picker,resume,gradedLink,mode,notebookStart};
   }
   function studyWeek(vm,editable=false) {
@@ -1151,7 +1158,14 @@ SOFTWARE.
     }
     if(["flash","marked"].includes(view)) window.Flash.bind(app,vm,actions,{icon,esc,go,studyWeek,changed,advanceFlash,marked:view==="marked"});
     advanceFlash=false;
+    function moreWords(control) {
+      return window.RecallPlay.bind(app,vm,{esc,icon,speak:actions.speak,
+        playPictureWord:actions.playPictureWord,stopYoungAudio:actions.stopYoungAudio,more:control,
+        child:vm.studyLang==="ko" && window.GradedVocab.levelFor(vm.profile,"ko")===0});
+    }
     if(view==="graded"){
+      const extra=app.querySelector("[data-more-words]");
+      if(extra)extra.onclick=()=>{if(!moreWords(extra))actions.refreshGraded();};
       const settings=app.querySelector(".round-settings");
       if(settings) {
         const auto=app.querySelector('[data-graded="auto"]');
@@ -1237,7 +1251,7 @@ SOFTWARE.
       if(!picker || picker.disabled)return;
       const id=picker.id, desk=id!=="graded-level";
       const panel=desk?picker.form:app.querySelector(".graded-panel");
-      const controls=desk?"#trial-round button":"button[data-graded], #graded-answer button, #graded-input";
+      const controls=desk?"#trial-round button":"button[data-graded], [data-more-words], #graded-answer button, #graded-input";
       const link=desk && panel?.querySelector("a.primary");
       picker.disabled=true;
       panel?.setAttribute("aria-busy","true");
@@ -1534,7 +1548,9 @@ SOFTWARE.
         start.disabled=true;
         // Avoid a flash on cached rounds but acknowledge a slow first download.
         const pending=setTimeout(()=>{if(start.isConnected) label.textContent="단어장을 열고 있어요…";},300);
-        actions.startGuestRound(vm.studyLang).finally(() => {
+        actions.startGuestRound(vm.studyLang).then(extra=>{
+          if(extra && start.isConnected && !moreWords(start))render(view,vm,actions);
+        }).finally(() => {
           clearTimeout(pending);
           if(start.isConnected) {
             label.textContent=original;

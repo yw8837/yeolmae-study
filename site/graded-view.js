@@ -158,7 +158,8 @@
       const win=regained?`<p class="memory-win">지난번에 헷갈린 ${regained}개를 한 번에 맞혔어요.</p>`:
         harvested && !shortRound?`<p class="memory-win">복습에서 기억 열매 ${harvested}개를 모았어요.</p>`:"";
       const first=r.size-r.missed.length;
-      const score=first===r.size?`${r.size}개 모두 한 번에 맞혔어요!`:`첫 시도 ${first} / ${r.size}개 정답`;
+      const perfect=r.size===1?"한 번에 맞혔어요!":`${r.size}개 모두 한 번에 맞혔어요!`;
+      const score=first===r.size?perfect:`첫 시도 ${first} / ${r.size}개 정답`;
       const now=Date.now(), ids=r.queue.slice(0,r.size), cards=p.gradedVocab.cards;
       // A scheduled test should start without showing its answer on the way in.
       const id=r.recalled?.[0];
@@ -169,10 +170,18 @@
       const goal=p.gradedVocab.practiceDays || 3;
       const week=vm.week.filter(d=>d.studied).length;
       const growth=next?`${next[0]-days}일 더 공부하면 ${next[1]}`:`지금까지 ${number(days)}일 공부했어요`;
-      const reminder=reviewNotice(ids,cards,shortRound,now);
-      const follow=reminder?`<p class="round-return">${icon("repeat")}${reminder}</p>`:"";
+      const plan=api.nextBatch(p,lang,now);
+      const reminder=!resume && plan.due.length && stats.due>plan.due.length?
+        `다시 볼 ${shortRound?"그림":"단어"} ${number(stats.due)}개 중 ${plan.due.length}개부터 풀어요.`:
+        reviewNotice(ids,cards,shortRound,now);
+      const reviewOnly=!resume && plan.fresh.length && stats.due>plan.due.length;
+      const reviewLabel=stats.due>perDay?`복습할 ${number(stats.due)}개 중 ${perDay}개만 풀기`:
+        `새 ${shortRound?"그림":"단어"} 없이 ${stats.due}개 복습하기`;
+      const follow=reviewOnly?`<button type="button" class="round-return review-only" data-graded="review-level">
+        ${icon("repeat")}<span>${reviewLabel}</span>${icon("chevron")}</button>`:
+        reminder?`<p class="round-return">${icon("repeat")}${reminder}</p>`:"";
       const nextKind=stats.due>=nextCount?"복습":(stats.due || shortRound)?"다음":"새 단어";
-      const nextLabel=window.gradedMixLabel(api.nextBatch(p,lang,now),lang) || nextKind+" "+nextCount+"개";
+      const nextLabel=window.gradedMixLabel(plan,lang) || nextKind+" "+nextCount+"개";
       const unknown=r.missed.filter(id=>r.errors?.[id]?.pick===null).length;
       const scope=unknown && !shortRound?`<p class="round-scope">‘잘 모르겠어요’를 고른 ${unknown}개는 ‘이번 판 단어’에 있어요.</p>`:"";
       const correction=errors.length?`<details class="round-mistakes"><summary>내 답과 정답 비교 ${icon("chevron")}</summary>${scope}${sheet(errors)}</details>`:"";
@@ -211,7 +220,7 @@
       const matched=shortRound && r.errors?r.missed.filter(id=>!r.errors[id] && !r.recalled?.includes(id)).length:0;
       const showRetry=retry && (!matched || r.recalled?.length);
       const foundAgain=!first && !matched && r.recalled?.length===r.size;
-      const youngScore=foundAgain?(r.size===1?"다시 찾았어요!":"다 찾았어요!") : matched && !first?`${matched<r.size?"처음엔 ":""}그림으로 ${matched}개 찾았어요!`:first===r.size?`${first}개 다 맞혔어요!`:`처음에 ${first}개 맞혔어요`;
+      const youngScore=foundAgain?(r.size===1?"다시 찾았어요!":"다 찾았어요!") : matched && !first?`${matched<r.size?"처음엔 ":""}그림으로 ${matched}개 찾았어요!`:first===r.size?(r.size===1?"한 번에 찾았어요!":`${first}개 다 맞혔어요!`):`처음에 ${first}개 맞혔어요`;
       panel=`<section class="graded-panel vocab-result${shortRound?" young-result":""}">
         <div class="round-celebration">${shortRound?'<span class="buddy buddy-cheer ripe" aria-hidden="true"></span>':portrait(index)}
           <div><h2 data-graded-focus tabindex="-1"${showRetry?' aria-describedby="round-retry"':""}>${shortRound?youngScore:score}</h2>
@@ -224,10 +233,11 @@
           ${!shortRound && games?'<button type="button" class="scene-invite" data-followup hidden></button>':""}
         </div>
         <div class="round-play">${games}${window.StudyMini?.invite(vm,icon,esc,true)||go(icon("chat")+"<span>말하기 여행</span>","trip","trip-invite")}</div>
-        ${!available && !resume?"<p>이 단계의 단어를 모두 연습했어요. 위에서 다른 단계를 고를 수 있어요.</p>":""}
+        ${!available && !resume?`<p>이 단계의 ${shortRound?"낱말":"단어"} ${number(stats.total)}개를 다 봤어요.</p>`:""}
         <footer class="round-bottom"><div class="graded-exits">
-          ${resume?button("풀던 한 판 이어가기","start","primary"):available?button(nextLabel+" "+icon("arrow"),"start","primary"):""}
-          ${go("오늘은 여기까지","lobby","button "+(available || resume?"secondary":"primary"))}
+          ${resume?button("풀던 한 판 이어가기","start","primary"):available?button(nextLabel+" "+icon("arrow"),"start","primary"):
+            `<button type="button" class="button primary" data-more-words>${shortRound?"다른 그림으로 놀기":"다른 단어로 한 판"} ${icon("arrow")}</button>`}
+          ${go("오늘은 여기까지","lobby","button secondary")}
         </div>${shortRound?"":account}</footer></section>`;
     } else if(!active) {
       const preview=api.preview(lang,level).slice(0,shortRound?3:4).map(e=>esc(e.term)).join(" · ");
