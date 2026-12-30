@@ -1458,6 +1458,7 @@ study-letters .letter-index :is(summary,button):focus-visible {
 .ear-arrange,.ear-bank,.ear-modes,.ear-finish,.ear-replay{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .ear-arrange{padding:8px;min-height:76px;margin:0 auto 18px;align-content:center;background:var(--wash);border-radius:12px}
 .ear-arrange>span{color:var(--muted);font-size:.92rem}
+.ear-arrange>.ear-gap{min-width:44px;line-height:2.2;border-bottom:2px dashed currentColor;color:var(--action);font-weight:700;text-align:center}
 .ear-tile{min-height:46px;padding:8px 12px;max-width:100%;font-size:1.09rem;overflow-wrap:anywhere}
 .listening .ear-tile{min-width:44px;font-weight:625}
 .ear-tile ruby{ruby-position:over;line-height:1.7}
@@ -1583,7 +1584,7 @@ study-letters .letter-index :is(summary,button):focus-visible {
   @keyframes ear-pulse{to{transform:translateY(-3px) rotate(-4deg)}}
   @keyframes ear-add{from{transform:translateY(5px);opacity:.75}}
   .ear-sheet[data-playing] .buddy{animation:ear-pulse .39s ease-in-out infinite alternate}
-  .ear-arrange .ear-tile:last-child{animation:ear-add .15s ease-out}
+  .ear-arrange .ear-added{animation:ear-add .15s ease-out}
   .ear-tile:active:not(:disabled),.ear-line:active,.ear-choices button:active{transform:translateY(2px)}
 }
 @media(max-width:480px),(max-height:560px){

@@ -104,6 +104,95 @@ function verifyJapaneseChoices() {
   console.log("JP_VARIANTS_OK equivalent choices separated, same-sound contrasts use context");
 }
 
+function verifyRetrySlots(){
+  // Change the answer position, not the score. Reopening a retry must not
+  // shuffle it again, even after the learner has seen the other answers.
+  let count=0;
+  for(const lang of ["ko","en","ja"]){
+    for(let seed=0;seed<120;seed++){
+      const p={};
+      api.select(p,lang,0);
+      api.start(p,lang,startTime);
+      const r=api.current(p,lang);
+      r.seed=seed;
+      while(r.phase==="teach") api.advance(p,lang);
+      const target=r.queue[seed%r.size];
+      let first,miss;
+      for(let i=0;i<r.size;i++){
+        const e=api.entryFor(r);
+        const options=api.choices(p,lang,r,e,api.modeFor(p,lang,r,e));
+        if(e.id===target){
+          first=options.indexOf(e);
+          miss=options.find(item=>item!==e).id;
+        }
+        api.assess(p,lang,e.id===target?miss:e.id,false,startTime);
+        api.advance(p,lang);
+      }
+      assert.equal(r.pos,r.size);
+      assert.deepEqual(r.missed,[target]);
+      assert.ok(api.valid(p.gradedVocab));
+      const read=state=>{
+        const round=api.current(state,lang),e=api.entryFor(round);
+        assert.equal(e.id,target);
+        return api.choices(state,lang,round,e,api.modeFor(state,lang,round,e)).map(x=>x.id);
+      };
+      const ids=read(p), restored=JSON.parse(JSON.stringify(p));
+      assert.ok(ids.length>=3 && ids.includes(target));
+      assert.notEqual(ids.indexOf(target),first,"retry must not reuse the first correct position");
+      assert.equal(r.firstSlots?.[target],first);
+      assert.deepEqual(read(restored),ids);
+      assert.ok(ids.includes(miss),"keep the actual distractor when it fits the retry");
+      if(lang==="ko") assert.equal(ids.length,3);
+      if(!seed){
+        const copy=structuredClone(p.gradedVocab);
+        const round=copy.runs[lang+"0"];
+        for(const invalid of [null,[],{[target]:-1},{[target]:1.5},{[target]:lang==="ko"?3:4},{[miss]:0}]){
+          round.firstSlots=invalid;
+          assert.equal(api.valid(copy),false);
+        }
+        delete round.firstSlots;
+        assert.ok(api.valid(copy),"accept an in-progress round from the previous build");
+        assert.ok(read({gradedVocab:copy}).includes(target));
+      }
+      const before=structuredClone(p.gradedVocab.cards);
+      api.assess(p,lang,target,false,startTime+1000);
+      api.advance(p,lang);
+      assert.equal(r.phase,"done");
+      assert.equal(r.firstSlots,undefined);
+      assert.deepEqual(r.missed,[target]);
+      assert.equal(r.errors[target].pick,miss);
+      assert.deepEqual(p.gradedVocab.cards,before);
+      assert.ok(api.valid(p.gradedVocab));
+      count++;
+    }
+  }
+  // A valid sparse backup used to show the only known picture by itself.
+  // Distractors are just illustrations. They must not become learnt words.
+  const children=api.deck("ko",0);
+  for(const e of children){
+    const p={gradedVocab:{version:1,levels:{ko:0},cards:{[e.id]:[1,startTime-1]},runs:{}}};
+    assert.ok(api.valid(p.gradedVocab));
+    api.start(p,"ko",startTime,true);
+    const r=api.current(p,"ko");
+    assert.equal(r.size,1);
+    assert.deepEqual(r.fresh,[]);
+    const choices=api.choices(p,"ko",r,e,"picture");
+    assert.equal(new Set(choices.map(x=>x.picture)).size,3);
+    assert.ok(choices.every(x=>x.picture));
+    api.assess(p,"ko",choices.find(x=>x!==e).id,false,startTime);
+    api.advance(p,"ko");
+    const retry=api.choices(p,"ko",r,e,"picture");
+    assert.notEqual(retry.indexOf(e),choices.indexOf(e));
+    assert.deepEqual(new Set(retry),new Set(choices));
+    api.assess(p,"ko",e.id,false,startTime+1000);
+    api.advance(p,"ko");
+    assert.deepEqual(Object.keys(p.gradedVocab.cards),[e.id]);
+    assert.equal(p.gradedVocab.cards[e.id][0],0);
+    assert.ok(api.valid(p.gradedVocab));
+  }
+  console.log("RETRY_SLOTS_OK",count,"reopened rounds;",children.length,"single-picture backups");
+}
+
 async function main() {
   const counts={}, unique={};
   // Common everyday readings may carry JMdict's gikun marker.
@@ -192,6 +281,7 @@ async function main() {
   verifyContexts("en");
   verifyContexts("ja");
   verifyJapaneseChoices();
+  verifyRetrySlots();
   assert.equal(api.cloze({term:"art",example:"They signed the charter."},"en"),"");
   assert.equal(api.cloze({term:"apple",example:"I bought an apple."},"en"),"I bought an ＿＿.");
   assert.equal(api.cloze({term:"you",example:"You are my friend."},"en"),"＿＿ are my friend.");

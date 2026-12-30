@@ -2078,16 +2078,23 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
           `<div class="ear-arrange" role="group" aria-label="내가 고른 순서" lang="${lang}"></div>
            <div class="ear-bank" role="group" aria-label="낱말 보기" lang="${lang}">
            ${turn.order.map((part,i)=>button("tile",tile(part),"ear-tile",`data-i="${i}"`)).join("")}</div>`;
-        area.innerHTML=compose+`<div class="ear-modes">${type}${kana}</div>`;
+        const append=typeMode?"":link("append","맨 뒤에 붙이기",'hidden aria-label="다음 낱말을 맨 뒤에 붙이기"');
+        area.innerHTML=compose+`<div class="ear-modes">${append}${type}${kana}</div>
+          <span class="sr-only" role="status" data-order-status></span>`;
         if(!typeMode)arrange();
       }
       checkEnabled();
     }
-    function arrange(){
-      const {picked,order}=turn;
-      const target=q(".ear-arrange");
-      target.innerHTML=picked.length?picked.map((n,i)=>button("remove",tile(order[n]),"ear-tile",
-        `data-i="${i}" aria-label="${i+1}번째 ${esc(order[n])} 빼기"`)).join(""):'<span lang="ko">낱말을 고르면 여기 놓여요.</span>';
+    function arrange(added=-1){
+      const {picked,order,insert}=turn;
+      const pieces=picked.map((n,i)=>button("remove",tile(order[n]),i===added?"ear-tile ear-added":"ear-tile",
+        `data-i="${i}" aria-label="${i+1}번째 ${esc(order[n])} 빼기"`));
+      const replacing=insert!==undefined;
+      if(replacing)pieces.splice(insert,0,'<span class="ear-gap" lang="ko" aria-hidden="true">여기</span>');
+      q(".ear-arrange").innerHTML=pieces.length?pieces.join(""):'<span lang="ko">낱말을 고르면 여기 놓여요.</span>';
+      q('[data-ear="append"]').hidden=!replacing;
+      q("[data-order-status]").textContent=replacing?`다음 낱말은 ${insert+1}번째에 들어가요.`:
+        added>=0?`${order[picked[added]]}, ${added+1}번째에 넣었어요.`:"";
       all('[data-ear="tile"]').forEach(b=>{b.disabled=picked.includes(Number(b.dataset.i));});
       checkEnabled();
     }
@@ -2590,14 +2597,25 @@ window.CounterLines={"ko":[{"term":"물","cue":"물","gloss":"물","sound":"orde
         q(typeMode?'#ear-input':`[data-ear="${op}"]`)?.focus({preventScroll:true});
       }
       if(op==="tile" && !turn.picked.includes(i)){
-        turn.picked.push(i);
-        arrange();
+        const at=turn.insert ?? turn.picked.length;
+        turn.picked.splice(at,0,i);
+        delete turn.insert;
+        arrange(at);
         if(!event.detail)(q('[data-ear="tile"]:not(:disabled)') || q('[data-ear="check"]'))?.focus();
       }
       if(op==="remove"){
         const [n]=turn.picked.splice(i,1);
+        // Replace in place while there are words to the right. The gap isn't a submitted token.
+        if(i<turn.picked.length)turn.insert=i;
+        else delete turn.insert;
         arrange();
         if(!event.detail)q(`[data-ear="tile"][data-i="${n}"]`)?.focus();
+      }
+      if(op==="append"){
+        delete turn.insert;
+        arrange();
+        q("[data-order-status]").textContent="다음 낱말은 맨 뒤에 붙어요.";
+        if(!event.detail)q('[data-ear="tile"]:not(:disabled)')?.focus();
       }
     });
     dialog.addEventListener("cancel",e=>{e.preventDefault();close();});

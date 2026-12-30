@@ -132,6 +132,9 @@ def verify(browser, base):
         svg=page.locator(selector+" svg.picnic-picture")
         expect(svg).to_be_visible()
         return svg.evaluate("e=>e.innerHTML")
+    def picture_order():
+        return page.locator(".graded-emoji").evaluate_all("buttons=>buttons.map(b=>b.dataset.value)")
+    first_order=picture_order()
     model=drawing(".young-match")
     assert drawing(f'.graded-emoji[data-value="{target}"]')==model
     wrong=page.locator(".graded-emoji").evaluate_all("(els,id)=>els.find(el=>el.dataset.value!==id).dataset.value",target)
@@ -156,6 +159,14 @@ def verify(browser, base):
     for index in range(3):
         expect(page.locator(".graded-emoji")).to_have_count(3)
         correct=state()["answer"]
+        if index==2:
+            retry_order=picture_order()
+            assert correct==target and set(retry_order)==set(first_order)
+            assert retry_order.index(target)!=first_order.index(target)
+            page.reload()
+            expect(page.locator(".graded-emoji")).to_have_count(3)
+            assert state()["answer"]==target and picture_order()==retry_order
+            print("PICTURE_RETRY_OK",first_order.index(target),retry_order.index(target),"stable after reload",flush=True)
         expect(page.locator(".graded-emoji").first).to_be_enabled()
         page.locator('[data-graded="answer"]').evaluate_all("(els,id)=>els.find(e=>e.dataset.value===id).click()",correct)
         expect(page.locator(".graded-feedback")).to_contain_text("다시 떠올렸어요" if index==2 else "맞혔어요")

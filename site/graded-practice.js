@@ -178,6 +178,9 @@
         !r.missed.includes(id) || !plain(x) || !["term","meaning","definition","reading","picture","context"].includes(x.mode) ||
         (x.typed!==undefined ? typeof x.typed!=="string" || !x.typed || x.typed.length>120 :
           x.pick!==null && (!isId(x.pick) || x.pick===id))))) return false;
+      if(r.firstSlots!==undefined && (r.format!==2 || !plain(r.firstSlots) ||
+        Object.entries(r.firstSlots).some(([id,slot])=>!r.missed.includes(id) ||
+          !between(slot,0,band==="ko0"?2:3)))) return false;
       if(r.answerDraft!==undefined) {
         const d=r.answerDraft;
         if(!plain(d) || !between(d.pos,0,Math.min(r.pos,r.queue.length-1)) || d.id!==r.queue[d.pos] ||
@@ -347,6 +350,7 @@
       delete r.writing;
       r.pos=resultsOnly?r.queue.length:roundProgress(r).next;
       r.phase=r.pos===r.queue.length ? "done" : "ask";
+      if(r.phase==="done") delete r.firstSlots;
       return r.phase==="done";
     }
   }
@@ -517,11 +521,32 @@
     // Preserve pending rounds and the selection a user already saw on an older build.
     if(scene) addFrom(scene.options);
     else if(r.format===2) {
-      addFrom(r.queue.slice(0,r.size).map(id=>cards.get(id)));
+      const taught=r.queue.slice(0,r.size);
+      // Compare the actual mix-up when it is eligible for the new prompt.
+      // addFrom still excludes synonyms, duplicate readings and variant spellings.
+      if(r.pos>=r.size && Number.isInteger(r.firstSlots?.[e.id])){
+        const picked=cards.get(r.errors?.[e.id]?.pick);
+        if(picked?.band===e.band && (taught.includes(picked.id) || p.gradedVocab.cards[picked.id]))
+          addFrom([picked]);
+      }
+      addFrom(taught.map(id=>cards.get(id)));
       if(options.length<count) addFrom(rows,true);
+      // An old or partial picture record may only have one known image.
+      // Fill missing picture slots from that same trio without teaching or scoring them.
+      if(mode==="picture" && options.length<count) {
+        const first=Math.min(rows.length-count,Math.floor(rows.indexOf(e)/count)*count);
+        addFrom(rows.slice(first,first+count));
+      }
     } else addFrom(rows);
     if(mode!=="picture" && options.length===1) return [];
     for(let i=options.length-1;i>0;i--){const j=pick(i+1);[options[i],options[j]]=[options[j],options[i]];}
+    // Keep two-way contrasts unpredictable. With at least three options
+    // there is room to move the answer without giving away its new slot.
+    const first=r.firstSlots?.[e.id];
+    if(r.pos>=r.size && options.length>=3 && options[first]===e) {
+      const other=(first+1+pick(options.length-1))%options.length;
+      [options[first],options[other]]=[options[other],options[first]];
+    }
     return options;
   }
   function otherReadings(e) {
@@ -652,10 +677,13 @@
     if(typed) {
       correct=accepts(e,lang,mode,value);
     } else {
-      const option=choices(p,lang,r,e,mode).find(item=>item.id===value);
+      const offered=choices(p,lang,r,e,mode);
+      const option=offered.find(item=>item.id===value);
       if(!option && value!=="") return;
       correct=option?.id===e.id;
       if(option && !correct) r.chosen=option.id;
+      if(option && r.format===2 && r.pos<r.size && (!correct || r.hint) && offered.length>=3)
+        (r.firstSlots ??= {})[e.id]=offered.indexOf(e);
     }
     delete r.answerDraft;
     const independent=correct && !r.hint;

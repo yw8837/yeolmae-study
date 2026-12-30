@@ -204,6 +204,34 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         assert op("remove").inner_text()==target["parts"][1]
         op("remove").tap()
         order = op("tile").all_text_contents()
+        # One bad chip can be replaced without rebuilding the rest. Switching
+        # modes must retain the insertion point and leave the original bank intact.
+        correct = target["parts"]
+        index = 1 if len(correct)>2 else 0
+        draft = list(correct)
+        draft[index] = target["extra"][0]
+        tiles(draft)
+        op("remove").nth(index).tap()
+        expect(f(".ear-gap")).to_be_visible()
+        expect(f("[data-order-status]")).to_contain_text(f"{index+1}번째")
+        expect(op("append")).to_be_visible()
+        geometry()
+        snap("replace")
+        tap("type")
+        tap("type")
+        expect(f(".ear-gap")).to_be_visible()
+        tiles([correct[index]])
+        assert op("remove").all_text_contents()==correct
+        expect(f(".ear-gap")).to_have_count(0)
+        expect(op("append")).to_be_hidden()
+        op("remove").nth(index).tap()
+        tap("append")
+        tiles([correct[index]])
+        assert op("remove").all_text_contents()==correct[:index]+correct[index+1:]+[correct[index]]
+        for _ in correct:
+            op("remove").last.tap()
+        assert op("tile").all_text_contents()==order
+        expect(op("check")).to_be_disabled()
         # Pick a plausible wrong answer. Don't flag the shared "of", "お", "を" or "을".
         selection = list(target["parts"])
         selection[0 if lang=="ko" else 1] = target["extra"][0]
