@@ -4,6 +4,25 @@ from playwright.sync_api import expect, sync_playwright
 from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 
 
+def play(page, role, suffix):
+    page.evaluate("""() => {
+      if (window.mediaPath) return;
+      window.mediaPath=[];
+      const old=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(...args){
+        const path=new URL(this.src).pathname;
+        this.addEventListener('ended',() => {
+          if(!this.error && this.ended && this.currentTime>0) mediaPath.push(path);
+        },{once:true});
+        return old.apply(this,args);
+      };
+    }""")
+    prev = page.evaluate("mediaPath.length")
+    page.locator(f'[data-picture-voice="{role}"]').click()
+    wait_until(page, "n=>mediaPath.length>n", arg=prev)
+    assert page.evaluate("mediaPath.at(-1)").endswith(suffix)
+
+
 def verify(base):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=BROWSER_CHANNEL)
@@ -14,9 +33,20 @@ def verify(base):
         wait_until(page, "!!navigator.serviceWorker.controller")
         page.locator("[data-action=startPictureRound]").click()
         expect(page.locator(".picture-term")).to_have_text("蝶")
+        sample_url = "/picture-lines/card-ja-butterfly.mp3"
+        untouched = "/picture-lines/card-ja-hat.mp3"
+        assert not page.evaluate("async url=>!!await caches.match(url)", sample_url)
+        play(page, "example", sample_url)
+        wait_until(page, "async url=>!!await caches.match(url)", arg=sample_url)
         ctx.set_offline(True)
         page.reload()
         expect(page.locator(".picture-term")).to_have_text("蝶")
+        play(page, "example", sample_url)
+        assert not page.evaluate("async url=>!!await caches.match(url)", untouched)
+        assert page.evaluate("""async url => {
+          const r=await fetch(url,{headers:{Range:'bytes=50-99'}});
+          return r.status===206 && (await r.arrayBuffer()).byteLength===50;
+        }""", sample_url)
         for sample in ("tile-나비", "tile-water"):
             dimensions = page.evaluate("""async sample => {
               const e=document.createElement('span');e.className='picture-tile '+sample;
@@ -38,7 +68,7 @@ def verify(base):
         assert "data:image/webp;base64," in page.locator(".picture-study .picture-tile").evaluate(
             "e => getComputedStyle(e).backgroundImage")
         browser.close()
-    print("PICTURE_OFFLINE_OK offline resume, both decoded atlases, answer feedback; portable image")
+    print("PICTURE_OFFLINE_OK offline resume, selected media replays, unused absent, range request, both decoded atlases, answer feedback; portable image")
 
 
 if __name__ == "__main__":

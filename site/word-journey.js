@@ -196,18 +196,19 @@
     }
 
     function play(actions,e,fail) {
-      window.WordSounds.play(actions,e,{failed:fail});
+      window.WordSounds.play(actions,e,{source:e.pictureSource,failed:fail});
     }
     // One answer per word. This optional listening round never calls a scoring action.
-    function listen(panel,round,actions) {
+    function listen(panel,pool,actions,byPicture=false) {
       const {wordChoices,recallOrder}=window.ListeningDeck;
-      const pool=listeningEntries(round.rows);
-      if(pool.length<2)return;
+      if(pool.length<2 || panel.classList.contains("voca-playing"))return;
+      const label=byPicture?"듣고 그림 찾기":"듣고 뜻 찾기";
+      const translation=e=>e.meaning===e.term?"":`<span>${esc(e.meaning)}</span>`;
       const previous=new Map();
       let deck=recallOrder(pool), first=null;
       const trigger=panel.querySelector('[data-word-round="listen"]');
       const game=document.createElement("section");
-      game.className="voca-ear";
+      game.className=byPicture?"voca-ear voca-page picture-sounds":"voca-ear";
       panel.classList.add("voca-playing");
       panel.append(game);
       const scores=[];
@@ -226,18 +227,19 @@
         const candidates=wordChoices(e,pool,[],previous.get(e));
         previous.set(e,candidates);
         // A missing picture can identify the right answer. Mix like with like.
-        const tiles=candidates.map(window.WordPictures.forEntry);
+        const tiles=byPicture?candidates.map(choice=>({css:"tile-"+choice.tile})):
+          candidates.map(window.WordPictures.forEntry);
         const pictures=tiles.every(Boolean) && new Set(tiles.map(t=>t.css)).size===tiles.length;
-        game.innerHTML=`<header><b>${first?"다시 듣기":"듣고 뜻 찾기"} · ${pos+1} / ${deck.length}</b>
+        game.innerHTML=`<header><b>${first?"다시 듣기":label} · ${pos+1} / ${deck.length}</b>
            <button type="button" data-close>결과로 돌아가기</button></header>
           <div class="voca-ear-progress">${dots(deck.length,pos)}</div>
-          <h2 tabindex="-1">어떤 뜻일까요?</h2>
+          <h2 tabindex="-1">${byPicture?"들은 낱말의 그림은?":"어떤 뜻일까요?"}</h2>
           <div class="voca-cue"><button type="button" class="voca-audio">${icon("sound")} 다시 듣기</button>
             <button type="button" class="text-link" data-cue>글자로 보기</button></div>
           <p role="status"></p>
           <div class="voca-pick${pictures?" voca-gallery":""}">${candidates.map((choice,i)=>`<button type="button" data-meaning="${i}">
             <span aria-hidden="true">${i+1}</span>
-            ${pictures?`<i class="picture-tile ${tiles[i].css}" aria-hidden="true"></i>`:""}<b>${esc(choice.meaning)}</b></button>`).join("")}</div>
+            ${pictures?`<i class="picture-tile ${tiles[i].css}" aria-hidden="true"></i>`:""}${byPicture?`<b class="sr-only">${esc(choice.alt)}</b>`:`<b>${esc(choice.meaning)}</b>`}</button>`).join("")}</div>
           <div class="voca-after"></div><small class="voca-audio-note">AI 합성 음성</small>`;
         const cue=game.querySelector("[data-cue]"),sound=game.querySelector(".voca-audio");
         const status=game.querySelector("[role=status]"),titleEl=game.querySelector("h2");
@@ -248,12 +250,17 @@
         const buttons=game.querySelectorAll("[data-meaning]");
         const enable=()=>buttons.forEach(b=>{b.disabled=false;});
         buttons.forEach(b=>{b.disabled=true;});
-        function reveal(){
+        function reveal(compared){
           clearTimeout(watchdog);
+          if(byPicture){
+            const shown=revealed?[]:[e.id];
+            if(compared)shown.push(compared.id);
+            if(shown.length)actions.pictureSoundShown(shown);
+          }
           revealed=true;
           titleEl.lang=e.lang;
           titleEl.textContent=e.term;
-          sound.innerHTML=icon("sound")+"다시 듣기 "+reading(e);
+          sound.innerHTML=icon("sound")+(compared?"정답 듣기 ":"다시 듣기 ")+reading(e);
           cue.hidden=true;
           if(!settled)enable();
         }
@@ -263,7 +270,7 @@
           if(!settled && !revealed && !heard)status.textContent="소리 준비 중";
           let played=false;
           window.WordSounds.play(actions,e,{
-            button:sound,
+            button:sound, source:e.pictureSource,
             started(){
               played=true;
               if(!titleEl.isConnected || settled || revealed)return;
@@ -302,20 +309,21 @@
           if(hit && heard && !revealed)byEar++;
           scores.push({entry:e, hit, revealed});
           game.querySelector(".voca-ear-progress").innerHTML=dots(deck.length,pos+1);
-          status.textContent=hit?(revealed?"뜻을 찾았어요!":"듣고 맞혔어요!"):"정답 · "+e.meaning;
+          if(hit)status.textContent=!revealed?"듣고 맞혔어요!":byPicture?"그림을 찾았어요!":"뜻을 찾았어요!";
+          else status.textContent=e.meaning===e.term?"두 소리를 비교해 봐요.":"정답 · "+e.meaning;
           if(!hit){
             const chosen=candidates[i];
             const compare=document.createElement("button");
             compare.type="button";
             compare.className="voca-compare";
             compare.innerHTML=icon("sound")+`내가 고른 <b lang="${chosen.lang}">${title(chosen)}</b>
-              ${reading(chosen)}<span>${esc(chosen.meaning)}</span><span class="sr-only">듣기</span>`;
+              ${reading(chosen)}${translation(chosen)}<span class="sr-only">듣기</span>`;
             compare.onclick=()=>play(actions,chosen,()=>{
-              if(compare.isConnected)status.textContent="소리를 재생할 수 없어요. 정답은 "+e.meaning+"예요.";
+              if(compare.isConnected)status.textContent="소리가 안 나요. 음량과 연결을 확인해 주세요.";
             });
             game.querySelector(".voca-after").append(compare);
           }
-          reveal();
+          reveal(hit?null:candidates[i]);
           buttons.forEach((other,j)=>{
             other.disabled=true;
             if(candidates[j]===e || j===i){
@@ -329,7 +337,7 @@
           next.className="button primary";
           next.dataset.earNext="";
           const last=pos===deck.length-1;
-          next.textContent=last?"뜻 찾기 결과":"다음 소리";
+          next.textContent=last?(byPicture?"그림 찾기 결과":"뜻 찾기 결과"):"다음 소리";
           next.onclick=()=>{
             if(last)report();
             else{pos++;show();}
@@ -345,16 +353,16 @@
         const withText=scores.filter(item=>item.revealed).length;
         window.WordSounds.stop();
         game.innerHTML=`<section class="voca-arrived">
-          <div><p>${first?"첫 시도 "+first.wins+" / "+pool.length+"개 정답":"듣고 뜻 찾기 완료"}</p>
+          <div><p>${first?"첫 시도 "+first.wins+" / "+pool.length+"개 정답":label+" 완료"}</p>
           <h2 tabindex="-1">${first?(wins?"다시 풀어 "+wins+"개를 맞혔어요":"다시 들어 봤어요"):deck.length+"개 중 "+wins+"개를 맞혔어요"}</h2>
           <p>${withText===scores.length?"모두 글자를 보고 풀었어요. 듣기 기록에는 넣지 않아요.":withText?"소리만 듣고 "+byEar+"개 · 글자를 보고 "+(wins-byEar)+"개":missed.length?"헷갈린 소리를 다시 들어 보세요.":"소리만으로 모두 찾았어요."}</p></div>${celebration()}</section>
           <p role="status"></p>
           <div class="voca-review-audio">${missed.map(({entry})=>`<button type="button" data-sound-missed>
-            ${icon("sound")}<b lang="${entry.lang}">${title(entry)}</b>${reading(entry)}<span>${esc(entry.meaning)}</span>
+            ${icon("sound")}<b lang="${entry.lang}">${title(entry)}</b>${reading(entry)}${translation(entry)}
           </button>`).join("")}</div>
           <div class="voca-next">
           ${!first && missed.length?`<button type="button" class="button primary" data-ear-replay>놓친 ${missed.length}개만 다시 듣기</button>`:""}
-          <button type="button" data-close class="button ${first || !missed.length?"primary":"secondary"}">단어장 결과로</button></div><small class="voca-audio-note">AI 합성 음성</small>`;
+          <button type="button" data-close class="button ${first || !missed.length?"primary":"secondary"}">${byPicture?"그림 한 판으로":"단어장 결과로"}</button></div><small class="voca-audio-note">AI 합성 음성</small>`;
         game.querySelector("h2").focus();
         game.querySelector("[data-close]").onclick=close;
         game.querySelectorAll("[data-sound-missed]").forEach((button,i)=>button.onclick=()=>play(actions,missed[i].entry,()=>{
@@ -374,6 +382,12 @@
     function bind(app,vm,actions) {
       const invite=app.querySelector("[data-notebook-link]");
       if(invite)invite.onclick=()=>actions.visitNotebook(invite.dataset.notebookLink);
+      const bonus=app.querySelector('.picture-round [data-word-round="listen"]');
+      if(bonus && vm.pictureCards?.round?.phase==="done"){
+        bonus.onclick=()=>listen(bonus.closest(".picture-round"),
+          window.PictureCards.listeningSet(vm.pictureCards.round),actions,true);
+        return;
+      }
       const data=vm.wordPage;
       if(!data?.round)return;
       const round=data.round;
@@ -418,7 +432,7 @@
       app.querySelectorAll("[data-word-round]").forEach(b=>b.onclick=()=>{
         const op=b.dataset.wordRound;
         if(op==="level")return actions.wordFilter(data.lang,round.nextLevel);
-        if(op==="listen")return listen(b.closest("[data-word-finish]"),round,actions);
+        if(op==="listen")return listen(b.closest("[data-word-finish]"),listeningEntries(round.rows),actions);
         actions.wordRound(op);
       });
       app.querySelectorAll("[data-word-pick]").forEach((b,index)=>b.onclick=()=>{

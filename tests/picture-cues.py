@@ -2,7 +2,7 @@
 from base64 import b64encode
 import sys
 from datetime import datetime, timedelta, timezone
-from browser import BROWSER_CHANNEL, ROOT, KEY, expect, serving, sync_playwright, wait_until
+from browser import verify_korean_picture_clip, BROWSER_CHANNEL, ROOT, KEY, expect, serving, sync_playwright, wait_until
 
 
 def verify(browser, base):
@@ -109,7 +109,8 @@ def verify(browser, base):
             first.tap()
             early()
             wait_until(page,"media[0]?.ended && media[0].currentTime>0",timeout=10)
-            assert page.evaluate("media[0].src===youngClips['나비'] && pending.length===0")
+            assert verify_korean_picture_clip(page, 'media[0]', '나비', no_web_audio=True) == (True, None)
+            assert page.evaluate("pending.length===0")
             expect(game.locator(".picture-sample")).to_have_count(0)
         else:
             page.evaluate("mode='late'")

@@ -442,6 +442,71 @@ public final class Checks extends Instrumentation {
         report("ANDROID_WORD_PAIR_OK both words, slow gap_ms=" + gap + ", optional listening kept score");
     }
 
+    private void pictureListen() throws Exception {
+        visit("?lang=ja#picturecards", "[data-action=startPictureRound]");
+        String butterfly = "'/picture-lines/card-ja-butterfly-word.mp3'";
+        String hat = "'/voices/core-ja0-159.mp3'";
+        String umbrella = "'/picture-lines/card-ja-umbrella-word.mp3'";
+        String book = "'/voices/deck-ja-n5-02.mp3'";
+        String track = butterfly + "," + hat + "," + umbrella;
+        String choices = "Array.from(document.querySelectorAll('[data-picture-choice]'),e=>e.textContent.trim())";
+        String progress = "(()=>{const p=studyCloudLocal.snapshot().profiles[0];"
+            + "return [p.answered,p.correct,p.xp,p.sessions,p.pictureCards.rounds.ja.correctCount]})()";
+        press("[data-action=startPictureRound]");
+        until("document.querySelector('.picture-noun .picture-term')?.textContent==='蝶'");
+        play("[data-picture-voice=word]", butterfly);
+        play("[data-picture-voice=example]", "'/picture-lines/card-ja-butterfly.mp3'", 1.3, 3.5);
+        int previous = -1;
+        for (int i = 0; i < 4; i++) {
+            String term = new String[]{"蝶", "帽子", "傘", "蝶"}[i];
+            if (i < 3) {
+                until("document.querySelector('.picture-study .picture-term')?.textContent===" + JSONObject.quote(term));
+                if (i == 2) play("[data-picture-voice=word]", umbrella);
+                press("[data-action=tryPictureCard]");
+            }
+            until(choices + ".includes(" + JSONObject.quote(term) + ")");
+            int at = Integer.parseInt(read(choices + ".indexOf(" + JSONObject.quote(term) + ")"));
+            if (i == 0) {
+                previous = at;
+                at = Integer.parseInt(read(choices + ".indexOf('本')"));
+                if (at < 0) throw new AssertionError("Missing book choice");
+                play("[data-picture-voice='" + at + "']", book);
+                until(choices + ".length===3 && !document.querySelector('.picture-card-feedback')");
+            } else if (i == 3) {
+                if (at == previous || !"true".equals(read(choices + ".includes('本')")))
+                    throw new AssertionError("Retry did not move the target and preserve the mistaken book");
+            }
+            press("[data-picture-choice='" + at + "']");
+            if (i == 0) {
+                play("[data-picture-voice=mine]", book);
+            } else {
+                until("document.querySelector('.picture-card-feedback h2')?.textContent.includes('찾았어요')");
+            }
+            press("[data-action=nextPictureCard]");
+        }
+        until("document.querySelector('.picture-round-result')?.textContent.includes('처음에 2개')");
+        String before = read(progress);
+        String used = "";
+        for (int i = 0; i < 3; i++) {
+            int n = Integer.parseInt(read("qaPlayback.count()"));
+            play(i == 0 ? ".picture-ear" : "[data-ear-next]", track);
+            JSONObject end = new JSONObject(read("qaPlayback.result(" + n + ",[" + track + "])"));
+            String sound = end.getString("path");
+            String tile = sound.contains("butterfly") ? "나비" : sound.contains("umbrella") ? "우산" : "모자";
+            if (used.contains(tile)) throw new AssertionError("Repeated bonus target");
+            used += tile;
+            until("document.querySelectorAll('.picture-sounds [data-meaning]:enabled').length===3");
+            press(".picture-sounds [data-meaning]:enabled:has(.tile-" + tile + ")");
+            until("!!document.querySelector('.picture-sounds .ear-hit') && !document.querySelector('.picture-sounds .ear-miss')");
+        }
+        press("[data-ear-next]");
+        until("document.querySelector('.picture-sounds h2')?.textContent.includes('3개 중 3개')");
+        press(".picture-sounds [data-close]");
+        until("!document.querySelector('.picture-sounds') && document.querySelector('.picture-ear')");
+        if (!before.equals(read(progress))) throw new AssertionError("Bonus changed the original result");
+        report("ANDROID_PICTURE_BONUS_OK 8 finished clips, corrected the book, three blind matches and first score retained");
+    }
+
     private void n1Readings() throws Exception {
         // The HTML select is a native popup in WebView. Set only the topic,
         // then type the entire answer on the site's own phone keyboard.
@@ -679,6 +744,7 @@ public final class Checks extends Instrumentation {
             visit("?lang=ja#words", "[data-word-voice]");
             play("[data-word-voice]", "'/voices/deck-ja-n5-01.mp3'");
             n1Readings();
+            pictureListen();
             result.putString("result", "ANDROID_STUDY_OK");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable failure) {

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from time import perf_counter
 from urllib.parse import urlsplit
 
-from browser import BROWSER_CHANNEL, expect, serving, sync_playwright, wait_until
+from browser import verify_korean_picture_clip, BROWSER_CHANNEL, expect, serving, sync_playwright, wait_until
 
 
 START = datetime(2026, 12, 16, 2, tzinfo=timezone.utc)
@@ -101,21 +101,7 @@ def korean(page, webkit):
             # With both Web Audio and speech synthesis disabled, a hosted
             # lesson must use the MP3 for this word. Verify its actual bytes
             # against the embedded copy as well as the resource location.
-            played, code, matches = page.evaluate("""async word=>{
-              const a=starterMedia.at(-1), data=youngStarterClips[word];
-              const served=location.protocol==='https:' || location.protocol==='http:';
-              let matches=a.src===data;
-              if(served){
-                const slug=Array.from(word,c=>c.codePointAt(0).toString(16)).join('-');
-                const url=new URL('picture-audio/ko-'+slug+'.mp3',location.href);
-                const response=await fetch(url);
-                const bytes=new Uint8Array(await response.arrayBuffer());
-                matches=a.src===url.href && response.ok && bytes.length>0 &&
-                  btoa(String.fromCharCode(...bytes))===data.split(',')[1];
-              }
-              return [a.ended && a.currentTime>0,a.error?.code,matches];
-            }""",word)
-            assert matches, (word,code)
+            played, code = verify_korean_picture_clip(page, 'starterMedia.at(-1)', word, no_web_audio=True)
             expect(page.locator('[data-flash=say][aria-busy=true]')).to_have_count(0)
             if webkit and page.url.startswith("file:") and code == 4:
                 # Windows Playwright WebKit may have no MP3 decoder. This run

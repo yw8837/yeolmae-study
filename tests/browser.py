@@ -113,6 +113,34 @@ def check_listening_covers(page):
     assert all(width>=300 and height>=300 and box>=46 for _,width,height,box in covers), covers
 
 
+def verify_korean_picture_clip(page, player, word, *, no_web_audio):
+    """Require the exact word, MP3 bytes and playback state in both editions."""
+    audio = page.evaluate_handle(player)
+    try:
+        ended, error, matched = audio.evaluate("""async (a, [word, noWebAudio]) => {
+          if (noWebAudio && (window.AudioContext || window.webkitAudioContext))
+            throw new Error('Expected a browser without Web Audio');
+          const data=window.youngClips?.[word] || window.youngStarterClips?.[word];
+          let matches=Boolean(data) && a.src===data;
+          if (noWebAudio && /^https?:$/.test(location.protocol)) {
+            const slug=Array.from(word,c=>c.codePointAt(0).toString(16)).join('-');
+            const url=new URL('picture-audio/ko-'+slug+'.mp3',location.href);
+            const response=await fetch(url);
+            const bytes=new Uint8Array(await response.arrayBuffer());
+            let binary='';
+            for (let i=0;i<bytes.length;i+=8192)
+              binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+            matches=a.src===url.href && response.ok && bytes.length>0 &&
+              btoa(binary)===data?.split(',')[1];
+          }
+          return [a.ended && a.currentTime>0,a.error?.code,matches];
+        }""", [word, no_web_audio])
+    finally:
+        audio.dispose()
+    assert matched, (word, error)
+    return ended, error
+
+
 def choose_language(page, lang, *, enter=False):
     tab=page.locator(f'.desk-tabs [data-lang="{lang}"]')
     tab.click()

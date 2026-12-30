@@ -77,9 +77,28 @@ def verify(browser, base, portable=False):
     saved_run = profile()["run"]
     page.goto(base + "#picturecards")
     expect(page.locator('.picture-round-preview[aria-hidden="true"] .picture-tile')).to_have_count(3)
-    page.locator('[data-action="startPictureRound"]').click()
+    # A taller line of text used to push the only action behind the fixed tabs.
+    page.set_viewport_size({"width": 320, "height": 568})
+    page.evaluate("() => {document.documentElement.style.fontSize='150%'; window.scrollTo(0,0)}")
+
+    def unobstructed(action):
+        control = page.locator(f'[data-action="{action}"]')
+        assert control.evaluate("""async e=>{
+          await document.fonts.ready;
+          const r=e.getBoundingClientRect(), nav=document.querySelector('.mobile-nav').getBoundingClientRect();
+          const main=document.querySelector('.page-picturecards').getBoundingClientRect();
+          return r.height>=44 && r.bottom<=nav.top+1 && main.bottom<=nav.top+1 &&
+            (r.bottom>innerHeight || e.contains(document.elementFromPoint(r.x+r.width/2,r.bottom-4)));
+        }"""), (action, suffix)
+        return control
+
+    start = unobstructed("startPictureRound")
+    expect(start).to_be_in_viewport(ratio=1)
+    start.click()
     expect(page.locator(".picture-study")).to_be_visible()
-    page.locator('[data-action="tryPictureCard"]').focus()
+    unobstructed("tryPictureCard").focus()
+    page.evaluate("document.documentElement.style.removeProperty('font-size')")
+    page.set_viewport_size({"width": 360, "height": 800})
     page.keyboard.press("Enter")
     expect(page.locator(".picture-card-question h2")).to_be_focused()
     expect(page.locator(".picture-example")).to_have_count(0)
@@ -114,6 +133,7 @@ def verify(browser, base, portable=False):
     expect(page.locator(".picture-round-result")).to_be_visible()
     assert retried
     expect(page.locator(".corrections article")).to_have_count(1)
+    page.locator(".picture-check summary").click()
     page.locator("[data-redo=start]").click()
     page.get_by_role("button",name=question["current"]["term"],exact=True).click()
     expect(page.locator(".corrections")).to_contain_text("맞혔어요")
@@ -170,6 +190,7 @@ def verify(browser, base, portable=False):
             expect(page.locator(".picture-card-feedback")).to_be_visible()
             page.locator('[data-action="nextPictureCard"]').click()
         page.set_viewport_size({"width": 320, "height": 640})
+        page.locator('.picture-check summary').click()
         page.locator('[data-redo=start]').click()
         expect(page.locator(".corrections .picture-term")).to_have_text(target["term"])
         expect(page.locator(".redo-choices .picture-tile")).to_have_count(3)

@@ -79,7 +79,7 @@
         const row=rows[0];
         return `<section class="corrections" aria-label="다시 맞힌 단어">
           <h3>${esc(row.prompt)}</h3>
-          <article>${audio(row,0)}${comparison(row)}</article>
+          <article>${row.picture||""}${audio(row,0)}${comparison(row)}</article>
           <p>한 번 더 풀어도 첫 점수는 그대로예요.</p>
           <button type="button" class="button secondary" data-redo="start">지금 한 번 더 풀기</button>
         </section>`;
@@ -122,7 +122,7 @@
         }
       }
       const young=!!root.closest(".young-result") && rows.every(row=>row.labels && row.optionPictures);
-      const trackPractice=!!vocab || young;
+      const trackPractice=!!vocab || young || !!root.closest(".picture-check");
       let guided=false;
       const answerFor=row=>young?`<span class="redo-picture">${row.optionPictures.get(row.answer)}${esc(row.labels[row.answer])}</span>`:esc(row.answer);
       // Optional practice is local to this open result. Never amend first attempts.

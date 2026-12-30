@@ -278,7 +278,7 @@ SOFTWARE.
     return `<picture-words data-order="${esc(order.join(","))}"></picture-words>`;
   }
   function picturePage(vm) {
-    return `<div class="picture-room">${go("← 처음으로","lobby","course-change")}${pictureGame(vm)}</div>`;
+    return `<div class="picture-room">${go("← 처음으로","lobby","course-change")}${pictureGame(vm)}${go(icon("picture")+" 낱말과 예문을 듣고 그림으로 익히기 "+icon("chevron"),"picturecards","picture-story-link")}</div>`;
   }
   function basics(vm) {
     const {lang,next,done}=foundation(vm);
@@ -515,7 +515,7 @@ SOFTWARE.
         link("review","복습 노트"))}
       ${topic("그림으로 놀고 싶어요",
         "‘오늘의 엽서’에서는 숨은 물건 세 개를 찾아 도장을 모아요. 귤 카페에서는 주문을 듣고 음료를 눌러요. 헷갈렸다면 그림을 가리고 두 소리만 비교해 보세요.",
-        link(lang==="ko"?"pictures":"picturecards","그림 낱말")+listen("counter","귤 카페"))}
+        link("picturecards","낱말과 예문 듣기")+listen("counter","귤 카페"))}
       ${topic("회화나 시험은 어디서 시작해요?",
         "회화에서 장면을 고르고 예문 속 낱말을 바꿔 말해 보세요. 내 목소리를 녹음해 예시와 비교할 수 있어요. 시험은 과정에서 목표와 단계를 골라 연습해요.",
         link("trip","회화")+link("courses","시험 준비"))}
@@ -1074,7 +1074,7 @@ SOFTWARE.
       playPictureWord:actions.playPictureWord,stopYoungAudio:actions.stopYoungAudio});
     const screens = { marked:()=>'<section class="flash-room"></section>',flash:()=>'<section class="flash-room"></section>', trip:m=>window.StudyTrip.render(m,{go,icon,esc,growingSeed,sheet}), plans, graded:m=>window.renderGradedVocab(m,{esc,go,icon,number,seedProgress,sheet,refresh:actions.refreshGraded}), lobby, papers, kanji, account:() => go("← 메인으로","lobby","course-change") + heading("내 계정") +
       (location.protocol === "file:" ? '<a class="button secondary" href="https://study.studioyeolmae.com/#account">온라인에서 로그인</a>' : "<study-account></study-account>"),
-      pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go,sheet}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
+      pictures:picturePage, picturecards:m=>m.pictureCards?window.PictureCards.render(m.pictureCards,{esc,button,go,sheet,icon}):heading("그림 한 판 준비 중"), home: m => home(m) + notebook.dueLinks(m), basics, courses, quiz,
       review: m => {
         const due=window.GradedVocab?.dueCount(m.profile,m.studyLang) || 0;
         return (due?`<p><button class="button primary" data-graded="due">단계별 어휘 복습 · ${number(due)}단어</button></p>`:"")+notebook.dueLinks(m)+review(m);
@@ -1121,7 +1121,7 @@ SOFTWARE.
     const activity=window.StudyMini && app.querySelector("[data-mini]");
     activity?.addEventListener("click",()=>window.StudyMini.open(activity,vm,actions));
     bind(app);
-    if(view==="lobby" || view==="words")notebook.journey?.bind(app,vm,actions);
+    if(["lobby","words","picturecards"].includes(view))notebook.journey?.bind(app,vm,actions);
     if(view==="words") {
       notebook.bindDictionary(app,actions);
       window.Spelling?.bind(app,vm.wordPage.feedback,actions);
@@ -1358,6 +1358,7 @@ SOFTWARE.
         actions.answer(Number(el.dataset.answer));
       else {
         const act = el.dataset.action;
+        if (act === "speakPictureCard") return actions.speakPictureCard(el);
         if (act === "readKana") return actions.readKana(el);
         if (act === "hearExample") return actions.hearExample(el);
         if (act === "studyExample") {
@@ -1566,8 +1567,12 @@ SOFTWARE.
     const picturePosition=view==="picturecards"?JSON.stringify([vm.studyLang,vm.pictureCards?.round?.seed,vm.pictureCards?.round?.position,vm.pictureCards?.round?.phase]):"";
     if (view==="picturecards" && picturePosition!==lastPicturePosition) {
       const phase=vm.pictureCards?.round?.phase;
-      const target=app.querySelector(({feedback:".picture-card-feedback",question:".picture-card-question h2",teach:".picture-study .picture-term",done:".picture-round-result h2"})[phase] || ".picture-round h1");
-      if (target) {target.tabIndex=-1;target.focus({preventScroll:true});}
+      const target=app.querySelector(({feedback:".picture-card-feedback",question:".picture-card-question h2",teach:".picture-study .picture-noun",done:".picture-round-result h2"})[phase] || ".picture-round h1");
+      if (target) {
+        if(target.tagName!=="BUTTON")target.tabIndex=-1;
+        target.focus({preventScroll:true});
+        if(!changed && !restoreLanguageFocus)window.scrollTo({top:0,behavior:"instant"});
+      }
     }
     lastPicturePosition=picturePosition;
     if(view==="graded" && !changed && !restoreLanguageFocus) {

@@ -1425,6 +1425,11 @@
     const model=window.PictureCards?.model(p,p.studyLang);
     if (!model?.current) return;
     const visible=model.round.phase==="question" && model.round.direction==="picture-word" ? model.choices : [model.current];
+    if(model.round.phase==="feedback" && !model.round.correct)
+      visible.push(model.choices[model.round.picked]);
+    exposePictureWords(p,visible);
+  }
+  function exposePictureWords(p,visible) {
     const forms=new Set(visible.map(entry=>entry.term.normalize("NFKC")));
     // Seeing a known written form is exposure, never evidence of unassisted recall.
     for (const entry of words) if (entry.lang===p.studyLang && forms.has(entry.term.normalize("NFKC")))
@@ -2002,15 +2007,19 @@
       if (result?.completed) {p.sessions++;p.xp+=5;}
       if (result) pictureExposure(p);
     }),
-    pictureExample: () => actions.speakPictureCard(true),
-    speakPictureCard: (example=false) => {
-      if (view !== "picturecards") return;
-      const p=learner(),model=window.PictureCards?.model(p,p.studyLang);
-      if (model?.current && ["teach","feedback"].includes(model.round.phase)) {
-        if(!example && p.studyLang!=="ko")return window.WordSounds.play(actions,{...model.current,lang:p.studyLang});
-        window.WordSounds.stop();
-        actions.speak(example?model.current.example:model.current.reading || model.current.term,({ko:"ko-KR",en:"en-US",ja:"ja-JP"})[p.studyLang]);
-      }
+    pictureSoundShown: ids => {
+      if(view!=="picturecards" || !learner().wordMemory?.records.length) return;
+      const owner=learner(), round=owner.pictureCards?.rounds[owner.studyLang];
+      if(round?.phase!=="done")return;
+      const visible=window.PictureCards.entries.filter(e=>round.ids.includes(e.id) && ids.includes(e.id));
+      if(visible.length) return change(p=>{
+        if(p===owner && p.pictureCards?.rounds[p.studyLang]===round)exposePictureWords(p,visible);
+      },false);
+    },
+    speakPictureCard: control => {
+      if(view!=="picturecards" || !control?.isConnected)return;
+      const p=learner();
+      window.PictureCards.play(window.PictureCards.model(p,p.studyLang),control,actions);
     },
     startReading: index => change(p => {
       const course = byCourse.get("ja-readings"), level = course?.levels[index];

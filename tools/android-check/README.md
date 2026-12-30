@@ -48,9 +48,10 @@ if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
     -not ($report -match 'ANDROID_WORD_ROUND_AND_IPA_OK') -or
     -not ($report -match 'ANDROID_WORD_LISTEN_OK') -or
     -not ($report -match 'ANDROID_WORD_PAIR_OK') -or
+    -not ($report -match 'ANDROID_PICTURE_BONUS_OK') -or
     -not ($report -match 'ANDROID_N1_READINGS_OK') -or
     -not ($report -match 'ANDROID_EXACT_CORRECTION_OK') -or
-    @($report -match 'via (media|buffer) ended').Count -ne 46 -or
+    @($report -match 'via (media|buffer) ended').Count -ne 54 -or
     $report -notcontains 'INSTRUMENTATION_RESULT: result=ANDROID_STUDY_OK' -or
     $report -notcontains 'INSTRUMENTATION_CODE: -1') {
     throw "The test did not complete"
@@ -62,6 +63,8 @@ if ($exitCode -ne 0 -or $report -match 'failedStep=' -or
 일본어에서는 ‘듣고 풀기’에서 N5 첫 문장을 재생한다. 같은 파일을 ‘천천히’로 다시 듣고, 미디어 요소를 쓴 경우 재생 속도와 음높이 보존 설정을 확인한다. 대략적인 재생 길이는 파일 길이를 재생 배율로 나눈 값이다. 이어서 ‘내용 맞히기’에서 자동 재생을 끄고 두 번째 문장만 누른다. 세 문장을 다 듣지 않은 상태에서 확인 버튼이 잠기는지, 대본을 열고 제출하면 근거 문장을 따로 재생할 수 있는지도 본다.
 
 일본어 이야기의 정답 근거를 눌러 그 문장만 다시 들을 수 있어야 한다. 이어 귤 카페에서 차 이름을 누른 뒤 주문 변경을 고른다. 자동 재생을 끈 상태에서 먼저 답을 누를 수 없고, 물만 달라는 주문에 우유를 고르면 두 잔에 다른 표시가 나와야 한다. 물만 따로 듣고 두 번째 주문을 대본으로 풀어 해설을 확인한다. 세 번째 주문은 듣고 맞힌다. 오답 재도전에서 주문과 두 음료를 그림 없이 듣고 맞혀도 처음 점수가 유지돼야 한다. 무작위인 음료 순서는 실제 재생된 파일로 확인한다. 글로 푼 주문을 다시 듣고 ‘기록’에서 같은 단계를 열어도 첫 점수는 같다. 이어 일본어 세 문장을 조각으로 완성하고 하나는 일부러 틀린다. 첫 문장의 `おちゃを`와 `おみずを`에서 `ちゃ`와 `みず`만 표시되고 `すみません、おみずをください。`가 문장부호와 함께 보이면 `ANDROID_EXACT_CORRECTION_OK`가 남는다. 처음 맞힌 문장을 골라 ‘가리고 말하기’에서 천천히 듣고 예문만 확인한다. 마이크는 사용하지 않는다. 일본어 ‘듣고 뜻 찾기’에서는 미리 본 단어 다섯 개와 실제 재생 순서가 다른지 확인한다. 끝까지 재생된 소리의 파일에 해당하는 뜻을 누르고, 첫 답 5개가 모두 정답으로 남는지 확인한다. ‘다른 단어 듣기’에서 처음 다섯 단어가 다시 나오면 실패로 처리한다.
+
+일본어 ‘그림 한 판’에서는 ‘蝶’의 낱말과 예문을 따로 듣는다. ‘本’ 보기에 딸린 스피커를 눌러도 제출되지 않아야 한다. 일부러 ‘本’을 고른 다음 내 답과 ‘傘’ 발음을 확인한다. 재도전에는 ‘本’이 남고 ‘蝶’은 다른 자리로 옮겨 간다. 세 낱말을 다 푼 뒤 ‘방금 배운 소리로 그림 찾기’에서 실제로 들은 세 파일의 그림을 탭한다. 세 낱말을 모두 맞혀도 원래 점수와 경험치는 그대로다. 이 과정에서 발음 파일 8개가 끝까지 재생되면 `ANDROID_PICTURE_BONUS_OK`가 남는다.
 
 두 번째 묶음의 첫 문제는 다른 낱말을 골라 틀린다. 내 답과 실제 들린 말을 각각 눌러 보고, ‘둘 다 천천히’에서 두 파일이 같은 순서로 이어지는지 확인한다. 둘 중 하나를 무작위로 읽는 ‘소리 맞히기’에서 실제로 재생된 파일과 일치하는 단어를 골라 본다. 다음 문제로 넘어갔을 때 직전 한 판의 듣기 기록이 그대로면 `ANDROID_WORD_PAIR_OK`가 남는다. 단일 재생 46회와 두 파일씩 이어 듣는 검사는 따로 센다.
 

@@ -37,7 +37,10 @@ def checks(suite, *, webkit=False):
         counter = [PY, "tests/counter-browser.py", "--webkit", "--lang", "ja"]
         if live:
             counter.append(LIVE)
-        commands.extend([words, delayed, postcards, listening, meaning, counter])
+        pictures = [PY, "tests/card-voices.py", "--webkit"]
+        if live:
+            pictures.append(LIVE)
+        commands.extend([words, delayed, postcards, listening, meaning, counter, pictures])
         if not live:
             # Also exercise recovery without the Web Audio decoder.
             commands.append([PY, "tests/first-load.py", "--webkit"])
@@ -54,7 +57,8 @@ def standard_checks(suite):
         return [[PY,"tools/build_listening.py"], [PY,"tools/build_counter.py"], [PY,"tools/capture_gallery.py"],
                 [PY,"tests/counter-browser.py","--output","output/gallery/counter"],
                 [PY,"tests/listening-browser.py","--output","output/gallery/ear"],
-                [PY,"tests/meaning-browser.py","--output","output/gallery/story"]]
+                [PY,"tests/meaning-browser.py","--output","output/gallery/story"],
+                [PY,"tests/card-voices.py","--lang","ja","--width","360","--height","740","--output","output/gallery/cards"]]
     if suite == "live":
         return [[PY, "tools/verify_deployment.py"], [PY, "tests/offline-update.py", LIVE], [PY, "tests/temporary-cards.py", LIVE], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/card-review.py", LIVE], [PY, "tests/starter-cards.py", LIVE], [PY, "tests/dictionary-entry.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
                 [PY, "tests/young-audio.py", LIVE], [PY, "tests/young-silent.py", LIVE], [PY, "tests/picture-cues.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/letters-return.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
@@ -62,7 +66,7 @@ def standard_checks(suite):
                 [PY, "tests/listening-browser.py", LIVE], [PY, "tests/meaning-browser.py", LIVE], [PY, "tests/counter-browser.py", LIVE], [PY, "tests/postcards-browser.py", LIVE], [PY, "tests/mini-browser.py", LIVE], [PY, "tests/signs-browser.py", LIVE],
                 [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE], [PY, "tests/spelling-browser.py", LIVE],
                 [PY, "tests/word-journey-browser.py", LIVE], [PY, "tests/course-sounds-browser.py", LIVE], [PY, "tests/sound-guide-browser.py", LIVE],
-                [PY, "tests/delayed-sentence.py", "--live"]]
+                [PY, "tests/card-voices.py", LIVE], [PY, "tests/delayed-sentence.py", "--live"]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("listening-scenes", "listening-deck", "counter-lines", "counter", "meaning", "listening", "postcard-deck", "postcard-audio", "postcards", "mini", "cafe", "picnic", "sign-posts", "signs", "word-round", "word-pictures", "word-journey", "course-sounds", "word-sounds", "sound-pairs", "sound-guide")],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
@@ -74,12 +78,15 @@ def standard_checks(suite):
                 continue
             if path.suffix in (".py",".cjs",".mjs"):
                 commands.append([PY if path.suffix==".py" else "node",str(path.relative_to(ROOT))])
+        commands.append([PY, "tests/card-voices.py", PORTABLE, "--lang", "ko"])
         commands.extend([[PY, "tests/course-sounds-browser.py", PORTABLE], [PY, "tests/sound-guide-browser.py", PORTABLE], [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tools/check_profile_recall.py"]])
         commands.extend([[PY, "tests/counter-browser.py", PORTABLE, "--lang", "ja"], [PY, "tests/meaning-browser.py", PORTABLE, "--lang", "ko"], [PY, "tests/listening-browser.py", PORTABLE], [PY, "tests/postcards-browser.py", PORTABLE], [PY, "tests/spelling-browser.py", PORTABLE], [PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
                          [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"], [PY, "tests/young-silent.py", PORTABLE], [PY, "tests/picture-cues.py", PORTABLE], [PY, "tests/card-review.py", PORTABLE],
                          [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/offline-update.py", "--interrupted"]])
         return commands
     if suite in ("all", "round"):
+        commands.extend([["node", "tests/picture-cards.cjs"], [PY, "tests/card-voices.py"],
+                         [PY, "tests/card-voices.py", PORTABLE, "--lang", "ko"]])
         commands.extend([["node", "tests/counter-deck.cjs"], [PY, "tests/counter-browser.py"],
                          [PY, "tests/counter-browser.py", PORTABLE, "--lang", "ja"]])
         commands.extend([["node", "tests/speech-tempo.cjs"], ["node", "tests/listen-storage.cjs"], ["node", "tests/listening-deck.cjs"],

@@ -2,7 +2,7 @@
 import sys
 from time import monotonic
 from datetime import datetime, timezone
-from browser import BROWSER_CHANNEL, ROOT, choose_language, expect, serving, sync_playwright, wait_until
+from browser import verify_korean_picture_clip, BROWSER_CHANNEL, ROOT, choose_language, expect, serving, sync_playwright, wait_until
 
 SIZES = [(320, 568), (360, 800), (768, 1024), (1280, 800)]
 
@@ -365,8 +365,8 @@ def picture_sound(page):
 
     try:
         wait_until(page, "recallSound.players.length===1 && recallSound.players[0].ended && recallSound.players[0].currentTime>0")
-        assert page.evaluate("""()=>{const term=document.querySelector('#recall-sound-fixture [data-recall-id]').dataset.recallId.slice(3);
-          return recallSound.players[0].src===(window.youngClips?.[term] || window.youngStarterClips?.[term]);}""")
+        term = game.locator('[data-recall-id]').get_attribute('data-recall-id')[3:]
+        assert verify_korean_picture_clip(page, 'recallSound.players[0]', term, no_web_audio=False) == (True, None)
         expect(game.locator('.recall-picture-cue')).to_be_hidden()
         right().click()
         page.evaluate("recallSound.mode='late'")

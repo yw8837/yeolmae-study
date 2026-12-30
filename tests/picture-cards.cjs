@@ -52,6 +52,130 @@ assert.equal(profile.pictureCards.records.find(r=>r.id===helped).streak,0,'Revea
 assert.equal(profile.pictureCards.records.find(r=>r.id===helped).due,NOW+2*DAY+1);
 const invalid=JSON.parse(JSON.stringify(profile.pictureCards));invalid.records[0].id='unrelated';assert.equal(P.valid(invalid),false);
 
+// An audio tap must keep the current prompt and all original options.
+// Enumerate every subset of three mistakes, including three misses in a row.
+function verifyReplay(cards){
+  let retried=0;
+  for(const lang of ['ko','en','ja']) for(const direction of ['picture-word','word-picture']){
+    for(let mask=0;mask<8;mask++){
+      const p={},current=()=>cards.model(p,lang,NOW);
+      cards.setDirection(p,lang,direction);
+      cards.start(p,lang,NOW);
+      const first=new Map(),last=new Map();
+      let count=0;
+      while(current().round.phase!=='done'){
+        assert(++count<=6,"Only one return per missed word");
+        const m=current(),id=m.current.id,i=m.round.position;
+        if(m.round.phase==='teach')cards.learn(p,lang);
+        const items=m.choices.map(e=>e.id),right=items.indexOf(id),wrong=(right+1)%3;
+        assert(right>=0);
+        assert.equal(new Set(items).size,3);
+        const copy=JSON.parse(JSON.stringify(p));
+        assert(cards.valid(copy.pictureCards));
+        assert.deepEqual(cards.model(copy,lang,NOW).choices.map(e=>e.id),items,"Resume must keep the same options");
+        if(i<3)first.set(id,{items,right,wrong:items[wrong]});
+        else{
+          const old=first.get(id);
+          assert.notEqual(right,old.right);
+          assert(items.includes(old.wrong));
+          assert(items.some(x=>!old.items.includes(x)));
+          retried++;
+        }
+        last.set(id,right);
+        const miss=i>=3 || !!(mask&(1<<i));
+        assert.equal(cards.choose(p,lang,miss?wrong:right,NOW).correct,!miss);
+        cards.next(p,lang);
+      }
+      const due=JSON.parse(JSON.stringify(p));
+      cards.start(p,lang,NOW+1000);
+      assert(current().round.ids.every(id=>!first.has(id)),"One more opens different pictures");
+      cards.start(due,lang,NOW+DAY+1);
+      const next=cards.model(due,lang,NOW+DAY+1).round;
+      next.ids.forEach((id,i)=>{
+        assert(first.has(id),"Original due words still return");
+        assert.notEqual(next.slots[i],last.get(id));
+      });
+    }
+  }
+  assert.equal(retried,72);
+}
+for(const value of [0,.5,.999999,null]){
+  const sandbox={window:{},Math:Object.create(Math)};
+  if(value!==null)sandbox.Math.random=()=>value;
+  vm.runInNewContext(read('picture-cards'),sandbox);
+  verifyReplay(sandbox.window.PictureCards);
+}
+const mixed={};
+P.start(mixed,"ko",NOW);
+for(let turn=0;turn<6;turn++){
+  const m=P.model(mixed,"ko",NOW);
+  if(m.round.phase==="teach")P.learn(mixed,"ko");
+  const right=m.choices.indexOf(m.current);
+  P.choose(mixed,"ko",turn===3?right:(right+1)%3,NOW);
+  P.next(mixed,"ko");
+}
+let rows;
+P.render(P.model(mixed,"ko",NOW),{...h,sheet:items=>{rows=items;return "";}});
+assert.equal(rows.length,3);
+assert.equal(rows.filter(x=>!x.recovered).length,2);
+assert.equal(rows[0].recovered,true);
+const forged=JSON.parse(JSON.stringify(mixed.pictureCards));
+forged.rounds.ko.recovered.push(forged.rounds.ko.ids[1]);
+assert(!P.valid(forged),"A second recovery cannot appear without another correct response");
+const oldProfile={};
+P.start(oldProfile,'ja',NOW);
+delete oldProfile.pictureCards.rounds.ja.slots;
+delete oldProfile.pictureCards.rounds.ja.recovered;
+assert(P.valid(oldProfile.pictureCards),"Pre-position backups are compatible");
+assert.equal(P.model(oldProfile,'ja',NOW).choices[1].term,'蝶');
+oldProfile.pictureCards.rounds.ja.slots=[0,1,8];
+assert(!P.valid(oldProfile.pictureCards));
+console.log("PICTURE_RETURN_OK 192 round patterns, 288 retries, 576 next-day prompts, previous backup");
+
+function checkAudio() {
+  const location={href:"https://study.example/"};
+  const env={window:{}, URL,location};
+  vm.createContext(env);
+  for(const file of ["ipa-en","spelling","course-sounds","listening-deck","picture-cards"])
+    vm.runInContext(read(file),env);
+  const {PictureCards:cards,Spelling,ListeningDeck,StudyPictureSounds}=env.window;
+  const catalog=JSON.parse(fs.readFileSync(path.join(root,"../tools/data/card-voices.json"),"utf8")).clips;
+  assert.equal(Object.keys(catalog).length,96);
+  assert.equal(Object.keys(StudyPictureSounds).length,96);
+  assert.equal(new Set(Object.values(catalog).map(row=>row.sha256)).size,96);
+  let count=0;
+  for(const lang of ["ko","en","ja"]){
+    const entries=cards.entries.filter(e=>e.lang===lang);
+    for(const e of entries){
+      if(lang==="en")assert(Spelling.pronunciation(e.term,e.meaning),e.term);
+      for(const sentence of [false,true]){
+        const key="card-"+lang+"-"+e.key+(sentence?"":"-word");
+        const audio=catalog[key];
+        assert.equal(audio.lang,lang);
+        assert.equal(audio.spoken,sentence?e.example:e.reading || e.term);
+        assert.equal(cards.source(e,sentence),new URL(audio.file,location.href).href);
+      }
+    }
+    // Every possible set of three is playable by ear without an ambiguous picture.
+    for(let a=0;a<14;a++)for(let b=a+1;b<15;b++)for(let c=b+1;c<16;c++){
+      const ids=[entries[a].id,entries[b].id,entries[c].id];
+      const batch=cards.listeningSet({ids,phase:"done"});
+      assert.equal(new Set(batch.map(e=>e.pictureSource)).size,3);
+      for(const e of batch){
+        const choices=ListeningDeck.wordChoices(e,batch,[],[],()=>.5);
+        assert.equal(new Set(choices.map(q=>q.tile)).size,3,e.id);
+        assert(choices.includes(e));
+        const retry=ListeningDeck.wordChoices(e,batch,[],choices,()=>.5);
+        assert.notEqual(choices.indexOf(e),retry.indexOf(e));
+        count++;
+      }
+    }
+  }
+  assert.equal(count,5040);
+  console.log("PICTURE_AUDIO_MAP_OK",count,"possible audio targets, 96 source texts, 16 IPA");
+}
+checkAudio();
+
 let now=NOW,screen,data,actions;
 class Clock extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
 const stored=new Map(),memory={getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,String(value))};
