@@ -1266,6 +1266,7 @@ if (window.customElements) customElements.define("malssi-recorder", MalssiRecord
   }
   class StudyAccountLabel extends HTMLElement {
     async connectedCallback(){
+      this.setAttribute("aria-busy","true");
       try {
         const {user}=await api("account");
         if(!this.isConnected) return;
@@ -1279,6 +1280,8 @@ if (window.customElements) customElements.define("malssi-recorder", MalssiRecord
         if(link) link.textContent=user?"내 진도 확인하고 계정에 저장":"로그인하고 진도 보관하기";
       } catch {
         if(this.isConnected) this.textContent="내 계정";
+      } finally {
+        this.removeAttribute("aria-busy");
       }
     }
   }
@@ -2030,6 +2033,14 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       const a=job.audio;
       return !a.paused && a.networkState===a.NETWORK_LOADING && a.readyState<a.HAVE_CURRENT_DATA && !a.currentTime;
     }
+    function waitingForDecoder(){
+      const a=job.audio;
+      // The download may finish several event-loop turns before 'playing',
+      // especially on a busy phone. Keep that working player until a copy
+      // is actually ready, or until the original deadline is reached.
+      return !a.paused && !a.error && !a.currentTime &&
+        (a.networkState===a.NETWORK_IDLE || a.readyState>=a.HAVE_CURRENT_DATA);
+    }
     async function prepareCopy(racing){
       if(!racing && context?.state==="suspended") {
         job.timer=setTimeout(fail,1800);
@@ -2071,7 +2082,7 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       }
       if(current!==job || job.started) return;
       if(racing) {
-        if(job.fallback || !waitingForData()) return;
+        if(job.fallback || !(waitingForData() || waitingForDecoder())) return;
         takeOver();
       }
       try {
@@ -2116,12 +2127,13 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       player.src=url.href;
     }
     function rescue(){
-      if(current!==job || job.started || job.fallback || !waitingForData()) return;
+      if(current!==job || job.started || job.fallback) return;
+      if(!waitingForData() && !waitingForDecoder()) return;
       const url=new URL(uri,location.href);
       if(url.origin===location.origin && /^https?:$/.test(url.protocol) &&
-          /^\/(?:jamo|alphabet|kana|audio|voices|listen|orders|picture-audio)\/.+\.mp3$/.test(url.pathname)){
+          /^\/(?:jamo|alphabet|kana|audio|voices|listen|orders|picture-audio|picture-lines)\/.+\.mp3$/.test(url.pathname)){
         if(context?.state==="running") playCopy(true);
-        else if(!url.search) retryMedia(url);
+        else if(!url.search && waitingForData()) retryMedia(url);
       }
     }
     function startMedia(audio,retry=false){
@@ -2150,22 +2162,17 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
           const url=new URL(uri,location.href);
           const letter=/^\/(?:jamo|alphabet|kana)\//.test(url.pathname);
           const match=await caches.match(letter?"./letter-bank.js":url.href);
-          if(match?.ok && !job.started && !audio.currentTime)fallback();
+          if(match?.ok && !job.started && waitingForData())fallback();
         } catch { /* A restricted cache must not interrupt the original request. */ }
       }
-      let allowedDecode=false;
       const check=()=>{
         if(current!==job || job.started || job.fallback || audio.currentTime>0) return;
-        if(waitingForData()) {
+        if(waitingForData() || waitingForDecoder()) {
           job.timer=setTimeout(check,400);
           // A short delay needs no second download. If still stuck at ~3.2s,
           // race the same local clip without extending the original deadline.
           job.rescue ||= setTimeout(rescue,1600);
-          tryStoredCopy();
-        } else if(!allowedDecode && !audio.paused && !audio.error && audio.networkState===audio.NETWORK_IDLE) {
-          // NETWORK_IDLE can precede 'playing' by one decoder turn.
-          allowedDecode=true;
-          job.timer=setTimeout(check,400);
+          if(waitingForData())tryStoredCopy();
         } else fallback();
       };
       job.timer=setTimeout(check,1600);
@@ -8017,20 +8024,55 @@ exports.withFuzzing = withFuzzing;
     }
     return {total:rows.length, due, seen};
   }
-  function dueCount(p,lang,now=Date.now()) {
+  // A mixed quiz owns its cards until it finishes. The separate review
+  // button must count and select from the same remaining cards, even
+  // before vocabulary files for other levels have loaded.
+  function reservedForReview(data,band) {
+    const run=data?.paused?.[band] || data?.runs?.[band];
+    return run && run.phase!=="done" && run.fresh.length ? run.queue : [];
+  }
+  function availableReviews(p,lang,now) {
+    const data=p.gradedVocab;
+    const reserved=new Set(Object.keys(data?.runs || {}).flatMap(band=>reservedForReview(data,band)));
     const prefixes=lang==="ko"?["ko/","learn-ko/"]:[lang+"/"];
-    return Object.entries(p.gradedVocab?.cards || {}).filter(([id,r])=>
-      prefixes.some(prefix=>id.startsWith(prefix)) && r[1]<=now).length;
+    return Object.entries(data?.cards || {}).filter(([id,r])=>
+      r[1]<=now && !reserved.has(id) && prefixes.some(prefix=>id.startsWith(prefix)));
+  }
+  function dueCount(p,lang,now=Date.now()) {
+    return availableReviews(p,lang,now).length;
   }
   function dueLevel(p,lang,now=Date.now()) {
-    const earliest=Object.entries(p.gradedVocab?.cards || {}).filter(([id,r])=>
-      cards.get(id)?.band.startsWith(lang) && r[1]<=now).sort((a,b)=>a[1][1]-b[1][1])[0];
+    const earliest=availableReviews(p,lang,now).filter(([id])=>
+      cards.get(id)?.band.startsWith(lang)).sort((a,b)=>a[1][1]-b[1][1])[0];
     return earliest ? Number(cards.get(earliest[0]).band.slice(lang.length)) : levelFor(p,lang);
   }
   function select(p,lang,level) {
     if (Number.isInteger(level) && validBands.has(lang+level)) dataFor(p).levels[lang] = level;
   }
   const batchSize=(p,lang)=>lang==="ko" && levelFor(p,lang)===0 ? 3 : limit;
+  // Share the next ordinary batch with both previews. An explicit review
+  // excludes the unfinished quiz and never introduces a new headword.
+  function nextBatch(p,lang,now=Date.now(),dueOnly=false) {
+    const data=p.gradedVocab, band=lang+levelFor(p,lang), rows=bands.get(band) || [];
+    const old=current(p,lang), size=batchSize(p,lang);
+    const reserved=dueOnly?reservedForReview(data,band):null;
+    const known=data?.cards || {};
+    const due=rows.filter(e=>known[e.id]?.[1]<=now && !reserved?.includes(e.id))
+      .sort((a,b)=>known[a.id][1]-known[b.id][1]).slice(0,size);
+    const fresh=[];
+    if(!dueOnly){
+      // Never postpone the first full return after a set of new words.
+      // Later, protect one slot from a backlog of daily reviews.
+      const reserve=old?.phase==="done" && old.fresh.length<=1;
+      const room=Math.max(size-due.length,reserve?1:0);
+      if(room)for(const entry of rows){
+        if(!known[entry.id])fresh.push(entry);
+        if(fresh.length===room)break;
+      }
+      if(due.length+fresh.length>size)due.pop();
+    }
+    return {due,fresh};
+  }
   function start(p,lang,now,dueOnly=false) {
     const data=dataFor(p), band=lang+levelFor(p,lang), old=current(p,lang);
     const paused=data.paused?.[band];
@@ -8042,13 +8084,7 @@ exports.withFuzzing = withFuzzing;
       if(!Object.keys(data.paused).length) delete data.paused;
       if(current(p,lang)) return;
     }
-    const rows=bands.get(band);
-    const roundSize=batchSize(p,lang);
-    // A due-only round must not grade cards that still belong to an unfinished batch.
-    const reserved=dueOnly?(paused || (running && old))?.queue:[];
-    const due=rows.filter(e=>data.cards[e.id]?.[1]<=now && !reserved?.includes(e.id))
-      .sort((a,b)=>data.cards[a.id][1]-data.cards[b.id][1]).slice(0,roundSize);
-    const fresh=dueOnly?[]:rows.filter(e=>!data.cards[e.id]).slice(0,roundSize-due.length);
+    const {due,fresh}=nextBatch(p,lang,now,dueOnly);
     const queue=[...due,...fresh].map(e=>e.id);
     if (!queue.length) return;
     if(running) (data.paused ??= {})[band]=old;
@@ -8408,7 +8444,7 @@ exports.withFuzzing = withFuzzing;
     if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,draftText,setDraft,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,draftText,setDraft,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,nextBatch,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
     valid,harvestProgress,speech,spelling,otherReadings,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();
 ;

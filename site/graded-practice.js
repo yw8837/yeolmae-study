@@ -217,20 +217,55 @@
     }
     return {total:rows.length, due, seen};
   }
-  function dueCount(p,lang,now=Date.now()) {
+  // A mixed quiz owns its cards until it finishes. The separate review
+  // button must count and select from the same remaining cards, even
+  // before vocabulary files for other levels have loaded.
+  function reservedForReview(data,band) {
+    const run=data?.paused?.[band] || data?.runs?.[band];
+    return run && run.phase!=="done" && run.fresh.length ? run.queue : [];
+  }
+  function availableReviews(p,lang,now) {
+    const data=p.gradedVocab;
+    const reserved=new Set(Object.keys(data?.runs || {}).flatMap(band=>reservedForReview(data,band)));
     const prefixes=lang==="ko"?["ko/","learn-ko/"]:[lang+"/"];
-    return Object.entries(p.gradedVocab?.cards || {}).filter(([id,r])=>
-      prefixes.some(prefix=>id.startsWith(prefix)) && r[1]<=now).length;
+    return Object.entries(data?.cards || {}).filter(([id,r])=>
+      r[1]<=now && !reserved.has(id) && prefixes.some(prefix=>id.startsWith(prefix)));
+  }
+  function dueCount(p,lang,now=Date.now()) {
+    return availableReviews(p,lang,now).length;
   }
   function dueLevel(p,lang,now=Date.now()) {
-    const earliest=Object.entries(p.gradedVocab?.cards || {}).filter(([id,r])=>
-      cards.get(id)?.band.startsWith(lang) && r[1]<=now).sort((a,b)=>a[1][1]-b[1][1])[0];
+    const earliest=availableReviews(p,lang,now).filter(([id])=>
+      cards.get(id)?.band.startsWith(lang)).sort((a,b)=>a[1][1]-b[1][1])[0];
     return earliest ? Number(cards.get(earliest[0]).band.slice(lang.length)) : levelFor(p,lang);
   }
   function select(p,lang,level) {
     if (Number.isInteger(level) && validBands.has(lang+level)) dataFor(p).levels[lang] = level;
   }
   const batchSize=(p,lang)=>lang==="ko" && levelFor(p,lang)===0 ? 3 : limit;
+  // Share the next ordinary batch with both previews. An explicit review
+  // excludes the unfinished quiz and never introduces a new headword.
+  function nextBatch(p,lang,now=Date.now(),dueOnly=false) {
+    const data=p.gradedVocab, band=lang+levelFor(p,lang), rows=bands.get(band) || [];
+    const old=current(p,lang), size=batchSize(p,lang);
+    const reserved=dueOnly?reservedForReview(data,band):null;
+    const known=data?.cards || {};
+    const due=rows.filter(e=>known[e.id]?.[1]<=now && !reserved?.includes(e.id))
+      .sort((a,b)=>known[a.id][1]-known[b.id][1]).slice(0,size);
+    const fresh=[];
+    if(!dueOnly){
+      // Never postpone the first full return after a set of new words.
+      // Later, protect one slot from a backlog of daily reviews.
+      const reserve=old?.phase==="done" && old.fresh.length<=1;
+      const room=Math.max(size-due.length,reserve?1:0);
+      if(room)for(const entry of rows){
+        if(!known[entry.id])fresh.push(entry);
+        if(fresh.length===room)break;
+      }
+      if(due.length+fresh.length>size)due.pop();
+    }
+    return {due,fresh};
+  }
   function start(p,lang,now,dueOnly=false) {
     const data=dataFor(p), band=lang+levelFor(p,lang), old=current(p,lang);
     const paused=data.paused?.[band];
@@ -242,13 +277,7 @@
       if(!Object.keys(data.paused).length) delete data.paused;
       if(current(p,lang)) return;
     }
-    const rows=bands.get(band);
-    const roundSize=batchSize(p,lang);
-    // A due-only round must not grade cards that still belong to an unfinished batch.
-    const reserved=dueOnly?(paused || (running && old))?.queue:[];
-    const due=rows.filter(e=>data.cards[e.id]?.[1]<=now && !reserved?.includes(e.id))
-      .sort((a,b)=>data.cards[a.id][1]-data.cards[b.id][1]).slice(0,roundSize);
-    const fresh=dueOnly?[]:rows.filter(e=>!data.cards[e.id]).slice(0,roundSize-due.length);
+    const {due,fresh}=nextBatch(p,lang,now,dueOnly);
     const queue=[...due,...fresh].map(e=>e.id);
     if (!queue.length) return;
     if(running) (data.paused ??= {})[band]=old;
@@ -608,6 +637,6 @@
     if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,draftText,setDraft,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,draftText,setDraft,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,nextBatch,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
     valid,harvestProgress,speech,spelling,otherReadings,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

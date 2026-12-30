@@ -67,6 +67,61 @@ def wait_quiet(page):
     wait_until(page, "youngAudioProbe.players.every(e=>e.paused||e.ended)", timeout=8)
 
 
+def shadow_round(page, automatic):
+    """A quiet task until a picture is chosen. Never auto-repeat an already heard name."""
+    before=page.evaluate("studyCloudLocal.snapshot()")
+    assert (before["profiles"][0]["gradedVocab"].get("readAloud") is not False)==automatic
+    opening=page.locator(".young-result [data-shadow]")
+    original=page.viewport_size
+    count=len(plays(page))
+    opening.click()
+    game=page.locator("dialog.recall-game[open]")
+    if not automatic:
+        page.set_viewport_size({"width":568,"height":320})
+    for i in range(3):
+        expect(game.locator(".shadow-question")).to_be_in_viewport(ratio=1)
+        expect(game.locator("[data-recall-picture-hint]")).to_be_in_viewport(ratio=1)
+        choices=game.locator("[data-picture-id]")
+        expect(choices).to_have_count(3)
+        for choice in choices.all():
+            expect(choice).to_be_in_viewport(ratio=1)
+        key=game.locator("[data-recall-id]").get_attribute("data-recall-id")
+        term=key.split("/",1)[1]
+        assert len(plays(page))==count
+        button=game.locator(f'[data-picture-id="{key}"]')
+        if i==1:
+            heard=start_after_click(page,game.locator("[data-recall-audio]"),term)
+            ended(page,heard)
+            count+=1
+        if i==2:
+            # The visual hint is separate from hearing the name.
+            game.locator("[data-recall-picture-hint]").click()
+            expect(game.locator(".recall-picture-cue")).to_contain_text(term)
+            expect(game.locator(".shadow-question")).to_have_count(0)
+            expect(game.locator(".recall-picture-cue")).to_be_in_viewport(ratio=1)
+            for choice in choices.all():
+                expect(choice).to_be_in_viewport(ratio=1)
+        if automatic and i!=1:
+            played=start_after_click(page,button,term)
+            ended(page,played)
+            count+=1
+        else:
+            button.click()
+        expect(game.locator(".shadow-reveal")).to_be_visible()
+        expect(game.locator(".recall-solved h3")).to_have_text(term)
+        assert len(plays(page))==count
+        expect(game.locator("[data-recall-next]")).to_be_in_viewport(ratio=1)
+        game.locator("[data-recall-next]").click()
+    if not automatic:
+        page.set_viewport_size(original)
+    expect(game.locator(".recall-picture-result")).to_have_text("한 번에 찾은 그림 1개 · 힌트로 찾은 그림 2개")
+    expect(game.locator("[data-recall-retry]")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(opening).to_be_focused()
+    assert page.evaluate("studyCloudLocal.snapshot()")==before
+    print("YOUNG_SHADOW_OK",automatic,"visual, name hint, color hint, score unchanged",flush=True)
+
+
 def decode_bank(page):
     result = page.evaluate("""async () => {
       const terms=GradedVocab.deck('ko',0).map(e=>e.term);
@@ -244,6 +299,7 @@ def verify(browser, base):
             ended(page,played)
         assert page.evaluate("studyCloudLocal.snapshot()")==snapshot
         assert page.evaluate("youngAudioProbe.spoken.length")==1
+        shadow_round(page,False)
         # From the result, the optional picnic uses the same single-word clips
         # and leaves the user's automatic-reading preference untouched.
         page.locator('.round-play [data-mini="picnic"]').click()
@@ -257,6 +313,23 @@ def verify(browser, base):
         wait_quiet(page)
         assert page.evaluate("studyCloudLocal.snapshot()")==snapshot
         assert page.evaluate("youngAudioProbe.spoken.length")==1
+        assert not [event for event in events(page) if event["type"] == "error"], events(page)
+        # This fixture is the just-completed guest session in an empty context.
+        # Only its automatic playback preference changes between the two checks.
+        assert page.evaluate("studyCloudLocal.ownerKey()===''")
+        page.once("dialog",lambda d:d.accept() if d.type=="confirm" and
+                  d.message.startswith("이 기기의 진도를") else d.dismiss())
+        result=page.evaluate("""async () => {
+            const data=studyCloudLocal.snapshot();
+            data.profiles[0].gradedVocab.readAloud=true;
+            const {ok,reason}=await studyCloudLocal.restore(data);
+            return {ok,reason};
+        }""")
+        assert result["ok"],result
+        page.reload(wait_until="domcontentloaded")
+        expect(page.locator(".young-result [data-shadow]")).to_be_visible()
+        shadow_round(page,True)
+        assert not page.evaluate("youngAudioProbe.spoken.length")
         assert not [event for event in events(page) if event["type"] == "error"], events(page)
         assert not connection_errors, connection_errors
         assert not errors, errors

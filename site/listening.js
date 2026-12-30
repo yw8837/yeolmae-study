@@ -60,9 +60,9 @@
       if(!batch.length)return "";
       const last=deck.record(p,lang,level,false).last;
       const listened=last?.day===today && batch.every(e=>last.ids.includes(e.id));
-      const title=listened?"문장으로 듣기":young?"귀로 듣고 그림 찾기":`방금 배운 ${batch.length}개 듣고 풀기`;
+      const title=listened?"문장으로 듣기":young?"듣고 그림 찾기":`방금 배운 ${batch.length}개 듣고 풀기`;
       return `<button type="button" class="hear-after" data-listen-start="${listened?"next":"round"}" aria-haspopup="dialog">
-        <span class="buddy buddy-listen" aria-hidden="true"></span><span><b>${title}</b><span class="hear-compact">${listened?"문장 듣기":young?"그림 찾기":`${batch.length}개 듣고 풀기`}</span>
+        <span class="buddy buddy-listen" aria-hidden="true"></span><span><b>${title}</b><span class="hear-compact">${listened?"문장 듣기":young?"듣고 그림 찾기":`${batch.length}개 듣고 풀기`}</span>
         <small>${listened?esc(next.title)+" · 3문장":young?"무슨 소리가 들릴까요?":"글자를 가리고 뜻을 찾아요"}</small></span>${icon("arrow")}</button>`;
     }
     if(where==="review"){

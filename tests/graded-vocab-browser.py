@@ -241,7 +241,19 @@ def verify(browser, base):
     due=[row[1] for key,row in cards.items() if key.startswith("ko/")]
     assert sorted((t/1000-now.timestamp()-1)/86400 for t in due)==[4,8,8]
     page.clock.set_fixed_time(datetime.fromtimestamp(max(due)/1000, timezone.utc))
+    # A second batch of three due pictures leaves a place for one new word.
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator(".graded-exits [data-graded=start]")).to_contain_text("복습 2 · 새 낱말 1")
+    expect(page.locator(".prior-round")).to_be_visible()
+    expect(page.locator(".picture-replay")).not_to_be_visible()
     click("start")
+    expect(page.locator(".graded-step")).to_contain_text("새 낱말 1 / 1")
+    batch=page.evaluate("studyCloudLocal.snapshot().profiles[0].gradedVocab.runs.ko0")
+    assert batch["phase"]=="teach" and len(batch["fresh"])==1
+    assert len(batch["queue"])==len(set(batch["queue"]))==3
+    assert [word for word in batch["queue"] if word not in cards]==batch["fresh"]
+    assert target in batch["queue"],"The oldest due word must not be postponed"
+    click("next")
     expect(page.locator(".graded-emoji")).to_have_count(3)
     assert state()["phase"]=="ask"
     page.locator(".round-settings>summary").click()

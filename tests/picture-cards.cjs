@@ -42,6 +42,11 @@ assert.equal(tomorrow.returning,true);
 assert.equal(tomorrow.dueInPreview,3);
 assert.match(P.render(tomorrow,h),/지난 그림 한 판/);
 assert.match(P.render(tomorrow,h),/세 낱말 복습하기/);
+const returning=P.render(tomorrow,h);
+assert(returning.indexOf("세 낱말 복습하기")<returning.indexOf("지난 그림 한 판"));
+assert.match(returning,/<details class="prior-round"><summary>지난 그림 한 판/);
+assert(!returning.split('<details class="prior-round">')[0].includes("picture-tile"),
+  "Do not display yesterday's answer pictures before today's check");
 {
   const extended=structuredClone(profile);
   const record=(id,due)=>extended.pictureCards.records.push({id,due,streak:0,seen:1,lastAt:NOW-1});
@@ -169,6 +174,64 @@ for(const lang of ["ko","en","ja"])for(const mode of ["word-picture","picture-wo
   }
 }
 assert.equal(routes,768);
+// One short session on each visit must also make progress. The first return
+// still reviews the original three, even after missing everything twice.
+const dailyStart=new Date(2026,6,2,16).getTime();
+let dailyPaths=0;
+for(const lang of ["ko","en","ja"])for(const direction of ["word-picture","picture-word"]){
+  for(const offset of [0,-8*3600000])for(const mask of [0,1,3,7,63]){
+    let p={};
+    P.setDirection(p,lang,direction);
+    const daily=[];
+    for(let day=0;day<28;day++){
+      const now=dailyStart+day*DAY+(day%2?offset:0);
+      const planned=P.model(p,lang,now);
+      const active=planned.preview.map(e=>e.id);
+      const records=p.pictureCards.records;
+      const pending=records.filter(r=>r.due<=now).sort((a,b)=>a.due-b.due);
+      const unseen=active.filter(id=>!records.some(r=>r.id===id));
+      const waiting=pending.filter(r=>!active.includes(r.id));
+      const old=JSON.stringify(waiting);
+      const waitingIds=new Set(waiting.map(r=>r.id));
+      const previous=planned.round;
+      if(day===1 && !offset)assert.deepEqual(active,daily[0],"Preserve the first due review");
+      for(const record of pending.slice(0,2))assert(active.includes(record.id),"Oldest due first");
+      if(pending.length>=3 && records.length<16 && previous?.newIds.length<2){
+        assert.equal(unseen.length,1,"One new picture after a review-heavy session");
+        assert.equal(planned.dueInPreview,2);
+        assert(P.render(planned,h).includes("복습 2개 · 새 낱말 1개"));
+      }
+      daily.push(active);
+      assert(P.start(p,lang,now));
+      assert.deepEqual(P.model(p,lang,now).round.ids,active);
+      while(true){
+        const m=P.model(p,lang,now);
+        if(m.round.phase==="done")break;
+        const index=m.round.position;
+        if(index<3)assert.equal(m.round.phase,unseen.includes(m.current.id)?"teach":"question");
+        if(m.round.phase==="teach")assert(P.learn(p,lang));
+        const target=m.choices.indexOf(m.current);
+        assert(target>=0);
+        const bit=active.indexOf(m.current.id)+(index<3?0:3);
+        const miss=Boolean(mask&(1<<bit));
+        assert.equal(P.choose(p,lang,miss?(target+1)%3:target,now).correct,!miss);
+        P.next(p,lang);
+      }
+      assert.equal(JSON.stringify(p.pictureCards.records.filter(r=>waitingIds.has(r.id)).sort((a,b)=>a.due-b.due)),old,
+        "Skipped reviews retain their original schedules");
+      assert(P.valid(p.pictureCards));
+      p=JSON.parse(JSON.stringify(p));
+    }
+    assert.equal(new Set(daily.flat()).size,16,"A daily visitor was stuck on the same pictures");
+    if(mask===63){
+      assert.equal(new Set(daily.slice(0,15).flat()).size,16);
+      assert(p.pictureCards.records.every(r=>r.streak===0 && r.seen>=4),"No forgotten picture or false mastery");
+    }
+    dailyPaths++;
+  }
+}
+assert.equal(dailyPaths,60);
+console.log("PICTURE_DAILY_OK",dailyPaths,"28-day paths, one round per day, original due queue and retry limits");
 const early={};
 for(const e of P.entries.filter(e=>e.lang==="en")){
   early.pictureCards??={version:1,serial:1,records:[],directions:{},rounds:{}};

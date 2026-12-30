@@ -418,6 +418,7 @@
   }
   class StudyAccountLabel extends HTMLElement {
     async connectedCallback(){
+      this.setAttribute("aria-busy","true");
       try {
         const {user}=await api("account");
         if(!this.isConnected) return;
@@ -431,6 +432,8 @@
         if(link) link.textContent=user?"내 진도 확인하고 계정에 저장":"로그인하고 진도 보관하기";
       } catch {
         if(this.isConnected) this.textContent="내 계정";
+      } finally {
+        this.removeAttribute("aria-busy");
       }
     }
   }

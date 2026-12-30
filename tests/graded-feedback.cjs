@@ -388,7 +388,7 @@ const view={esc:String,go:blank,icon:blank,number:String};
   for(const [index,id] of batch.queue.entries()) split.gradedVocab.cards[id][1]=now+(index?3:1)*day;
   for(const [offset,notice,label,fresh] of [
     [0,"이번 판 중 1개 · 내일","새 단어 5개",5],
-    [1,"이번 판 중 1개 · 지금 복습 가능","다음 5개",4],
+    [1,"이번 판 중 1개 · 지금 복습 가능","복습 1 · 새 단어 4",4],
     [3,"이번 판 5개 모두 · 지금 복습 가능","복습 5개",0]
   ]) {
     Date.now=()=>now+offset*day;

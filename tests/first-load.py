@@ -62,12 +62,17 @@ def delayed_sound(browser,srv,url,action):
         };
         const start=AudioBufferSourceNode.prototype.start;
         AudioBufferSourceNode.prototype.start=function(...args){buffers++;return start.apply(this,args)}""")
-    if action=="decode":
+    if action in ("decode","late-decode"):
         # Deterministic timing boundary. Run the first watchdog when the real MP3
         # finishes downloading but before Chromium emits 'playing'. Do not mock
         # play(), the media state, the current time or completion of the clip.
         page.add_init_script("""const schedule=window.setTimeout;
             window.setTimeout=function(fn,delay,...args){
+              if(window.lateDecode && delay===400 && fn.name==="check" && !window.secondCheck){
+                window.secondCheck=true;
+                fn();
+                return 0;
+              }
               if(delay!==1600 || fn.name!=="check") return schedule(fn,delay,...args);
               document.addEventListener('watchDecoder',()=>{
                 const audio=attempts[0];
@@ -91,7 +96,10 @@ def delayed_sound(browser,srv,url,action):
         expect(msg).to_have_text("소리 준비 중")
         expect(btn).to_have_attribute("aria-busy","true")
         assert not btn.evaluate("b=>b.classList.contains('playing')")
-        if action=="decode":
+        if action in ("decode","late-decode"):
+            # Force two successive checks at the very same *real* decoder
+            # boundary. An overloaded device can queue both before "playing".
+            page.evaluate("v=>window.lateDecode=v",action=="late-decode")
             page.evaluate("""() => {
                 attempts[0].addEventListener("suspend",()=>{
                   document.dispatchEvent(new Event('watchDecoder'));
@@ -99,6 +107,8 @@ def delayed_sound(browser,srv,url,action):
             }""")
             gate.set()
             wait_until(page,"!!window.decodeBoundary")
+            if action=="late-decode":
+                assert page.evaluate("window.secondCheck")
             wait_until(page,"attempts[0].ended || buffers")
             assert page.evaluate("attempts[0].ended && heard.join()==='letter-A.mp3' && !buffers")
         elif action=="repeat":
@@ -302,6 +312,80 @@ def stalled_cup(browser,srv,url,outcome,worker=False,media_only=False):
         native.set()
         backup.set()
         srv.denied.discard(clip)
+        srv.delay.clear()
+        ctx.close()
+
+
+def stalled_picture(browser,srv,url,media_only):
+    """A clue may take two transfers but should be heard once, before choosing."""
+    ctx=fresh(browser)
+    page=ctx.new_page()
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    if media_only:
+        page.add_init_script("""for(const key of ['AudioContext','webkitAudioContext'])
+          Object.defineProperty(window,key,{value:undefined,configurable:true});""")
+    page.add_init_script("""window.moves=[];window.players=[];
+        const play=HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play=function(){
+          players.push(this);
+          const enabled=()=>document.querySelectorAll('.riddle-game [data-meaning]:enabled').length;
+          if(!this.src.includes('/picture-lines/riddle-'))return play.call(this);
+          this.addEventListener('playing',()=>moves.push('play '+enabled()));
+          this.addEventListener('ended',()=>moves.push('end'));
+          return play.call(this);
+        };
+        if(window.AudioBufferSourceNode){
+          const start=AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start=function(...args){
+            moves.push('buffer '+document.querySelectorAll('.riddle-game [data-meaning]:enabled').length);
+            this.addEventListener('ended',()=>moves.push('done'));
+            return start.apply(this,args);
+          };
+        }""")
+    gate=TwoTransfers()
+    try:
+        page.goto(url+"?lang=ja#picturecards")
+        page.locator("[data-action=startPictureRound]").tap()
+        for _ in range(3):
+            page.locator("[data-action=tryPictureCard]").tap()
+            right=page.evaluate("""() => {
+              const p=studyCloudLocal.snapshot().profiles[0], m=PictureCards.model(p,"ja");
+              return m.choices.findIndex(c=>c.id===m.current.id);
+            }""")
+            page.locator(f'[data-picture-choice="{right}"]').tap()
+            page.locator("[data-action=nextPictureCard]").tap()
+        expect(page.locator(".picture-round-result")).to_be_visible()
+        record=page.evaluate(PROFILE)
+        page.evaluate("players.length=moves.length=0")
+        srv.calls.clear()
+        for item in ("butterfly","hat","umbrella"):
+            srv.delay[f"/picture-lines/riddle-ja-{item}.mp3"]=gate
+        page.locator(".picture-riddle").tap()
+        board=page.locator(".riddle-game [data-meaning]:enabled")
+        expect(board).to_have_count(0)
+        assert gate.retry_requested.wait(7),srv.calls
+        clip=srv.calls[0]
+        assert srv.calls==[clip,clip],srv.calls
+        assert page.evaluate("!moves.length && players.length===1 && !players[0].paused")
+        expect(board).to_have_count(0)
+        gate.second.set()
+        wait_until(page,"moves.length===2",timeout=9)
+        expect(board).to_have_count(3)
+        expect(page.locator(".riddle-game .riddle-line")).to_have_count(0)
+        gate.first.set()
+        page.wait_for_timeout(500)
+        expected=["play 0","end"] if media_only else ["buffer 0","done"]
+        assert page.evaluate("moves")==expected,page.evaluate("moves")
+        assert page.evaluate("players[0].paused && !players[0].currentTime")
+        if media_only:
+            assert page.evaluate("players[1].ended && players[1].src.endsWith('?playback=retry')")
+        assert page.evaluate(PROFILE)==record
+        assert not errors,errors
+        print("STALLED_PICTURE_OK",clip,expected,flush=True)
+    finally:
+        gate.first.set()
+        gate.second.set()
         srv.delay.clear()
         ctx.close()
 
@@ -598,16 +682,18 @@ def run():
         browser=pw.webkit.launch() if webkit else pw.chromium.launch(channel=BROWSER_CHANNEL,args=["--mute-audio"])
         try:
             if not webkit:
-                for action in ("repeat","decode","switch","quiz","timeout"):
+                for action in ("repeat","decode","late-decode","switch","quiz","timeout"):
                     delayed_sound(browser,srv,url,action)
                 for outcome in ("rescue","native","switch","denied"):
                     stalled_cup(browser,srv,url,outcome)
                 stalled_cup(browser,srv,url,"rescue",worker=True)
                 stalled_cup(browser,srv,url,"rescue",worker=True,media_only=True)
                 stalled_cup(browser,srv,url,"switch",media_only=True)
+                stalled_picture(browser,srv,url,media_only=False)
                 revalidate(browser,srv,url)
             else:
                 stalled_cup(browser,srv,url,"rescue",media_only=True)
+            stalled_picture(browser,srv,url,media_only=True)
             for lang in ("ja","en","ko"):
                 core_review(browser,srv,url,lang)
                 first_cards(browser,srv,url,lang)

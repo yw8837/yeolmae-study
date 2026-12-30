@@ -25,7 +25,12 @@ OBSERVE = """() => {
   const available = () => document.querySelectorAll('.picture-sounds [data-meaning]:enabled').length;
   HTMLMediaElement.prototype.play = function (...args) {
     window.latestAudio = this;
-    const row = {src:this.src, before:available()};
+    const from = performance.now();
+    const row = {src:this.src, before:available(), trace:[]};
+    for(const name of ['suspend','loadeddata','playing','pause','ended','error','abort']) {
+      this.addEventListener(name, () => row.trace.push([name, Math.round(performance.now()-from),
+        this.networkState, this.readyState, this.paused, Math.round(this.currentTime*1000)]), {once:true});
+    }
     audioEvents.push(row);
     this.addEventListener('playing', () => { row.started = available(); row.rate = this.playbackRate; }, {once:true});
     this.addEventListener('ended', () => {
@@ -460,7 +465,7 @@ def verify(browser, url, lang, args):
     except Exception:
         print("PICTURE_FAILURE", name, played, errors[:2], loc("body").inner_text()[:260])
         print("AUDIO_STATE", page.evaluate("""() => [(window.audioEvents||[]).slice(-2).map(
-          e=>({...e,src:e.src.slice(0,60)})),window.synthCount]"""))
+          e=>({...e,src:e.src.slice(0,100)})),window.synthCount]"""))
         shot("error")
         raise
     finally:

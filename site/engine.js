@@ -815,13 +815,13 @@
     const api=window.GradedVocab, lang=p.studyLang;
     if(view!=="lobby" || !api || api.ready(lang) || lobbyVocabLoads.has(lang) || !api.dueCount(p,lang)) return;
     lobbyVocabLoads.add(lang);
-    const owner=p.id;
+    const owner=p.id, account=ownerKey();
     api.load(lang).then(()=>{
-      // Avoid replacing an open activity or a control the learner is using.
-      // A later normal render can use the loaded catalog if this one is busy.
-      if(view==="lobby" && learner().id===owner && learner().studyLang===lang &&
-          !document.querySelector('dialog[open],button:focus,a:focus,input:focus,textarea:focus,select:focus,[contenteditable="true"]:focus')) render();
-    },()=>{});
+      const active=learner();
+      if(view==="lobby" && active.id===owner && ownerKey()===account && active.studyLang===lang) {
+        window.MalssiUI.showLobbyReview?.(active,lang);
+      }
+    },()=>{lobbyVocabLoads.delete(lang);});
   }
   function render() {
     lastRenderDay=date();

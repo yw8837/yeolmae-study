@@ -145,6 +145,16 @@ def verify(browser, base, portable=False):
     assert (profile()["sessions"], profile()["xp"]) == reward
     page.clock.set_fixed_time(moment + timedelta(days=1, minutes=1))
     page.reload()
+    previous = page.locator(".prior-round > summary")
+    expect(previous).to_contain_text("지난 그림 한 판")
+    expect(page.locator(".picture-extras")).to_be_hidden()
+    assert page.locator(".picture-round .picture-tile:visible").count() == 0
+    expect(page.locator(".picture-round-result h2")).to_be_focused()
+    previous.click()
+    expect(page.locator(".picture-extras")).to_be_visible()
+    expect(page.locator(".picture-check")).to_be_visible()
+    previous.click()
+    assert (profile()["sessions"], profile()["xp"]) == reward
     page.locator('[data-action="startPictureRound"]').click()
     expect(page.locator(".picture-card-question")).to_be_visible()
     expect(page.locator(".picture-study")).to_have_count(0)

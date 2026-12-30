@@ -247,9 +247,15 @@ def verify(browser, base):
         home()
         page.clock.set_fixed_time(now+timedelta(days=2,seconds=4))
         page.reload()
-        expect(loc("#lobby-title")).to_contain_text("배운 단어 3개")
-        voice("late")
+        expect(loc("#lobby-title")).to_contain_text("배운 낱말 2개")
+        expect(loc("#trial-round .primary")).to_contain_text("복습 2 · 새 낱말 1")
+        voice("ok")
         loc("#trial-round .primary").click()
+        expect(loc(".graded-step")).to_contain_text("새 낱말 1 / 1")
+        assert state()["phase"]=="teach" and state()["answered"]==6
+        assert len(set(state()["queue"])-last["cards"].keys())==1
+        voice("late")
+        op("next").tap()
         expect(loc(".graded-emoji").first).to_be_disabled()
         expect(loc(".young-match")).to_be_visible(timeout=8500)
         assert state()["hint"]

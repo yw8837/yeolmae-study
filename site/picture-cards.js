@@ -95,6 +95,13 @@
       .sort((a,b)=>last(a).due-last(b).due);
     const fresh=pool.filter(e=>!last(e));
     const previous=store?.rounds[lang];
+    // Keep the first return after a new set intact. If a daily learner
+    // keeps drawing mostly reviews, reserve one spot for discovery.
+    // Leave every other due time untouched for the next round.
+    if(due.length>=3 && fresh.length && previous?.phase==="done" &&
+        previous.newIds && previous.newIds.length<2){
+      return [due[0].id,due[1].id,fresh[0].id];
+    }
     const rest=pool.filter(e=>last(e) && !due.includes(e) &&
       !(previous?.phase==='done' && previous.ids.includes(e.id) && touched(e))).sort(oldest);
     return [...due,...fresh,...rest].slice(0,3).map(e=>e.id);
@@ -333,7 +340,7 @@
     const active=round && round.phase!=='done';
     const exit=go('공부방','lobby','course-change');
     const intro=`<section class="picture-round${active?' is-playing':round?' is-complete':''}"><header class="picture-mast">
-      <h1>${model.returning?'지난 그림 한 판':round?.phase==='done'?'그림 한 판 끝!':'그림 한 판'}</h1>${active?'':exit+'</header>'}`;
+      <h1>${model.returning?'오늘의 그림':round?.phase==='done'?'그림 한 판 끝!':'그림 한 판'}</h1>${active?'':exit+'</header>'}`;
     if(!round)return intro+`<div class="picture-round-preview" aria-hidden="true">${model.preview.map(picture).join('')}</div>
       <p class="picture-round-progress">만난 낱말 ${model.seen} / 16${model.due?' · 복습할 낱말 '+model.due+'개':''}</p>${direction}
       <p class="picture-round-intro">${chooseImage?'낱말을 듣고 그림 세 개 중 하나를 골라요.':'그림을 보고 낱말을 골라요. 글자가 어려우면 소리를 눌러 보세요.'}</p>
@@ -357,19 +364,35 @@
       const caption=recovered===missed?'모두 다시 맞힘':(missed-recovered)+'개 더 연습';
       const review=mistakes?`<details class="picture-check"><summary><span>처음 틀린 그림 ${missed}개</span>
         <small>${caption}</small>${icon('chevron')}</summary>${mistakes}</details>`:'';
-      const nextLabel=model.dueInPreview===3?'세 낱말 복습하기':model.seen===model.total?'다른 그림으로 복습하기':'다른 그림으로 한 판 더';
-      return intro+`<div class="picture-round-result" role="status">
-        <div><h2>${summary}</h2><p class="picture-round-progress">만난 낱말 ${model.seen} / 16 · ${reviewWhen}</p></div>
-        <span class="traveler travel-win" aria-hidden="true"></span></div>`+review+
-        `<div class="picture-extras">
+      const freshCount=Math.min(model.total-model.seen,3-model.dueInPreview);
+      const nextLabel=model.dueInPreview===3?'세 낱말 복습하기':
+        freshCount===0?'다른 그림으로 복습하기':
+        freshCount===3?'다른 그림으로 한 판 더':
+        `복습 ${3-freshCount}개 · 새 낱말 ${freshCount}개`;
+      const extras=`<div class="picture-extras">
           <button type="button" class="button secondary picture-ear" data-word-round="listen">
             <span class="picture-stack" aria-hidden="true">${round.ids.map(id=>picture(byId.get(id))).join('')}</span>
             <span>${icon("sound")} 듣고 그림 찾기</span></button>
           <button type="button" class="button secondary picture-riddle" data-word-round="riddle">
             <i class="riddle-guide" aria-hidden="true"></i>
             <span>수수께끼 ${model.riddleCount}개</span></button>
-        </div>`+
-        direction+button(nextLabel,'startPictureRound','button primary')+
+        </div>`;
+      const next=direction+button(nextLabel,'startPictureRound','button primary');
+      if(model.returning){
+        // Don't show the three answer pictures before the learner tries to
+        // recall them. They can still reopen the last round and its audio.
+        const ask=model.dueInPreview?"이름이 기억나나요?":freshCount?"새 그림을 만나 볼까요?":"어떤 그림이 나올까요?";
+        const when=!model.due && model.nextDue && window.gradedReviewTime?.(model.nextDue,model.now);
+        const status=when?"복습 "+when:reviewWhen;
+        return intro+`<div class="picture-round-result">
+            <div><h2>${ask}</h2><p class="picture-round-progress">만난 낱말 ${model.seen} / 16 · ${status}</p></div>
+            <i class="riddle-guide" aria-hidden="true"></i></div>`+next+
+          `<details class="prior-round"><summary>지난 그림 한 판 ${icon("chevron")}</summary>
+            <p>${summary}</p>${review}${extras}</details></section>`;
+      }
+      return intro+`<div class="picture-round-result" role="status">
+        <div><h2>${summary}</h2><p class="picture-round-progress">만난 낱말 ${model.seen} / 16 · ${reviewWhen}</p></div>
+        <span class="traveler travel-win" aria-hidden="true"></span></div>`+review+extras+next+
         go('여기서 마치기','lobby','text-link')+'</section>';
     }
     const fresh=(round.newIds||[]).includes(current.id)&&round.position<3;

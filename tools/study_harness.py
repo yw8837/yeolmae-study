@@ -58,7 +58,8 @@ def standard_checks(suite):
                 [PY,"tests/counter-browser.py","--output","output/gallery/counter"],
                 [PY,"tests/listening-browser.py","--output","output/gallery/ear"],
                 [PY,"tests/meaning-browser.py","--output","output/gallery/story"],
-                [PY,"tests/card-voices.py","--lang","ja","--width","360","--height","740","--output","output/gallery/cards"]]
+                [PY,"tests/card-voices.py","--lang","ja","--width","360","--height","740","--output","output/gallery/cards"],
+                [PY,"tests/review-timing-browser.py","--output","output/gallery/daily"]]
     if suite == "live":
         return [[PY, "tools/verify_deployment.py"], [PY, "tests/offline-update.py", LIVE], [PY, "tests/temporary-cards.py", LIVE], [PY, "tests/share-preview.py", LIVE], [PY, "tests/mobile-sounds.py", LIVE], [PY, "tests/study-desk.py", LIVE], [PY, "tests/return-browser.py", LIVE], [PY, "tests/card-review.py", LIVE], [PY, "tests/starter-cards.py", LIVE], [PY, "tests/dictionary-entry.py", LIVE], [PY, "tests/personalization.py", LIVE], [PY, "tests/harvest-browser.py", LIVE], [PY, "tests/graded-vocab-browser.py", LIVE],
                 [PY, "tests/young-audio.py", LIVE], [PY, "tests/young-silent.py", LIVE], [PY, "tests/picture-cues.py", LIVE], [PY, "tests/feedback-browser.py", LIVE], [PY, "tests/letters-return.py", LIVE], [PY, "tests/recall-play.py", LIVE], [PY, "tests/recall-scenes.py", LIVE],
@@ -85,7 +86,8 @@ def standard_checks(suite):
                          [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/offline-update.py", "--interrupted"]])
         return commands
     if suite in ("all", "round"):
-        commands.extend([["node", "tests/picture-cards.cjs"], [PY, "tests/card-voices.py"],
+        commands.extend([["node", "tests/graded-progress.cjs"], ["node", "tests/picture-cards.cjs"],
+                         [PY, "tests/card-voices.py"],
                          [PY, "tests/card-voices.py", PORTABLE, "--lang", "ko"]])
         commands.extend([["node", "tests/counter-deck.cjs"], [PY, "tests/counter-browser.py"],
                          [PY, "tests/counter-browser.py", PORTABLE, "--lang", "ja"]])

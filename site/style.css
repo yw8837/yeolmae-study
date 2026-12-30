@@ -1173,6 +1173,12 @@ picture-words .picture-next button { min-height:52px }
 .picture-round-result h2{margin-bottom:4px}
 .picture-round-result .picture-round-progress{margin:0}
 .picture-round-result .traveler{flex:none;width:clamp(62px,20vw,116px)}
+.prior-round{border-top:1px solid var(--line);margin-top:14px}
+.prior-round>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer;font-weight:700;color:var(--action)}
+.prior-round>summary::-webkit-details-marker{display:none}
+.prior-round>summary .icon{width:18px;flex:none}
+.prior-round[open]>summary .icon{transform:rotate(90deg)}
+.prior-round>p{margin-bottom:10px;text-align:left}
 .picture-check{text-align:left;border-block:1px solid var(--line);scroll-margin-top:128px}
 .picture-check summary{display:flex;align-items:center;gap:6px;min-height:48px;color:var(--ink);cursor:pointer;font-weight:700}
 .picture-check:not([open])>.corrections{display:none}
@@ -2643,6 +2649,16 @@ study-account:has([data-account=retry].primary) + .settings-backup .primary{back
 .study-input-short .recall-form{flex-wrap:nowrap}
 
 /* Picture recall shares the exact illustrations with the learning cards. */
+.round-play [data-shadow] .riddle-guide{width:26px}
+/* Keep markings inside the shadow. A clock and a ball have the same outline. */
+.shadow-question{display:grid;place-items:center;margin:10px auto 14px;width:clamp(82px,18svh,126px);aspect-ratio:1;border-radius:50%;background:var(--soft)}
+.recall-game .shadow-question .picnic-picture{display:block;margin:0;width:82%;height:82%;filter:grayscale(1) brightness(.56) sepia(.8) hue-rotate(173deg) saturate(2.3) contrast(1.18)}
+:root[data-theme=dark] .shadow-question .picnic-picture{filter:grayscale(1) brightness(.98) sepia(.55) hue-rotate(173deg) saturate(1.8)}
+.recall-game .shadow-question .picnic-emoji{display:grid;place-items:center;font-size:clamp(3rem,10svh,5rem);line-height:1}
+@media(prefers-reduced-motion:no-preference){
+ .shadow-reveal .picnic-picture{animation:shadow-pop .42s ease-out}
+ @keyframes shadow-pop{from{filter:brightness(.08);transform:scale(.92)}55%{filter:brightness(1);transform:scale(1.08)}to{transform:none}}
+}
 .recall-game .recall-picture-tools{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0}
 .recall-game .recall-picture-tools button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:8px 12px;border-radius:12px;background:var(--soft);color:var(--action);font-size:.94rem}
 .recall-game .recall-picture-tools [data-recall-audio]{margin:0}
@@ -2656,6 +2672,38 @@ study-account:has([data-account=retry].primary) + .settings-backup .primary{back
 .recall-game .recall-pictures .picnic-emoji,.recall-game .recall-picture-cue .picnic-emoji,.recall-game .recall-icon .picnic-emoji{display:grid;place-items:center;font-size:3rem;line-height:1}
 .recall-game .recall-picture-result{line-height:1.6;color:var(--action)}
 @media(max-width:360px){.recall-game .recall-picture-tools{gap:8px}.recall-game .recall-picture-tools button{padding:8px;font-size:.88rem}.recall-game .recall-picture-cue .picnic-picture{width:50px;height:50px}}
+
+/* Keep the cue and the three pictures in view together when a phone turns. */
+@media(max-height:630px){
+ .recall-game:has(.recall-pictures,.shadow-reveal)>small{margin-top:6px}
+ .recall-stage:has(.recall-pictures) .recall-count{margin-top:10px}
+ .recall-stage:has(.recall-pictures) h3{margin-block:4px}
+ .recall-stage:has(.recall-pictures) [role=status]:empty{min-height:0}
+ .recall-game .recall-pictures{margin:10px auto 6px}
+ .shadow-question{width:clamp(72px,16svh,94px);margin-block:4px}
+}
+@media(min-width:500px) and (max-height:460px){
+ .recall-game:has(.recall-pictures,.shadow-reveal){width:min(96vw,700px);padding:6px 16px}
+ .recall-game:has(.recall-pictures,.shadow-reveal) header{padding-bottom:0}
+ .recall-stage:has(.recall-pictures),.recall-solved:has(.shadow-reveal){
+   display:grid;grid-template-columns:36% minmax(0,1fr);column-gap:12px;align-items:center
+ }
+ .recall-stage:has(.recall-pictures) .recall-count{margin-top:4px}
+ .recall-stage:has(.recall-pictures) h3{grid-area:2/1;font-size:1.08rem}
+ .recall-game .recall-stage .recall-picture-tools,
+ .recall-stage:has(.recall-pictures) [data-recall-audio]:only-of-type{grid-area:1/2/3/3;margin-block:5px}
+ .recall-game .recall-picture-tools:has(.recall-picture-cue:not([hidden])){display:contents}
+ .shadow-question,.recall-picture-cue:not([hidden]){grid-area:3/1}
+ .recall-game .recall-pictures{grid-area:3/2;align-self:stretch;width:100%;margin:4px 0}
+ .recall-game .recall-pictures .picnic-picture{width:clamp(58px,21svh,80px);height:auto;aspect-ratio:1}
+ .recall-game .recall-pictures button{min-width:0;min-height:76px;padding:4px}
+ .recall-stage:has(.recall-pictures) [role=status],.recall-stage:has(.recall-pictures) .scene-open{grid-column:1/-1;margin:0}
+ .recall-solved:has(.shadow-reveal) [role=status]{grid-column:1/-1;margin:6px 0}
+ .shadow-reveal{grid-area:2/1/4/2}
+ .recall-game .shadow-reveal .picnic-picture{width:72px;height:72px}
+ .recall-solved:has(.shadow-reveal) h3{grid-area:4/1;font-size:1.45rem;margin:0}
+ .recall-solved:has(.shadow-reveal) .button{margin:0}
+}
 
 /* Pronunciation and optional post-answer spelling practice. */
 .us-ipa,.flash-sheet .us-ipa{display:block;font:400 1.17rem/1.5 "Segoe UI","Noto Sans","Arial",sans-serif;color:var(--action);letter-spacing:.025em;overflow-wrap:anywhere}

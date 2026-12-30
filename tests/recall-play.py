@@ -83,6 +83,7 @@ def verify(browser, url):
             page.screenshot(path=ROOT / "output" / f"play-{tag}.png")
             page.evaluate("document.documentElement.dataset.theme='light'")
 
+        last_picture_positions={}
         def finish_game(*, wrong=False, hint=False):
             seen, missed = [], []
             while not game.locator("[data-recall-summary]").count():
@@ -94,6 +95,11 @@ def verify(browser, url):
                 card = page.evaluate("id=>GradedVocab.getEntry(id)", ident)
                 pictures = game.locator("[data-picture-id]")
                 if pictures.count():
+                    if game.locator(".shadow-question").count():
+                        ids=pictures.evaluate_all("bs=>bs.map(b=>b.dataset.pictureId)")
+                        assert len(ids)==len(set(ids))==3
+                        assert ids.index(ident)!=last_picture_positions.get(ident), "Same picture position on the retry"
+                        last_picture_positions[ident]=ids.index(ident)
                     expect(game.locator("[data-recall-audio]")).to_be_visible()
                     game.locator("[data-recall-audio]").click()
                     # Layout checks use a silent voice stub. Choose the explicit

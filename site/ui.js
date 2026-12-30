@@ -308,7 +308,24 @@ SOFTWARE.
       <p>가격과 결제 일정은 출시할 때 안내할게요.</p></article>
       ${go("무료 공부 계속하기","graded","button primary")}</section>`;
   }
-  function trialLabel(profile,lang) {
+  function reviewTitle(p,due,unit) {
+    const data=p.gradedVocab;
+    const missed=due.filter(e=>data.cards[e.id][0]===0 && !data.pictureMatches?.[e.id]).length;
+    return missed?`헷갈렸던 ${missed}개, 기억나요?`:`배운 ${unit} ${due.length}개, 기억나요?`;
+  }
+  // A late catalog should never close a learner's journal, change focus,
+  // interrupt a game or start another request for the current account.
+  function showLobbyReview(p,lang) {
+    const form=document.querySelector("#trial-round");
+    const label=form?.querySelector("[data-review-preview]:enabled span");
+    if(!label || form.matches("[aria-busy=true]"))return;
+    const api=window.GradedVocab, plan=api.nextBatch(p,lang);
+    if(!plan.due.length)return;
+    const unit=lang==="ko" && api.levelFor(p,lang)===0?"낱말":"단어";
+    form.querySelector("#lobby-title").textContent=reviewTitle(p,plan.due,unit);
+    label.textContent=trialLabel(p,lang,plan);
+  }
+  function trialLabel(profile,lang,planned) {
     const data=profile.gradedVocab, level=window.GradedVocab.levelFor(profile,lang);
     const run=data?.runs[lang+level];
     if(!run) {
@@ -319,7 +336,8 @@ SOFTWARE.
     if(run.phase==="feedback") return "풀이 이어 보기";
     if(run.phase!=="done") return "퀴즈 이어 풀기";
     if(data.paused?.[lang+level]) return "풀던 한 판 이어가기";
-    if((window.GradedVocab.deck(lang,level) || []).some(e=>data.cards[e.id]?.[1]<=Date.now())) return "복습 한 판 시작";
+    const plan=planned || window.GradedVocab.nextBatch(profile,lang);
+    if(plan.due.length)return window.gradedMixLabel(plan,lang) || "복습 한 판 시작";
     return "다음 한 판";
   }
   const startChoices={auto:"최근 학습 이어가기",graded:"단계별 어휘 퀴즈",flash:"단어 카드",words:"단어장",basics:"글자·발음",trip:"회화",courses:"시험 준비"};
@@ -386,7 +404,7 @@ SOFTWARE.
     const choice=p.startModes?.[lang] || "auto";
     const mode=vm.run?.paper?"quiz":choice!=="auto"?choice:modes[flash.last]?flash.last:
       modes.quiz?"quiz":graded?"graded":flash.run && flash.run.pos<flash.run.queue.length?"flash":modes.trip?"trip":"graded";
-    let title,meta,cta,progress="",hint="";
+    let title,meta,cta,planned,progress="",hint="";
     if(mode==="quiz") {
       const r=vm.run;
       meta=esc(vm.course.name)+" · "+(r.position+1)+" / "+r.length;
@@ -427,6 +445,7 @@ SOFTWARE.
     } else {
       meta=levelMenu(lang,level);
       const firstWords=lang==="ko" && level===0;
+      const unit=firstWords?"낱말":"단어";
       title=firstWords?"무슨 그림일까?":lang==="en"?"오늘의 영어 단어":"오늘의 우리말";
       if(!run){
         if(firstWords)hint="듣고 그림을 찾아요.";
@@ -443,22 +462,22 @@ SOFTWARE.
         const teach=run.phase==="teach", total=teach?run.fresh.length:step.total;
         const pos=teach?run.taught:step.pos+Number(run.phase==="feedback");
         progress=meter(pos,total);
-        title=run.phase==="feedback"?"풀이를 확인해요":(teach?"새 단어 ":"남은 문제 ")+(total-pos)+"개";
+        title=run.phase==="feedback"?"풀이를 확인해요":(teach?`새 ${unit} `:"남은 문제 ")+(total-pos)+"개";
       } else if(p.gradedVocab?.paused?.[lang+level]) {
         title="복습을 마쳤어요";
         hint="잠시 멈춘 곳부터 이어서 풀어요.";
       } else if(run) {
-        const learned=(api.deck(lang,level) || run.queue.slice(0,run.size).map(id=>({id}))).filter(e=>p.gradedVocab.cards[e.id]);
-        const due=learned.filter(e=>p.gradedVocab.cards[e.id][1]<=Date.now());
-        const retry=due.filter(e=>p.gradedVocab.cards[e.id][0]===0 && !p.gradedVocab.pictureMatches?.[e.id]).length;
-        title=retry?`헷갈렸던 ${retry}개, 기억나요?`:due.length?`배운 단어 ${due.length}개, 기억나요?`:"다음 단어를 만나 볼까요?";
+        // Count the words this button actually serves, not the whole backlog.
+        planned=api.nextBatch(p,lang);
+        const {due}=planned;
+        title=due.length?reviewTitle(p,due,unit):firstWords?"다음 그림을 만나 볼까요?":"다음 단어를 만나 볼까요?";
         if(!due.length && !api.dueCount(p,lang)) {
           const dates=Object.entries(p.gradedVocab.cards).filter(([id])=>id.startsWith(lang+"/") ||
             (lang==="ko" && id.startsWith("learn-ko/"))).map(([,record])=>record[1]);
           if(dates.length) hint=`다음 어휘 복습은 ${window.gradedReviewTime(Math.min(...dates))} 시작해요.`;
         }
       }
-      cta=`<button type="submit" class="button primary"><span aria-live="polite">${trialLabel(p,lang)}</span> ${icon("arrow")}</button>`;
+      cta=`<button type="submit" class="button primary"${planned?" data-review-preview":""}><span aria-live="polite">${trialLabel(p,lang,planned)}</span> ${icon("arrow")}</button>`;
     }
     const picker=mode==="graded" || mode==="flash"?meta:"";
     const lesson=`<form id="trial-round" class="desk-lesson trial-entry">
@@ -1598,5 +1617,5 @@ SOFTWARE.
     lastPosition = position;
     scheduleStudyInput();
   }
-  window.MalssiUI = { render, showTemporaryProgress };
+  window.MalssiUI = { render, showLobbyReview, showTemporaryProgress };
 })();

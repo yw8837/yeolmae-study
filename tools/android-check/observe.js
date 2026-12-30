@@ -39,7 +39,7 @@
   const path = uri => {
     if (!uri) return "";
     if (uri.startsWith("data:audio/")) {
-      for (const label of ["사과", "사", "과"]) {
+      for (const label of ["사과", "사", "과", "바나나", "포도"]) {
         if (window.youngStarterClips?.[label] === uri || window.youngClips?.[label] === uri) {
           return "young/" + label;
         }

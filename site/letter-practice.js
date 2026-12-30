@@ -171,6 +171,14 @@
       const a=job.audio;
       return !a.paused && a.networkState===a.NETWORK_LOADING && a.readyState<a.HAVE_CURRENT_DATA && !a.currentTime;
     }
+    function waitingForDecoder(){
+      const a=job.audio;
+      // The download may finish several event-loop turns before 'playing',
+      // especially on a busy phone. Keep that working player until a copy
+      // is actually ready, or until the original deadline is reached.
+      return !a.paused && !a.error && !a.currentTime &&
+        (a.networkState===a.NETWORK_IDLE || a.readyState>=a.HAVE_CURRENT_DATA);
+    }
     async function prepareCopy(racing){
       if(!racing && context?.state==="suspended") {
         job.timer=setTimeout(fail,1800);
@@ -212,7 +220,7 @@
       }
       if(current!==job || job.started) return;
       if(racing) {
-        if(job.fallback || !waitingForData()) return;
+        if(job.fallback || !(waitingForData() || waitingForDecoder())) return;
         takeOver();
       }
       try {
@@ -257,12 +265,13 @@
       player.src=url.href;
     }
     function rescue(){
-      if(current!==job || job.started || job.fallback || !waitingForData()) return;
+      if(current!==job || job.started || job.fallback) return;
+      if(!waitingForData() && !waitingForDecoder()) return;
       const url=new URL(uri,location.href);
       if(url.origin===location.origin && /^https?:$/.test(url.protocol) &&
-          /^\/(?:jamo|alphabet|kana|audio|voices|listen|orders|picture-audio)\/.+\.mp3$/.test(url.pathname)){
+          /^\/(?:jamo|alphabet|kana|audio|voices|listen|orders|picture-audio|picture-lines)\/.+\.mp3$/.test(url.pathname)){
         if(context?.state==="running") playCopy(true);
-        else if(!url.search) retryMedia(url);
+        else if(!url.search && waitingForData()) retryMedia(url);
       }
     }
     function startMedia(audio,retry=false){
@@ -291,22 +300,17 @@
           const url=new URL(uri,location.href);
           const letter=/^\/(?:jamo|alphabet|kana)\//.test(url.pathname);
           const match=await caches.match(letter?"./letter-bank.js":url.href);
-          if(match?.ok && !job.started && !audio.currentTime)fallback();
+          if(match?.ok && !job.started && waitingForData())fallback();
         } catch { /* A restricted cache must not interrupt the original request. */ }
       }
-      let allowedDecode=false;
       const check=()=>{
         if(current!==job || job.started || job.fallback || audio.currentTime>0) return;
-        if(waitingForData()) {
+        if(waitingForData() || waitingForDecoder()) {
           job.timer=setTimeout(check,400);
           // A short delay needs no second download. If still stuck at ~3.2s,
           // race the same local clip without extending the original deadline.
           job.rescue ||= setTimeout(rescue,1600);
-          tryStoredCopy();
-        } else if(!allowedDecode && !audio.paused && !audio.error && audio.networkState===audio.NETWORK_IDLE) {
-          // NETWORK_IDLE can precede 'playing' by one decoder turn.
-          allowedDecode=true;
-          job.timer=setTimeout(check,400);
+          if(waitingForData())tryStoredCopy();
         } else fallback();
       };
       job.timer=setTimeout(check,1600);

@@ -610,6 +610,74 @@ public final class Checks extends Instrumentation {
                 parts.getDouble("second") + " gap_ms=" + gap);
     }
 
+    /** Use the first three pictures on this disposable profile. No imported progress. */
+    private void koreanShadows() throws Exception {
+        visit("?lang=ko#graded", ".graded-phase-teach");
+        until("document.querySelector('.graded-term h2')?.textContent==='사과'");
+        String auto = "[data-graded=auto]";
+        until("document.querySelector('[data-graded=auto]')?.hasAttribute('aria-pressed')");
+        if ("true".equals(read("document.querySelector('[data-graded=auto]').getAttribute('aria-pressed')==='true'")))
+            press(auto);
+        until("document.querySelector('[data-graded=auto]')?.getAttribute('aria-pressed')==='false'");
+        for (String word : new String[]{"바나나", "포도"}) {
+            press("[data-graded=next]");
+            until("document.querySelector('.graded-term h2')?.textContent===" + JSONObject.quote(word));
+            play(".graded-term [data-graded=sound]", "'young/" + word + "'");
+        }
+        press("[data-graded=next]");
+        for (String word : new String[]{"사과", "바나나", "포도"}) {
+            String answer = ".graded-emoji[data-value='ko/" + word + "']";
+            until("document.querySelector(" + JSONObject.quote(answer) + ")?.disabled");
+            play(".young-replay", "'young/" + word + "'");
+            press(answer + ":enabled");
+            until("!!document.querySelector('.graded-feedback')");
+            press("[data-graded=next]");
+        }
+        until("!!document.querySelector('.young-result [data-shadow]')");
+        String record = "studyCloudLocal.snapshot()";
+        String first = read(record);
+        int begin = Integer.parseInt(read("qaPlayback.count()"));
+        press(".young-result [data-shadow]");
+        int missedAt = -1;
+        String missed = "";
+        for (int i = 0; i < 4; i++) {
+            until("!!document.querySelector('.shadow-question') && document.querySelectorAll('[data-picture-id]').length===3");
+            JSONObject info = new JSONObject(read("(()=>{const id=document.querySelector('[data-recall-id]').dataset.recallId,"
+                + "choices=[...document.querySelectorAll('[data-picture-id]')].map(e=>e.dataset.pictureId);"
+                + "return {id, at:choices.indexOf(id), size:new Set(choices).size}})()"));
+            int at = info.getInt("at");
+            String id = info.getString("id");
+            if (at < 0 || info.getInt("size") != 3 || !id.matches("ko/(사과|바나나|포도)"))
+                throw new AssertionError("Invalid picture choices");
+            String answer = "[data-picture-id='" + id + "']";
+            String name = id.substring(3);
+            if (i == 0) {
+                missed = id;
+                missedAt = at;
+                press("[data-picture-id]:not(" + answer + ")");
+                until("document.querySelector('.recall-picture-cue span')?.textContent===" + JSONObject.quote(name));
+            } else if (i == 1) {
+                if (Integer.parseInt(read("qaPlayback.count()")) != begin) throw new AssertionError("Unexpected narration");
+                play("[data-recall-audio]", "'young/" + name + "'");
+            } else if (i == 2) {
+                press("[data-recall-picture-hint]");
+                until("document.querySelector('.recall-picture-cue span')?.textContent===" + JSONObject.quote(name));
+            } else if (!id.equals(missed) || at == missedAt) {
+                throw new AssertionError("Wrong item or same position on retry");
+            }
+            press(answer);
+            until("document.querySelector('.recall-solved h3')?.textContent===" + JSONObject.quote(name));
+            press("[data-recall-next]");
+            if (i == 2) press("[data-recall-retry]");
+        }
+        until("document.querySelector('[data-recall-summary]') && !document.querySelector('[data-recall-retry]')");
+        press("[data-recall-close]");
+        until("!document.querySelector('dialog.recall-game[open]')");
+        if (Integer.parseInt(read("qaPlayback.count()")) != begin + 1 || !first.equals(read(record)))
+            throw new AssertionError("Unexpected sound or changed record");
+        report("ANDROID_SHADOW_OK three shapes, manual name, color, one moved retry and unchanged profile");
+    }
+
     /** One new installation and one return visit. No sign-in and no submitted answer. */
     private void measureStart() throws Exception {
         for (String phase : new String[]{"first", "return"}) {
@@ -795,6 +863,7 @@ public final class Checks extends Instrumentation {
             play("[data-word-voice]", "'/voices/deck-ja-n5-01.mp3'");
             n1Readings();
             pictureListen();
+            koreanShadows();
             result.putString("result", "ANDROID_STUDY_OK");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable failure) {

@@ -55,10 +55,15 @@
     const launch=root.querySelector("[data-recall]");
     if(!launch) return;
     const lang=vm.studyLang;
-    const allowed=new Set(window.Harvest.practiceIds(vm.profile,lang,round));
+    const shadowBoard=child && launch.hasAttribute("data-shadow");
+    // A first-reader round has three pictures, even with a long learning history.
+    const allowed=new Set(window.Harvest.practiceIds(vm.profile,lang,round,shadowBoard?3:5));
     const all=[...new Set(ids)].filter(id=>allowed.has(id)).map(id=>window.GradedVocab.getEntry(id)).filter(Boolean);
     if(all.length<2) {launch.remove();return;}
     const picture=child && all.every(card=>card.picture);
+    // The result already offers a listening quiz. This board works by
+    // shape alone. Hearing a label here never counts as a listening test.
+    const shadow=picture && shadowBoard;
     let audioToken=0,heard=false,soundPending=false;
     function stop() {
       audioToken++;
@@ -96,7 +101,7 @@
     const game=document.createElement("dialog");
     game.className="recall-game";
     game.setAttribute("aria-labelledby","recall-title");
-    const gameName=gameNameFor(lang,picture);
+    const gameName=shadow?"그림자 찾기":gameNameFor(lang,picture);
     const scene=window.ScenePlay?.create({game,lang,cards:all,picture,esc,icon,stop,
       say:(text,word)=>picture?playPictureWord(text,()=>{
         const tip=find(".bag-tip");
@@ -112,7 +117,8 @@
     const title=()=>`<header><h2 id="recall-title">${gameName}</h2>${progress()}<button aria-label="닫기" data-recall-close>${icon("close")}</button></header>`;
     const listen=()=>`<button type="button" data-recall-audio>${icon("sound")} ${picture?"이름 듣기":phase==="ask"?"소리 힌트":"발음 듣기"}</button>`;
     const action=(op,label,style="primary")=>`<button type="button" class="button ${style}" data-recall-${op}>${label}</button>`;
-    const clue=card=>picture?'<h3>어떤 그림일까요?</h3>':
+    const clue=card=>shadow?
+      `<h3>그림자의 짝은?</h3><div class="shadow-question" aria-hidden="true">${artwork(card)}</div>`:picture?'<h3>어떤 그림일까요?</h3>':
       `<h3>${lang==="ja" && card.reading && card.reading!==card.term?'<span lang="ja">'+esc(card.term)+'</span>':""}${esc(card.meaning)}</h3>`;
     function start(list,retry=false) {
       stop();
@@ -123,6 +129,16 @@
       if(retry) lastScore=undefined;
       ask();
     }
+    const positions=new Map();
+    function pictureOptions(card){
+      const row=shuffle(all), index=row.indexOf(card);
+      if(positions.get(card)===index){
+        const next=(index+1+Math.floor(Math.random()*(row.length-1)))%row.length;
+        [row[next],row[index]]=[row[index],row[next]];
+      }
+      positions.set(card,row.indexOf(card));
+      return row.map(item=>`<button data-picture-id="${esc(item.id)}" aria-label="${esc(item.term)}">${artwork(item)}</button>`).join("");
+    }
     function ask() {
       stop();heard=false;
       const card=queue[pos];
@@ -130,11 +146,11 @@
       used=new Set();
       cursor=0;
       ({parts,pool}=tiles(target(card),all,lang));
-      const choices=picture?shuffle(all).map(item=>`<button data-picture-id="${esc(item.id)}" aria-label="${esc(item.term)}">${artwork(item)}</button>`).join(""):"";
+      const choices=picture?pictureOptions(card):"";
       game.innerHTML=title()+`<section class="recall-stage" data-recall-id="${esc(card.id)}">
-        <p class="recall-count">${pos+1} / ${queue.length} · ${picture?"그림 찾기":mode==="write"?(lang==="ja"?"가나로 써 보세요":"보기 없이 직접 써 보세요"):lang==="ja"?"읽는 순서대로 눌러요":target(card).includes(" ")?"순서대로 이어 보세요":"글자를 순서대로 눌러요"}</p>
+        <p class="recall-count">${pos+1} / ${queue.length} · ${shadow?"같은 모양을 찾아요":picture?"그림 찾기":mode==="write"?(lang==="ja"?"가나로 써 보세요":"보기 없이 직접 써 보세요"):lang==="ja"?"읽는 순서대로 눌러요":target(card).includes(" ")?"순서대로 이어 보세요":"글자를 순서대로 눌러요"}</p>
         ${clue(card)}
-        ${picture?`<div class="recall-picture-tools"><div class="recall-picture-cue" tabindex="-1" hidden></div>${listen()}<button type="button" data-recall-picture-hint>${icon("picture")} 그림 힌트</button></div><div class="recall-pictures">${choices}</div>`:
+        ${picture?`<div class="recall-picture-tools"><div class="recall-picture-cue" tabindex="-1" hidden></div>${listen()}<button type="button" data-recall-picture-hint>${icon("picture")} ${shadow?"색깔 힌트":"그림 힌트"}</button></div><div class="recall-pictures">${choices}</div>`:
         `<div class="recall-slots" lang="${lang}">${parts.map(()=>"<b></b>").join("")}</div>
         ${mode==="write"?`<form class="recall-form"><input aria-label="${lang==="ja"?"가나 읽기":"단어"} 입력" lang="${lang}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="160" required>
           <button class="button primary">확인</button></form>`:
@@ -144,7 +160,7 @@
         ${pos===0 && !cursor && mode==="tiles" && queue.length===all.length && scene?scene.launch():""}
         </section>${picture || lang==="ja"?credit:""}`;
       game.scrollTop=0;
-      if(picture && vm.profile.gradedVocab?.readAloud!==false) sound(card);
+      if(picture && !shadow && vm.profile.gradedVocab?.readAloud!==false) sound(card);
       focus(picture?"[data-recall-audio]":mode==="write"?"input":"[data-piece]");
       if(!picture) find("form")?.addEventListener("submit",event=>{
         event.preventDefault();
@@ -167,6 +183,7 @@
       stop();
       const card=queue[pos];helped.add(card);combo=0;
       const cue=find(".recall-picture-cue");
+      find(".shadow-question")?.remove();
       cue.hidden=false;
       cue.innerHTML=artwork(card)+"<span>"+esc(card.term)+"</span>";
       find("h3").textContent="같은 그림을 찾아요.";
@@ -192,7 +209,7 @@
     }
     function choose(b){
       const card=queue[pos], i=Number(b.dataset.piece);
-      if(picture && !heard && !helped.has(card)) {
+      if(picture && !shadow && !heard && !helped.has(card)) {
         if(soundPending) {message("소리를 다 듣고 골라요.");focus("[data-recall-audio]");}
         else pictureHint();
         return;
@@ -224,15 +241,16 @@
       stop();
       const card=queue[pos], clean=!missed.has(card) && !helped.has(card);
       if(clean) best=Math.max(best,++combo);
-      const label=picture && helped.has(card)?"같은 그림을 찾았어요!":!clean?"끝까지 맞혔어요!":combo>1?combo+"개 연속으로 맞혔어요!":"맞혔어요!";
-      const nextLabel=pos+1===queue.length?"결과 보기":"다음 단어";
+      const label=shadow && clean?"그림자의 짝을 찾았어요!":picture && helped.has(card)?"같은 그림을 찾았어요!":!clean?"끝까지 맞혔어요!":combo>1?combo+"개 연속으로 맞혔어요!":"맞혔어요!";
+      const nextLabel=pos+1===queue.length?"결과 보기":picture?"다음 그림":"다음 단어";
       game.innerHTML=title()+`<section class="recall-solved">
         <p role="status">${label}</p>
-        ${picture?`<div class="recall-icon">${artwork(card)}</div>`:""}
+        ${picture?`<div class="recall-icon${shadow?" shadow-reveal":""}">${artwork(card)}</div>`:""}
         <h3 lang="${lang}">${esc(card.term)}</h3>
         ${card.reading && card.term!==card.reading?`<p lang="ja">${esc(card.reading)}</p>`:""}
         <p>${esc(card.meaning)}</p>${listen()}${action("next",nextLabel)}</section>${credit}`;
       game.scrollTop=0;
+      if(shadow && !heard && vm.profile.gradedVocab?.readAloud!==false) sound(card);
       focus("[data-recall-next]");
     }
     function finish(){
@@ -246,8 +264,9 @@
       const bonus=scene && !missed.size && !scene.played;
       game.innerHTML=title()+`<section data-recall-summary>
         <div class="recall-trophy">${fruit(true)}</div>
-        <h3 tabindex="-1">${matched?"그림 찾기를 마쳤어요!":!num?"끝까지 풀었어요!":missed.size?`${queue.length}개 중 ${num}개를 한 번에!`:"모두 한 번에 맞혔어요!"}</h3>
-        ${matched?`<p class="recall-picture-result">${num?`소리를 듣고 한 번에 찾은 그림 ${num}개<br>그림을 보고 짝지은 그림 ${matched}개`:`그림을 보고 ${matched}개를 짝지었어요.`}</p>`:""}
+        <h3 tabindex="-1">${shadow?"그림자를 다 찾았어요!":matched?"그림 찾기를 마쳤어요!":!num?"끝까지 풀었어요!":missed.size?`${queue.length}개 중 ${num}개를 한 번에!`:"모두 한 번에 맞혔어요!"}</h3>
+        ${shadow?`<p class="recall-picture-result">한 번에 찾은 그림 ${num}개${matched?` · 힌트로 찾은 그림 ${matched}개`:""}</p>`:
+          matched?`<p class="recall-picture-result">${num?`소리를 듣고 한 번에 찾은 그림 ${num}개<br>그림을 보고 짝지은 그림 ${matched}개`:`그림을 보고 ${matched}개를 짝지었어요.`}</p>`:""}
         ${compare?`<p>${compare}</p>`:""}
         ${missed.size?`<p class="again-list">${detail}</p>${action("retry",`헷갈린 ${missed.size}개만 다시`)}`:""}
         ${bonus?scene.launch(true):""}
@@ -279,6 +298,7 @@
       }
       if(b.hasAttribute("data-recall-picture-hint")) return pictureHint();
       if(b.hasAttribute("data-recall-audio")){
+        if(shadow && phase==="ask"){helped.add(queue[pos]);combo=0;}
         if(!picture && phase==="ask"){
           mark();
           message("읽는 소리를 듣고 맞혀 보세요.");
@@ -349,6 +369,7 @@
     launch.onclick=()=>{
       if(game.open) return;
       opener=launch;
+      positions.clear();
       scene?.reset();
       root.append(game);
       mode="tiles";lastScore=undefined;

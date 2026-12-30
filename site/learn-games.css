@@ -1308,8 +1308,11 @@ study-letters .letter-index :is(summary,button):focus-visible {
   .vocab-result:not(.young-result,.vocab-result[data-answering])>.round-apply:has(.hear-after){
     display:flex;align-items:stretch;gap:7px;margin-top:6px
   }
-  .round-apply:has(.hear-after) :is(.hear-after,.scene-invite:not([hidden])){
+  .vocab-result:not(.young-result) .round-apply:has(.hear-after) :is(.hear-after,.scene-invite:not([hidden])){
     flex:1;min-width:0;min-height:46px;justify-content:center;padding:5px 4px;margin:0;gap:5px
+  }
+  .young-result .hear-after{
+    flex:none;min-height:48px;justify-content:center;padding:6px;margin:4px 0;gap:7px
   }
   .round-apply:has(.hear-after) .scene-invite:not([hidden]){
     flex-direction:column;align-items:center;font-size:.9rem;line-height:1.2;gap:1px
