@@ -3,6 +3,44 @@ from playwright.sync_api import expect, sync_playwright
 from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 
 
+def greeting_layout(page):
+    # Phone portrait used to put the translated phrase over the illustration.
+    # Short landscape screens placed the Korean link and first action under bars.
+    root=page.locator(".morning-greeting")
+    expect(root).to_be_visible()
+    assert root.locator("img").evaluate("async img=>{await img.decode();return img.naturalWidth>300}")
+    page.evaluate("document.fonts.ready")
+    for width,height in ((320,568),(390,844),(480,320),(568,320),(667,375),(844,390),(901,570)):
+        page.set_viewport_size({"width":width,"height":height})
+        issues=page.evaluate("""()=>{
+          window.scrollTo({top:0,behavior:'instant'});
+          const problems=[],get=s=>document.querySelector(s);
+          const area=s=>get(s).getBoundingClientRect();
+          const mast=area('.masthead'),nav=area('.mobile-nav');
+          if(document.documentElement.scrollWidth>innerWidth)problems.push('horizontal scroll');
+          const hit=b=>{
+            const r=b.getBoundingClientRect();
+            return r.width>=44 && r.height>=44 && b.contains(document.elementFromPoint(
+              r.left+r.width/2,r.top+r.height/2));
+          };
+          for(const b of document.querySelectorAll(".mast-inner a,.mast-inner button")){
+            if(!b.offsetHeight || !b.offsetWidth)continue;
+            if(!hit(b) || b.getBoundingClientRect().bottom>mast.bottom+1)
+              problems.push('header: '+b.textContent);
+          }
+          const img=area('.morning-greeting img'),line=area('.morning-greeting strong');
+          if(innerWidth<=900 && (innerWidth<=640 || innerHeight<=520)
+             && img.right>line.left+1 && img.bottom>line.top+1)problems.push('obscured art');
+          for(const b of document.querySelectorAll('.lesson-invite .invite-actions .button')){
+            if(!hit(b) || b.getBoundingClientRect().bottom>(nav.height?nav.top:innerHeight)+1)
+              problems.push('lesson action: '+b.textContent);
+          }
+          return problems;
+        }""")
+        assert not issues,(width,height,issues)
+    page.set_viewport_size({"width":390,"height":844})
+
+
 def check(browser, base):
     ctx = browser.new_context(viewport={"width": 390, "height": 844})
     page = ctx.new_page()
@@ -29,6 +67,8 @@ def check(browser, base):
     for lang, course in (("en", "english"), ("ja", "japanese"), ("ko", "topik")):
         page.goto(base + "?lang=" + lang + "#home")
         expect(page.locator(".learn-korean-link")).to_be_visible()
+        if lang=="en":
+            greeting_layout(page)
         page.locator(".learner-paths > summary").click()
         selector = page.locator(f'[data-path-level="{course}"]')
         last = selector.locator("option").count() - 1
@@ -68,6 +108,10 @@ def check(browser, base):
             expect(page.locator(".foundation-audio [data-sound=apple]")).to_be_visible()
         else:
             audio = page.locator(".foundation-audio audio")
+            expect(audio).to_be_hidden()
+            assert page.locator(".foundation-audio .kana-demo button").evaluate_all("bs=>bs.map(b=>b.dataset.sound)")==["あ","さ","あさ"]
+            page.locator(".foundation-audio .kana-series > summary").click()
+            expect(audio).to_be_visible()
             expect(audio).to_have_attribute("controls", "")
             expect(page.locator(".foundation-audio")).not_to_contain_text("음성 제작")
             expect(audio).to_have_attribute("title", "예문 전체 녹음 · elevenlabs.io")
@@ -78,6 +122,8 @@ def check(browser, base):
             wait_until(page, "document.querySelector('.foundation-audio audio').currentTime > 0")
             source = audio.get_attribute("src")
             assert source.startswith("data:audio/") or f"foundation-{lang}.mp3" in source
+            page.locator(".listen-example > summary").click()
+            wait_until(page, "document.querySelector('.foundation-audio audio').paused")
 
     expect(page.locator(".learner-paths > summary")).to_contain_text("Learn Korean / TOPIK")
     page.locator(".learner-paths > summary").click()

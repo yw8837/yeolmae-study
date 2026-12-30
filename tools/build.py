@@ -180,8 +180,9 @@ def outputs(site_only=False):
     precache = [n for n in assets if n not in page_assets.SOURCES
                 and not n.startswith(("jamo/", "alphabet/", "kana/"))
                 and n not in ("study-share-v1.jpg", "study-share-v2.jpg", "young-bank.js")]
-    # The Japanese reading lesson has a full recording in addition to the letter buttons.
-    precache.append("audio/foundation-ja.mp3")
+    # The three introductory words must work before a learner visits the vocabulary deck.
+    precache.extend(["audio/foundation-ja.mp3", "voices/core-ja0-233.mp3",
+                     "voices/core-ja0-280.mp3", "voices/core-ja0-155.mp3"])
     def checksum(name):
         data=word_voices[name] if name in word_voices else (site/name).read_bytes()
         digest=hashlib.sha256(data).digest()

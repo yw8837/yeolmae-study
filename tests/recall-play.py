@@ -4,7 +4,7 @@ from time import monotonic
 from datetime import datetime, timezone
 from browser import verify_korean_picture_clip, BROWSER_CHANNEL, ROOT, choose_language, expect, serving, sync_playwright, wait_until
 
-SIZES = [(320, 568), (360, 800), (768, 1024), (1280, 800)]
+SIZES = [(320, 568), (360, 800), (568, 320), (667, 375), (768, 1024), (1280, 800)]
 
 
 def verify(browser, url):
@@ -79,6 +79,18 @@ def verify(browser, url):
                     assert game.evaluate("e=>e.scrollWidth<=e.clientWidth"), (tag, theme, width)
                     assert game.locator("button:visible").evaluate_all(
                         "bs=>bs.every(b=>b.offsetHeight>=44 && b.offsetWidth>=44)"), (tag, theme, width)
+                    if height<400:
+                        # A dialog can fit horizontally and still hide all the playable tiles.
+                        clipped=game.evaluate("""d=>{
+                            d.scrollTop=0;
+                            const box=d.getBoundingClientRect();
+                            return [...d.querySelectorAll(".recall-tiles button,.recall-pictures button,.recall-actions [data-recall-continue],.recall-actions [data-recall-retry]")].filter(b=>{
+                                const a=b.getBoundingClientRect();
+                                return a.height && (a.top<box.top-1 || a.bottom>box.bottom+1 ||
+                                  !b.contains(document.elementFromPoint(a.left+a.width/2,a.top+a.height/2)));
+                            }).map(b=>b.textContent);
+                        }""")
+                        assert not clipped,(tag,theme,width,clipped)
             page.set_viewport_size({"width": 360, "height": 800})
             page.screenshot(path=ROOT / "output" / f"play-{tag}.png")
             page.evaluate("document.documentElement.dataset.theme='light'")
@@ -170,7 +182,7 @@ def verify(browser, url):
                         expect(stage).to_have_attribute("data-recall-id", ident)
                         expect(game.locator("[data-recall-next]")).to_have_count(0)
                         missed.append(ident)
-                    for _ in range(len(target) + 1):
+                    for piece_index in range(len(target) + 1):
                         if game.locator("[data-recall-next]").count():
                             break
                         labels = game.locator("[data-piece]:enabled").all_inner_texts()
@@ -183,6 +195,20 @@ def verify(browser, url):
                         part = labels[fitting]
                         game.locator("[data-piece]:enabled").nth(fitting).click()
                         remaining = remaining[len(part):]
+                        if piece_index==0 and remaining and hint:
+                            state="els=>els.map(b=>[b.textContent,b.disabled])"
+                            tiles=game.locator("[data-piece]")
+                            sequence=tiles.evaluate_all(state)
+                            saved=game.locator(".recall-slots b").all_inner_texts()
+                            assert saved[0]==part
+                            game.locator("[data-switch]").click()
+                            if len(seen)>1:
+                                expect(game.locator(".recall-form input")).to_have_value("")
+                                assert not any(game.locator(".recall-slots b").all_inner_texts())
+                            game.locator("[data-switch]").click()
+                            assert tiles.evaluate_all(state)==sequence
+                            assert game.locator(".recall-slots b").all_inner_texts()==saved
+                            assert game.locator("[data-piece].guided").count()==0
                     assert not remaining, (ident, remaining)
                     if lang=="en":
                         ipa=page.evaluate("card=>Spelling.pronunciation(card.term,card.meaning)",card)
@@ -259,8 +285,23 @@ def verify(browser, url):
             game.locator("[data-switch]").click()
             expect(game.locator(".recall-form input")).to_be_visible()
             expect(game.locator("[data-piece]")).to_have_count(0)
+            field=game.locator(".recall-form input")
+            draft="いき · A<em> · ㄱ "
+            field.fill(draft)
+            game.locator("[data-hint]").click()
+            clue=game.locator(".recall-slots b").all_inner_texts()
+            assert clue[0]
+            pieces=game.locator("[data-piece]")
+            game.locator("[data-switch]").click()
+            order=pieces.all_inner_texts()
+            assert not game.locator(".recall-slots").inner_text().strip()
+            game.locator("[data-switch]").click()
+            expect(field).to_have_value(draft)
+            assert game.locator(".recall-slots b").all_inner_texts()==clue
+            assert not game.locator(".recall-form em").count()
+            assert snapshot()==before
             previous_size=page.viewport_size
-            game.locator(".recall-form input").focus()
+            field.focus()
             page.set_viewport_size({"width":320,"height":282})
             wait_until(page, """()=>{
               const fields=document.querySelectorAll(".recall-form input,.recall-form button");
@@ -274,7 +315,9 @@ def verify(browser, url):
             page.set_viewport_size(previous_size)
             game.locator("[data-switch]").click()
             expect(game.locator(".recall-form")).to_have_count(0)
-            expect(game.locator("[data-piece]").first).to_be_visible()
+            expect(pieces.first).to_be_visible()
+            assert pieces.all_inner_texts()==order
+            assert not game.locator(".recall-slots").inner_text().strip()
         seen, missed = finish_game(wrong=True, hint=lang != "ko")
         include_hints(len(missed))
         assert set(seen) == set(second["fresh"][:2]), seen
@@ -382,10 +425,68 @@ def verify(browser, url):
         assert snapshot() == before
         if lang == "ko":
             picture_sound(page)
+        if lang == "ja" and level:
+            expanded_gloss(page)
         print("RECALL_LANGUAGE_OK", lang, level, flush=True)
         ctx.close()
     assert not failures, failures
-    print("RECALL_PLAY_OK 3 languages, Japanese N1, hints/errors/subset retry, typing/tile replay, focus, score integrity, flash, 64 layouts")
+    print("RECALL_PLAY_OK 3 languages, Japanese N1, hints/errors/subset retry, typing/tile replay and draft, focus, score integrity, flash, 96 layouts")
+
+
+def expanded_gloss(page):
+    """Keep the answer, audio and hints usable while reading a long definition."""
+    before = page.evaluate("studyCloudLocal.snapshot()")
+    page.evaluate("""()=>{
+      const profile=structuredClone(studyCloudLocal.snapshot().profiles[0]);
+      const ids=["ja/背任","ja/新陳代謝"];
+      const root=document.createElement("section");
+      root.id="long-gloss";
+      root.innerHTML=RecallPlay.launchLabel("ja",false,ids.length);
+      document.querySelector("#app").append(root);
+      RecallPlay.bind(root,{profile,studyLang:"ja"},{
+        ids,round:{source:"flash",phase:"done",queue:ids,size:ids.length},
+        esc:s=>String(s).replace(/[&<>"]/g,""),
+        icon:()=>'<svg class="icon" width="20" height="20" aria-hidden="true"></svg>',speak(){}
+      });
+      root.querySelector("[data-recall]").click();
+    }""")
+    game = page.locator("#long-gloss dialog[open]")
+    try:
+        for _ in range(2):
+            card = game.locator("[data-recall-id]").get_attribute("data-recall-id")
+            if not game.locator(".recall-tiles").count():
+                game.locator("[data-switch]").click()
+            game.locator(".recall-clue summary").click()
+            for selector in (".recall-tiles", ".recall-form"):
+                if selector == ".recall-form":
+                    game.locator("[data-switch]").click()
+                expect(game.locator(selector)).to_be_visible()
+                expect(game.locator(".recall-clue details[open] p")).to_be_visible()
+                for w, h in ((568, 320), (667, 375)):
+                    page.set_viewport_size({"width": w, "height": h})
+                    hits = game.evaluate("""d=>{
+                        d.scrollTop=0;
+                        const box=d.getBoundingClientRect();
+                        return [...d.querySelectorAll("button,summary,input")].filter(el=>{
+                          const b=el.getBoundingClientRect();
+                          return b.height && (b.top<box.top-1 || b.bottom>box.bottom+1 ||
+                            !el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)));
+                        }).map(el=>el.textContent || el.outerHTML.slice(0,100));
+                    }""")
+                    assert not hits, (card, selector, w, hits)
+            answer = page.evaluate("id=>GradedVocab.getEntry(id).reading", card)
+            game.locator(".recall-form input").fill(answer)
+            game.locator(".recall-form button").click()
+            game.locator("[data-recall-next]").click()
+        expect(game.locator("[data-recall-summary]")).to_be_visible()
+        assert page.evaluate("studyCloudLocal.snapshot()") == before
+    finally:
+        page.evaluate("""()=>{
+          const root=document.querySelector("#long-gloss");
+          root.querySelector("[data-recall-close]")?.click();
+          root.remove();
+        }""")
+    print("RECALL_GLOSS_OK 2 advanced words, tiles and text entry, both landscape sizes")
 
 
 def picture_sound(page):

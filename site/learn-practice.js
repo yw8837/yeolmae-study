@@ -1323,8 +1323,8 @@ if (window.customElements) customElements.define("malssi-recorder", MalssiRecord
       {title:"염소와 얼룩말",explain:"goat는 G의 이름과 첫소리가 달라요. zebra는 Z의 이름과 같은 소리로 시작해요.",worked:"goat /ɡ/ · zebra /z/",prompt:"zebra의 첫소리는 무엇과 같을까요?",listen:"zebra",choices:["goat의 첫소리","A의 이름","Z의 첫소리"],answer:2,feedback:"zebra와 미국식 Z의 이름은 /z/로 시작해요."}
     ]},
     ja:{transcript:"あ。さ。あさ。あめ。かさ。",lessons:[
-      {title:"아침을 두 박으로",explain:"あ는 ‘아’, さ는 ‘사’에 가까워요. 한 글자에 한 박씩 고르게 읽어요.",worked:"あ (1박) + さ (1박) → あさ",prompt:"あさ의 첫 글자 あ는 어떻게 읽을까요?",choices:["사","아","아사"],answer:1,feedback:"あ는 한 박의 ‘아’예요. あさ는 두 박으로 읽어요."},
-      {title:"비가 오면 우산을 써요",explain:"め는 ‘메’, か는 ‘카’에 가까워요. 두 낱말을 한 글자씩 끊어 읽어요.",worked:"あめ (비) · かさ (우산)",prompt:"かさ를 글자마다 한 박씩 읽으면 모두 몇 박일까요?",choices:["1박","2박","3박"],answer:1,feedback:"か · さ, 두 박이에요. 두 글자를 비슷한 길이로 읽어요."}
+      {title:"아침을 두 박으로",explain:"あ는 ‘아’, さ는 ‘사’에 가까워요. 한 글자에 한 박씩 고르게 읽어요.",worked:"あ (1박) + さ (1박) → あさ",prompt:"첫소리는 어떻게 들리나요?",listen:"あさ",hint:"あさ",choices:["사","아","아사"],readings:["さ","あ","あさ"],answer:1,feedback:"あさ의 첫 박은 ‘아’, 둘째 박은 ‘사’예요."},
+      {title:"비가 오면 우산을 써요",explain:"あ에 め를 붙이면 ‘비’예요. か에 さ를 붙이면 ‘우산’이 돼요.",worked:"あめ (비) · かさ (우산)",prompt:"어떤 뜻의 낱말일까요?",listen:"かさ",hint:"かさ",choices:["비","우산","아침"],readings:["あめ","かさ","あさ"],answer:1,feedback:"かさ는 ‘우산’이에요. か, さ 두 박으로 읽어요."}
     ]}
   };
   // Pictures belong to the worked explanation, not the subsequent recall choices.
@@ -1922,6 +1922,9 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       return clip ? new URL(clip,location.href).href : null;
     }
     if(lang==="ja") {
+      // These introductory words have a dedicated file and can be cached offline.
+      if(sound==="あさ" || sound==="あめ" || sound==="かさ")
+        return window.WordSounds?.clip(sound,"ja") || null;
       // Each basic kana pair shares one pronunciation. Leave phrases to the sentence reader.
       if(!/^[ぁ-ゖァ-ヶ]$/.test(sound)) return null;
       const key=sound>="ァ"?String.fromCodePoint(sound.codePointAt(0)-0x60):sound;
@@ -2180,21 +2183,42 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
     } catch { fallback(); }
     return true;
   }
+  function readingButtons(lang,items) {
+    return `<div class="alphabet-demo${lang==="ja"?" kana-demo":""}"><p>한 칸씩 눌러 들어 보세요.</p>
+      <div class="alphabet-sounds">${items.map(([sound,label])=>
+        `<button type="button" data-action="letterSound" data-sound="${sound}"><b lang="${lang}">${sound}</b><span>${label}</span><span class="sr-only"> 듣기</span></button>`).join("")}</div>
+      <small>AI 합성 음성</small><p role="status" data-letter-status></p></div>`;
+  }
   function englishDemo(position=0) {
     const sets=[["A","apple","ant"],["G","Z"],["G","goat","Z","zebra"]];
     const labels={A:"에이",apple:"사과",ant:"개미",G:"/dʒiː/",Z:"/ziː/",goat:"염소",zebra:"얼룩말"};
-    return `<div class="alphabet-demo"><p>한 칸씩 눌러 들어 보세요.</p><div class="alphabet-sounds">${sets[position].map(sound=>
-      `<button type="button" data-action="letterSound" data-sound="${sound}" aria-label="${sound} 듣기"><b lang="en">${sound}</b><span>${labels[sound]}</span></button>`).join("")}</div>
-      <small>AI 합성 음성</small><p role="status" data-letter-status></p></div>`;
+    return readingButtons("en",sets[position].map(sound=>[sound,labels[sound]]));
+  }
+  function kanaDemo(position=0) {
+    return readingButtons("ja",position?
+      [["め","메"],["あめ","비"],["か","카"],["かさ","우산"]]:
+      [["あ","아"],["さ","사"],["あさ","아침"]]);
+  }
+  function kanaSeries(player) {
+    return `<details class="kana-series"><summary>다른 목소리로 이어 듣기</summary>${player}</details>`;
+  }
+  function bindSeries(root) {
+    const series=root.querySelector(".kana-series");
+    if(!series)return;
+    const audio=series.querySelector("audio");
+    audio.onplay=stopLetter;
+    const pause=()=>{if(!series.open || series.parentElement.closest("details:not([open])"))audio.pause();};
+    series.addEventListener("toggle",pause);
+    series.parentElement.closest("details")?.addEventListener("toggle",pause);
   }
   function demo(second=false) {
     const parts=second?[["ㄴ","니은"],["ㅏ","아"],["나","나"]]:[["ㄱ","기역"],["ㅏ","아"],["가","가"]];
     return `<div class="hangul-demo"><p>듣고 싶은 글자를 눌러요.</p>
       <div class="hangul-sounds">${parts.map(([glyph,sound],i)=>
-        `${i?`<span aria-hidden="true">${i===1?"+":"="}</span>`:""}<button type="button" data-action="letterSound" data-sound="${sound}" aria-label="${glyph} · ${sound} 듣기"><b>${glyph}</b><span>${i===2?"읽기":sound}</span></button>`).join("")}</div>
+        `${i?`<span aria-hidden="true">${i===1?"+":"="}</span>`:""}<button type="button" data-action="letterSound" data-sound="${sound}"><b>${glyph}</b><span>${i===2?"읽기":sound}</span><span class="sr-only">${i===2?" 예시 듣기":" 듣기"}</span></button>`).join("")}</div>
       <small>AI 합성 음성</small><p role="status" data-letter-status></p></div>`;
   }
-  window.hangulAudio={play:playLetter,stop:stopLetter,demo,englishDemo,clipFor,youngClip,pictureSource};
+  window.hangulAudio={play:playLetter,stop:stopLetter,demo,englishDemo,kanaDemo,kanaSeries,bindSeries,clipFor,youngClip,pictureSource};
   class StudyLetters extends HTMLElement {
     static get observedAttributes() {return ["data-completed"];}
     attributeChangedCallback() {
@@ -2280,9 +2304,9 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       stopLetter();
       this.innerHTML=`<p class="letter-tip">${tip}</p><div class="letter-select"><label>문자<select name="alphabet">${this.options(this.decks,this.deckIndex)}</select></label><label>묶음<select name="letter-set">${this.options(this.deck.groups,this.groupIndex)}</select></label></div>
         ${locale==="en"?`<div class="alphabet-pairs">${this.group.cards.map(card=>`<div>
-          <button type="button" data-action="letterSound" data-sound="${card.sound}" aria-label="${card.sound} 이름 듣기"><b lang="en">${card.glyph}</b><span>${card.reading}</span></button>
-          <button type="button" data-action="letterSound" data-sound="${card.word}" aria-label="${card.word} 듣기"><b lang="en">${card.word}</b><span>${card.meaning} · ${card.phoneme}</span></button>
-        </div>`).join("")}</div>`:`<div class="letter-cards">${this.group.cards.map(card=>`<button type="button" data-action="letterSound" data-sound="${card.sound}" aria-label="${card.glyph} · ${card.reading} 듣기"><b lang="${locale}">${card.glyph}</b><span>${card.reading}</span>${locale==="ko"?"":`<small>${card.note}</small>`}</button>`).join("")}</div>`}
+          <button type="button" data-action="letterSound" data-sound="${card.sound}"><b lang="en">${card.glyph}</b><span>${card.reading}</span><span class="sr-only"> 이름 듣기</span></button>
+          <button type="button" data-action="letterSound" data-sound="${card.word}"><b lang="en">${card.word}</b><span>${card.meaning} · ${card.phoneme}</span><span class="sr-only"> 듣기</span></button>
+        </div>`).join("")}</div>`:`<div class="letter-cards">${this.group.cards.map(card=>`<button type="button" data-action="letterSound" data-sound="${card.sound}"><b lang="${locale}">${card.glyph}</b><span>${card.reading}</span>${locale==="ko"?"":`<small>${card.note}</small>`}<span class="sr-only"> 듣기</span></button>`).join("")}</div>`}
         <small>AI 합성 음성</small><p role="status" data-letter-status></p>
         <div class="letter-actions"><button type="button" class="button secondary" data-recall="forward">글자 보고 ${locale==="ko"?"이름":locale==="ja"?"로마자":"읽기"} 맞히기</button><button type="button" class="button secondary" data-recall="reverse">${locale==="ko"?"이름":locale==="ja"?"로마자":"읽기"} 보고 글자 찾기</button></div>${this.indexMarkup(indexOpen)}`;
     }
@@ -2348,11 +2372,12 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       this.escape=escape;
       const source=window.portableAudio?.["foundation-"+this.locale] || window.foundationAudio?.[this.locale];
       const recording=this.locale!=="ja"?"":`<div class="audio-block"><audio controls preload="metadata" src="${escape(source)}" aria-label="기초 글자와 낱말 발음 · elevenlabs.io" title="기초 글자와 낱말 발음 · elevenlabs.io"></audio><div class="letter-actions"><button type="button" class="button quiet" data-foundation-replay>처음부터 다시 듣기</button></div><p data-foundation-audio-status role="status"></p><details><summary>발음 원문 보기</summary><p lang="${this.locale}">${escape(this.material.transcript)}</p></details></div>`;
-      this.innerHTML=`<section class="foundation-reading" aria-label="글자에서 낱말로 읽기"><h2 tabindex="-1">글자에서 낱말로</h2>${recording}<div data-foundation-panel></div></section>`;
+      this.innerHTML=`<section class="foundation-reading" aria-label="글자에서 낱말로 읽기"><h2 tabindex="-1">글자에서 낱말로</h2><div data-foundation-panel></div>${recording?kanaSeries(recording):""}</section>`;
       this.onclick=event=>{
         const button=event.target.closest("button");
         if (!button || !this.contains(button)) return;
         if (button.hasAttribute("data-foundation-replay")) {
+          stopLetter();
           const audio=this.querySelector("audio");
           this.querySelector("[data-foundation-audio-status]").textContent="";
           audio.currentTime=0;
@@ -2378,13 +2403,45 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       }
       return visual ? `<figure class="foundation-picture">${visual}<figcaption>${escape(picture.label)}</figcaption></figure>` : "";
     }
+    // Only a completed sound or an explicit text reveal unlocks the choices.
+    listenFirst(panel,lesson) {
+      const speaker=panel.querySelector("[data-kana-prompt]");
+      const written=panel.querySelector("[data-kana-text]");
+      const status=panel.querySelector("[data-letter-status]");
+      const unlock=()=>{
+        if(!speaker.isConnected || panel.querySelector("[data-foundation-feedback]"))return;
+        panel.querySelectorAll("[data-foundation-pick]").forEach(b=>b.disabled=false);
+      };
+      const show=()=>{
+        if(!speaker.isConnected)return;
+        written.querySelector("strong").textContent=lesson.listen;
+        unlock();
+      };
+      const fallback=()=>{
+        if(!speaker.isConnected)return;
+        status.textContent="소리가 안 나서 글자를 보여 드릴게요.";
+        written.open=true;
+        show();
+      };
+      written.ontoggle=()=>{
+        if(written.open && speaker.isConnected){
+          if(speaker.matches(".playing,[aria-busy=true]"))stopLetter();
+          show();
+        }
+      };
+      speaker.onclick=()=>{
+        if(!playLetter(speaker,"ja",lesson.listen,{ended:unlock,failed:fallback}))fallback();
+      };
+    }
     render(trying=false) {
       const panel=this.querySelector("[data-foundation-panel]");
       const lesson=this.material.lessons[this.position], escape=this.escape;
-      const audio=this.querySelector(".audio-block");
-      if(audio) {
-        audio.querySelector("audio").pause();
-        audio.hidden=trying || !lesson;
+      if(!trying)this.attempt=0;
+      const series=this.querySelector(".kana-series");
+      if(series) {
+        series.querySelector("audio").pause();
+        series.open=false;
+        series.hidden=trying || !lesson;
       }
       stopLetter();
       if (!lesson) {
@@ -2401,15 +2458,24 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       const step=`<p class="lesson-position">${trying?"연습":"읽기 예시"} ${this.position+1} / ${this.material.lessons.length}</p>`;
       if(trying) {
         // A fresh prompt cannot show the worked example or name an audio-only answer.
-        const sound=lesson.listen?`<div class="listen-prompt">
+        const listenFirst=this.locale==="ja" && lesson.listen;
+        const sound=listenFirst?`<div class="listen-prompt kana-prompt">
+          <button type="button" class="button quiet" data-kana-prompt>낱말 듣기</button>
+          <details data-kana-text><summary>글자로 보기</summary><strong lang="ja"></strong></details>
+          <p role="status" data-letter-status></p></div>`:lesson.listen?`<div class="listen-prompt">
           <button type="button" class="button quiet" data-action="letterSound" data-sound="${escape(lesson.listen)}">${lesson.hint?"글자 이름":escape(lesson.listen)} 듣기</button>
           ${lesson.hint?`<details><summary>소리 대신 글로 보기</summary>${escape(lesson.hint)}</details>`:""}
           <p role="status" data-letter-status></p></div>`:"";
+        const choices=lesson.choices.map((_,i)=>{
+          const index=(i+this.attempt)%lesson.choices.length;
+          return `<button type="button" class="button secondary" data-foundation-pick="${index}"${listenFirst?" disabled":""}>${escape(lesson.choices[index])}</button>`;
+        }).join("");
         panel.innerHTML=step+`<div data-foundation-question><h3 tabindex="-1">${escape(lesson.prompt)}</h3>
-          ${sound}<div class="letter-actions">${lesson.choices.map((choice,index)=>`<button type="button" class="button secondary" data-foundation-pick="${index}">${escape(choice)}</button>`).join("")}</div>
+          ${sound}<div class="letter-actions">${choices}</div>
           <div data-foundation-followup></div></div>`;
+        if(listenFirst)this.listenFirst(panel,lesson);
       } else {
-        const sounds=this.locale==="ko"?demo(this.position===1):this.locale==="en"?englishDemo(this.position):"";
+        const sounds=this.locale==="ko"?demo(this.position===1):this.locale==="en"?englishDemo(this.position):kanaDemo(this.position);
         panel.innerHTML=step+`<h3 tabindex="-1">${escape(lesson.title)}</h3>${sounds}
           <div class="worked-example">${this.picture(lesson)}<div><p>${escape(lesson.explain)}</p>
           <strong>${escape(lesson.worked)}</strong></div></div>
@@ -2424,7 +2490,9 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       if (button.disabled) return;
       stopLetter();
       const lesson=this.material.lessons[this.position], escape=this.escape;
-      const correct=Number(button.dataset.foundationPick)===lesson.answer;
+      const picked=Number(button.dataset.foundationPick);
+      const correct=picked===lesson.answer;
+      if(!correct)this.attempt++;
       if(!correct && !this.misses.has(lesson)) this.misses.set(lesson,{
         prompt:lesson.hint?lesson.prompt+" "+lesson.hint:lesson.prompt,mine:button.textContent,answer:lesson.choices[lesson.answer],
         options:lesson.choices,explain:lesson.feedback
@@ -2433,8 +2501,14 @@ window.letterSources={"ko": {"ac00": "./jamo/ac00.mp3", "ae30-c5ed": "./jamo/ae3
       button.classList.add(correct?"picked-right":"picked-wrong");
       const followup=this.querySelector("[data-foundation-followup]");
       const label=this.position+1===this.material.lessons.length?"읽기 연습 마치기":"다음 예시 배우기";
+      const comparison=!correct && lesson.readings?`<div class="kana-difference alphabet-demo">
+        ${[lesson.answer,picked].map((id,i)=>{
+          const sound=escape(lesson.readings[id]);
+          return `<button type="button" data-action="letterSound" data-sound="${sound}" aria-label="${i?"내 선택":"정답"} ${sound} 듣기">
+            <span>${i?"내 선택":"정답"}</span> <b lang="ja">${sound}</b><span> 듣기</span></button>`;
+        }).join("")}<p role="status" data-letter-status></p></div>`:"";
       followup.innerHTML=`<div class="worked-example">${this.picture(lesson,true)}
-        <p tabindex="-1" data-foundation-feedback role="status"><strong>${correct?"맞았어요.":"정답 · "+escape(lesson.choices[lesson.answer])}</strong> ${escape(lesson.feedback)}</p></div>
+        <p tabindex="-1" data-foundation-feedback role="status"><strong>${correct?"맞았어요.":"정답 · "+escape(lesson.choices[lesson.answer])}</strong> ${escape(lesson.feedback)}</p></div>${comparison}
         ${correct?`<button type="button" class="button primary" data-foundation-next>${label}</button>`:'<button type="button" class="button primary" data-foundation-try>다시 고르기</button>'}`;
       followup.querySelector("[data-foundation-feedback]").focus({preventScroll:true});
       followup.scrollIntoView({block:"nearest",behavior:"instant"});

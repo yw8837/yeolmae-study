@@ -1,5 +1,6 @@
 """Observe the first tap and first card with specific resources held at a local server."""
 import sys
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from threading import Event, Thread
 
@@ -61,7 +62,17 @@ def delayed_sound(browser,srv,url,action):
           return play.call(this);
         };
         const start=AudioBufferSourceNode.prototype.start;
-        AudioBufferSourceNode.prototype.start=function(...args){buffers++;return start.apply(this,args)}""")
+        window.finishedCopies=0;
+        AudioBufferSourceNode.prototype.start=function(...args){
+          buffers++;
+          this.addEventListener('ended',()=>finishedCopies++,{once:true});
+          return start.apply(this,args);
+        }""")
+    if action=="repeat":
+        # Control only the page timeouts. A slow screenshot or disk read should
+        # not turn the 1.85 s double-tap test into a 3.2 s backup race.
+        start=datetime(2026,12,3,3,tzinfo=timezone.utc)
+        page.clock.install(time=start)
     if action in ("decode","late-decode"):
         # Deterministic timing boundary. Run the first watchdog when the real MP3
         # finishes downloading but before Chromium emits 'playing'. Do not mock
@@ -83,16 +94,21 @@ def delayed_sound(browser,srv,url,action):
             };""")
     korean=action=="quiz"
     clip="/jamo/ae30-c5ed.mp3" if korean else "/alphabet/letter-A.mp3"
-    gate=srv.delay[clip]=Event()
+    race=action in ("letter-copy","letter-native")
+    gate=srv.delay[clip]=TwoTransfers() if race else Event()
     srv.calls.clear()
     try:
         page.goto(url+("?lang=ko" if korean else "?lang=en")+"#basics")
+        if action=="repeat":
+            page.clock.pause_at(start+timedelta(minutes=3))
         box=page.locator("study-letters" if korean else ".alphabet-demo")
         btn=box.locator('[data-sound="기역"]' if korean else '[data-sound="A"]')
         msg=box.locator("[data-letter-status]")
         cta=page.locator("[data-foundation-try]").first
         top=cta.bounding_box()["y"]
         btn.tap()
+        if action=="repeat":
+            page.clock.run_for(350)
         expect(msg).to_have_text("소리 준비 중")
         expect(btn).to_have_attribute("aria-busy","true")
         assert not btn.evaluate("b=>b.classList.contains('playing')")
@@ -111,11 +127,32 @@ def delayed_sound(browser,srv,url,action):
                 assert page.evaluate("window.secondCheck")
             wait_until(page,"attempts[0].ended || buffers")
             assert page.evaluate("attempts[0].ended && heard.join()==='letter-A.mp3' && !buffers")
+        elif race:
+            # Real time, the same two taps and a server that holds both requests.
+            btn.tap()
+            assert gate.retry_requested.wait(7),srv.calls
+            assert page.evaluate("attempts.length===1 && !heard.length && !buffers")
+            assert srv.calls==[clip,clip],srv.calls
+            if action=="letter-copy":
+                gate.second.set()
+                wait_until(page,"buffers===1 && attempts[0].paused")
+                gate.first.set()
+                wait_until(page,"finishedCopies===1")
+                assert page.evaluate("!heard.length && buffers===1 && attempts[0].paused")
+            else:
+                gate.first.set()
+                wait_until(page,"heard.length===1 && attempts[0].currentTime>0")
+                gate.second.set()
+                wait_until(page,"attempts[0].ended")
+                assert page.evaluate("heard.join()==='letter-A.mp3' && !buffers")
+            assert page.evaluate("attempts.length===1")
+            expect(msg).to_be_empty()
+            expect(btn).not_to_have_attribute("aria-busy","true")
         elif action=="repeat":
             shot(page,"wait")
             btn.tap()
             # Cross the old 1.6s decoder timeout without releasing the MP3.
-            page.wait_for_timeout(1850)
+            page.clock.run_for(1500)
             assert page.evaluate("attempts.length===1&&!attempts[0].paused&&!heard.length&&!buffers")
             assert srv.calls==[clip],srv.calls
             assert abs(cta.bounding_box()["y"]-top)<1
@@ -157,7 +194,11 @@ def delayed_sound(browser,srv,url,action):
         assert not errors,errors
         print("FIRST_SOUND_OK",action,flush=True)
     finally:
-        gate.set()
+        if race:
+            gate.first.set()
+            gate.second.set()
+        else:
+            gate.set()
         srv.delay.clear()
         ctx.close()
 
@@ -682,7 +723,7 @@ def run():
         browser=pw.webkit.launch() if webkit else pw.chromium.launch(channel=BROWSER_CHANNEL,args=["--mute-audio"])
         try:
             if not webkit:
-                for action in ("repeat","decode","late-decode","switch","quiz","timeout"):
+                for action in ("repeat","letter-copy","letter-native","decode","late-decode","switch","quiz","timeout"):
                     delayed_sound(browser,srv,url,action)
                 for outcome in ("rescue","native","switch","denied"):
                     stalled_cup(browser,srv,url,outcome)

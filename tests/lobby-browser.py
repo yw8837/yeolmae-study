@@ -147,6 +147,13 @@ def verify(base):
                 }""")
                 assert crop[0]>=600 and crop[1]>=400 and crop[2] not in crops, (lang,crop)
                 crops.add(crop[2])
+                starter=page.locator("#trial-round .starter-letters")
+                expect(starter).to_have_text({"ko":"ㄱ","en":"A","ja":"あ"}[lang]+"부터 배우기")
+                expect(starter).to_be_in_viewport(ratio=1)
+                assert starter.evaluate("""a=>{
+                    const r=a.querySelector(".letter-label").getBoundingClientRect();
+                    return r.height>=44 && a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                }""")
                 page.locator(".desk-room").click()
                 expect(page.locator(f".page-home.page-lang-{lang}")).to_be_visible()
                 page.locator(".wordmark").click()

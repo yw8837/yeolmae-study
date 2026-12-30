@@ -1,4 +1,5 @@
 """Anonymous phone checks for the first reading example and the next letter group."""
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from browser import BROWSER_CHANNEL, ROOT, expect, serving, sync_playwright, wait_until
@@ -44,6 +45,27 @@ def check(browser, base):
                 el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
             }"""), (lang, locator, locator.bounding_box())
 
+        # Large text must not turn かさ or the three columns of the comparison
+        # (whose answer, word and action) into broken vertical syllables.
+        def unbroken_kana():
+            assert page.evaluate("""()=>{
+              const doc=document.documentElement;
+              const original=doc.style.fontSize;
+              try {
+                doc.style.fontSize='200%';
+                const pieces=[...document.querySelectorAll(
+                  '.kana-demo button b, .kana-difference button :is(b,span)')];
+                return pieces.length>=4 && doc.scrollWidth<=innerWidth && pieces.every(el=>{
+                  const range=document.createRange();
+                  range.selectNodeContents(el);
+                  const boxes=[...range.getClientRects()];
+                  const first=boxes[0];
+                  return first && boxes.every(r=>r.left>=0 && r.right<=innerWidth+1 &&
+                    r.top<first.bottom && r.bottom>first.top);
+                });
+              } finally {doc.style.fontSize=original;}
+            }""")
+
         if lang=="en":
             find('[data-quick][data-entry-view=flash]').tap()
             find('[data-flash=flip]').tap()
@@ -70,10 +92,23 @@ def check(browser, base):
               return img.naturalWidth>100 && img.naturalHeight>100;
             }""")
         if lang=="ja":
+            expect(lesson.locator("audio")).to_be_hidden()
+            assert panel.locator(".kana-demo button").evaluate_all("bs=>bs.map(b=>b.dataset.sound)")==["あ","さ","あさ"]
             wait_until(page, "document.querySelector('foundation-reading audio').duration>1")
             assert panel.locator(".foundation-picture img").evaluate("async img=>{await img.decode();return img.naturalWidth>100}")
         for audio in lesson.locator(".hangul-sounds button,.alphabet-sounds button").all():
             readable(audio)
+        # An accessible name must include the letter, the visible reading and the
+        # meaning (for example, both あさ and 아침) in the order shown.
+        samples = find("foundation-reading .hangul-sounds button, foundation-reading .alphabet-sounds button, "
+                       "study-letters .letter-cards button, study-letters .alphabet-pairs button")
+        labels = samples.evaluate_all("""els=>els.map(e=>Array.from(
+          e.querySelectorAll(':scope > b, :scope > span:not(.sr-only), :scope > small'),
+          child=>child.textContent.trim()).filter(Boolean))""")
+        assert len(labels) >= 6 and all(len(row) >= 2 for row in labels)
+        for n, row in enumerate(labels):
+            pattern = r"\s*".join(re.escape(value) for value in row)
+            expect(samples.nth(n)).to_have_accessible_name(re.compile(pattern + r".*듣기$"))
         assert page.evaluate("scrollY===0")
         readable(start)
         shot("intro")
@@ -89,7 +124,16 @@ def check(browser, base):
             expect(picks).to_have_text(["A의 이름","apple의 첫소리"])
             expect(panel).not_to_contain_text("/æ/")
             expect(panel).not_to_contain_text("에이")
+        if lang=="ja":
+            assert "あさ" not in panel.inner_text()
+            expect(panel.locator("[data-foundation-pick]:enabled")).to_have_count(0)
+            readable(panel.locator("[data-kana-prompt]"))
+            panel.locator("[data-kana-prompt]").tap()
+            expect(panel.locator("[data-foundation-pick]:enabled")).to_have_count(3,timeout=12000)
+            expect(panel.locator("[data-kana-text] strong")).to_be_empty()
+            assert page.evaluate("clips.at(-1)?.src===WordSounds.clip('あさ','ja')")
         shot("prompt")
+        order=picks.all_text_contents()
         wrong, right = (1,0) if lang=="ko" else (0,1)
         picks.nth(wrong).tap()
         feedback = panel.locator("[data-foundation-feedback]")
@@ -106,11 +150,46 @@ def check(browser, base):
                 if browser.browser_type.name=="chromium":
                     wait_until(page, """word=>clips.at(-1)?.src===hangulAudio.clipFor(word,'en') &&
                        clips.at(-1).currentTime>0 && clips.slice(0,-1).every(c=>c.paused)""",arg=sound)
+        if lang=="ja":
+            pair=panel.locator(".kana-difference button")
+            assert pair.evaluate_all("bs=>bs.map(b=>b.dataset.sound)")==["あ","さ"]
+            for n in [0,1]:
+                readable(pair.nth(n))
+                pair.nth(n).tap()
+            expect(panel.locator("[data-foundation-pick]:enabled")).to_have_count(0)
         start.tap()
         expect(feedback).to_have_count(0)
-        picks.nth(right).tap()
+        assert picks.all_text_contents()==order[1:]+order[:1]
+        if lang=="ja":
+            expect(panel.locator("[data-foundation-pick]:enabled")).to_have_count(0)
+            panel.locator("[data-kana-text] summary").tap()
+            expect(panel.locator("[data-kana-text] strong")).to_have_text("あさ")
+        panel.locator(f'[data-foundation-pick="{right}"]').tap()
         expect(feedback).to_contain_text("맞았어요")
         panel.locator("[data-foundation-next]").tap()
+        if lang=="ja":
+            second=panel.locator(".kana-demo button")
+            assert second.evaluate_all("bs=>bs.map(b=>b.dataset.sound)")==["め","あめ","か","かさ"]
+            for item in second.all():readable(item)
+            readable(start)
+            shot("second")
+            unbroken_kana()
+            start.tap()
+            expect(panel.locator("[data-foundation-pick]:enabled")).to_have_count(0)
+            panel.locator("[data-kana-prompt]").tap()
+            expect(panel.locator("[data-foundation-pick]:enabled")).to_have_count(3,timeout=12000)
+            assert page.evaluate("clips.at(-1)?.src===WordSounds.clip('かさ','ja')")
+            panel.locator('[data-foundation-pick="0"]').tap()
+            expect(feedback).to_contain_text("우산")
+            assert panel.locator(".kana-difference button").evaluate_all("bs=>bs.map(b=>b.dataset.sound)")==["かさ","あめ"]
+            shot("compare")
+            unbroken_kana()
+            start.tap()
+            panel.locator("[data-kana-text] summary").tap()
+            expect(panel.locator("[data-kana-text] strong")).to_have_text("かさ")
+            panel.locator('[data-foundation-pick="1"]').tap()
+            panel.locator("[data-foundation-next]").tap()
+            expect(panel.locator(".corrections article")).to_have_count(2)
         if lang=="en":
             start.tap()
             expect(panel.locator(".listen-prompt button")).to_have_text("글자 이름 듣기")

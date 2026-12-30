@@ -41,6 +41,7 @@ def checks(suite, *, webkit=False):
         if live:
             pictures.append(LIVE)
         commands.extend([words, delayed, postcards, listening, meaning, counter, pictures])
+        commands.append([PY, "tests/three-days.py", "--webkit"] + (["--live"] if live else []))
         # Check the last available word and accepted kana in both layout engines.
         commands.append([PY, "tests/review-timing-browser.py", "--webkit"] + ([LIVE] if live else []))
         commands.append([PY, "tests/reading-examples.py", "--webkit"] + (["--live"] if live else []))
@@ -70,7 +71,8 @@ def standard_checks(suite):
                 [PY, "tests/listening-browser.py", LIVE], [PY, "tests/meaning-browser.py", LIVE], [PY, "tests/counter-browser.py", LIVE], [PY, "tests/postcards-browser.py", LIVE], [PY, "tests/mini-browser.py", LIVE], [PY, "tests/signs-browser.py", LIVE],
                 [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE], [PY, "tests/spelling-browser.py", LIVE],
                 [PY, "tests/word-journey-browser.py", LIVE], [PY, "tests/course-sounds-browser.py", LIVE], [PY, "tests/sound-guide-browser.py", LIVE],
-                [PY, "tests/card-voices.py", LIVE], [PY, "tests/delayed-sentence.py", "--live"]]
+                [PY, "tests/card-voices.py", LIVE], [PY, "tests/delayed-sentence.py", "--live"],
+                [PY, "tests/three-days.py", "--live"]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("listening-scenes", "listening-deck", "counter-lines", "counter", "meaning", "listening", "postcard-deck", "postcard-audio", "postcards", "mini", "cafe", "picnic", "sign-posts", "signs", "word-round", "word-pictures", "word-journey", "course-sounds", "word-sounds", "sound-pairs", "sound-guide")],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
@@ -122,7 +124,8 @@ def standard_checks(suite):
                          [PY, "tests/graded-vocab-browser.py", PORTABLE],
                          ["node", "tests/trip.cjs"], [PY, "tests/trip-browser.py"], [PY, "tests/trip-guide-browser.py"], [PY, "tests/letter-index-browser.py"],
                          [PY, "tests/hangul-audio.py"], [PY, "tests/picture-cards-browser.py"], [PY, "tests/basics-transfer.py", "--portable"],
-                         [PY, "tests/letters-browser.py"], [PY, "tests/letters-return.py"]])
+                         [PY, "tests/letters-browser.py"], [PY, "tests/letters-return.py"],
+                         [PY, "tests/three-days.py"]])
     if suite in ("all", "pathways"):
         commands.extend([["node", "tests/conversation.cjs"], [PY, "tests/pathways-browser.py"],
                          [PY, "tests/papers-browser.py"]])

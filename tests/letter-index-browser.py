@@ -25,10 +25,16 @@ def check(browser, base, lang):
     def enter(resuming=False):
         # The most recent lesson moves from the list into the primary button.
         # A returning reader sees the next letters before the examples.
-        link=page.locator(".desk-start .primary[data-entry-view=basics]" if resuming
-                          else "[data-quick][data-entry-view=basics]")
-        expect(link).to_have_count(1)
-        link.tap()
+        intro=page.locator("#trial-round .starter-letters")
+        if resuming:
+            expect(intro).to_have_count(0)
+            page.locator(".desk-start .primary[data-entry-view=basics]").tap()
+        else:
+            expect(page.locator("[data-quick][data-entry-view=basics]")).to_have_count(1)
+            expect(intro).to_have_text({"ko":"ㄱ","en":"A","ja":"あ"}[lang]+"부터 배우기")
+            expect(intro).to_have_attribute("href",f"?lang={lang}#basics")
+            expect(intro).to_be_in_viewport(ratio=1)
+            intro.locator(".traveler").tap()
         jump=page.locator(".page-heading [data-basics-jump]")
         expect(jump).to_have_attribute("data-basics-jump","reading" if resuming else "letters")
         if not resuming:

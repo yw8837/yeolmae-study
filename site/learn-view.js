@@ -4592,11 +4592,17 @@ SOFTWARE.
       cta=`<button type="submit" class="button primary"${planned?" data-review-preview":""}><span aria-live="polite">${trialLabel(p,lang,planned)}</span> ${icon("arrow")}</button>`;
     }
     const picker=mode==="graded" || mode==="flash"?meta:"";
+    const traveler=`<span class="traveler travel-${lang}" aria-hidden="true"></span>`;
+    // Offer the alphabet on a first visit, without moving an existing lesson.
+    const beginner=mode==="graded" && level===0 && !run && !modes.basics && !planned;
+    const firstLetter={ko:"ㄱ",en:"A",ja:"あ"}[lang];
+    const alphabet=beginner?`<a class="starter-letters" href="?lang=${lang}#basics" data-enter-language="${lang}" data-entry-view="basics">
+      ${traveler}<span class="letter-label"><span><span lang="${lang}">${firstLetter}</span>부터 배우기</span></span></a>`:traveler;
     const lesson=`<form id="trial-round" class="desk-lesson trial-entry">
       <div class="desk-subject">${picker?"":`<div class="desk-meta">${meta}</div>`}
         <h1 id="lobby-title">${title}</h1>${hint?`<p>${hint}</p>`:""}${progress}${cta}
       </div>
-      <div class="traveler travel-${lang}" aria-hidden="true"></div>
+      ${alphabet}
     </form>`;
     const resume=mode!=="quiz" && vm.run ? button(esc(vm.course.name)+" 이어서 풀기 "+icon("chevron"),"resume","desk-line lobby-resume"):"";
     const quizHint=graded?trialLabel(p,lang):run?"결과 보기":"자동 채점";
@@ -4717,7 +4723,7 @@ SOFTWARE.
     const beginner = vm.profile.levelIndex === 0 && ["english","korean","japanese"].includes(vm.course.id);
     const opening = {
       ko:{glyph:"ㄱ",caption:"기역",title:"가방의 첫소리, ㄱ",line:"‘가방’의 가는 ㄱ과 ㅏ가 만난 글자예요. ㄱ의 이름은 기역이에요."},
-      en:{glyph:"Good morning.",caption:"좋은 아침이에요",title:"아침에 만나면 하는 말",line:"아침에 만난 사람에게는 “Good morning.” 하고 인사해요. 소리 내어 한 번 말해 보세요."},
+      en:{glyph:"Good morning.",caption:"좋은 아침이에요",title:"아침에 만나면 하는 말",line:"그림을 눌러 듣고, 이웃에게 인사하듯 따라 말해 보세요."},
       ja:{glyph:"あ",caption:"아",title:"あ를 소리 내어 읽어요",line:"히라가나 あ는 ‘아’에 가깝게 읽어요. ‘아침’이라는 뜻의 あさ도 あ로 시작해요."}
     }[lang];
     const firstTopic = beginner && !vm.run && !vm.level.items.slice(0,3).some(item=>vm.profile.cards[item.id]);
@@ -4744,7 +4750,7 @@ SOFTWARE.
       ${lang==="ko"&&beginner ? '<button type="button" class="text-link early-words" data-open-words="ko" data-word-tier="0">그림으로 낱말 배우기 '+icon("arrow")+'</button>' : ""}</div></section>`;
     const practice = `<nav class="home-paths study-options" aria-label="다른 연습">${go(icon("book")+" 단어 카드"+icon("arrow"),"flash","home-path")}${go(icon("leaf")+" "+window.StudyTrip.label(vm.profile,vm.today)+icon("arrow"),"trip","home-path")}${go('<span aria-hidden="true" class="picture-tile tile-나비"></span> 그림 한 판',"picturecards","home-path")}${go(icon("pencil")+" 단계별 어휘 퀴즈","graded","home-path")}${go(icon("book")+" 문장 단어장","words","home-path")}${paths}${go(icon("repeat")+" 과정 바꾸기","courses","home-path")}</nav>`;
     const audio = `<details class="practice-menu listen-example"><summary>글자와 낱말 발음 듣기</summary><div class="foundation-audio"><p>${esc(example.example)}</p>
-      ${lang==="ko"?window.hangulAudio.demo():lang==="en"?window.hangulAudio.englishDemo():`<audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="예문 전체 녹음 · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio>`}</div></details>`;
+      ${lang==="ko"?window.hangulAudio.demo():lang==="en"?window.hangulAudio.englishDemo():window.hangulAudio.kanaDemo()+window.hangulAudio.kanaSeries(`<audio controls preload="metadata" src="${esc(foundationAudioSource(lang))}" aria-label="예문 전체 녹음 · elevenlabs.io" title="예문 전체 녹음 · elevenlabs.io"></audio>`)}</div></details>`;
     return `${cover}${practice}${audio}<p class="lesson-position">${esc(next.name)} · ${done}/${total}묶음 완료</p>${growingSeed(vm)}${learnerPaths(vm)}${go("고급 실전 세트 "+icon("arrow"),"papers","button secondary")}
       ${clips.length?`<details class="practice-menu"><summary>상황별 듣기</summary><div class="practice-choices">${clips.map(c=>`<button type="button" class="practice-choice" data-recording="${c.id}">${esc(c.title)}<small>듣고 두 문제 풀기</small></button>`).join("")}</div></details>`:""}
       <div class="ledger"><div class="ledger-item"><span>오늘 푼 문제</span><b>${number(vm.week.at(-1)?.count||0)}<small>개</small></b></div><div class="ledger-item"><span>연속 학습</span><b>${number(vm.streak)}<small>일</small></b></div>${go(languageName(vm)+" 복습 · "+number(vm.due)+"개","review","ledger-item")}</div>
@@ -5350,6 +5356,7 @@ SOFTWARE.
       papers:"고급 실전 세트",result:"학습 결과",pictures:"그림 낱말 놀이",basics:"기초부터 배우기"})[view]
       || navigation.find(x => x[0] === view)?.[2];
     document.title = pageName && view !== "home" ? pageName + " · 열매스터디" : "열매스터디";
+    window.hangulAudio.bindSeries(app);
     if (app.querySelector('audio[title$="elevenlabs.io"]')) document.title += " · elevenlabs.io";
     // A picker changes immediately, while a profile write may still be waiting
     // on another tab. Don't offer the previous round's buttons in that gap.
@@ -5358,11 +5365,11 @@ SOFTWARE.
       const id=picker.id, desk=id!=="graded-level";
       const panel=desk?picker.form:app.querySelector(".graded-panel");
       const controls=desk?"#trial-round button":"button[data-graded], [data-more-words], #graded-answer button, #graded-input";
-      const link=desk && panel?.querySelector("a.primary");
+      const links=desk?panel?.querySelectorAll("a") || []:[];
       picker.disabled=true;
       panel?.setAttribute("aria-busy","true");
       for(const control of app.querySelectorAll(controls))control.disabled=true;
-      if(link)link.inert=true;
+      for(const link of links)link.inert=true;
       const timer=setTimeout(()=>{
         if(!picker.isConnected)return;
         const status=document.createElement("span");

@@ -35,6 +35,10 @@ def verify(browser, base):
             assert lesson.locator(".alphabet-demo [data-sound]").evaluate_all("els=>els.map(el=>el.dataset.sound)")==["A","apple","ant"]
         else:
             audio = lesson.locator("audio")
+            expect(audio).to_be_hidden()
+            assert lesson.locator(".kana-demo [data-sound]").evaluate_all("bs=>bs.map(b=>b.dataset.sound)")==["あ","さ","あさ"]
+            lesson.locator(".kana-series > summary").click()
+            expect(audio).to_be_visible()
             expect(audio).to_have_attribute("controls", "")
             expect(audio).to_have_attribute("title", "기초 글자와 낱말 발음 · elevenlabs.io")
             expect(audio).to_have_attribute("aria-label", "기초 글자와 낱말 발음 · elevenlabs.io")
@@ -47,20 +51,36 @@ def verify(browser, base):
             audio.evaluate("a=>a.currentTime=Math.min(1.2,a.duration/2)")
             lesson.locator("[data-foundation-replay]").click()
             wait_until(page, "(() => {const a=document.querySelector('foundation-reading audio');return !a.paused && a.currentTime < 1;})()")
-            audio.evaluate("a=>a.pause()")
+            lesson.locator(".kana-series > summary").click()
+            wait_until(page,"document.querySelector('foundation-reading audio').paused")
         for index, text in enumerate(teaching):
             # Every new example must teach before exposing its question.
             expect(panel).to_contain_text(text)
             expect(panel.locator("[data-foundation-pick]")).to_have_count(0)
             panel.locator("[data-foundation-try]").click()
             answer = lesson.evaluate("e=>e.material.lessons[e.position].answer")
+            if lang=="ja":
+                expect(panel.locator("[data-foundation-pick]:enabled")).to_have_count(0)
+                expect(panel.locator("[data-kana-text] strong")).to_be_empty()
+                expect(lesson.locator(".kana-series")).to_be_hidden()
+                panel.locator("[data-kana-prompt]").click()
+                expect(panel.locator("[data-foundation-pick]:enabled")).to_have_count(3,timeout=12000)
+                expect(panel.locator("[data-kana-text] strong")).to_be_empty()
             if index == 0:
                 options = panel.locator("[data-foundation-pick]")
                 assert options.count() >= 2
+                order=options.all_text_contents()
                 options.nth((answer + 1) % options.count()).click()
                 expect(panel.locator("[data-foundation-feedback]")).to_contain_text("정답 · ")
                 expect(panel.locator("[data-foundation-next]")).to_have_count(0)
+                if lang=="ja":
+                    assert panel.locator(".kana-difference button").evaluate_all("bs=>bs.map(b=>b.dataset.sound)")==["あ","あさ"]
                 panel.locator("[data-foundation-try]").click()
+                assert order!=options.all_text_contents()
+                if lang=="ja":
+                    expect(panel.locator("[data-foundation-pick]:enabled")).to_have_count(0)
+                    panel.locator("[data-kana-text] summary").click()
+                    expect(panel.locator("[data-kana-text] strong")).to_have_text("あさ")
             panel.locator(f"[data-foundation-pick='{answer}']").click()
             expect(panel.locator("[data-foundation-feedback]")).to_contain_text("맞았어요")
             panel.locator("[data-foundation-next]").click()

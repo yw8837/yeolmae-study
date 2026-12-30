@@ -64,6 +64,7 @@ button:disabled{cursor:default}
 .wordmark .icon{width:30px;height:30px;stroke-width:2}
 .mast-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
 .settings-link,.icon-button,.nav-link{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.mast-inner .settings-link,.desktop-nav .nav-link{min-width:44px}
 .settings-link{gap:8px;font-weight:650;font-size:14px}
 .settings-link span{max-width:9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-button{width:44px;color:var(--muted)}
@@ -86,7 +87,7 @@ button:disabled{cursor:default}
 .spread-answer{grid-area:answers}
 .spread h1{font-size:clamp(29px,3.2vw,46px);font-weight:750;letter-spacing:-.07em;line-height:1.33}
 .morning{grid-area:art;align-self:stretch;display:flex;align-items:center;justify-content:center;background:transparent;overflow:hidden}
-.morning img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
+.morning img{display:block;width:100%;height:auto;border-radius:12px}
 .spread.text-only{grid-template-columns:1fr 1fr;grid-template-areas:"prompt answers";align-items:center;min-height:270px}
 .spread .answer-options{margin-top:22px}
 .text-only .answer-options{margin-top:0}
@@ -209,7 +210,7 @@ progress{accent-color:var(--action);width:100%;height:7px}
 .spread h1{font-size:clamp(27px,6.8vw,38px)}
 .spread h1 br{display:none}
 .morning{border-radius:0;background:transparent;height:clamp(104px,19dvh,165px);justify-self:stretch}
-.morning img{width:auto;max-width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.morning img{width:auto;max-width:100%;height:100%;object-fit:contain}
 .spread .answer-options{margin:0}
 .answer-options{gap:7px}
 .answer-option{min-height:46px;padding:8px 12px;font-size:16px}
@@ -234,7 +235,6 @@ progress{accent-color:var(--action);width:100%;height:7px}
 .mastery-row{grid-template-columns:1fr 46px 55px}
 }
 :root[data-theme=dark] .morning{background:var(--wash)}
-:root[data-theme=dark] .morning img{mix-blend-mode:multiply}
 @media(prefers-reduced-motion:reduce){
 *{transition:none!important;scroll-behavior:auto!important}
 }
@@ -409,7 +409,8 @@ html:has(.kana-board[open]){overflow:hidden}
 }
 @media(min-width:901px) and (max-width:1100px){
 .mast-inner{gap:16px;padding-inline:28px}
-.desktop-nav{gap:17px}
+.mast-inner:has(.learn-korean-link){gap:10px;padding-inline:20px}
+.desktop-nav{gap:7px}
 .desktop-nav a{font-size:14px}
 .wordmark{font-size:21px}
 .study-languages button{min-width:72px;padding-inline:9px}
@@ -748,10 +749,13 @@ html{scroll-padding-top:80px;scroll-padding-bottom:calc(64px + env(safe-area-ins
 .letter-table .letter-test [role=status]{color:var(--action)}
 .letter-table .letter-select label{flex:1;min-width:0}
 .letter-table .letter-select select{width:100%;min-width:0}
-.foundation-reading{position:relative;line-height:1.5}
+.foundation-reading{position:relative;font-size:1rem;line-height:1.5}
 .foundation-reading h2{font-size:1rem;color:var(--muted);font-weight:650;max-width:calc(100% - 7rem)}
 .foundation-reading h3{font-size:clamp(1.25rem,4vw,1.65rem);margin:12px 0}
 .foundation-reading .lesson-position{position:absolute;top:0;right:0;line-height:1.4}
+.kana-series>summary{cursor:pointer;min-height:44px;align-content:center;font-size:.94rem;color:var(--action)}
+.kana-series[hidden]{display:none}
+.kana-series>audio{width:100%;max-width:26rem}
 .foundation-reading .audio-block{margin:10px 0;gap:6px}
 .foundation-reading .audio-block[hidden]{display:none}
 .foundation-reading .audio-block audio{height:38px}
@@ -781,6 +785,25 @@ html{scroll-padding-top:80px;scroll-padding-bottom:calc(64px + env(safe-area-ins
 .listen-prompt .button.quiet{min-height:44px;padding:8px 14px;border-radius:12px;background:var(--soft);color:var(--action)}
 .listen-prompt .button.quiet.playing{color:var(--on-button);background:var(--button)}
 .listen-prompt summary{padding:10px 0;min-height:44px;font-size:.9rem}
+.kana-prompt{gap:4px 16px}
+.kana-prompt [data-kana-prompt]{font-weight:740;min-width:7.1em}
+.kana-prompt+.letter-actions:not(:has(.picked-right,.picked-wrong)) button:disabled{background:var(--wash);color:var(--muted);border-style:dashed}
+.kana-prompt [data-letter-status]:empty,.kana-difference [data-letter-status]:empty{display:none}
+.kana-prompt summary{color:var(--action);cursor:pointer}
+.kana-prompt details strong{padding-left:8px;font-size:1.2rem}
+.kana-prompt details[open] summary{display:inline-block}
+.kana-prompt details[open] summary::before{content:"▾ ";font-size:1rem}
+.kana-prompt [data-letter-status],.kana-difference [data-letter-status]{flex-basis:100%;font-size:.9rem}
+.foundation-reading .kana-difference{display:flex;flex-wrap:wrap;gap:4px 8px;margin:6px 0}
+.kana-difference button{flex:1 1 8.25rem;min-height:46px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;font-size:.89rem;border-radius:10px;color:var(--action);background:var(--soft)}
+.kana-difference button :is(b,span){white-space:nowrap}
+.kana-difference button b{font-size:1.06rem}
+.kana-difference button.playing{color:var(--on-button);background:var(--button)}
+.foundation-reading .kana-demo{container-type:inline-size}
+.foundation-reading .kana-demo .alphabet-sounds:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@container (max-width:15rem){
+ .foundation-reading .kana-demo .alphabet-sounds:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:540px){
  .page-basics{padding-top:2px}
  .page-basics .page-heading{margin-bottom:10px}
@@ -1078,12 +1101,36 @@ picture-words .picture-next button { min-height:52px }
   .lesson-cover .lesson-visual { min-height:92px }
   .lesson-visual>div { display:flex;align-items:baseline;gap:14px }
   .lesson-visual strong { font-size:3.1rem }
-  .lesson-visual.morning-greeting img { object-position:50% 43% }
+  .lesson-cover .morning-greeting {
+    --art:min(46%,170px);grid-template-columns:var(--art) minmax(0,1fr);min-height:110px
+  }
+  .morning-greeting img { width:var(--art);object-position:50% 43% }
   .morning-greeting strong { font-size:1.15rem }
-  .morning-greeting div { display:block;margin:6px 10px }
+  .morning-greeting div {
+    display:block;grid-column:2;justify-self:stretch;align-self:center;text-align:center;
+    background:none;margin:0;padding:9px 4px 55px
+  }
+  .morning-greeting .cover-listen { align-items:end;justify-content:center;padding:0 0 7px var(--art) }
   .lesson-cover .lesson-invite { padding:14px 0 0 }
   .lesson-invite p { font-size:.94rem;margin-bottom:9px }
   .invite-actions .button { font-size:.9rem;min-height:44px;padding-inline:10px }
+}
+@media(min-width:460px) and (max-width:900px) and (max-height:520px) and (orientation:landscape){
+  .lesson-cover:has(.morning-greeting){grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:clamp(10px,2.4vw,18px);margin:0 0 12px}
+  .lesson-cover .morning-greeting{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(82px,1fr) auto;min-height:0;align-items:stretch
+  }
+  .lesson-visual.morning-greeting img{grid-area:1 / 1 / 2 / 2;width:100%;object-position:50% 28%}
+  .lesson-visual.morning-greeting div{
+    grid-row:2;grid-column:1;display:block;background:var(--soft);justify-self:stretch;align-self:center;
+    text-align:left;padding:7px 50px 7px 10px;min-height:54px;margin:0
+  }
+  .lesson-visual.morning-greeting strong{font-size:clamp(.94rem,3vw,1.2rem)}
+  .morning-greeting .cover-listen{align-items:end;justify-content:end;padding:0 5px 5px 0}
+  .lesson-cover:has(.morning-greeting) .lesson-invite{padding:3px 0}
+  .lesson-cover:has(.morning-greeting) .lesson-invite h1{font-size:clamp(1.15rem,3.45vw,1.52rem);margin:4px 0 8px}
+  .lesson-cover:has(.morning-greeting) .lesson-invite p{font-size:.94rem;line-height:1.45;margin-bottom:10px}
+  .lesson-cover:has(.morning-greeting) .invite-actions .button{font-size:.88rem;padding:6px;min-height:44px}
 }
 .picture-tile {
   display:inline-block; width:min(100%,11rem); aspect-ratio:1; flex:none;
@@ -1100,11 +1147,23 @@ picture-words .picture-next button { min-height:52px }
 .tile-이마,.tile-school { background-position:66.666667% 100% }
 .tile-파도,.tile-train { background-position:100% 100% }
 .lesson-cover .invite-actions .button { min-width:0;flex:1;white-space:normal }
-@media(max-width:900px) and (min-height:501px) {
+@media(max-width:900px) {
   .mast-inner { grid-template-columns:auto minmax(0,1fr) auto;column-gap:6px }
   .mast-tools { grid-column:3 }
   .mast-inner .learn-korean-link { grid-column:2;grid-row:1;justify-self:center;justify-content:center;width:auto;text-align:center;min-width:0 }
   .topik-link-tail { display:none }
+}
+@media(max-width:900px) and (orientation:landscape) and (max-height:520px) {
+  .mast-inner:has(.learn-korean-link) { flex-wrap:nowrap }
+  .mast-inner .learn-korean-link { order:0;min-width:44px;flex:0 1 76px }
+  .mast-inner:has(.learn-korean-link) .study-languages button { min-width:clamp(52px,11vw,84px);padding-inline:4px }
+}
+@media(max-width:520px) and (orientation:landscape) and (max-height:520px) {
+  .mast-inner:has(.learn-korean-link) .wordmark { flex:none;width:44px;font-size:0;gap:0;justify-content:center }
+}
+@media(max-width:420px) and (orientation:landscape) and (max-height:520px){
+  .mast-inner:has(.learn-korean-link){gap:3px;padding-inline:5px}
+  .mast-inner:has(.learn-korean-link) .study-languages button{font-size:.84rem;min-width:44px;padding-inline:2px}
 }
 .word-picture,.foundation-picture { margin:14px 0 }
 /* The whole illustration plays its word. A separate action plays the sentence. */
@@ -1870,7 +1929,7 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 }
 .recall-game .scene-open::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
 .recall-game .scene-open:hover,.recall-game .scene-back:hover{text-decoration:underline;text-underline-offset:4px}
-@media(min-width:590px) and (max-height:480px) and (orientation:landscape){
+@media(min-width:540px) and (max-height:480px) and (orientation:landscape){
  .recall-game:has(.recall-clue,.recall-main){width:min(96vw,790px);padding:6px 16px 10px}
  .recall-game:has(.recall-clue,.recall-main) header{padding-bottom:2px}
  .recall-game:has(.recall-clue,.recall-main) small{margin-top:6px}
@@ -1894,6 +1953,48 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
  .recall-main .recall-trophy svg{width:48px;margin-top:0}
  .recall-game .recall-actions .button,.recall-game .recall-actions .scene-open{min-height:44px;margin-top:6px}
  .recall-actions .button:first-child,.recall-actions .scene-open:first-child{margin-top:0}
+ .recall-stage:has(.recall-clue details[open]){
+  grid-template-columns:minmax(0,46fr) minmax(0,54fr);
+  grid-template-rows:repeat(5,max-content) 1fr
+ }
+ .recall-clue:has(details[open]){grid-area:2/1/-1/2;align-self:start}
+ .recall-stage:has(details[open]) :is(.recall-tiles,.recall-form){grid-area:2/2}
+ .recall-stage:has(details[open]) [role=status]{grid-area:3/2}
+ .recall-stage:has(details[open]) [role=status]:empty{min-height:0}
+ .recall-stage:has(details[open]) .scene-open{grid-area:5/2}
+}
+@media(min-width:540px) and (max-height:359px) and (orientation:landscape){
+ .recall-game:has(.recall-clue,.recall-main){width:min(97vw,790px);padding:3px 12px 6px;max-height:97dvh}
+ .recall-game:has(.recall-clue,.recall-main) header{padding-bottom:0}
+ .recall-stage:has(.recall-clue){gap:1px 12px}
+ .recall-stage:has(.recall-clue) .recall-count{margin-top:0}
+ .recall-stage .recall-tiles,.recall-stage .recall-form{margin:4px 0}
+ .recall-stage .recall-tiles{gap:6px}
+ .recall-stage .recall-tiles button{min-width:46px;min-height:46px;padding:3px 7px;font-size:1.2rem}
+ .recall-stage:has(.recall-clue) footer{font-size:.88rem;gap:2px}
+ .recall-stage:has(.recall-clue) footer button{padding-inline:2px}
+ .recall-stage .recall-slots,.recall-stage:has(.recall-clue details) .recall-slots{margin:0}
+ .recall-game .again-list{margin-block:4px}
+ .recall-main .recall-trophy svg{width:42px}
+ .recall-main h3{margin-block:4px}
+ .recall-game:has(.recall-clue,.recall-main) small{margin-top:2px}
+ .recall-stage:has(.recall-form){grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
+ .recall-solved:has(.recall-main){grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:12px}
+}
+@media(max-height:610px) and (orientation:portrait){
+ .recall-game:has(.recall-clue){padding-block:7px 9px}
+ .recall-stage .recall-tiles{gap:5px}
+ .recall-stage .recall-tiles button{min-width:46px;min-height:48px;padding-inline:7px}
+ .recall-game [data-recall-summary] .recall-trophy svg{width:58px;margin-top:12px}
+ .recall-game [data-recall-summary] .recall-actions small{margin-top:10px}
+}
+@media(max-height:760px) and (orientation:portrait){
+ .recall-game:has(.recall-clue details[open]){width:min(97vw,490px);max-height:97dvh;padding:7px 12px}
+ .recall-stage:has(details[open]) [role=status]:empty{min-height:0}
+ .recall-stage:has(details[open]) .recall-clue details>p{margin-bottom:3px}
+ .recall-stage:has(details[open]) .recall-slots{margin-block:3px 7px}
+ .recall-stage:has(details[open]) .recall-tiles{margin-block:7px 2px}
+ .recall-stage:has(details[open]) .recall-count{margin-top:5px}
 }
 .recall-game [data-scene-panel] header{font-size:.9rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 .scene-body{text-align:left;line-height:1.55}
@@ -2059,6 +2160,27 @@ study-letters[data-code=ko] .letter-cards button.playing b {color:inherit}
 .traveler.travel-en{background-position:100% 0}
 .traveler.travel-ja{background-position:0 100%}
 .traveler.travel-win{background-position:100% 100%}
+.starter-letters{display:grid;min-width:0;color:var(--action);font-weight:720;line-height:1.35;text-align:center;-webkit-tap-highlight-color:transparent}
+.starter-letters .traveler{display:block}
+.starter-letters .letter-label{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;word-break:keep-all;font-size:1rem}
+.starter-letters .letter-label::after{content:"";flex:none;width:.47em;height:.47em;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0;margin:0 3px}
+.starter-letters:hover .letter-label,.starter-letters:focus-visible .letter-label{text-decoration:underline;text-underline-offset:.22em}
+.starter-letters:active .traveler{transform:translateY(2px)}
+.desk-lesson:has(.starter-letters){padding-block:18px 16px}
+@media(min-width:901px){
+ .starter-letters .traveler{width:92%;margin-inline:auto}
+}
+@media(max-width:900px){
+ .desk-lesson:has(.starter-letters){padding-block:14px 12px}
+ .starter-letters .letter-label{font-size:clamp(.88rem,3.72vw,1rem)}
+}
+@media(max-width:420px) and (max-height:660px) and (orientation:portrait){
+ .desk-lesson:has(.starter-letters){padding-block:9px 8px}
+}
+@media(max-width:900px) and (orientation:landscape) and (max-height:520px){
+ .desk-lesson:has(.starter-letters){padding-block:8px}
+ .desk-lesson .starter-letters .traveler{width:min(100%,31svh);margin:auto}
+}
 /* Six illustrated responses. Portraits never change the order of controls. */
 .buddy{display:inline-block;flex:none;width:52px;aspect-ratio:1;background:url("buddy.webp") var(--pose,0 0)/300% 200% no-repeat;vertical-align:middle}
 .buddy-look{--pose:50% 0}

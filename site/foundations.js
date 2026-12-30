@@ -31,8 +31,8 @@
       {title:"염소와 얼룩말",explain:"goat는 G의 이름과 첫소리가 달라요. zebra는 Z의 이름과 같은 소리로 시작해요.",worked:"goat /ɡ/ · zebra /z/",prompt:"zebra의 첫소리는 무엇과 같을까요?",listen:"zebra",choices:["goat의 첫소리","A의 이름","Z의 첫소리"],answer:2,feedback:"zebra와 미국식 Z의 이름은 /z/로 시작해요."}
     ]},
     ja:{transcript:"あ。さ。あさ。あめ。かさ。",lessons:[
-      {title:"아침을 두 박으로",explain:"あ는 ‘아’, さ는 ‘사’에 가까워요. 한 글자에 한 박씩 고르게 읽어요.",worked:"あ (1박) + さ (1박) → あさ",prompt:"あさ의 첫 글자 あ는 어떻게 읽을까요?",choices:["사","아","아사"],answer:1,feedback:"あ는 한 박의 ‘아’예요. あさ는 두 박으로 읽어요."},
-      {title:"비가 오면 우산을 써요",explain:"め는 ‘메’, か는 ‘카’에 가까워요. 두 낱말을 한 글자씩 끊어 읽어요.",worked:"あめ (비) · かさ (우산)",prompt:"かさ를 글자마다 한 박씩 읽으면 모두 몇 박일까요?",choices:["1박","2박","3박"],answer:1,feedback:"か · さ, 두 박이에요. 두 글자를 비슷한 길이로 읽어요."}
+      {title:"아침을 두 박으로",explain:"あ는 ‘아’, さ는 ‘사’에 가까워요. 한 글자에 한 박씩 고르게 읽어요.",worked:"あ (1박) + さ (1박) → あさ",prompt:"첫소리는 어떻게 들리나요?",listen:"あさ",hint:"あさ",choices:["사","아","아사"],readings:["さ","あ","あさ"],answer:1,feedback:"あさ의 첫 박은 ‘아’, 둘째 박은 ‘사’예요."},
+      {title:"비가 오면 우산을 써요",explain:"あ에 め를 붙이면 ‘비’예요. か에 さ를 붙이면 ‘우산’이 돼요.",worked:"あめ (비) · かさ (우산)",prompt:"어떤 뜻의 낱말일까요?",listen:"かさ",hint:"かさ",choices:["비","우산","아침"],readings:["あめ","かさ","あさ"],answer:1,feedback:"かさ는 ‘우산’이에요. か, さ 두 박으로 읽어요."}
     ]}
   };
   // Pictures belong to the worked explanation, not the subsequent recall choices.

@@ -80,6 +80,13 @@ def verify(browser, base):
     expect(first).not_to_have_class("playing")
     expect(first).to_be_enabled()
     expect(page.locator('study-letters [data-recall="forward"]')).to_be_enabled()
+    page.goto(base+"?lang=ja#basics")
+    page.locator("[data-foundation-try]").click()
+    expect(page.locator("[data-foundation-pick]:enabled")).to_have_count(0)
+    page.locator("[data-kana-prompt]").click()
+    expect(page.locator(".kana-prompt [data-letter-status]")).to_contain_text("글자를 보여")
+    expect(page.locator("[data-kana-text] strong")).to_have_text("あさ")
+    expect(page.locator("[data-foundation-pick]:enabled")).to_have_count(3)
     ctx.close()
 
     # A fresh installation stores one bank, not 189 network precache requests.
@@ -149,12 +156,23 @@ def verify(browser, base):
     assert page.evaluate("letterPlays.length===2&&letterPlays[1].src===hangulAudio.clipFor('ア','ja')&&letterPlays.every(a=>a.paused)")
     # This is a separate sentence clip, not one of the kana in the bank.
     page.evaluate("rejectLetterPlay=false")
+    page.locator('foundation-reading .kana-series > summary').click()
     page.locator('foundation-reading [data-foundation-replay]').click()
     wait_until(page,"letterPlays.length===3 && letterPlays[2].ended",timeout=12)
     assert page.evaluate("""() => {
       const a=letterPlays[2];
       return a.currentSrc.endsWith('/audio/foundation-ja.mp3') && a.currentTime>0 && !a.error;
     }""")
+    # All three isolated examples must work before the deck has been visited.
+    for index,(kana,clip) in enumerate([("あさ","233"),("あめ","280"),("かさ","155")]):
+        if index==1:
+            page.locator("[data-foundation-try]").click()
+            page.locator("[data-kana-text] summary").click()
+            page.locator('[data-foundation-pick="1"]').click()
+            page.locator("[data-foundation-next]").click()
+        page.locator(f'.kana-demo [data-sound="{kana}"]').click()
+        wait_until(page,"n=>letterPlays.length===n && letterPlays.at(-1).ended",arg=4+index,timeout=12)
+        assert page.evaluate("id=>letterPlays.at(-1).currentSrc.endsWith('/voices/core-ja0-'+id+'.mp3')",clip)
     # Range requests have the same bytes, including previously uncached clips.
     ranged=page.evaluate("""async()=>{
       for(const url of [letterSources.en.Z,letterSources.ja['ん'],letterSources.slowKana['を']]){
@@ -193,6 +211,9 @@ def verify(browser, base):
     page.locator('study-letters .letter-cards [data-sound="あ"]').click()
     wait_until(page,"letterPlays.length===1&&letterPlays[0].currentTime>0")
     assert page.evaluate("letterPlays[0].src===kanaClips['あ']")
+    page.locator('.kana-demo [data-sound="あさ"]').click()
+    wait_until(page,"letterPlays.length===2 && letterPlays[1].ended",timeout=12)
+    assert page.evaluate("letterPlays[1].src===portableWordSounds['core-ja0-233']")
     ctx.close()
 
 

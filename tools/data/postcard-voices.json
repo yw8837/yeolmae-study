@@ -190,8 +190,8 @@
       "id": "core-ja0-155",
       "source": "tools/data/course-voices.json",
       "style": "F1",
-      "sha256": "0ca886d1c04f625829f78a67857eab173f56b4bf85cd41217933f79a6b6ad16a",
-      "ms": 730
+      "sha256": "33b30deaff59f1e14af7b5b6ae957363782afb89e83051f235c1cbf56f2295fb",
+      "ms": 820
     },
     "en|book": {
       "lang": "en",

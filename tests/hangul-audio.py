@@ -56,7 +56,10 @@ def check(browser, url):
         for group in range(box.locator("[name=letter-set] option").count()):
             box.locator("[name=letter-set]").select_option(str(group))
             for card in box.locator(".letter-cards button").all():
-                name=card.locator("span").inner_text()
+                glyph=card.locator("b").inner_text()
+                name=card.locator("span:not(.sr-only)").inner_text()
+                expect(card).to_have_accessible_name(f"{glyph} {name} 듣기")
+                expect(card).to_have_attribute("data-sound",name)
                 seen.add(name)
                 tap(card,name)
     assert len(seen)==40

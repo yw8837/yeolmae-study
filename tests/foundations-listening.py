@@ -1,5 +1,4 @@
 """Verify that lessons teach first and recorded questions work on the release build."""
-from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 
@@ -7,6 +6,10 @@ from browser import wait_until, BROWSER_CHANNEL, ROOT, serving
 def check(browser, base):
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.set_default_timeout(5000)
+    # The self-contained file loads the whole MP3 collection on navigation.
+    # Keep the normal five-second interaction limit and hosted deadline.
+    if base.startswith("file:"):
+        page.set_default_navigation_timeout(30000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("dialog", lambda dialog: dialog.accept())

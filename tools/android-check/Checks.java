@@ -191,6 +191,39 @@ public final class Checks extends Instrumentation {
         return seconds;
     }
 
+    private void kanaStarters() throws Exception {
+        String[][] words = {{"あ", "さ", "あさ"}, {"め", "あめ", "か", "かさ"}};
+        String[][] clips = {{"/kana/3042", "/kana/3055", "/voices/core-ja0-233"},
+                {"/kana/3081", "/voices/core-ja0-280", "/kana/304b", "/voices/core-ja0-155"}};
+        String[] prompt = {"あさ", "かさ"};
+        String[] target = {"'/voices/core-ja0-233.mp3'", "'/voices/core-ja0-155.mp3'"};
+        String[][] contrast = {{"あ", "さ"}, {"かさ", "あめ"}};
+        String[][] pair = {{clips[0][0], clips[0][1]}, {clips[1][3], clips[1][1]}};
+        String locked = "document.querySelectorAll('[data-foundation-pick]:disabled').length===3";
+        for (int lesson = 0; lesson < words.length; lesson++) {
+            for (int n = 0; n < words[lesson].length; n++) {
+                play(".kana-demo [data-sound='" + words[lesson][n] + "']", "'" + clips[lesson][n] + ".mp3'");
+            }
+            press("[data-foundation-try]");
+            until(locked + " && !document.querySelector('[data-kana-text] strong').textContent");
+            play("[data-kana-prompt]", target[lesson]);
+            until("document.querySelectorAll('[data-foundation-pick]:enabled').length===3");
+            press("[data-foundation-pick='0']");
+            for (int n = 0; n < 2; n++) {
+                play(".kana-difference [data-sound='" + contrast[lesson][n] + "']", "'" + pair[lesson][n] + ".mp3'");
+            }
+            until(locked);
+            press("[data-foundation-try]");
+            until(locked + " && document.querySelector('[data-foundation-pick]').dataset.foundationPick==='1'");
+            press("[data-kana-text] summary");
+            until("document.querySelector('[data-kana-text] strong').textContent==='" + prompt[lesson] + "'");
+            press("[data-foundation-pick='1']");
+            press("[data-foundation-next]");
+        }
+        until("document.querySelectorAll('[data-foundation-panel] .corrections article').length===2");
+        report("ANDROID_KANA_INTRO_OK 7 samples, 2 prompts, 4 contrasts, two moved retries, first results retained");
+    }
+
     private void japaneseListening() throws Exception {
         visit("?lang=ja", "[data-listen-start='shelf']");
         until("document.querySelector('#desk-level')?.value==='0'");
@@ -831,6 +864,7 @@ public final class Checks extends Instrumentation {
             play("study-letters [data-sound='기역']", "new URL(hangulAudio.clipFor('기역','ko')).pathname");
             visit("?lang=ja#basics", "study-letters .letter-cards [data-sound='あ']");
             play("study-letters [data-sound='あ']", "'/kana/3042.mp3'");
+            kanaStarters();
             visit("?lang=ja#home", ".learner-paths > summary");
             press(".learner-paths > summary");
             press("[data-start-path='japanese']:not([data-path-mode])");
