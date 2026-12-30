@@ -941,7 +941,9 @@
       if(!btn || !dialog.contains(btn) || btn.disabled || btn.hidden || closed)return;
       const op=btn.dataset.ear, i=Number(btn.dataset.i);
       if(op==="exit")return close();
-      if(busy)return;
+      // Keep the original request on a repeated tap. The playlist button
+      // is also a stop control, even before its first clip has started.
+      if(busy || (btn.dataset.speaking==="waiting" && btn!==playlist?.button))return;
       if(view==="recite")return speechAction(op,btn,i);
       if(op==="menu")return menu();
       if(op==="auto")return autoplay(!automatic);

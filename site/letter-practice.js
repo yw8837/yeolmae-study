@@ -10,7 +10,19 @@
   }
   // The same isolated clip is used on the example, the card and the retry.
   let current, context;
-  function clearWaiting({button,timer,notice,deadline,message}) {
+  function discardStandby(job){
+    const player=job.standby;
+    if(!player) return;
+    job.standby=null;
+    player.oncanplay=player.onerror=null;
+    player.removeAttribute("src");
+    player.load();
+  }
+  function clearWaiting(job) {
+    discardStandby(job);
+    const {button,timer,notice,deadline,message}=job;
+    clearTimeout(job.rescue);
+    job.reader?.abort();
     clearTimeout(timer);
     clearTimeout(notice);
     clearTimeout(deadline);
@@ -140,63 +152,123 @@
       if(AudioCtx && (!context || context.state==="closed")) context=new AudioCtx();
       if(context?.state==="suspended") context.resume().catch(()=>{});
     } catch { context=null; }
-    async function fallback() {
-      if(current!==job || job.fallback) return;
-      if(job.started) return fail();
+    // A browser that is still waiting for the first bytes can recover without
+    // abandoning the native player. Both paths share one backup transfer.
+    let pendingCopy;
+    function waitingForData(){
+      const a=job.audio;
+      return !a.paused && a.networkState===a.NETWORK_LOADING && a.readyState<a.HAVE_CURRENT_DATA && !a.currentTime;
+    }
+    async function prepareCopy(racing){
+      if(!racing && context?.state==="suspended") {
+        job.timer=setTimeout(fail,1800);
+        await context.resume();
+        clearTimeout(job.timer);
+        if(current!==job) return;
+      }
+      if(context?.state!=="running") throw Error("Audio context unavailable");
+      let bytes;
+      if(uri.startsWith("data:")) {
+        bytes=Uint8Array.from(atob(uri.slice(uri.indexOf(",")+1)),c=>c.charCodeAt(0)).buffer;
+      } else {
+        if(!racing) job.timer=setTimeout(fail,8000);
+        if(window.AbortController) job.reader=new AbortController();
+        const response=await fetch(uri,{signal:job.reader?.signal,cache:racing?"no-store":"default"});
+        if(!response.ok) throw Error("Clip unavailable");
+        bytes=await response.arrayBuffer();
+        job.reader=null;
+        if(!racing) clearTimeout(job.timer);
+        if(current!==job || job.started) return;
+      }
+      return context.decodeAudioData(bytes);
+    }
+    function takeOver(){
       job.fallback=true;
       clearTimeout(job.timer);
+      clearTimeout(job.rescue);
       job.audio?.pause();
-      if(!context) return fail();
+    }
+    async function playCopy(racing){
+      if(!racing) takeOver();
+      let copy;
       try {
-        if(context.state==="suspended") {
-          job.timer=setTimeout(fail,1800);
-          await context.resume();
-          clearTimeout(job.timer);
-          if(current!==job) return;
-        }
-        if(context.state!=="running") return fail();
-        let bytes;
-        if(uri.startsWith("data:")) {
-          bytes=Uint8Array.from(atob(uri.slice(uri.indexOf(",")+1)),c=>c.charCodeAt(0)).buffer;
-        } else {
-          job.timer=setTimeout(fail,8000);
-          const response=await fetch(uri);
-          if(!response.ok) throw Error("letter clip unavailable");
-          bytes=await response.arrayBuffer();
-          clearTimeout(job.timer);
-          if(current!==job) return;
-        }
-        const buffer=await context.decodeAudioData(bytes);
-        if(current!==job) return;
+        copy=await (pendingCopy ||= prepareCopy(racing));
+      } catch {
+        // A failed second request must not silence a slow, working first one.
+        if(!racing) fail();
+        return;
+      }
+      if(current!==job || job.started) return;
+      if(racing) {
+        if(job.fallback || !waitingForData()) return;
+        takeOver();
+      }
+      try {
         const source=job.source=context.createBufferSource();
-        source.buffer=stretchSpeech(context,buffer,options.rate);
+        source.buffer=stretchSpeech(context,copy,options.rate);
         source.connect(context.destination);
         source.onended=done;
         source.start();
         started();
       } catch { fail(); }
     }
-    try {
-      const audio=job.audio=new Audio(uri);
+    function fallback(){
+      if(current!==job || job.fallback) return;
+      if(job.started) return fail();
+      if(job.mediaRetry){
+        if(!job.standby) return fail();
+        job.mediaFailed=true;
+        return;
+      }
+      return playCopy(false);
+    }
+    // A media-only browser may support MP3 over HTTP but reject blob and
+    // data URLs. Keep the original until a second player can actually start.
+    function retryMedia(url){
+      job.mediaRetry=true;
+      url.search="?playback=retry";
+      const player=job.standby=new Audio();
+      player.onerror=()=>{
+        discardStandby(job);
+        if(job.mediaFailed) fail();
+      };
+      player.oncanplay=()=>{
+        if(current!==job || job.standby!==player) return;
+        if(job.started || (!job.mediaFailed && !waitingForData())) return discardStandby(job);
+        player.oncanplay=null;
+        job.standby=null;
+        takeOver();
+        job.audio=player;
+        startMedia(player,true);
+      };
+      player.preload="auto";
+      player.src=url.href;
+    }
+    function rescue(){
+      if(current!==job || job.started || job.fallback || !waitingForData()) return;
+      const url=new URL(uri,location.href);
+      if(url.origin===location.origin && /^https?:$/.test(url.protocol) &&
+          /^\/(?:jamo|alphabet|kana|audio|voices|listen|orders)\/.+\.mp3$/.test(url.pathname)){
+        if(context?.state==="running") playCopy(true);
+        else if(!url.search) retryMedia(url);
+      }
+    }
+    function startMedia(audio,retry=false){
       if(options.rate && options.rate!==1) {
         audio.preservesPitch=true;
         audio.playbackRate=options.rate;
       }
-      audio.onended=()=>{if(!job.fallback) done();};
-      audio.onerror=fallback;
-      audio.onplaying=()=>{
-        if(job.fallback || current!==job) audio.pause();
-        else started();
-      };
-      // A slow transfer is different from a decoder that never starts.
-      // Let a live request finish. Once playable, a stalled player can
-      // still use Web Audio, just like an immediate play() rejection.
-      // NETWORK_IDLE can precede 'playing' while the first sample is decoded.
-      // Give this transition one poll before interrupting the original player.
-      // A stalled native request can bypass service worker storage.
+      const active=()=>current===job && (retry || !job.fallback);
+      const rejected=retry?fail:fallback;
+      audio.onended=()=>{if(active()) done();};
+      audio.onerror=rejected;
+      audio.onplaying=()=>{if(active()) started();else audio.pause();};
+      audio.play().catch(rejected);
+    }
+    try {
+      const audio=job.audio=new Audio(uri);
       // onLine alone is unreliable after an offline reload. Use the cache
-      // only as a signal, then read through fetch so the active worker
-      // supplies the current version. Leave slow online transfers alone.
+      // as a hint, and fetch through the active worker for the current version.
       let checkedCache=false;
       async function tryStoredCopy(){
         if(!context || checkedCache)return;
@@ -213,16 +285,20 @@
       let allowedDecode=false;
       const check=()=>{
         if(current!==job || job.started || job.fallback || audio.currentTime>0) return;
-        if(!audio.paused && audio.networkState===audio.NETWORK_LOADING && audio.readyState<audio.HAVE_CURRENT_DATA) {
+        if(waitingForData()) {
           job.timer=setTimeout(check,400);
+          // A short delay needs no second download. If still stuck at ~3.2s,
+          // race the same local clip without extending the original deadline.
+          job.rescue ||= setTimeout(rescue,1600);
           tryStoredCopy();
         } else if(!allowedDecode && !audio.paused && !audio.error && audio.networkState===audio.NETWORK_IDLE) {
+          // NETWORK_IDLE can precede 'playing' by one decoder turn.
           allowedDecode=true;
           job.timer=setTimeout(check,400);
         } else fallback();
       };
       job.timer=setTimeout(check,1600);
-      audio.play().catch(fallback);
+      startMedia(audio);
     } catch { fallback(); }
     return true;
   }

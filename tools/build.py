@@ -294,14 +294,20 @@ self.addEventListener('fetch', event => {
     if (letter || (url.pathname.startsWith('/audio/') && url.pathname.endsWith('.mp3')) ||
         ((url.pathname.startsWith('/voices/') || url.pathname.startsWith('/listen/') || url.pathname.startsWith('/orders/')) && AUDIO[url.pathname])) {
       // Store the full clip once so replay and seeking work without the network.
-      const key = url.href;
+      const retry = url.search === '?playback=retry';
+      const key = retry ? url.origin+url.pathname : url.href;
       if (AUDIO[url.pathname]) await resumeAudio(cache);
       let saved = await cache.match(key);
       if (!saved) {
         if (letter) {
           try { saved = await cachedLetter(cache, url); } catch { /* use the original clip online */ }
         }
-        if (!saved) saved = await fetch(new Request(key, {credentials:'same-origin',integrity:AUDIO[url.pathname] || ''}));
+        // A stalled media request can hold the HTTP cache entry. A recovery
+        // fetch may bypass that lock, but must still pass the same integrity check.
+        if (!saved) saved = await fetch(new Request(key, {
+          credentials:'same-origin',integrity:AUDIO[url.pathname] || '',
+          cache:(retry || event.request.cache==='no-store') ? 'no-store' : 'default'
+        }));
         if (saved.status !== 200) return saved;
         try { await cache.put(key, saved.clone()); } catch { /* play even if storage is full */ }
       }

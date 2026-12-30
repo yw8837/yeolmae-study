@@ -291,9 +291,12 @@
       if(phase==="compare" && (i>1 || !heard || samples.size!==2))return;
       const cup=phase==="compare"?pair[i]:cups(art)[i];
       if(phase==="intro" || phase==="feedback"){
+        // Number keys also reach this function without a click on the cup.
+        const btn=sheet.querySelectorAll(".counter-cup")[i];
+        if(btn.dataset.speaking==="waiting")return;
         const item=names[cup];
         const name=item.gloss && item.gloss!==item.term?item.term+" · "+item.gloss:item.term;
-        return playback(item,sheet.querySelectorAll(".counter-cup")[i],false,
+        return playback(item,btn,false,
           ()=>message(name),()=>message(name+" · 음량과 연결을 확인해 주세요."));
       }
       if((phase!=="ask" && phase!=="compare") || !(heard || assisted))return;

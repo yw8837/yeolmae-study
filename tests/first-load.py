@@ -152,6 +152,160 @@ def delayed_sound(browser,srv,url,action):
         ctx.close()
 
 
+class TwoTransfers:
+    """Release the original and recovery transfers in a controlled order."""
+    def __init__(self):
+        self.first=Event()
+        self.second=Event()
+        self.retry_requested=Event()
+        self.calls=0
+
+    def wait(self,timeout):
+        self.calls+=1
+        if self.calls==1:
+            return self.first.wait(timeout)
+        self.retry_requested.set()
+        return self.second.wait(timeout)
+
+
+def stalled_cup(browser,srv,url,outcome,worker=False,media_only=False):
+    """Race a real, uncached media request against a single backup transfer."""
+    ctx=fresh(browser,worker=worker)
+    page=ctx.new_page()
+    page.set_viewport_size({"width":360,"height":740})
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    if media_only:
+        page.add_init_script("""for(const key of ['AudioContext','webkitAudioContext']){
+          Object.defineProperty(window,key,{value:undefined,configurable:true});
+        }""")
+    page.add_init_script("""window.waterCopies=[];window.moves=[];window.players=[];
+        const play=HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play=function(){
+          players.push(this);
+          const id=this.src.split('/').pop();
+          this.addEventListener('playing',()=>moves.push('play '+id));
+          this.addEventListener('ended',()=>moves.push('end '+id));
+          return play.call(this);
+        };
+        if(window.AudioBufferSourceNode){
+          const start=AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start=function(...args){
+            moves.push('buffer');
+            this.addEventListener('ended',()=>moves.push('done'));
+            return start.apply(this,args);
+          };
+        }
+        const request=window.fetch;
+        window.fetch=function(url,init){
+          if(String(url).endsWith('/voices/deck-ja-n5-01.mp3'))waterCopies.push(init?.signal);
+          return request.apply(this,arguments);
+        };""")
+    clip="/voices/deck-ja-n5-01.mp3"
+    gate=srv.delay[clip]=TwoTransfers()
+    native,backup=gate.first,gate.second
+    srv.calls.clear()
+    try:
+        page.goto(url+"?lang=ja")
+        if worker:
+            wait_until(page,"StudyOffline.state()==='ready' && !!navigator.serviceWorker.controller",timeout=50)
+            assert page.evaluate("url=>caches.match(url).then(hit=>!hit)",clip)
+        page.locator("[data-listen-start=shelf]").tap()
+        page.locator("[data-ear=counter]").tap()
+        if worker:
+            # Reproduce the Android path. Listen to the whole order, choose
+            # milk, then listen to the correct cup without submitting again.
+            page.locator("[data-ear=order-stage]").nth(1).tap()
+            order="/orders/order-ja-11.mp3"
+            wait_for_order=srv.delay[order]=Event()
+            try:
+                page.locator("[data-ear=order-start]").tap()
+                cups=page.locator("[data-ear=order-pick]")
+                expect(cups.first).to_be_disabled()
+                ordinary=page.locator("[data-ear=order-play]")
+                expect(ordinary).to_have_attribute("data-speaking","waiting")
+                ordinary.tap()
+                assert page.evaluate("players.length===1 && !players[0].paused")
+                page.locator("[data-ear=order-slow]").tap()
+                assert page.evaluate("players.length===2 && players[0].paused && Math.abs(players[1].playbackRate-.76)<.01")
+                expect(cups.first).to_be_disabled()
+            finally:
+                wait_for_order.set()
+                del srv.delay[order]
+            expect(cups.first).to_be_enabled(timeout=16000)
+            assert page.evaluate("moves")==["play order-ja-11.mp3","end order-ja-11.mp3"]
+            srv.calls.clear()
+            cups.filter(has_text="牛乳").tap()
+            expect(page.locator(".counter-cup.correct")).to_contain_text("水")
+            expect(page.locator(".counter-line mark")).to_have_text("お水だけ")
+            samples=page.locator("[data-ear=order-served]")
+            page.evaluate("players.length=moves.length=0")
+        else:
+            samples=page.locator("[data-ear=order-sample]")
+        record=page.evaluate(PROFILE+".counterDays")
+        if worker:
+            assert record["ja1"]["picks"]==[2],record
+        water=samples.filter(has_text="水")
+        water.tap()
+        expect(water).to_have_attribute("data-speaking","waiting")
+        water.tap()
+        water.tap()
+        page.keyboard.press("1")
+        assert page.evaluate("players.length===1 && !players[0].paused")
+        assert gate.retry_requested.wait(7),srv.calls
+        assert page.evaluate("!players[0].paused && !moves.length")
+        if not media_only:
+            assert page.evaluate("waterCopies.length===1 && !waterCopies[0].aborted")
+        if outcome=="rescue":
+            backup.set()
+            if media_only:
+                wait_until(page,"players[1]?.ended",timeout=5)
+                assert page.evaluate("!waterCopies.length && players[1].duration>.35")
+                name=clip.split("/")[-1]+"?playback=retry"
+                expected=["play "+name,"end "+name]
+            else:
+                wait_until(page,"moves.includes('done')",timeout=5)
+                expected=["buffer","done"]
+            assert page.evaluate("players[0].paused && !players[0].currentTime")
+            expect(page.locator(".ear-sheet .ear-note")).to_contain_text("水")
+            if worker:
+                assert page.evaluate("url=>caches.match(url).then(hit=>hit?.status===200)",clip)
+                assert page.evaluate("url=>caches.match(url+'?playback=retry').then(hit=>!hit)",clip)
+        else:
+            if outcome=="denied":
+                srv.denied.add(clip)
+                with page.expect_response(lambda response:response.url.endswith(clip) and response.status==503):
+                    backup.set()
+                srv.denied.discard(clip)
+                assert page.evaluate("!players[0].paused && !moves.length")
+            if outcome!="switch":
+                native.set()
+                wait_until(page,"players[0].ended")
+            else:
+                samples.filter(has_not_text="水").first.tap()
+                wait_until(page,"players[1]?.ended")
+            if outcome!="denied" and not media_only:
+                assert page.evaluate("waterCopies[0].aborted")
+            name=page.evaluate("players.at(-1).src.split('/').pop()")
+            assert (name==clip.split("/")[-1])==(outcome!="switch")
+            expected=["play "+name,"end "+name]
+        native.set()
+        backup.set()
+        # Both HTTP handlers have been released. The late delivery must not start another player.
+        page.wait_for_timeout(700)
+        assert srv.calls==[clip,clip],srv.calls
+        assert page.evaluate("moves")==expected,page.evaluate("moves")
+        assert page.evaluate(PROFILE+".counterDays")==record
+        assert not errors,errors
+        print("STALLED_CUP_OK",outcome,"SW" if worker else "direct",expected,flush=True)
+    finally:
+        native.set()
+        backup.set()
+        srv.denied.discard(clip)
+        srv.delay.clear()
+        ctx.close()
+
+
 def first_cards(browser,srv,url,lang):
     ctx=fresh(browser)
     page=ctx.new_page()
@@ -435,7 +589,14 @@ def run():
             if not webkit:
                 for action in ("repeat","decode","switch","quiz","timeout"):
                     delayed_sound(browser,srv,url,action)
+                for outcome in ("rescue","native","switch","denied"):
+                    stalled_cup(browser,srv,url,outcome)
+                stalled_cup(browser,srv,url,"rescue",worker=True)
+                stalled_cup(browser,srv,url,"rescue",worker=True,media_only=True)
+                stalled_cup(browser,srv,url,"switch",media_only=True)
                 revalidate(browser,srv,url)
+            else:
+                stalled_cup(browser,srv,url,"rescue",media_only=True)
             for lang in ("ja","en","ko"):
                 core_review(browser,srv,url,lang)
                 first_cards(browser,srv,url,lang)
