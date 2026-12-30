@@ -8,6 +8,10 @@ def check(browser, url):
     ctx=browser.new_context(viewport={"width":320,"height":700}, reduced_motion="reduce")
     page=ctx.new_page()
     page.set_default_timeout(9000)
+    if url.startswith("file:"):
+        # Match the portable browser test's budget for loading the entire
+        # embedded library from disk. Audio and interaction limits stay short.
+        page.set_default_navigation_timeout(45000)
     errors=[]
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script("""window.players=[]; window.spoken=[];
@@ -17,6 +21,8 @@ def check(browser, url):
         };
         speechSynthesis.speak=msg=>spoken.push(msg.text);""")
     page.goto(url+"?lang=ko#basics")
+    if url.startswith("file:"):
+        print("HANGUL_PORTABLE_OPEN_MS",page.evaluate("Math.round(performance.now())"))
     panel=page.locator("foundation-reading")
     expect(panel.locator("audio")).to_have_count(0)
     expect(panel.locator(".hangul-sounds button")).to_have_count(3)

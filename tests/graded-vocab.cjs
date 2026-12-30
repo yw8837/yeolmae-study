@@ -6,6 +6,104 @@ require("../site/graded-practice");
 const api=window.GradedVocab;
 const day=86400000, startTime=1800000000000;
 
+function verifyContexts(lang) {
+  const en=lang==="en";
+  const sentences=new Set(), translations=new Set(), blanks=new Set();
+  const unique=(seen,text,id)=>{
+    const key=text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");
+    assert.ok(key && !seen.has(key),id+" repeated context: "+text);
+    seen.add(key);
+  };
+  let graded=0;
+  const byLevel=[];
+  for(let level=0;level<api.coreLevels[lang];level++){
+    const words=api.deck(lang,level);
+    const before=blanks.size;
+    if(!en) assert.equal(new Set(words.map(e=>e.meaning)).size,words.length,"Distinct Korean prompts for "+level);
+    for(let i=0;i<words.length;i+=5){
+      const p={};
+      api.select(p,lang,level);
+      // A box 2 word is due in context. A Japanese conjugation which cannot
+      // be masked safely must still be playable from its meaning.
+      const batch=words.slice(i,i+5);
+      for(const e of batch) p.gradedVocab.cards[e.id]=[2,startTime-1];
+      api.start(p,lang,startTime,true);
+      const r=api.current(p,lang);
+      assert.equal(r.size,batch.length);
+      while(r.phase==="ask"){
+        const e=api.entryFor(r), prompt=api.cloze(e,lang), mode=api.modeFor(p,lang,r,e);
+        assert.equal(api.contextCue(e),e.translation);
+        unique(sentences,e.example,e.id);
+        unique(translations,e.translation,e.id);
+        if(!en) {
+          assert.ok(!e.translation.includes(e.term) && !e.translation.includes(e.reading),e.id);
+          assert.ok(api.accepts(e,lang,mode,e.reading),e.id);
+        }
+        if(en || prompt) {
+          assert.equal(mode,"context",e.id);
+          assert.equal(prompt.split("＿＿").length,2,e.id);
+          assert.equal(prompt.replace("＿＿",e.term).toLowerCase(),e.example.toLowerCase(),e.id);
+          unique(blanks,prompt,e.id);
+        } else assert.equal(mode,"term",e.id);
+        assert.equal(api.accepts(e,lang,mode,""),false,e.id);
+        api.assess(p,lang,en?e.term.toUpperCase():graded%2?e.term:e.reading,true,startTime);
+        assert.equal(r.correct,true,e.id);
+        graded++;
+        api.advance(p,lang);
+      }
+      assert.equal(r.phase,"done");
+      assert.deepEqual(r.missed,[]);
+    }
+    byLevel.push(blanks.size-before);
+  }
+  if(en) {
+    const audit=require("../site/vocab-licenses/GRADED-EN-AUDIT.json");
+    assert.equal(graded,1457);
+    assert.equal(audit.distinct_context_pairs,sentences.size);
+    assert.equal(audit.distinct_cloze_prompts,blanks.size);
+  } else {
+    const audit=require("../site/vocab-licenses/GRADED-JA-PROVENANCE.json");
+    assert.equal(graded,3449);
+    assert.equal(graded,audit.examples);
+    assert.equal(audit.entries.length,graded);
+    assert.deepEqual(byLevel,[561,568,656,826,588]);
+    for(const meta of audit.entries){
+      const e=api.getEntry("ja/"+meta.term);
+      assert.equal(e.band,"ja"+meta.level);
+      assert.equal(e.reading,meta.reading);
+    }
+  }
+  console.log(en?"ENGLISH_CONTEXTS_OK":"JAPANESE_CONTEXTS_OK",graded,"distinct situations and translations,",blanks.size,"blanks graded");
+}
+
+function verifyJapaneseChoices() {
+  for(const [level,group] of [[0,["鞄","かばん"]],[0,["いろいろ","色々"]],[0,["零","ゼロ"]],
+    [0,["皿","お皿"]],[1,["用意","準備","支度"]],[2,["幸せ","幸福"]],[2,["突然","急に"]],[4,["こじれる","拗れる"]]]) {
+    const p={};
+    api.select(p,"ja",level);
+    for(const term of group) p.gradedVocab.cards["ja/"+term]=[2,startTime-1];
+    api.start(p,"ja",startTime,true);
+    const r=api.current(p,"ja");
+    assert.equal(r.size,group.length);
+    for(const id of r.queue) {
+      const e=api.getEntry(id);
+      for(const mode of ["meaning","context","term"])
+        assert.deepEqual(api.choices(p,"ja",r,e,mode),[],group.join("/"));
+    }
+  }
+  const p={};
+  api.select(p,"ja",3);
+  for(const term of ["保証","保障","補償"]) p.gradedVocab.cards["ja/"+term]=[2,startTime-1];
+  api.start(p,"ja",startTime,true);
+  const r=api.current(p,"ja");
+  const e=api.entryFor(r);
+  assert.equal(api.choices(p,"ja",r,e,"context").length,3);
+  assert.deepEqual(api.choices(p,"ja",r,e,"reading"),[],"Three ways to write one sound never become three readings");
+  assert.equal(api.cloze({term:"ゆっくり",example:"ゆっくり話してください。"},"ja"),"＿＿話してください。");
+  assert.equal(api.cloze({term:"期限",example:"提出期限を守ってください。"},"ja"),"");
+  console.log("JP_VARIANTS_OK equivalent choices separated, same-sound contrasts use context");
+}
+
 async function main() {
   const counts={}, unique={};
   // Common everyday readings may carry JMdict's gikun marker.
@@ -91,6 +189,9 @@ async function main() {
     const dataset=global["StudyVocab"+lang.toUpperCase()].flat().concat(global["StudyRef"+lang.toUpperCase()].flat());
     for(const [term] of dataset) unique[lang].add(term.normalize("NFKC").toLowerCase());
   }
+  verifyContexts("en");
+  verifyContexts("ja");
+  verifyJapaneseChoices();
   assert.equal(api.cloze({term:"art",example:"They signed the charter."},"en"),"");
   assert.equal(api.cloze({term:"apple",example:"I bought an apple."},"en"),"I bought an ＿＿.");
   assert.equal(api.cloze({term:"you",example:"You are my friend."},"en"),"＿＿ are my friend.");

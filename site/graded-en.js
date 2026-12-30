@@ -21,43 +21,43 @@ window.StudyVocabEN = [
       "he",
       "그, 그는",
       "",
-      "He put his black bag on the chair.",
-      "그는 검은 가방을 의자 위에 놓았다."
+      "He is my brother.",
+      "그는 내 남동생이야."
     ],
     [
       "she",
       "그녀, 그녀는",
       "",
-      "She is happy to see her friend.",
-      "그녀는 친구를 만나서 기쁘다."
+      "She has a red bike.",
+      "그녀는 빨간 자전거가 있어."
     ],
     [
       "we",
       "우리, 우리는",
       "",
-      "We go to our school by bus.",
-      "우리는 버스를 타고 학교에 간다."
+      "We go to school by bus.",
+      "우리는 버스를 타고 학교에 가."
     ],
     [
       "they",
       "그들, 그들은",
       "",
-      "They live in a big house with their dog.",
-      "그들은 개와 함께 큰 집에 산다."
+      "They sit by the window.",
+      "그들은 창가에 앉아."
     ],
     [
       "it",
       "그것, 그것은",
       "",
-      "It is a small box for my keys.",
-      "그것은 내 열쇠를 넣는 작은 상자다."
+      "It is on the desk.",
+      "그것은 책상 위에 있어."
     ],
     [
       "my",
       "나의",
       "",
-      "This is my new book.",
-      "이것은 내 새 책이다."
+      "This is my seat.",
+      "여기가 내 자리야."
     ],
     [
       "your",
@@ -105,8 +105,8 @@ window.StudyVocabEN = [
       "that",
       "저것; 저",
       "",
-      "That old car belongs to my father.",
-      "저 오래된 자동차는 아버지 것이다."
+      "Is that your dad?",
+      "저분이 네 아빠야?"
     ],
     [
       "these",
@@ -133,8 +133,8 @@ window.StudyVocabEN = [
       "what",
       "무엇",
       "",
-      "What is your name?",
-      "네 이름은 뭐니?"
+      "What is in the box?",
+      "상자에 뭐가 들어 있니?"
     ],
     [
       "where",
@@ -147,8 +147,8 @@ window.StudyVocabEN = [
       "when",
       "언제",
       "",
-      "When will you come tomorrow?",
-      "내일 언제 올 거니?"
+      "When can you come over?",
+      "언제 놀러 올 수 있어?"
     ],
     [
       "why",
@@ -182,15 +182,15 @@ window.StudyVocabEN = [
       "not",
       "~이 아닌",
       "",
-      "No, that is not my phone.",
-      "아니요, 그것은 제 전화기가 아니에요."
+      "I'm not hungry.",
+      "배가 안 고파."
     ],
     [
       "and",
       "그리고; ~와",
       "",
-      "A pen and a pencil are on the desk.",
-      "책상 위에 펜 한 자루와 연필 한 자루가 있다."
+      "I like milk and bread.",
+      "나는 우유와 빵을 좋아해."
     ],
     [
       "or",
@@ -203,8 +203,8 @@ window.StudyVocabEN = [
       "but",
       "하지만",
       "",
-      "The soup is hot, but the bread is cold.",
-      "수프는 뜨겁지만 빵은 차갑다."
+      "I'm tired, but I'm happy.",
+      "피곤하지만 기분은 좋아."
     ],
     [
       "because",
@@ -217,15 +217,15 @@ window.StudyVocabEN = [
       "in",
       "~의 안에",
       "",
-      "Please sit in this room.",
-      "이 방에 앉아 계세요."
+      "The key is in my bag.",
+      "열쇠는 내 가방 안에 있어."
     ],
     [
       "on",
       "~의 위에",
       "",
-      "The cup is on the table.",
-      "컵이 탁자 위에 있다."
+      "The dog is on the bed.",
+      "개가 침대 위에 있어."
     ],
     [
       "under",
@@ -238,29 +238,29 @@ window.StudyVocabEN = [
       "with",
       "~와 함께",
       "",
-      "I live with my mother and father.",
-      "나는 어머니, 아버지와 함께 산다."
+      "Come with me.",
+      "나랑 같이 가자."
     ],
     [
       "from",
       "~에서; ~로부터",
       "",
-      "We walk from school to our home.",
-      "우리는 학교에서 집까지 걸어간다."
+      "I'm from Korea.",
+      "나는 한국에서 왔어."
     ],
     [
       "to",
       "~로; ~에게",
       "",
-      "We walk from school to our home.",
-      "우리는 학교에서 집까지 걸어간다."
+      "Give this to Dad.",
+      "이걸 아빠한테 드려."
     ],
     [
       "at",
       "~에, ~에서",
       "",
-      "The baby sleeps at night.",
-      "아기는 밤에 잔다."
+      "Meet me at the door.",
+      "문 앞에서 만나자."
     ],
     [
       "for",
@@ -273,8 +273,8 @@ window.StudyVocabEN = [
       "of",
       "~의",
       "",
-      "I drink a glass of milk every day.",
-      "나는 매일 우유 한 잔을 마신다."
+      "This is a photo of my dog.",
+      "이건 내 강아지 사진이야."
     ],
     [
       "a",
@@ -287,22 +287,22 @@ window.StudyVocabEN = [
       "the",
       "그; 특정한 것을 가리키는 말",
       "",
-      "Please open the door for me.",
-      "제가 들어가도록 문을 열어 주세요."
+      "I see a dog. The dog is wet.",
+      "개 한 마리가 보여. 그 개는 젖어 있어."
     ],
     [
       "one",
       "하나; 1",
       "",
-      "Put one apple on each of the two plates.",
-      "접시 두 개에 사과를 하나씩 놓으세요."
+      "I have one question.",
+      "질문이 하나 있어요."
     ],
     [
       "two",
       "둘; 2",
       "",
-      "Put one apple on each of the two plates.",
-      "접시 두 개에 사과를 하나씩 놓으세요."
+      "We need two eggs.",
+      "달걀이 두 개 필요해."
     ],
     [
       "three",
@@ -329,15 +329,15 @@ window.StudyVocabEN = [
       "six",
       "여섯; 6",
       "",
-      "Six boys and seven girls are in the class.",
-      "수업에 남자아이 여섯 명과 여자아이 일곱 명이 있다."
+      "There are six chairs.",
+      "의자가 여섯 개 있어."
     ],
     [
       "seven",
       "일곱; 7",
       "",
-      "Six boys and seven girls are in the class.",
-      "수업에 남자아이 여섯 명과 여자아이 일곱 명이 있다."
+      "I get up at seven.",
+      "나는 일곱 시에 일어나."
     ],
     [
       "eight",
@@ -350,99 +350,99 @@ window.StudyVocabEN = [
       "nine",
       "아홉; 9",
       "",
-      "Nine people are here, but we need ten.",
-      "아홉 명이 와 있지만 열 명이 필요하다."
+      "The shop opens at nine.",
+      "가게는 아홉 시에 문을 열어요."
     ],
     [
       "ten",
       "열; 10",
       "",
-      "Nine people are here, but we need ten.",
-      "아홉 명이 와 있지만 열 명이 필요하다."
+      "Count to ten.",
+      "열까지 세어 봐."
     ],
     [
       "zero",
       "영; 0",
       "",
-      "The temperature is zero today.",
-      "오늘 기온은 0도다."
+      "It's zero degrees today.",
+      "오늘은 기온이 0도야."
     ],
     [
       "first",
       "첫 번째의",
       "",
-      "The first day of school is busy, and the last day is fun.",
-      "학교 첫날은 바쁘고 마지막 날은 즐겁다."
+      "This is my first day here.",
+      "오늘 여기 처음 왔어요."
     ],
     [
       "last",
       "마지막의",
       "",
-      "The first day of school is busy, and the last day is fun.",
-      "학교 첫날은 바쁘고 마지막 날은 즐겁다."
+      "You can have the last cookie.",
+      "마지막 쿠키는 네가 먹어."
     ],
     [
       "name",
       "이름",
       "",
-      "What is your name?",
-      "네 이름은 뭐니?"
+      "My name is Mina.",
+      "내 이름은 미나야."
     ],
     [
       "person",
       "사람",
       "",
-      "The person at the door is a woman from our school.",
-      "문 앞에 있는 사람은 우리 학교에서 온 여자분이다."
+      "Only one person is here.",
+      "여기에는 딱 한 사람만 있어."
     ],
     [
       "people",
       "사람들",
       "",
-      "Nine people are here, but we need ten.",
-      "아홉 명이 와 있지만 열 명이 필요하다."
+      "Three people are waiting.",
+      "세 사람이 기다리고 있어요."
     ],
     [
       "man",
       "성인 남자",
       "",
-      "Who is the man by the door?",
-      "문 옆에 있는 남자는 누구인가요?"
+      "A man is waving at us.",
+      "한 남자가 우리에게 손을 흔들고 있어."
     ],
     [
       "woman",
       "성인 여자",
       "",
-      "The person at the door is a woman from our school.",
-      "문 앞에 있는 사람은 우리 학교에서 온 여자분이다."
+      "The woman in blue is my aunt.",
+      "파란 옷을 입은 여자분은 우리 이모야."
     ],
     [
       "boy",
       "남자아이",
       "",
-      "The boy and the girl play in the park.",
-      "남자아이와 여자아이가 공원에서 논다."
+      "The boy has a ball.",
+      "그 남자아이는 공을 갖고 있어."
     ],
     [
       "girl",
       "여자아이",
       "",
-      "The boy and the girl play in the park.",
-      "남자아이와 여자아이가 공원에서 논다."
+      "A girl is singing.",
+      "여자아이가 노래하고 있어."
     ],
     [
       "child",
       "아이",
       "",
-      "The child is looking at the sleeping baby.",
-      "아이는 잠든 아기를 바라보고 있다."
+      "Every child gets a hat.",
+      "아이마다 모자를 하나씩 받아요."
     ],
     [
       "baby",
       "아기",
       "",
-      "The child is looking at the sleeping baby.",
-      "아이는 잠든 아기를 바라보고 있다."
+      "The baby is asleep.",
+      "아기가 잠들었어."
     ],
     [
       "family",
@@ -455,43 +455,43 @@ window.StudyVocabEN = [
       "mother",
       "어머니",
       "",
-      "I live with my mother and father.",
-      "나는 어머니, 아버지와 함께 산다."
+      "My mother loves music.",
+      "우리 엄마는 음악을 좋아해."
     ],
     [
       "father",
       "아버지",
       "",
-      "I live with my mother and father.",
-      "나는 어머니, 아버지와 함께 산다."
+      "My father can swim.",
+      "우리 아빠는 수영을 할 줄 알아."
     ],
     [
       "parent",
       "부모 중 한 사람",
       "",
-      "A parent can help a child read.",
-      "부모는 아이의 읽기를 도와줄 수 있다."
+      "Please come with a parent.",
+      "부모님 중 한 분과 함께 오세요."
     ],
     [
       "brother",
       "남자 형제",
       "",
-      "My brother can run very fast.",
-      "내 남자 형제는 매우 빨리 달릴 수 있다."
+      "My brother plays the guitar.",
+      "내 남동생은 기타를 쳐."
     ],
     [
       "sister",
       "여자 형제",
       "",
-      "This cake is for my sister.",
-      "이 케이크는 내 여자 형제를 위한 것이다."
+      "My sister plays the piano.",
+      "우리 언니는 피아노를 쳐."
     ],
     [
       "friend",
       "친구",
       "",
-      "She is happy to see her friend.",
-      "그녀는 친구를 만나서 기쁘다."
+      "I play with my friend.",
+      "나는 친구와 놀아."
     ],
     [
       "teacher",
@@ -504,64 +504,64 @@ window.StudyVocabEN = [
       "student",
       "학생",
       "",
-      "Each student writes a name before class.",
-      "학생들은 수업 전에 각자 이름을 쓴다."
+      "I'm a new student.",
+      "저는 새로 온 학생이에요."
     ],
     [
       "school",
       "학교",
       "",
-      "We go to our school by bus.",
-      "우리는 버스를 타고 학교에 간다."
+      "Is your school near here?",
+      "너희 학교는 이 근처야?"
     ],
     [
       "class",
       "수업; 학급",
       "",
-      "Each student writes a name before class.",
-      "학생들은 수업 전에 각자 이름을 쓴다."
+      "Our class starts at ten.",
+      "우리 수업은 열 시에 시작해."
     ],
     [
       "book",
       "책",
       "",
-      "This is my new book.",
-      "이것은 내 새 책이다."
+      "Can I read your book?",
+      "네 책 좀 읽어도 될까?"
     ],
     [
       "pen",
       "펜",
       "",
-      "I need a pen.",
-      "펜 한 자루가 필요해."
+      "May I borrow your pen?",
+      "펜 좀 빌려줄래?"
     ],
     [
       "pencil",
       "연필",
       "",
-      "A pen and a pencil are on the desk.",
-      "책상 위에 펜 한 자루와 연필 한 자루가 있다."
+      "My pencil is short.",
+      "내 연필은 짧아."
     ],
     [
       "paper",
       "종이",
       "",
-      "Draw a bird on the paper.",
-      "종이에 새를 그리세요."
+      "I need some paper.",
+      "종이가 좀 필요해."
     ],
     [
       "bag",
       "가방",
       "",
-      "He put his black bag on the chair.",
-      "그는 검은 가방을 의자 위에 놓았다."
+      "Is that your bag?",
+      "저게 네 가방이야?"
     ],
     [
       "desk",
       "책상",
       "",
-      "A pen and a pencil are on the desk.",
-      "책상 위에 펜 한 자루와 연필 한 자루가 있다."
+      "Put it on my desk.",
+      "내 책상 위에 놓아 줘."
     ],
     [
       "chair",
@@ -581,8 +581,8 @@ window.StudyVocabEN = [
       "door",
       "문",
       "",
-      "Please open the door for me.",
-      "제가 들어가도록 문을 열어 주세요."
+      "Someone is at the door.",
+      "문 앞에 누가 있어."
     ],
     [
       "window",
@@ -595,22 +595,22 @@ window.StudyVocabEN = [
       "room",
       "방",
       "",
-      "Please sit in this room.",
-      "이 방에 앉아 계세요."
+      "My room has two windows.",
+      "내 방에는 창문이 두 개 있어."
     ],
     [
       "house",
       "집; 단독 주택",
       "",
-      "They live in a big house with their dog.",
-      "그들은 개와 함께 큰 집에 산다."
+      "This is my house.",
+      "여기가 우리 집이야."
     ],
     [
       "home",
       "집, 사는 곳",
       "",
-      "We walk from school to our home.",
-      "우리는 학교에서 집까지 걸어간다."
+      "Our home is near the sea.",
+      "우리 집은 바닷가 근처에 있어."
     ],
     [
       "bed",
@@ -623,8 +623,8 @@ window.StudyVocabEN = [
       "box",
       "상자",
       "",
-      "It is a small box for my keys.",
-      "그것은 내 열쇠를 넣는 작은 상자다."
+      "Open the box slowly.",
+      "상자를 천천히 열어 봐."
     ],
     [
       "key",
@@ -637,22 +637,22 @@ window.StudyVocabEN = [
       "phone",
       "전화기",
       "",
-      "Call me on my phone after school.",
-      "방과 후에 내 휴대전화로 전화해 줘."
+      "My phone is ringing.",
+      "내 전화기가 울리고 있어."
     ],
     [
       "computer",
       "컴퓨터",
       "",
-      "You can use this computer to study.",
-      "이 컴퓨터로 공부할 수 있다."
+      "My computer is slow.",
+      "내 컴퓨터는 느려."
     ],
     [
       "car",
       "자동차",
       "",
-      "That old car belongs to my father.",
-      "저 오래된 자동차는 아버지 것이다."
+      "The car is outside.",
+      "자동차는 밖에 있어."
     ],
     [
       "bus",
@@ -665,15 +665,15 @@ window.StudyVocabEN = [
       "train",
       "기차, 열차",
       "",
-      "We take a bus to the train station.",
-      "우리는 버스를 타고 기차역으로 간다."
+      "Here comes the train!",
+      "기차가 온다!"
     ],
     [
       "bike",
       "자전거",
       "",
-      "I ride my bike to the park.",
-      "나는 자전거를 타고 공원에 간다."
+      "I have a new bike.",
+      "새 자전거가 생겼어."
     ],
     [
       "road",
@@ -686,29 +686,29 @@ window.StudyVocabEN = [
       "street",
       "거리",
       "",
-      "This road leads to the main street.",
-      "이 도로는 큰길로 이어진다."
+      "We live on the same street.",
+      "우리는 같은 거리에 살아."
     ],
     [
       "park",
       "공원",
       "",
-      "A bird is in the tree at the park.",
-      "공원에 있는 나무에 새가 있다."
+      "The park is near my school.",
+      "공원은 우리 학교 근처에 있어."
     ],
     [
       "shop",
       "가게",
       "",
-      "I buy bread at this shop.",
-      "나는 이 가게에서 빵을 산다."
+      "I like this flower shop.",
+      "나는 이 꽃집이 좋아."
     ],
     [
       "food",
       "음식",
       "",
-      "We eat hot food on cold days.",
-      "우리는 추운 날에 따뜻한 음식을 먹는다."
+      "This food smells good.",
+      "이 음식은 냄새가 좋아."
     ],
     [
       "water",
@@ -721,15 +721,15 @@ window.StudyVocabEN = [
       "milk",
       "우유",
       "",
-      "I drink a glass of milk every day.",
-      "나는 매일 우유 한 잔을 마신다."
+      "Do you want more milk?",
+      "우유 더 마실래?"
     ],
     [
       "bread",
       "빵",
       "",
-      "Would you like bread or rice with your meal?",
-      "식사에 빵과 밥 중 무엇을 드시겠어요?"
+      "Here's some fresh bread.",
+      "여기 갓 구운 빵이 있어요."
     ],
     [
       "rice",
@@ -742,8 +742,8 @@ window.StudyVocabEN = [
       "egg",
       "달걀",
       "",
-      "Put one egg in the bowl.",
-      "그릇에 달걀 한 개를 넣으세요."
+      "Crack the egg into a bowl.",
+      "달걀을 깨서 그릇에 넣어."
     ],
     [
       "apple",
@@ -756,15 +756,15 @@ window.StudyVocabEN = [
       "banana",
       "바나나",
       "",
-      "I have a banana and an orange for lunch.",
-      "점심으로 바나나 한 개와 오렌지 한 개를 먹는다."
+      "Peel the banana first.",
+      "바나나 껍질을 먼저 벗겨."
     ],
     [
       "orange",
       "오렌지",
       "",
-      "I have a banana and an orange for lunch.",
-      "점심으로 바나나 한 개와 오렌지 한 개를 먹는다."
+      "Let's share an orange.",
+      "오렌지 하나를 나눠 먹자."
     ],
     [
       "meat",
@@ -777,15 +777,15 @@ window.StudyVocabEN = [
       "fish",
       "생선; 물고기",
       "",
-      "She eats fish but does not eat meat.",
-      "그녀는 생선은 먹지만 고기는 먹지 않는다."
+      "We had fish for dinner.",
+      "저녁으로 생선을 먹었어."
     ],
     [
       "cup",
       "컵, 잔",
       "",
-      "The cup is on the table.",
-      "컵이 탁자 위에 있다."
+      "This cup is for you.",
+      "이 컵은 네 거야."
     ],
     [
       "plate",
@@ -812,99 +812,99 @@ window.StudyVocabEN = [
       "head",
       "머리",
       "",
-      "Wash your face and dry the hair on your head.",
-      "얼굴을 씻고 머리카락을 말리세요."
+      "Put your hands on your head.",
+      "두 손을 머리 위에 올려 봐."
     ],
     [
       "face",
       "얼굴",
       "",
-      "Wash your face and dry the hair on your head.",
-      "얼굴을 씻고 머리카락을 말리세요."
+      "Wash your face.",
+      "세수해."
     ],
     [
       "eye",
       "눈",
       "",
-      "Close one eye and cover one ear with your hand.",
-      "한쪽 눈을 감고 한쪽 귀를 손으로 막으세요."
+      "Close one eye.",
+      "한쪽 눈을 감아 봐."
     ],
     [
       "ear",
       "귀",
       "",
-      "Close one eye and cover one ear with your hand.",
-      "한쪽 눈을 감고 한쪽 귀를 손으로 막으세요."
+      "My left ear hurts.",
+      "왼쪽 귀가 아파요."
     ],
     [
       "nose",
       "코",
       "",
-      "The child drew a nose and a mouth on the face.",
-      "아이가 얼굴에 코와 입을 그렸다."
+      "Touch your nose.",
+      "코를 만져 봐."
     ],
     [
       "mouth",
       "입",
       "",
-      "The child drew a nose and a mouth on the face.",
-      "아이가 얼굴에 코와 입을 그렸다."
+      "Open your mouth wide.",
+      "입을 크게 벌려 봐."
     ],
     [
       "hair",
       "머리카락",
       "",
-      "Wash your face and dry the hair on your head.",
-      "얼굴을 씻고 머리카락을 말리세요."
+      "My hair is still wet.",
+      "머리카락이 아직 젖어 있어."
     ],
     [
       "leg",
       "다리",
       "",
-      "The doctor checked my leg and foot before the rest of my body.",
-      "의사는 몸의 나머지 부분을 보기 전에 내 다리와 발을 살폈다."
+      "I hurt my leg.",
+      "다리를 다쳤어요."
     ],
     [
       "foot",
       "발",
       "",
-      "The doctor checked my leg and foot before the rest of my body.",
-      "의사는 몸의 나머지 부분을 보기 전에 내 다리와 발을 살폈다."
+      "Stand on one foot.",
+      "한 발로 서 봐."
     ],
     [
       "body",
       "몸",
       "",
-      "The doctor checked my leg and foot before the rest of my body.",
-      "의사는 몸의 나머지 부분을 보기 전에 내 다리와 발을 살폈다."
+      "Move your body to the music.",
+      "음악에 맞춰 몸을 움직여 봐."
     ],
     [
       "dog",
       "개",
       "",
-      "The dog can stand on its back legs.",
-      "그 개는 뒷다리로 설 수 있다."
+      "My dog loves snow.",
+      "우리 강아지는 눈을 좋아해."
     ],
     [
       "cat",
       "고양이",
       "",
-      "The cat is sleeping on my bed.",
-      "고양이가 내 침대에서 자고 있다."
+      "The cat wants milk.",
+      "고양이가 우유를 마시고 싶어 해."
     ],
     [
       "bird",
       "새",
       "",
-      "A bird is in the tree at the park.",
-      "공원에 있는 나무에 새가 있다."
+      "A bird is in the nest.",
+      "새 한 마리가 둥지에 있어."
     ],
     [
       "tree",
       "나무",
       "",
-      "A bird is in the tree at the park.",
-      "공원에 있는 나무에 새가 있다."
+      "This tree is tall.",
+      "이 나무는 키가 커."
     ],
     [
       "flower",
@@ -931,8 +931,8 @@ window.StudyVocabEN = [
       "sky",
       "하늘",
       "",
-      "The sun is high in the blue sky.",
-      "파란 하늘 높이 해가 떠 있다."
+      "The sky is dark.",
+      "하늘이 어두워."
     ],
     [
       "rain",
@@ -966,8 +966,8 @@ window.StudyVocabEN = [
       "morning",
       "아침",
       "",
-      "I go to school at eight in the morning.",
-      "나는 아침 8시에 학교에 간다."
+      "I read every morning.",
+      "나는 아침마다 책을 읽어."
     ],
     [
       "today",
@@ -994,36 +994,36 @@ window.StudyVocabEN = [
       "now",
       "지금",
       "",
-      "Please go there now.",
-      "지금 그곳으로 가 주세요."
+      "Can we start now?",
+      "지금 시작해도 돼요?"
     ],
     [
       "here",
       "여기에",
       "",
-      "My friend is here today.",
-      "오늘은 내 친구가 여기 있다."
+      "Put your shoes here.",
+      "신발은 여기에 놔."
     ],
     [
       "there",
       "거기에",
       "",
-      "Please go there now.",
-      "지금 그곳으로 가 주세요."
+      "Your hat is over there.",
+      "네 모자는 저기에 있어."
     ],
     [
       "big",
       "큰",
       "",
-      "They live in a big house with their dog.",
-      "그들은 개와 함께 큰 집에 산다."
+      "That's a big fish!",
+      "정말 큰 물고기다!"
     ],
     [
       "small",
       "작은",
       "",
-      "It is a small box for my keys.",
-      "그것은 내 열쇠를 넣는 작은 상자다."
+      "My hands are small.",
+      "내 손은 작아."
     ],
     [
       "long",
@@ -1050,92 +1050,92 @@ window.StudyVocabEN = [
       "old",
       "오래된; 나이가 많은",
       "",
-      "That old car belongs to my father.",
-      "저 오래된 자동차는 아버지 것이다."
+      "I found an old photo.",
+      "오래된 사진을 한 장 찾았어."
     ],
     [
       "good",
       "좋은",
       "",
-      "This is a good day for a walk, but a bad day to stay inside.",
-      "오늘은 산책하기에 좋고 실내에만 있기에는 아까운 날이다."
+      "That's a good idea.",
+      "그거 좋은 생각이야."
     ],
     [
       "bad",
       "나쁜",
       "",
-      "This is a good day for a walk, but a bad day to stay inside.",
-      "오늘은 산책하기에 좋고 실내에만 있기에는 아까운 날이다."
+      "The weather is bad today.",
+      "오늘은 날씨가 안 좋아."
     ],
     [
       "hot",
       "뜨거운; 더운",
       "",
-      "The soup is hot, but the bread is cold.",
-      "수프는 뜨겁지만 빵은 차갑다."
+      "The pan is hot.",
+      "프라이팬이 뜨거워."
     ],
     [
       "cold",
       "차가운; 추운",
       "",
-      "The soup is hot, but the bread is cold.",
-      "수프는 뜨겁지만 빵은 차갑다."
+      "It's cold outside.",
+      "밖은 추워."
     ],
     [
       "happy",
       "행복한, 기쁜",
       "",
-      "She is happy to see her friend.",
-      "그녀는 친구를 만나서 기쁘다."
+      "I'm happy to see you.",
+      "만나서 기뻐."
     ],
     [
       "sad",
       "슬픈",
       "",
-      "Why are you sad today?",
-      "오늘 왜 슬프니?"
+      "I feel sad.",
+      "슬퍼."
     ],
     [
       "red",
       "빨간색; 빨간",
       "",
-      "Those red apples are for you.",
-      "저 빨간 사과들은 네 것이다."
+      "The light is red.",
+      "신호등이 빨간색이야."
     ],
     [
       "blue",
       "파란색; 파란",
       "",
-      "The sun is high in the blue sky.",
-      "파란 하늘 높이 해가 떠 있다."
+      "My favorite color is blue.",
+      "내가 제일 좋아하는 색은 파란색이야."
     ],
     [
       "green",
       "초록색; 초록의",
       "",
-      "The green leaves turn yellow in autumn.",
-      "초록 잎이 가을에는 노랗게 변한다."
+      "The apples are still green.",
+      "사과는 아직 초록색이야."
     ],
     [
       "yellow",
       "노란색; 노란",
       "",
-      "The green leaves turn yellow in autumn.",
-      "초록 잎이 가을에는 노랗게 변한다."
+      "I want the yellow one.",
+      "노란색으로 주세요."
     ],
     [
       "black",
       "검은색; 검은",
       "",
-      "He put his black bag on the chair.",
-      "그는 검은 가방을 의자 위에 놓았다."
+      "The cat is black.",
+      "고양이는 검은색이야."
     ],
     [
       "white",
       "흰색; 흰",
       "",
-      "The moon looks white tonight.",
-      "오늘 밤 달이 하얗게 보인다."
+      "The rabbit has a white tail.",
+      "토끼에게는 흰 꼬리가 있어."
     ],
     [
       "be",
@@ -1162,15 +1162,15 @@ window.StudyVocabEN = [
       "go",
       "가다",
       "",
-      "We go to our school by bus.",
-      "우리는 버스를 타고 학교에 간다."
+      "Let's go to the park.",
+      "공원에 가자."
     ],
     [
       "come",
       "오다",
       "",
-      "When will you come tomorrow?",
-      "내일 언제 올 거니?"
+      "Can you come today?",
+      "오늘 올 수 있니?"
     ],
     [
       "get",
@@ -1183,8 +1183,8 @@ window.StudyVocabEN = [
       "make",
       "만들다",
       "",
-      "How do you make this soup?",
-      "이 수프는 어떻게 만드나요?"
+      "Let's make a cake.",
+      "케이크를 만들자."
     ],
     [
       "see",
@@ -1197,8 +1197,8 @@ window.StudyVocabEN = [
       "look",
       "보다, 바라보다",
       "",
-      "Look at the red flower by the tree.",
-      "나무 옆에 있는 빨간 꽃을 보세요."
+      "Look at this!",
+      "이것 좀 봐!"
     ],
     [
       "listen",
@@ -1246,8 +1246,8 @@ window.StudyVocabEN = [
       "eat",
       "먹다",
       "",
-      "We eat hot food on cold days.",
-      "우리는 추운 날에 따뜻한 음식을 먹는다."
+      "Let's eat outside.",
+      "밖에서 먹자."
     ],
     [
       "drink",
@@ -1267,8 +1267,8 @@ window.StudyVocabEN = [
       "sit",
       "앉다",
       "",
-      "Please sit in this room.",
-      "이 방에 앉아 계세요."
+      "Please sit next to me.",
+      "내 옆에 앉아 줘."
     ],
     [
       "stand",
@@ -1281,22 +1281,22 @@ window.StudyVocabEN = [
       "walk",
       "걷다",
       "",
-      "We walk from school to our home.",
-      "우리는 학교에서 집까지 걸어간다."
+      "Let's walk home.",
+      "집까지 걸어가자."
     ],
     [
       "run",
       "달리다",
       "",
-      "My brother can run very fast.",
-      "내 남자 형제는 매우 빨리 달릴 수 있다."
+      "I can run fast.",
+      "나는 빨리 달릴 수 있어."
     ],
     [
       "play",
       "놀다; 운동·게임을 하다",
       "",
-      "The boy and the girl play in the park.",
-      "남자아이와 여자아이가 공원에서 논다."
+      "Can we play here?",
+      "여기서 놀아도 돼요?"
     ],
     [
       "like",
@@ -1309,8 +1309,8 @@ window.StudyVocabEN = [
       "want",
       "원하다",
       "",
-      "I love music and want to learn a new song.",
-      "나는 음악을 사랑하며 새로운 노래를 배우고 싶다."
+      "I want some water.",
+      "물을 좀 마시고 싶어."
     ],
     [
       "need",
@@ -1323,22 +1323,22 @@ window.StudyVocabEN = [
       "know",
       "알다",
       "",
-      "I think I know the answer.",
-      "나는 답을 아는 것 같다."
+      "Do you know the way?",
+      "길을 아니?"
     ],
     [
       "help",
       "돕다",
       "",
-      "A parent can help a child read.",
-      "부모는 아이의 읽기를 도와줄 수 있다."
+      "Can you help me?",
+      "나 좀 도와줄래?"
     ],
     [
       "open",
       "열다",
       "",
-      "Please open the door for me.",
-      "제가 들어가도록 문을 열어 주세요."
+      "Can you open this jar?",
+      "이 병 좀 열어 줄래?"
     ],
     [
       "close",
@@ -1386,8 +1386,8 @@ window.StudyVocabEN = [
       "love",
       "사랑하다",
       "",
-      "I love music and want to learn a new song.",
-      "나는 음악을 사랑하며 새로운 노래를 배우고 싶다."
+      "I love this song.",
+      "나는 이 노래가 정말 좋아."
     ],
     [
       "can",
@@ -1407,8 +1407,8 @@ window.StudyVocabEN = [
       "please",
       "부디, 제발",
       "",
-      "Please close the box.",
-      "상자를 닫아 주세요."
+      "Two tickets, please.",
+      "표 두 장 주세요."
     ],
     [
       "thanks",
@@ -1421,8 +1421,8 @@ window.StudyVocabEN = [
       "hello",
       "안녕하세요",
       "",
-      "Say hello to our new student.",
-      "새로 온 학생에게 안녕하세요 하고 인사하세요."
+      "Hello, I'm Jisu.",
+      "안녕, 나는 지수야."
     ],
     [
       "goodbye",
@@ -1442,8 +1442,8 @@ window.StudyVocabEN = [
       "very",
       "매우",
       "",
-      "She can sing very well.",
-      "그녀는 노래를 매우 잘한다."
+      "My feet are very cold.",
+      "발이 아주 차가워."
     ],
     [
       "too",
@@ -1472,127 +1472,127 @@ window.StudyVocabEN = [
       "eleven",
       "열하나; 11",
       "",
-      "The shop opens at eleven and closes at twelve.",
-      "가게는 11시에 열고 12시에 닫는다."
+      "It's eleven o'clock.",
+      "지금은 열한 시야."
     ],
     [
       "twelve",
       "열둘; 12",
       "",
-      "The shop opens at eleven and closes at twelve.",
-      "가게는 11시에 열고 12시에 닫는다."
+      "There are twelve months in a year.",
+      "일 년은 열두 달이야."
     ],
     [
       "thirteen",
       "열셋; 13",
       "",
-      "Thirteen students want tea, and fourteen want juice.",
-      "학생 열세 명은 차를, 열네 명은 주스를 원한다."
+      "My brother is thirteen.",
+      "내 동생은 열세 살이야."
     ],
     [
       "fourteen",
       "열넷; 14",
       "",
-      "Thirteen students want tea, and fourteen want juice.",
-      "학생 열세 명은 차를, 열네 명은 주스를 원한다."
+      "Two weeks is fourteen days.",
+      "2주는 14일이야."
     ],
     [
       "fifteen",
       "열다섯; 15",
       "",
-      "There are fifteen chairs for sixteen people.",
-      "열여섯 명이 앉을 의자는 열다섯 개다."
+      "I'll be there in fifteen minutes.",
+      "15분 뒤에 도착할게."
     ],
     [
       "sixteen",
       "열여섯; 16",
       "",
-      "There are fifteen chairs for sixteen people.",
-      "열여섯 명이 앉을 의자는 열다섯 개다."
+      "Our team has sixteen players.",
+      "우리 팀 선수는 열여섯 명이야."
     ],
     [
       "seventeen",
       "열일곱; 17",
       "",
-      "We need seventeen plates, but we have eighteen.",
-      "접시 열일곱 개가 필요하지만 열여덟 개가 있다."
+      "Turn to page seventeen.",
+      "17쪽을 펴세요."
     ],
     [
       "eighteen",
       "열여덟; 18",
       "",
-      "We need seventeen plates, but we have eighteen.",
-      "접시 열일곱 개가 필요하지만 열여덟 개가 있다."
+      "I was eighteen when we met.",
+      "우리가 만났을 때 나는 열여덟 살이었어."
     ],
     [
       "nineteen",
       "열아홉; 19",
       "",
-      "The class has nineteen boys and twenty girls.",
-      "그 반에는 남자아이 열아홉 명과 여자아이 스무 명이 있다."
+      "Nineteen students came today.",
+      "오늘은 학생 열아홉 명이 왔어요."
     ],
     [
       "twenty",
       "스물; 20",
       "",
-      "The class has nineteen boys and twenty girls.",
-      "그 반에는 남자아이 열아홉 명과 여자아이 스무 명이 있다."
+      "This bag costs twenty dollars.",
+      "이 가방은 20달러예요."
     ],
     [
       "thirty",
       "서른; 30",
       "",
-      "The bus takes thirty minutes, and the train takes forty.",
-      "버스는 30분, 기차는 40분 걸린다."
+      "Lunch starts in thirty minutes.",
+      "30분 후에 점심시간이 시작돼."
     ],
     [
       "forty",
       "마흔; 40",
       "",
-      "The bus takes thirty minutes, and the train takes forty.",
-      "버스는 30분, 기차는 40분 걸린다."
+      "The bus has forty seats.",
+      "그 버스에는 좌석이 마흔 개 있어요."
     ],
     [
       "fifty",
       "쉰; 50",
       "",
-      "Fifty students each paid a hundred won, making five thousand won.",
-      "학생 50명이 각각 100원씩 내어 5,000원이 되었다."
+      "My grandmother swims fifty meters every day.",
+      "우리 할머니는 매일 50미터씩 수영하셔."
     ],
     [
       "hundred",
       "백; 100",
       "",
-      "Fifty students each paid a hundred won, making five thousand won.",
-      "학생 50명이 각각 100원씩 내어 5,000원이 되었다."
+      "We planted a hundred trees.",
+      "우리는 나무 백 그루를 심었어."
     ],
     [
       "thousand",
       "천; 1,000",
       "",
-      "Fifty students each paid a hundred won, making five thousand won.",
-      "학생 50명이 각각 100원씩 내어 5,000원이 되었다."
+      "A ticket costs a thousand won.",
+      "표 한 장에 천 원이에요."
     ],
     [
       "second",
       "두 번째의; 초",
       "",
-      "The second bus is full, so we will take the next one, the third.",
-      "두 번째 버스는 만원이어서 다음에 오는 세 번째 버스를 탈 것이다."
+      "I live on the second floor.",
+      "저는 2층에 살아요."
     ],
     [
       "third",
       "세 번째의",
       "",
-      "The second bus is full, so we will take the next one, the third.",
-      "두 번째 버스는 만원이어서 다음에 오는 세 번째 버스를 탈 것이다."
+      "This is my third try.",
+      "이번이 세 번째 시도야."
     ],
     [
       "next",
       "다음의",
       "",
-      "The second bus is full, so we will take the next one, the third.",
-      "두 번째 버스는 만원이어서 다음에 오는 세 번째 버스를 탈 것이다."
+      "You're next.",
+      "다음은 네 차례야."
     ],
     [
       "Monday",
@@ -1605,43 +1605,43 @@ window.StudyVocabEN = [
       "Tuesday",
       "화요일",
       "",
-      "I work on Tuesday, Wednesday, and Thursday.",
-      "나는 화요일, 수요일과 목요일에 일한다."
+      "See you on Tuesday.",
+      "화요일에 보자."
     ],
     [
       "Wednesday",
       "수요일",
       "",
-      "I work on Tuesday, Wednesday, and Thursday.",
-      "나는 화요일, 수요일과 목요일에 일한다."
+      "Is the library open on Wednesday?",
+      "수요일에 도서관이 문을 여나요?"
     ],
     [
       "Thursday",
       "목요일",
       "",
-      "I work on Tuesday, Wednesday, and Thursday.",
-      "나는 화요일, 수요일과 목요일에 일한다."
+      "The test is on Thursday.",
+      "시험은 목요일이야."
     ],
     [
       "Friday",
       "금요일",
       "",
-      "The shop opens on Friday and Saturday but closes on Sunday.",
-      "가게는 금요일과 토요일에 열지만 일요일에는 쉰다."
+      "Let's watch a movie on Friday.",
+      "금요일에 영화 보자."
     ],
     [
       "Saturday",
       "토요일",
       "",
-      "The shop opens on Friday and Saturday but closes on Sunday.",
-      "가게는 금요일과 토요일에 열지만 일요일에는 쉰다."
+      "I play soccer every Saturday.",
+      "나는 토요일마다 축구를 해."
     ],
     [
       "Sunday",
       "일요일",
       "",
-      "The shop opens on Friday and Saturday but closes on Sunday.",
-      "가게는 금요일과 토요일에 열지만 일요일에는 쉰다."
+      "We sleep late on Sunday.",
+      "우리는 일요일에는 늦잠을 자."
     ],
     [
       "week",
@@ -1654,22 +1654,22 @@ window.StudyVocabEN = [
       "weekend",
       "주말",
       "",
-      "I work five days a week and rest at the weekend.",
-      "나는 일주일에 닷새 일하고 주말에는 쉰다."
+      "How was your weekend?",
+      "주말은 어땠어?"
     ],
     [
       "month",
       "달, 개월",
       "",
-      "We visit our aunt once a month throughout the year.",
-      "우리는 일 년 내내 한 달에 한 번 이모를 찾아간다."
+      "We're moving next month.",
+      "우리는 다음 달에 이사해."
     ],
     [
       "year",
       "해, 년",
       "",
-      "We visit our aunt once a month throughout the year.",
-      "우리는 일 년 내내 한 달에 한 번 이모를 찾아간다."
+      "I started school last year.",
+      "나는 작년에 학교에 입학했어."
     ],
     [
       "January",
@@ -1689,71 +1689,71 @@ window.StudyVocabEN = [
       "March",
       "3월",
       "",
-      "February is shorter than March.",
-      "2월은 3월보다 짧다."
+      "School starts in March in Korea.",
+      "한국에서는 3월에 새 학년이 시작돼."
     ],
     [
       "April",
       "4월",
       "",
-      "Our garden has flowers in April and May.",
-      "우리 정원에는 4월과 5월에 꽃이 핀다."
+      "The trees turn green in April.",
+      "4월에는 나무가 푸르러져."
     ],
     [
       "May",
       "5월",
       "",
-      "Our garden has flowers in April and May.",
-      "우리 정원에는 4월과 5월에 꽃이 핀다."
+      "The flowers open in May.",
+      "5월에 꽃이 피어요."
     ],
     [
       "June",
       "6월",
       "",
-      "In June, July, and August, we swim in the summer sun.",
-      "우리는 6월, 7월과 8월에 여름 햇살 아래에서 수영한다."
+      "Our trip starts in June.",
+      "우리 여행은 6월에 시작해."
     ],
     [
       "July",
       "7월",
       "",
-      "In June, July, and August, we swim in the summer sun.",
-      "우리는 6월, 7월과 8월에 여름 햇살 아래에서 수영한다."
+      "The pool opens in July.",
+      "수영장은 7월에 문을 열어요."
     ],
     [
       "August",
       "8월",
       "",
-      "In June, July, and August, we swim in the summer sun.",
-      "우리는 6월, 7월과 8월에 여름 햇살 아래에서 수영한다."
+      "It's hot here in August.",
+      "여기는 8월에 더워."
     ],
     [
       "September",
       "9월",
       "",
-      "The leaves change color in September, October, and November.",
-      "9월, 10월과 11월에는 나뭇잎이 물든다."
+      "Can you visit us in September?",
+      "9월에 우리 보러 올 수 있어?"
     ],
     [
       "October",
       "10월",
       "",
-      "The leaves change color in September, October, and November.",
-      "9월, 10월과 11월에는 나뭇잎이 물든다."
+      "The festival is in October.",
+      "축제는 10월에 열려요."
     ],
     [
       "November",
       "11월",
       "",
-      "The leaves change color in September, October, and November.",
-      "9월, 10월과 11월에는 나뭇잎이 물든다."
+      "It snowed in November last year.",
+      "작년에는 11월에 눈이 왔어."
     ],
     [
       "December",
       "12월",
       "",
-      "In December, we wear warm coats for winter.",
-      "12월에는 겨울에 맞게 따뜻한 외투를 입는다."
+      "We're going home in December.",
+      "우리는 12월에 집에 돌아가."
     ],
     [
       "spring",
@@ -1766,8 +1766,8 @@ window.StudyVocabEN = [
       "summer",
       "여름",
       "",
-      "In June, July, and August, we swim in the summer sun.",
-      "우리는 6월, 7월과 8월에 여름 햇살 아래에서 수영한다."
+      "We went camping last summer.",
+      "우리는 지난여름에 캠핑을 갔어."
     ],
     [
       "autumn",
@@ -1780,29 +1780,29 @@ window.StudyVocabEN = [
       "winter",
       "겨울",
       "",
-      "We play in the snow in winter.",
-      "우리는 겨울에 눈 속에서 논다."
+      "I wear gloves in winter.",
+      "나는 겨울에 장갑을 껴."
     ],
     [
       "afternoon",
       "오후",
       "",
-      "I study in the afternoon and work in the evening.",
-      "나는 오후에 공부하고 저녁에 일한다."
+      "I have a piano lesson this afternoon.",
+      "오늘 오후에 피아노 수업이 있어."
     ],
     [
       "evening",
       "저녁",
       "",
-      "I study in the afternoon and work in the evening.",
-      "나는 오후에 공부하고 저녁에 일한다."
+      "We walk the dog every evening.",
+      "우리는 저녁마다 개를 산책시켜."
     ],
     [
       "hour",
       "시간; 한 시간",
       "",
-      "Do you have time for an hour of study?",
-      "한 시간 공부할 시간이 있니?"
+      "The trip takes an hour.",
+      "가는 데 한 시간 걸려요."
     ],
     [
       "minute",
@@ -1815,8 +1815,8 @@ window.StudyVocabEN = [
       "time",
       "시간; 때",
       "",
-      "Do you have time for an hour of study?",
-      "한 시간 공부할 시간이 있니?"
+      "What time is it now?",
+      "지금 몇 시야?"
     ],
     [
       "early",
@@ -1829,15 +1829,15 @@ window.StudyVocabEN = [
       "late",
       "늦은; 늦게",
       "",
-      "Come early so we are not late for the train.",
-      "기차에 늦지 않게 일찍 오세요."
+      "Sorry I'm late.",
+      "늦어서 미안해."
     ],
     [
       "always",
       "항상",
       "",
-      "I always wash my hands after playing outside.",
-      "나는 밖에서 놀고 난 후에는 항상 손을 씻는다."
+      "I always check my bag before school.",
+      "나는 학교에 가기 전에 항상 가방을 확인해."
     ],
     [
       "usually",
@@ -1850,15 +1850,15 @@ window.StudyVocabEN = [
       "often",
       "자주",
       "",
-      "We often eat at home and sometimes go to a restaurant.",
-      "우리는 집에서 자주 먹고 가끔 식당에 간다."
+      "How often do you exercise?",
+      "운동을 얼마나 자주 하니?"
     ],
     [
       "sometimes",
       "때때로",
       "",
-      "We often eat at home and sometimes go to a restaurant.",
-      "우리는 집에서 자주 먹고 가끔 식당에 간다."
+      "I sometimes take a taxi.",
+      "나는 가끔 택시를 타."
     ],
     [
       "never",
@@ -1878,22 +1878,22 @@ window.StudyVocabEN = [
       "after",
       "~후에",
       "",
-      "I always wash my hands after playing outside.",
-      "나는 밖에서 놀고 난 후에는 항상 손을 씻는다."
+      "Let's go for a walk after lunch.",
+      "점심 먹고 산책하자."
     ],
     [
       "soon",
       "곧",
       "",
-      "Dinner will be ready soon; wash your hands, then sit down.",
-      "저녁이 곧 준비되니 손을 씻고 나서 앉으세요."
+      "Get well soon!",
+      "얼른 나아!"
     ],
     [
       "then",
       "그때; 그러고 나서",
       "",
-      "Dinner will be ready soon; wash your hands, then sit down.",
-      "저녁이 곧 준비되니 손을 씻고 나서 앉으세요."
+      "First, listen. Then say the word.",
+      "먼저 들어 보세요. 그런 다음 그 단어를 말해 보세요."
     ],
     [
       "breakfast",
@@ -1913,78 +1913,78 @@ window.StudyVocabEN = [
       "dinner",
       "저녁 식사",
       "",
-      "Dinner will be ready soon; wash your hands, then sit down.",
-      "저녁이 곧 준비되니 손을 씻고 나서 앉으세요."
+      "What's for dinner?",
+      "저녁은 뭐야?"
     ],
     [
       "meal",
       "식사",
       "",
-      "This meal has fruit and a fresh vegetable salad.",
-      "이 식사에는 과일과 신선한 채소 샐러드가 나온다."
+      "Breakfast is my favorite meal.",
+      "나는 아침 식사를 제일 좋아해."
     ],
     [
       "fruit",
       "과일",
       "",
-      "This meal has fruit and a fresh vegetable salad.",
-      "이 식사에는 과일과 신선한 채소 샐러드가 나온다."
+      "Would you like some fruit?",
+      "과일 좀 드실래요?"
     ],
     [
       "vegetable",
       "채소",
       "",
-      "This meal has fruit and a fresh vegetable salad.",
-      "이 식사에는 과일과 신선한 채소 샐러드가 나온다."
+      "I'd like the vegetable soup.",
+      "채소 수프로 주세요."
     ],
     [
       "potato",
       "감자",
       "",
-      "Cut the potato, tomato, carrot, and onion for the soup.",
-      "수프에 넣을 감자, 토마토, 당근과 양파를 써세요."
+      "I baked a potato.",
+      "감자 하나를 구웠어."
     ],
     [
       "tomato",
       "토마토",
       "",
-      "Cut the potato, tomato, carrot, and onion for the soup.",
-      "수프에 넣을 감자, 토마토, 당근과 양파를 써세요."
+      "Cut the tomato in half.",
+      "토마토를 반으로 잘라."
     ],
     [
       "carrot",
       "당근",
       "",
-      "Cut the potato, tomato, carrot, and onion for the soup.",
-      "수프에 넣을 감자, 토마토, 당근과 양파를 써세요."
+      "The rabbit ate a carrot.",
+      "토끼가 당근 한 개를 먹었어."
     ],
     [
       "onion",
       "양파",
       "",
-      "Cut the potato, tomato, carrot, and onion for the soup.",
-      "수프에 넣을 감자, 토마토, 당근과 양파를 써세요."
+      "We need half an onion.",
+      "양파 반 개가 필요해."
     ],
     [
       "chicken",
       "닭; 닭고기",
       "",
-      "Do you want chicken, beef, or pork with your rice?",
-      "밥과 함께 닭고기, 쇠고기, 돼지고기 중 무엇을 드시겠어요?"
+      "I'll have the chicken, please.",
+      "저는 닭고기 요리로 할게요."
     ],
     [
       "beef",
       "쇠고기",
       "",
-      "Do you want chicken, beef, or pork with your rice?",
-      "밥과 함께 닭고기, 쇠고기, 돼지고기 중 무엇을 드시겠어요?"
+      "Is there beef in this soup?",
+      "이 국에 소고기가 들어가나요?"
     ],
     [
       "pork",
       "돼지고기",
       "",
-      "Do you want chicken, beef, or pork with your rice?",
-      "밥과 함께 닭고기, 쇠고기, 돼지고기 중 무엇을 드시겠어요?"
+      "I don't eat pork.",
+      "저는 돼지고기를 먹지 않아요."
     ],
     [
       "soup",
@@ -1997,64 +1997,64 @@ window.StudyVocabEN = [
       "salad",
       "샐러드",
       "",
-      "I ordered a bowl of soup and a salad.",
-      "나는 수프 한 그릇과 샐러드를 주문했다."
+      "Can I get a salad instead of fries?",
+      "감자튀김 대신 샐러드를 받을 수 있을까요?"
     ],
     [
       "sandwich",
       "샌드위치",
       "",
-      "Put cheese and a little butter in the sandwich.",
-      "샌드위치에 치즈와 버터를 조금 넣으세요."
+      "Let's share this sandwich.",
+      "이 샌드위치를 나눠 먹자."
     ],
     [
       "cheese",
       "치즈",
       "",
-      "Put cheese and a little butter in the sandwich.",
-      "샌드위치에 치즈와 버터를 조금 넣으세요."
+      "Do you want extra cheese?",
+      "치즈를 더 넣을까?"
     ],
     [
       "butter",
       "버터",
       "",
-      "Put cheese and a little butter in the sandwich.",
-      "샌드위치에 치즈와 버터를 조금 넣으세요."
+      "Spread some butter on the toast.",
+      "토스트에 버터를 좀 발라."
     ],
     [
       "sugar",
       "설탕",
       "",
-      "Use sugar in the tea and salt in the soup.",
-      "차에는 설탕을, 수프에는 소금을 넣으세요."
+      "No sugar for me, thanks.",
+      "저는 설탕은 빼 주세요. 고마워요."
     ],
     [
       "salt",
       "소금",
       "",
-      "Use sugar in the tea and salt in the soup.",
-      "차에는 설탕을, 수프에는 소금을 넣으세요."
+      "This soup needs a little salt.",
+      "이 수프는 소금을 조금 더 넣어야겠어."
     ],
     [
       "tea",
       "차",
       "",
-      "Would you like tea or coffee?",
-      "차와 커피 중 무엇을 드시겠어요?"
+      "I drink tea after lunch.",
+      "나는 점심을 먹고 차를 마셔."
     ],
     [
       "coffee",
       "커피",
       "",
-      "Would you like tea or coffee?",
-      "차와 커피 중 무엇을 드시겠어요?"
+      "One coffee, please.",
+      "커피 한 잔 주세요."
     ],
     [
       "juice",
       "주스",
       "",
-      "Pour the juice into a clean glass.",
-      "주스를 깨끗한 유리잔에 따르세요."
+      "What kind of juice do you like?",
+      "어떤 주스를 좋아하니?"
     ],
     [
       "bottle",
@@ -2074,15 +2074,15 @@ window.StudyVocabEN = [
       "bowl",
       "그릇, 사발",
       "",
-      "There is a fork beside the bowl of salad.",
-      "샐러드가 든 그릇 옆에 포크가 있다."
+      "I'd like a bowl of rice.",
+      "밥 한 공기 주세요."
     ],
     [
       "fork",
       "포크",
       "",
-      "There is a fork beside the bowl of salad.",
-      "샐러드가 든 그릇 옆에 포크가 있다."
+      "Could I have a fork, please?",
+      "포크 하나 주시겠어요?"
     ],
     [
       "knife",
@@ -2109,8 +2109,8 @@ window.StudyVocabEN = [
       "bedroom",
       "침실",
       "",
-      "Our bedroom is small, but the living room is big.",
-      "우리 침실은 작지만 거실은 크다."
+      "The bedroom is on the left.",
+      "침실은 왼쪽에 있어요."
     ],
     [
       "living room",
@@ -2137,22 +2137,22 @@ window.StudyVocabEN = [
       "roof",
       "지붕",
       "",
-      "Paint this wall white and the roof red.",
-      "이 벽은 하얗게, 지붕은 빨갛게 칠하세요."
+      "I can hear rain on the roof.",
+      "지붕에 비가 떨어지는 소리가 들려."
     ],
     [
       "garden",
       "정원",
       "",
-      "There is a small garden behind our apartment building.",
-      "우리 아파트 건물 뒤에 작은 정원이 있다."
+      "We grow tomatoes in our garden.",
+      "우리는 정원에서 토마토를 길러."
     ],
     [
       "apartment",
       "아파트, 공동주택의 한 세대",
       "",
-      "There is a small garden behind our apartment building.",
-      "우리 아파트 건물 뒤에 작은 정원이 있다."
+      "My sister and I share a small apartment.",
+      "언니와 나는 작은 아파트에서 같이 살아."
     ],
     [
       "building",
@@ -2172,22 +2172,22 @@ window.StudyVocabEN = [
       "city",
       "도시",
       "",
-      "I work in the city, shop in the town, and live in a village.",
-      "나는 도시에서 일하고 읍내에서 장을 보고 마을에서 산다."
+      "Where is the city center?",
+      "시내 중심가는 어디예요?"
     ],
     [
       "town",
       "소도시, 읍",
       "",
-      "I work in the city, shop in the town, and live in a village.",
-      "나는 도시에서 일하고 읍내에서 장을 보고 마을에서 산다."
+      "There's only one bank in town.",
+      "이 동네에는 은행이 하나뿐이야."
     ],
     [
       "village",
       "마을",
       "",
-      "I work in the city, shop in the town, and live in a village.",
-      "나는 도시에서 일하고 읍내에서 장을 보고 마을에서 산다."
+      "My grandparents live in a fishing village.",
+      "우리 조부모님은 어촌에 사셔."
     ],
     [
       "country",
@@ -2207,8 +2207,8 @@ window.StudyVocabEN = [
       "airport",
       "공항",
       "",
-      "Can you drive me to the airport tomorrow?",
-      "내일 공항에 차로 데려다줄 수 있니?"
+      "How far is the airport from here?",
+      "여기서 공항까지 얼마나 멀어요?"
     ],
     [
       "hospital",
@@ -2242,8 +2242,8 @@ window.StudyVocabEN = [
       "hotel",
       "호텔",
       "",
-      "The restaurant is inside the hotel.",
-      "식당은 호텔 안에 있다."
+      "We stayed at a hotel by the river.",
+      "우리는 강가의 호텔에 묵었어."
     ],
     [
       "supermarket",
@@ -2263,29 +2263,29 @@ window.StudyVocabEN = [
       "office",
       "사무실",
       "",
-      "My new job is in an office, and I start work at nine.",
-      "새 직장은 사무실이며 9시에 일을 시작한다."
+      "My office is upstairs.",
+      "제 사무실은 위층에 있어요."
     ],
     [
       "job",
       "직업; 일자리",
       "",
-      "My new job is in an office, and I start work at nine.",
-      "새 직장은 사무실이며 9시에 일을 시작한다."
+      "How's your new job?",
+      "새로 시작한 일은 어때?"
     ],
     [
       "work",
       "일하다; 일",
       "",
-      "My new job is in an office, and I start work at nine.",
-      "새 직장은 사무실이며 9시에 일을 시작한다."
+      "I work at a bakery.",
+      "저는 빵집에서 일해요."
     ],
     [
       "money",
       "돈",
       "",
-      "I put my money in the bank.",
-      "나는 은행에 돈을 넣었다."
+      "I saved enough money for a bike.",
+      "자전거를 살 만큼 돈을 모았어."
     ],
     [
       "price",
@@ -2305,50 +2305,50 @@ window.StudyVocabEN = [
       "map",
       "지도",
       "",
-      "Find bus number ten on the map.",
-      "지도에서 10번 버스 노선을 찾으세요."
+      "Can you show me on the map?",
+      "지도에서 보여 주실래요?"
     ],
     [
       "number",
       "수, 숫자; 번호",
       "",
-      "Find bus number ten on the map.",
-      "지도에서 10번 버스 노선을 찾으세요."
+      "What's your phone number?",
+      "전화번호가 어떻게 되세요?"
     ],
     [
       "picture",
       "그림, 사진",
       "",
-      "This picture is a photo of our old house.",
-      "이 이미지는 우리 옛집의 사진이다."
+      "My son drew a picture of our cat.",
+      "아들이 우리 고양이 그림을 그렸어."
     ],
     [
       "photo",
       "사진",
       "",
-      "This picture is a photo of our old house.",
-      "이 이미지는 우리 옛집의 사진이다."
+      "Can I take a photo here?",
+      "여기서 사진을 찍어도 되나요?"
     ],
     [
       "music",
       "음악",
       "",
-      "We listen to music and sing our favorite song.",
-      "우리는 음악을 듣고 좋아하는 노래를 부른다."
+      "Please turn the music down.",
+      "음악 소리 좀 줄여 줘."
     ],
     [
       "song",
       "노래",
       "",
-      "We listen to music and sing our favorite song.",
-      "우리는 음악을 듣고 좋아하는 노래를 부른다."
+      "I know this song!",
+      "나 이 노래 알아!"
     ],
     [
       "movie",
       "영화",
       "",
-      "Did you enjoy the movie last night?",
-      "어젯밤 영화 재미있었니?"
+      "The movie starts at eight.",
+      "영화는 여덟 시에 시작해."
     ],
     [
       "game",
@@ -2389,22 +2389,22 @@ window.StudyVocabEN = [
       "pants",
       "바지",
       "",
-      "She bought pants for work, a skirt, and a summer dress.",
-      "그녀는 출근용 바지와 치마, 여름 원피스를 샀다."
+      "These pants are too long for me.",
+      "이 바지는 내게 너무 길어."
     ],
     [
       "skirt",
       "치마",
       "",
-      "She bought pants for work, a skirt, and a summer dress.",
-      "그녀는 출근용 바지와 치마, 여름 원피스를 샀다."
+      "Do you have this skirt in blue?",
+      "이 치마 파란색도 있나요?"
     ],
     [
       "dress",
       "원피스",
       "",
-      "She bought pants for work, a skirt, and a summer dress.",
-      "그녀는 출근용 바지와 치마, 여름 원피스를 샀다."
+      "She wore a dress to the party.",
+      "그녀는 파티에 원피스를 입고 갔어."
     ],
     [
       "coat",
@@ -2424,8 +2424,8 @@ window.StudyVocabEN = [
       "shoes",
       "신발",
       "",
-      "Take your shoes, hat, and umbrella before you leave.",
-      "나가기 전에 신발, 모자와 우산을 챙기세요."
+      "Please take off your shoes.",
+      "신발을 벗어 주세요."
     ],
     [
       "socks",
@@ -2438,15 +2438,15 @@ window.StudyVocabEN = [
       "hat",
       "모자",
       "",
-      "Take your shoes, hat, and umbrella before you leave.",
-      "나가기 전에 신발, 모자와 우산을 챙기세요."
+      "The wind blew my hat off.",
+      "바람에 모자가 날아갔어."
     ],
     [
       "umbrella",
       "우산",
       "",
-      "Take your shoes, hat, and umbrella before you leave.",
-      "나가기 전에 신발, 모자와 우산을 챙기세요."
+      "Can we share your umbrella?",
+      "네 우산 같이 써도 될까?"
     ],
     [
       "watch",
@@ -2459,50 +2459,50 @@ window.StudyVocabEN = [
       "warm",
       "따뜻한",
       "",
-      "The weather gets warm in spring.",
-      "봄에는 날씨가 따뜻해진다."
+      "The water is warm.",
+      "물이 따뜻해."
     ],
     [
       "cool",
       "시원한; 서늘한",
       "",
-      "Wash the dirty cup with clean, cool water.",
-      "더러운 컵을 깨끗하고 시원한 물로 씻으세요."
+      "It's cool in the shade.",
+      "그늘은 시원해."
     ],
     [
       "clean",
       "깨끗한; 청소하다",
       "",
-      "Wash the dirty cup with clean, cool water.",
-      "더러운 컵을 깨끗하고 시원한 물로 씻으세요."
+      "Are these towels clean?",
+      "이 수건들 깨끗한가요?"
     ],
     [
       "dirty",
       "더러운",
       "",
-      "Wash the dirty cup with clean, cool water.",
-      "더러운 컵을 깨끗하고 시원한 물로 씻으세요."
+      "These socks are dirty.",
+      "이 양말은 더러워."
     ],
     [
       "easy",
       "쉬운",
       "",
-      "The first question is easy, but the last one is difficult.",
-      "첫 번째 문제는 쉽지만 마지막 문제는 어렵다."
+      "This game is easy to learn.",
+      "이 게임은 배우기 쉬워."
     ],
     [
       "difficult",
       "어려운",
       "",
-      "The first question is easy, but the last one is difficult.",
-      "첫 번째 문제는 쉽지만 마지막 문제는 어렵다."
+      "The last question was difficult.",
+      "마지막 문제는 어려웠어."
     ],
     [
       "fast",
       "빠른; 빠르게",
       "",
-      "The train is fast, but this bus is slow.",
-      "기차는 빠르지만 이 버스는 느리다."
+      "That train is really fast.",
+      "저 기차는 정말 빨라."
     ],
     [
       "slow",
@@ -2515,8 +2515,8 @@ window.StudyVocabEN = [
       "young",
       "어린, 젊은",
       "",
-      "The young teacher is kind and always says nice things.",
-      "젊은 선생님은 친절하고 늘 좋은 말을 해 준다."
+      "I lived here when I was young.",
+      "어렸을 때 여기 살았어."
     ],
     [
       "beautiful",
@@ -2529,15 +2529,15 @@ window.StudyVocabEN = [
       "nice",
       "좋은; 친절한",
       "",
-      "The young teacher is kind and always says nice things.",
-      "젊은 선생님은 친절하고 늘 좋은 말을 해 준다."
+      "What a nice day!",
+      "참 좋은 날이다!"
     ],
     [
       "kind",
       "친절한",
       "",
-      "The young teacher is kind and always says nice things.",
-      "젊은 선생님은 친절하고 늘 좋은 말을 해 준다."
+      "That was very kind of you.",
+      "정말 친절하시네요."
     ],
     [
       "tired",
@@ -2557,15 +2557,15 @@ window.StudyVocabEN = [
       "thirsty",
       "목마른",
       "",
-      "I am hungry and thirsty after the long walk.",
-      "오랫동안 걸어서 배가 고프고 목이 마르다."
+      "Are you thirsty?",
+      "목이 마르니?"
     ],
     [
       "busy",
       "바쁜",
       "",
-      "I am busy today but free tomorrow.",
-      "오늘은 바쁘지만 내일은 시간이 있다."
+      "Is this a busy time for you?",
+      "지금 바쁘신가요?"
     ],
     [
       "free",
@@ -2585,8 +2585,8 @@ window.StudyVocabEN = [
       "wrong",
       "틀린",
       "",
-      "Your first answer is right, but the second is wrong.",
-      "첫 번째 답은 맞지만 두 번째 답은 틀리다."
+      "I got the date wrong.",
+      "내가 날짜를 잘못 알았어."
     ],
     [
       "left",
@@ -2599,29 +2599,29 @@ window.StudyVocabEN = [
       "near",
       "가까이에",
       "",
-      "The shop is on the left, near the bank.",
-      "가게는 왼쪽의 은행 근처에 있다."
+      "I live near the station.",
+      "저는 역 근처에 살아요."
     ],
     [
       "far",
       "멀리; 먼",
       "",
-      "The bus stop is far away, so wait here for me.",
-      "버스 정류장이 멀리 있으니 여기서 나를 기다려."
+      "Is the bus stop far from here?",
+      "정류장이 여기서 먼가요?"
     ],
     [
       "inside",
       "안에; 안쪽",
       "",
-      "The children are outside, behind the house, and the cat is inside.",
-      "아이들은 집 뒤쪽 밖에 있고 고양이는 안에 있다."
+      "Let's go inside.",
+      "안으로 들어가자."
     ],
     [
       "outside",
       "밖에; 바깥쪽",
       "",
-      "The children are outside, behind the house, and the cat is inside.",
-      "아이들은 집 뒤쪽 밖에 있고 고양이는 안에 있다."
+      "I'll wait outside.",
+      "밖에서 기다릴게."
     ],
     [
       "between",
@@ -2634,8 +2634,8 @@ window.StudyVocabEN = [
       "behind",
       "~뒤에",
       "",
-      "The children are outside, behind the house, and the cat is inside.",
-      "아이들은 집 뒤쪽 밖에 있고 고양이는 안에 있다."
+      "Your keys are behind the clock.",
+      "네 열쇠는 시계 뒤에 있어."
     ],
     [
       "in front of",
@@ -2648,8 +2648,8 @@ window.StudyVocabEN = [
       "up",
       "위로",
       "",
-      "Walk up the stairs and come back down slowly.",
-      "계단을 걸어 올라갔다가 천천히 내려오세요."
+      "The balloon went up.",
+      "풍선이 위로 올라갔어."
     ],
     [
       "down",
@@ -2669,29 +2669,29 @@ window.StudyVocabEN = [
       "finish",
       "끝내다",
       "",
-      "We start at nine and finish at five.",
-      "우리는 9시에 시작하고 5시에 끝낸다."
+      "What time do you finish work?",
+      "일이 몇 시에 끝나요?"
     ],
     [
       "stop",
       "멈추다",
       "",
-      "The bus will stop here when we arrive.",
-      "우리가 도착하면 버스가 여기에 설 것이다."
+      "Does this bus stop here?",
+      "이 버스가 여기 서나요?"
     ],
     [
       "wait",
       "기다리다",
       "",
-      "The bus stop is far away, so wait here for me.",
-      "버스 정류장이 멀리 있으니 여기서 나를 기다려."
+      "Please wait for me at the station.",
+      "역에서 나를 기다려 줘."
     ],
     [
       "meet",
       "만나다",
       "",
-      "I hope to meet your family soon.",
-      "곧 당신의 가족을 만나길 바란다."
+      "Let's meet by the stairs.",
+      "계단 옆에서 만나자."
     ],
     [
       "learn",
@@ -2704,15 +2704,15 @@ window.StudyVocabEN = [
       "study",
       "공부하다",
       "",
-      "We study at the library after school.",
-      "우리는 방과 후 도서관에서 공부한다."
+      "Where do you usually study?",
+      "보통 어디에서 공부해?"
     ],
     [
       "teach",
       "가르치다",
       "",
-      "Can you teach me to dance or swim?",
-      "춤이나 수영을 가르쳐 줄 수 있니?"
+      "Can you teach me this song?",
+      "이 노래 좀 가르쳐 줄래?"
     ],
     [
       "ask",
@@ -2732,8 +2732,8 @@ window.StudyVocabEN = [
       "understand",
       "이해하다",
       "",
-      "Ask the teacher if you do not understand.",
-      "이해가 안 되면 선생님께 물어보세요."
+      "I don't understand this question.",
+      "이 질문을 이해하지 못하겠어요."
     ],
     [
       "remember",
@@ -2781,8 +2781,8 @@ window.StudyVocabEN = [
       "lose",
       "잃어버리다",
       "",
-      "Try not to lose your ticket.",
-      "표를 잃어버리지 않도록 해 보세요."
+      "Don't lose your key.",
+      "열쇠를 잃어버리지 마."
     ],
     [
       "bring",
@@ -2802,8 +2802,8 @@ window.StudyVocabEN = [
       "arrive",
       "도착하다",
       "",
-      "The bus will stop here when we arrive.",
-      "우리가 도착하면 버스가 여기에 설 것이다."
+      "What time will the train arrive?",
+      "기차는 몇 시에 도착해요?"
     ],
     [
       "return",
@@ -2816,29 +2816,29 @@ window.StudyVocabEN = [
       "call",
       "전화하다; 부르다",
       "",
-      "Call me on my phone after school.",
-      "방과 후에 내 휴대전화로 전화해 줘."
+      "I'll call you later.",
+      "나중에 전화할게."
     ],
     [
       "send",
       "보내다",
       "",
-      "Remember to send me a photo.",
-      "나에게 사진 보내는 것을 기억해 줘."
+      "Please send me the address.",
+      "주소를 보내 주세요."
     ],
     [
       "wash",
       "씻다",
       "",
-      "I always wash my hands after playing outside.",
-      "나는 밖에서 놀고 난 후에는 항상 손을 씻는다."
+      "Please wash the dishes.",
+      "설거지 좀 해 줘."
     ],
     [
       "cook",
       "요리하다",
       "",
-      "I feel happy when I cook for my friends.",
-      "친구들을 위해 요리할 때 기분이 좋다."
+      "Do you cook at home?",
+      "집에서 요리하세요?"
     ],
     [
       "drive",
@@ -2858,22 +2858,22 @@ window.StudyVocabEN = [
       "swim",
       "수영하다",
       "",
-      "Can you teach me to dance or swim?",
-      "춤이나 수영을 가르쳐 줄 수 있니?"
+      "We can swim in this lake.",
+      "이 호수에서는 수영해도 돼."
     ],
     [
       "dance",
       "춤추다",
       "",
-      "Can you teach me to dance or swim?",
-      "춤이나 수영을 가르쳐 줄 수 있니?"
+      "Would you like to dance?",
+      "같이 춤추실래요?"
     ],
     [
       "sing",
       "노래하다",
       "",
-      "We listen to music and sing our favorite song.",
-      "우리는 음악을 듣고 좋아하는 노래를 부른다."
+      "Let's sing together.",
+      "같이 노래하자."
     ],
     [
       "draw",
@@ -2893,8 +2893,8 @@ window.StudyVocabEN = [
       "change",
       "바꾸다; 변화",
       "",
-      "The leaves change color and become yellow.",
-      "나뭇잎의 색이 변해 노랗게 된다."
+      "Can I change my seat?",
+      "자리를 바꿔도 될까요?"
     ],
     [
       "pay",
@@ -2914,15 +2914,15 @@ window.StudyVocabEN = [
       "visit",
       "방문하다",
       "",
-      "We will visit our friend in the hospital.",
-      "우리는 병원에 있는 친구를 찾아갈 것이다."
+      "Can we visit you this weekend?",
+      "이번 주말에 찾아가도 돼요?"
     ],
     [
       "travel",
       "여행하다",
       "",
-      "I want to travel to another country next year.",
-      "내년에 다른 나라로 여행을 가고 싶다."
+      "Do you like to travel alone?",
+      "혼자 여행하는 걸 좋아해?"
     ],
     [
       "enjoy",
@@ -2949,8 +2949,8 @@ window.StudyVocabEN = [
       "become",
       "~이 되다",
       "",
-      "The leaves change color and become yellow.",
-      "나뭇잎의 색이 변해 노랗게 된다."
+      "I want to become a pilot.",
+      "나는 조종사가 되고 싶어."
     ],
     [
       "stay",
@@ -2993,15 +2993,15 @@ window.StudyVocabEN = [
       "cousin",
       "사촌",
       "",
-      "My cousin is the only relative who lives nearby.",
-      "내 사촌은 근처에 사는 유일한 친척이다."
+      "My cousin lives upstairs.",
+      "우리 사촌은 위층에 살아."
     ],
     [
       "uncle",
       "삼촌; 외삼촌; 고모부 등",
       "",
-      "My uncle and aunt invited us to dinner.",
-      "삼촌과 숙모가 우리를 저녁 식사에 초대했다."
+      "My uncle taught me to fish.",
+      "삼촌이 나한테 낚시를 가르쳐 주셨어."
     ],
     [
       "aunt",
@@ -3014,57 +3014,57 @@ window.StudyVocabEN = [
       "grandparent",
       "조부모 중 한 사람",
       "",
-      "Each grandparent brought a gift for the grandson and granddaughter.",
-      "조부모 두 분은 손자와 손녀를 위해 각각 선물을 가져오셨다."
+      "One grandparent came to the school play.",
+      "할머니와 할아버지 중 한 분이 학교 연극을 보러 오셨어."
     ],
     [
       "grandson",
       "손자",
       "",
-      "Each grandparent brought a gift for the grandson and granddaughter.",
-      "조부모 두 분은 손자와 손녀를 위해 각각 선물을 가져오셨다."
+      "His grandson calls every Sunday.",
+      "그의 손자는 일요일마다 전화를 걸어요."
     ],
     [
       "granddaughter",
       "손녀",
       "",
-      "Each grandparent brought a gift for the grandson and granddaughter.",
-      "조부모 두 분은 손자와 손녀를 위해 각각 선물을 가져오셨다."
+      "I baked this cake for my granddaughter.",
+      "손녀를 위해 이 케이크를 구웠어요."
     ],
     [
       "husband",
       "남편",
       "",
-      "The husband and wife came with their son and daughter.",
-      "그 부부는 아들과 딸을 데리고 왔다."
+      "My husband is picking me up at six.",
+      "남편이 여섯 시에 데리러 와요."
     ],
     [
       "wife",
       "아내",
       "",
-      "The husband and wife came with their son and daughter.",
-      "그 부부는 아들과 딸을 데리고 왔다."
+      "Have you met my wife?",
+      "제 아내와 인사 나누셨어요?"
     ],
     [
       "son",
       "아들",
       "",
-      "The husband and wife came with their son and daughter.",
-      "그 부부는 아들과 딸을 데리고 왔다."
+      "My son lost his first tooth today.",
+      "오늘 아들이 처음으로 젖니가 빠졌어."
     ],
     [
       "daughter",
       "딸",
       "",
-      "The husband and wife came with their son and daughter.",
-      "그 부부는 아들과 딸을 데리고 왔다."
+      "Our daughter plays the drums.",
+      "우리 딸은 드럼을 쳐요."
     ],
     [
       "adult",
       "성인",
       "",
-      "The ticket costs more for an adult than for a teenager.",
-      "입장권은 십 대 청소년보다 성인에게 더 비싸다."
+      "Children must come with an adult.",
+      "어린이는 어른과 함께 와야 합니다."
     ],
     [
       "teenager",
@@ -3077,36 +3077,36 @@ window.StudyVocabEN = [
       "guest",
       "손님",
       "",
-      "The hotel guest was a visitor to the city and a regular customer at our cafe.",
-      "그 호텔 투숙객은 그 도시의 방문객이면서 우리 카페의 단골손님이었다."
+      "Our guest will be here soon.",
+      "우리 손님이 곧 도착하실 거예요."
     ],
     [
       "visitor",
       "방문객",
       "",
-      "The hotel guest was a visitor to the city and a regular customer at our cafe.",
-      "그 호텔 투숙객은 그 도시의 방문객이면서 우리 카페의 단골손님이었다."
+      "Each visitor must sign in.",
+      "방문객은 한 분씩 방문 기록을 남겨 주세요."
     ],
     [
       "customer",
       "고객, 손님",
       "",
-      "The hotel guest was a visitor to the city and a regular customer at our cafe.",
-      "그 호텔 투숙객은 그 도시의 방문객이면서 우리 카페의 단골손님이었다."
+      "You're our first customer today!",
+      "오늘 첫 손님이세요!"
     ],
     [
       "police officer",
       "경찰관",
       "",
-      "A police officer asked the driver to stop.",
-      "경찰관이 운전자에게 멈추라고 했다."
+      "A police officer helped us find the station.",
+      "경찰관 한 분이 역 찾는 걸 도와주셨어요."
     ],
     [
       "doctor",
       "의사",
       "",
-      "The nurse checked my temperature before I saw the doctor.",
-      "의사를 만나기 전에 간호사가 내 체온을 쟀다."
+      "Can I see a doctor today?",
+      "오늘 의사 선생님께 진료를 받을 수 있을까요?"
     ],
     [
       "nurse",
@@ -3140,8 +3140,8 @@ window.StudyVocabEN = [
       "engineer",
       "기술자, 엔지니어",
       "",
-      "Her father is a farmer, and her mother is an engineer.",
-      "그녀의 아버지는 농부이고 어머니는 엔지니어다."
+      "My sister works as an engineer.",
+      "언니는 엔지니어로 일해요."
     ],
     [
       "artist",
@@ -3168,29 +3168,29 @@ window.StudyVocabEN = [
       "pilot",
       "조종사",
       "",
-      "The actor played a pilot in the movie.",
-      "그 배우는 영화에서 조종사 역을 맡았다."
+      "The pilot welcomed us aboard.",
+      "조종사가 승객들에게 환영 인사를 했어요."
     ],
     [
       "waiter",
       "식당의 남성 종업원",
       "",
-      "We need one more server, either a waiter or a waitress, for tonight.",
-      "오늘 밤에는 남녀에 관계없이 식당 종업원 한 명이 더 필요하다."
+      "The waiter brought our drinks.",
+      "남자 종업원이 음료를 가져다줬어요."
     ],
     [
       "waitress",
       "식당의 여성 종업원",
       "",
-      "We need one more server, either a waiter or a waitress, for tonight.",
-      "오늘 밤에는 남녀에 관계없이 식당 종업원 한 명이 더 필요하다."
+      "I asked the waitress for another spoon.",
+      "여자 종업원에게 숟가락을 하나 더 부탁했어요."
     ],
     [
       "server",
       "식당의 종업원",
       "",
-      "We need one more server, either a waiter or a waitress, for tonight.",
-      "오늘 밤에는 남녀에 관계없이 식당 종업원 한 명이 더 필요하다."
+      "Our server helped us choose a dessert.",
+      "담당 직원이 후식 고르는 걸 도와줬어요."
     ],
     [
       "shop assistant",
@@ -3203,8 +3203,8 @@ window.StudyVocabEN = [
       "manager",
       "관리자, 점장",
       "",
-      "The shop assistant called the manager to approve the refund.",
-      "매장 직원이 환불 승인을 받으려고 점장을 불렀다."
+      "May I speak to the manager?",
+      "매니저와 얘기할 수 있을까요?"
     ],
     [
       "receptionist",
@@ -3224,22 +3224,22 @@ window.StudyVocabEN = [
       "cash",
       "현금",
       "",
-      "I paid in cash with one bill and a coin.",
-      "나는 지폐 한 장과 동전 하나로 현금을 내고 계산했다."
+      "Can I pay in cash?",
+      "현금으로 계산해도 될까요?"
     ],
     [
       "coin",
       "동전",
       "",
-      "I paid in cash with one bill and a coin.",
-      "나는 지폐 한 장과 동전 하나로 현금을 내고 계산했다."
+      "I found a coin under the sofa.",
+      "소파 밑에서 동전 하나를 찾았어."
     ],
     [
       "bill",
       "청구서; 지폐",
       "",
-      "I paid in cash with one bill and a coin.",
-      "나는 지폐 한 장과 동전 하나로 현금을 내고 계산했다."
+      "Could we have the bill, please?",
+      "계산서 좀 주시겠어요?"
     ],
     [
       "receipt",
@@ -3259,92 +3259,92 @@ window.StudyVocabEN = [
       "size",
       "크기, 치수",
       "",
-      "You can choose the size, color, and shape of the box.",
-      "상자의 크기, 색과 모양을 선택할 수 있다."
+      "Do you have a smaller size?",
+      "더 작은 사이즈도 있나요?"
     ],
     [
       "color",
       "색",
       "",
-      "You can choose the size, color, and shape of the box.",
-      "상자의 크기, 색과 모양을 선택할 수 있다."
+      "What color is your suitcase?",
+      "여행 가방은 무슨 색이에요?"
     ],
     [
       "shape",
       "모양",
       "",
-      "You can choose the size, color, and shape of the box.",
-      "상자의 크기, 색과 모양을 선택할 수 있다."
+      "What shape is the table?",
+      "탁자가 무슨 모양인가요?"
     ],
     [
       "weight",
       "무게",
       "",
-      "The chart shows each child's weight and height, plus the length of each foot.",
-      "표에는 아이마다 몸무게와 키, 발의 길이가 나와 있다."
+      "Is there a weight limit for this bag?",
+      "이 가방은 무게 제한이 있나요?"
     ],
     [
       "height",
       "높이; 키",
       "",
-      "The chart shows each child's weight and height, plus the length of each foot.",
-      "표에는 아이마다 몸무게와 키, 발의 길이가 나와 있다."
+      "Can you adjust the height of this chair?",
+      "이 의자 높이를 조절할 수 있나요?"
     ],
     [
       "length",
       "길이",
       "",
-      "The chart shows each child's weight and height, plus the length of each foot.",
-      "표에는 아이마다 몸무게와 키, 발의 길이가 나와 있다."
+      "Measure the length of the table.",
+      "탁자의 길이를 재 보세요."
     ],
     [
       "pair",
       "한 쌍, 한 켤레",
       "",
-      "I packed a pair of shoes and a piece of soap.",
-      "나는 신발 한 켤레와 비누 한 조각을 챙겼다."
+      "I need a new pair of glasses.",
+      "안경을 새로 한 개 맞춰야 해요."
     ],
     [
       "piece",
       "조각; 한 개",
       "",
-      "I packed a pair of shoes and a piece of soap.",
-      "나는 신발 한 켤레와 비누 한 조각을 챙겼다."
+      "Would you like a piece of cake?",
+      "케이크 한 조각 드실래요?"
     ],
     [
       "part",
       "부분",
       "",
-      "I ate half the cake, my brother ate a quarter, and we saved the remaining part.",
-      "나는 케이크의 절반을 먹고 남동생은 4분의 1을 먹었으며 남은 부분은 보관했다."
+      "This is my favorite part of the movie.",
+      "여기가 영화에서 내가 제일 좋아하는 부분이야."
     ],
     [
       "half",
       "절반",
       "",
-      "I ate half the cake, my brother ate a quarter, and we saved the remaining part.",
-      "나는 케이크의 절반을 먹고 남동생은 4분의 1을 먹었으며 남은 부분은 보관했다."
+      "We ate half the pizza.",
+      "우리는 피자를 반이나 먹었어."
     ],
     [
       "quarter",
       "4분의 1",
       "",
-      "I ate half the cake, my brother ate a quarter, and we saved the remaining part.",
-      "나는 케이크의 절반을 먹고 남동생은 4분의 1을 먹었으며 남은 부분은 보관했다."
+      "A quarter of the seats were empty.",
+      "좌석의 4분의 1이 비어 있었어요."
     ],
     [
       "both",
       "둘 다",
       "",
-      "Both children received a book each.",
-      "아이 둘 다 책을 한 권씩 받았다."
+      "Both bags are mine.",
+      "가방 두 개 다 제 거예요."
     ],
     [
       "each",
       "각각의",
       "",
-      "Both children received a book each.",
-      "아이 둘 다 책을 한 권씩 받았다."
+      "These apples cost a dollar each.",
+      "이 사과는 한 개에 1달러예요."
     ],
     [
       "every",
@@ -3385,8 +3385,8 @@ window.StudyVocabEN = [
       "more",
       "더 많은; 더",
       "",
-      "This bus takes less time but costs more money.",
-      "이 버스는 시간이 덜 걸리지만 돈은 더 든다."
+      "Could we have some more water?",
+      "물 좀 더 주실 수 있을까요?"
     ],
     [
       "most",
@@ -3399,8 +3399,8 @@ window.StudyVocabEN = [
       "few",
       "적은 수의",
       "",
-      "Most seats were empty because few people came.",
-      "찾아온 사람이 적어서 대부분의 자리가 비어 있었다."
+      "Very few people know about this beach.",
+      "이 해변을 아는 사람은 거의 없어."
     ],
     [
       "little",
@@ -3420,8 +3420,8 @@ window.StudyVocabEN = [
       "almost",
       "거의",
       "",
-      "I waited several minutes and almost missed the bus.",
-      "몇 분을 기다리다가 하마터면 버스를 놓칠 뻔했다."
+      "I almost forgot my keys.",
+      "열쇠를 깜빡할 뻔했어."
     ],
     [
       "already",
@@ -3434,8 +3434,8 @@ window.StudyVocabEN = [
       "still",
       "아직도; 여전히",
       "",
-      "The shop has just opened, so the floor is still wet.",
-      "가게가 막 문을 열어서 바닥이 아직 젖어 있다."
+      "Are you still at work?",
+      "아직도 일하는 중이야?"
     ],
     [
       "yet",
@@ -3448,22 +3448,22 @@ window.StudyVocabEN = [
       "just",
       "방금; 단지",
       "",
-      "The shop has just opened, so the floor is still wet.",
-      "가게가 막 문을 열어서 바닥이 아직 젖어 있다."
+      "We just missed the bus.",
+      "간발의 차로 버스를 놓쳤어."
     ],
     [
       "perhaps",
       "아마도",
       "",
-      "Perhaps we should leave now; the train will probably be busy.",
-      "이제 출발하는 게 좋을 것 같다. 기차가 아마 붐빌 것이다."
+      "Perhaps we can try again tomorrow.",
+      "내일 다시 해 볼 수도 있겠어."
     ],
     [
       "probably",
       "아마, 십중팔구",
       "",
-      "Perhaps we should leave now; the train will probably be busy.",
-      "이제 출발하는 게 좋을 것 같다. 기차가 아마 붐빌 것이다."
+      "The train will probably be late.",
+      "기차가 아마 늦을 거야."
     ],
     [
       "really",
@@ -3476,15 +3476,15 @@ window.StudyVocabEN = [
       "quite",
       "꽤",
       "",
-      "The room is quite small, but the view is really beautiful.",
-      "방은 꽤 작지만 전망은 정말 아름답다."
+      "The room is quite large.",
+      "방이 꽤 넓네요."
     ],
     [
       "together",
       "함께",
       "",
-      "We went away together and came back on Sunday.",
-      "우리는 함께 여행을 떠났다가 일요일에 돌아왔다."
+      "We made dinner together.",
+      "우리는 저녁을 같이 만들었어."
     ],
     [
       "alone",
@@ -3497,22 +3497,22 @@ window.StudyVocabEN = [
       "away",
       "떨어져; 떠나서",
       "",
-      "We went away together and came back on Sunday.",
-      "우리는 함께 여행을 떠났다가 일요일에 돌아왔다."
+      "The station is five minutes away.",
+      "역은 여기서 5분 거리에 있어요."
     ],
     [
       "back",
       "뒤로; 돌아와서",
       "",
-      "We went away together and came back on Sunday.",
-      "우리는 함께 여행을 떠났다가 일요일에 돌아왔다."
+      "I'll be back before lunch.",
+      "점심 전에 돌아올게."
     ],
     [
       "straight",
       "곧장; 곧은",
       "",
-      "Go straight ahead and walk across the bridge.",
-      "곧장 가서 다리를 건너세요."
+      "Go straight for two blocks.",
+      "두 블록 곧장 가세요."
     ],
     [
       "across",
@@ -3532,8 +3532,8 @@ window.StudyVocabEN = [
       "around",
       "~주위에; 대략",
       "",
-      "We walked around the park and then along the river.",
-      "우리는 공원을 한 바퀴 돈 뒤 강을 따라 걸었다."
+      "We walked around the lake.",
+      "우리는 호수를 한 바퀴 돌았어."
     ],
     [
       "along",
@@ -3560,8 +3560,8 @@ window.StudyVocabEN = [
       "during",
       "~동안",
       "",
-      "Do not leave the building without your key during the night.",
-      "밤에는 열쇠 없이 건물을 나가지 마세요."
+      "No one spoke during the movie.",
+      "영화를 보는 동안 아무도 말을 하지 않았어."
     ],
     [
       "without",
@@ -3581,15 +3581,15 @@ window.StudyVocabEN = [
       "above",
       "~보다 위에",
       "",
-      "The shelf above the desk is full, but the space below it is empty.",
-      "책상 위 선반은 가득 찼지만 그 아래 공간은 비어 있다."
+      "There's a clock above the door.",
+      "문 위에 시계가 있어요."
     ],
     [
       "below",
       "~보다 아래에",
       "",
-      "The shelf above the desk is full, but the space below it is empty.",
-      "책상 위 선반은 가득 찼지만 그 아래 공간은 비어 있다."
+      "The station is just below the hotel.",
+      "역은 호텔 바로 아래에 있어요."
     ],
     [
       "opposite",
@@ -3602,15 +3602,15 @@ window.StudyVocabEN = [
       "corner",
       "모퉁이",
       "",
-      "The cafe is opposite the bank, on the corner.",
-      "카페는 은행 맞은편 모퉁이에 있다."
+      "Turn right at the corner.",
+      "모퉁이에서 오른쪽으로 도세요."
     ],
     [
       "bridge",
       "다리, 교량",
       "",
-      "Go straight ahead and walk across the bridge.",
-      "곧장 가서 다리를 건너세요."
+      "The bridge is closed today.",
+      "오늘은 다리를 건널 수 없어요."
     ],
     [
       "traffic",
@@ -3637,22 +3637,22 @@ window.StudyVocabEN = [
       "sidewalk",
       "보도, 인도",
       "",
-      "Be careful when riding your bike near the sidewalk.",
-      "인도 가까이에서 자전거를 탈 때는 조심하세요."
+      "Please keep your bike off the sidewalk.",
+      "인도에서는 자전거를 타지 마세요."
     ],
     [
       "entrance",
       "입구",
       "",
-      "The entrance is at the front, and the exit is at the back.",
-      "입구는 앞에 있고 출구는 뒤에 있다."
+      "Let's meet at the main entrance.",
+      "정문에서 만나자."
     ],
     [
       "exit",
       "출구",
       "",
-      "The entrance is at the front, and the exit is at the back.",
-      "입구는 앞에 있고 출구는 뒤에 있다."
+      "Which exit should I take?",
+      "어느 출구로 나가야 하나요?"
     ],
     [
       "stairs",
@@ -3679,8 +3679,8 @@ window.StudyVocabEN = [
       "subway",
       "지하철",
       "",
-      "Take the elevator down to the subway station.",
-      "엘리베이터를 타고 지하철역으로 내려가세요."
+      "Take the subway to City Hall.",
+      "시청까지 지하철을 타세요."
     ],
     [
       "ferry",
@@ -3693,8 +3693,8 @@ window.StudyVocabEN = [
       "flight",
       "항공편; 비행",
       "",
-      "Show your passport before boarding the flight.",
-      "비행기에 탑승하기 전에 여권을 보여 주세요."
+      "Has our flight been delayed?",
+      "우리 비행기가 지연됐나요?"
     ],
     [
       "passport",
@@ -3721,15 +3721,15 @@ window.StudyVocabEN = [
       "backpack",
       "배낭",
       "",
-      "My suitcase is heavy, so I put the books in my backpack.",
-      "여행 가방이 무거워서 책은 배낭에 넣었다."
+      "My lunch is in my backpack.",
+      "내 점심은 배낭 안에 있어."
     ],
     [
       "journey",
       "여정, 여행",
       "",
-      "Our trip included a long train journey through the mountains.",
-      "우리 여행에는 산을 통과하는 긴 기차 여정이 포함되었다."
+      "How was your train journey?",
+      "기차 여행은 어땠어?"
     ],
     [
       "trip",
@@ -3742,22 +3742,22 @@ window.StudyVocabEN = [
       "vacation",
       "휴가",
       "",
-      "We took a week of vacation around the national holiday.",
-      "우리는 공휴일 전후로 일주일의 휴가를 냈다."
+      "I'm on vacation next week.",
+      "저는 다음 주에 휴가예요."
     ],
     [
       "holiday",
       "공휴일; 휴일",
       "",
-      "We took a week of vacation around the national holiday.",
-      "우리는 공휴일 전후로 일주일의 휴가를 냈다."
+      "The bank is closed for the holiday.",
+      "공휴일이라 은행이 문을 닫았어요."
     ],
     [
       "beach",
       "해변",
       "",
-      "From the beach, we watched boats sail out to sea toward the open ocean.",
-      "우리는 해변에서 배들이 바다로 나가 대양을 향하는 모습을 보았다."
+      "We built a sandcastle on the beach.",
+      "우리는 해변에 모래성을 쌓았어."
     ],
     [
       "mountain",
@@ -3770,78 +3770,78 @@ window.StudyVocabEN = [
       "river",
       "강",
       "",
-      "We walked around the park and then along the river.",
-      "우리는 공원을 한 바퀴 돈 뒤 강을 따라 걸었다."
+      "There's a park beside the river.",
+      "강 옆에 공원이 있어요."
     ],
     [
       "lake",
       "호수",
       "",
-      "The path crosses the forest and reaches a lake below the mountain.",
-      "그 길은 숲을 가로질러 산 아래의 호수에 이른다."
+      "We rented a boat at the lake.",
+      "우리는 호수에서 배를 빌렸어."
     ],
     [
       "forest",
       "숲",
       "",
-      "The path crosses the forest and reaches a lake below the mountain.",
-      "그 길은 숲을 가로질러 산 아래의 호수에 이른다."
+      "A path runs through the forest.",
+      "숲 사이로 길이 하나 나 있어."
     ],
     [
       "island",
       "섬",
       "",
-      "We took a ferry to the island.",
-      "우리는 배를 타고 섬에 갔다."
+      "My aunt lives on a small island.",
+      "우리 이모는 작은 섬에 살고 계셔."
     ],
     [
       "sea",
       "바다",
       "",
-      "From the beach, we watched boats sail out to sea toward the open ocean.",
-      "우리는 해변에서 배들이 바다로 나가 대양을 향하는 모습을 보았다."
+      "Can you see the sea from here?",
+      "여기서 바다가 보이나요?"
     ],
     [
       "ocean",
       "대양, 큰 바다",
       "",
-      "From the beach, we watched boats sail out to sea toward the open ocean.",
-      "우리는 해변에서 배들이 바다로 나가 대양을 향하는 모습을 보았다."
+      "The Pacific is the largest ocean.",
+      "태평양은 가장 큰 대양이다."
     ],
     [
       "weather",
       "날씨",
       "",
-      "A dark cloud appeared as the weather changed before the storm.",
-      "폭풍을 앞두고 날씨가 바뀌면서 먹구름 하나가 나타났다."
+      "What's the weather like in Seoul?",
+      "서울은 날씨가 어때?"
     ],
     [
       "wind",
       "바람",
       "",
-      "We walked slowly against the strong wind.",
-      "우리는 강한 바람을 맞으며 천천히 걸었다."
+      "The wind blew my ticket into the water.",
+      "바람에 날아간 내 표가 물에 빠졌어."
     ],
     [
       "cloud",
       "구름",
       "",
-      "A dark cloud appeared as the weather changed before the storm.",
-      "폭풍을 앞두고 날씨가 바뀌면서 먹구름 하나가 나타났다."
+      "A cloud covered the sun.",
+      "구름 한 점이 해를 가렸어."
     ],
     [
       "storm",
       "폭풍",
       "",
-      "A dark cloud appeared as the weather changed before the storm.",
-      "폭풍을 앞두고 날씨가 바뀌면서 먹구름 하나가 나타났다."
+      "The storm knocked down a tree.",
+      "폭풍으로 나무 한 그루가 쓰러졌어."
     ],
     [
       "fog",
       "안개",
       "",
-      "Fog formed when the temperature fell by one degree.",
-      "기온이 1도 내려가자 안개가 끼었다."
+      "The fog made it hard to see the road.",
+      "안개 때문에 도로가 잘 보이지 않았어요."
     ],
     [
       "temperature",
@@ -3861,15 +3861,15 @@ window.StudyVocabEN = [
       "sunny",
       "화창한",
       "",
-      "It was sunny in the morning but cloudy and windy by noon.",
-      "아침에는 맑았지만 정오쯤에는 흐리고 바람이 불었다."
+      "It's usually sunny here in May.",
+      "이곳은 5월에는 대체로 맑아요."
     ],
     [
       "cloudy",
       "흐린",
       "",
-      "It was sunny in the morning but cloudy and windy by noon.",
-      "아침에는 맑았지만 정오쯤에는 흐리고 바람이 불었다."
+      "It was too cloudy to see the stars.",
+      "구름이 잔뜩 끼어서 별이 보이지 않았어."
     ],
     [
       "windy",
@@ -3889,8 +3889,8 @@ window.StudyVocabEN = [
       "dry",
       "마른; 건조한",
       "",
-      "Change your wet socks for a dry pair.",
-      "젖은 양말을 마른 양말로 갈아 신으세요."
+      "My shoes are finally dry.",
+      "신발이 드디어 다 말랐어."
     ],
     [
       "heavy",
@@ -3910,8 +3910,8 @@ window.StudyVocabEN = [
       "soft",
       "부드러운",
       "",
-      "The bed is soft, but the chair is hard.",
-      "침대는 푹신하지만 의자는 딱딱하다."
+      "This pillow is too soft.",
+      "이 베개는 너무 푹신해."
     ],
     [
       "hard",
@@ -3931,8 +3931,8 @@ window.StudyVocabEN = [
       "empty",
       "빈",
       "",
-      "Hold this empty bottle while I fill it.",
-      "내가 물을 채울 동안 이 빈 병을 잡고 있어 줘."
+      "Is this box empty?",
+      "이 상자는 비어 있어?"
     ],
     [
       "wide",
@@ -3945,8 +3945,8 @@ window.StudyVocabEN = [
       "narrow",
       "좁은",
       "",
-      "The wide road becomes a narrow path near the river.",
-      "넓은 도로는 강 근처에서 좁은 오솔길이 된다."
+      "The street is too narrow for a bus.",
+      "길이 너무 좁아서 버스가 지나갈 수 없어요."
     ],
     [
       "thick",
@@ -3959,29 +3959,29 @@ window.StudyVocabEN = [
       "thin",
       "얇은; 가느다란",
       "",
-      "Wear a thick coat over your thin shirt.",
-      "얇은 셔츠 위에 두꺼운 외투를 입으세요."
+      "This paper is very thin.",
+      "이 종이는 아주 얇아."
     ],
     [
       "deep",
       "깊은",
       "",
-      "The water is deep here, so swimming is dangerous rather than safe.",
-      "이곳은 물이 깊어서 수영하기에 안전하지 않고 위험하다."
+      "How deep is the pool?",
+      "수영장 물이 얼마나 깊어요?"
     ],
     [
       "safe",
       "안전한",
       "",
-      "The water is deep here, so swimming is dangerous rather than safe.",
-      "이곳은 물이 깊어서 수영하기에 안전하지 않고 위험하다."
+      "Is this a safe place to swim?",
+      "여기서 수영해도 안전한가요?"
     ],
     [
       "dangerous",
       "위험한",
       "",
-      "The water is deep here, so swimming is dangerous rather than safe.",
-      "이곳은 물이 깊어서 수영하기에 안전하지 않고 위험하다."
+      "It's dangerous to cross here.",
+      "여기서 길을 건너면 위험해요."
     ],
     [
       "careful",
@@ -3994,36 +3994,36 @@ window.StudyVocabEN = [
       "healthy",
       "건강한",
       "",
-      "A healthy diet can help, but you should rest when you are sick.",
-      "건강한 식사가 도움이 될 수 있지만 아플 때는 쉬어야 한다."
+      "A daily walk helps me stay healthy.",
+      "나는 매일 걸으며 건강을 유지해."
     ],
     [
       "sick",
       "아픈",
       "",
-      "A healthy diet can help, but you should rest when you are sick.",
-      "건강한 식사가 도움이 될 수 있지만 아플 때는 쉬어야 한다."
+      "I felt sick on the boat.",
+      "배를 타니 속이 안 좋았어."
     ],
     [
       "pain",
       "통증",
       "",
-      "Tell the nurse whether the pain is a headache or a stomachache.",
-      "아픈 곳이 머리인지 배인지 간호사에게 말씀하세요."
+      "I have a sharp pain in my knee.",
+      "무릎에 찌르는 듯한 통증이 있어요."
     ],
     [
       "headache",
       "두통",
       "",
-      "Tell the nurse whether the pain is a headache or a stomachache.",
-      "아픈 곳이 머리인지 배인지 간호사에게 말씀하세요."
+      "The noise gave me a headache.",
+      "시끄러워서 머리가 아팠어."
     ],
     [
       "stomachache",
       "복통",
       "",
-      "Tell the nurse whether the pain is a headache or a stomachache.",
-      "아픈 곳이 머리인지 배인지 간호사에게 말씀하세요."
+      "I went home with a stomachache.",
+      "배가 아파서 집에 갔어."
     ],
     [
       "fever",
@@ -4036,15 +4036,15 @@ window.StudyVocabEN = [
       "cough",
       "기침; 기침하다",
       "",
-      "Ask the doctor before taking medicine for a cough.",
-      "기침약을 먹기 전에 의사에게 물어보세요."
+      "I still have a cough.",
+      "아직 기침이 나요."
     ],
     [
       "medicine",
       "약",
       "",
-      "Ask the doctor before taking medicine for a cough.",
-      "기침약을 먹기 전에 의사에게 물어보세요."
+      "I left my medicine at home.",
+      "약을 집에 두고 왔어요."
     ],
     [
       "appointment",
@@ -4064,36 +4064,36 @@ window.StudyVocabEN = [
       "rest",
       "휴식; 쉬다",
       "",
-      "After exercise, I drink water and rest for a while.",
-      "운동을 한 뒤에는 물을 마시고 잠깐 쉰다."
+      "Let's stop here for a rest.",
+      "여기서 잠깐 쉬었다 가자."
     ],
     [
       "habit",
       "습관",
       "",
-      "Reading became a daily habit after my interest in history grew into a hobby.",
-      "역사에 대한 관심이 취미로 이어지면서 독서가 매일의 습관이 되었다."
+      "Reading before bed is a habit now.",
+      "이제 자기 전에 책 읽는 게 습관이 됐어."
     ],
     [
       "hobby",
       "취미",
       "",
-      "Reading became a daily habit after my interest in history grew into a hobby.",
-      "역사에 대한 관심이 취미로 이어지면서 독서가 매일의 습관이 되었다."
+      "My new hobby is baking bread.",
+      "내 새 취미는 빵 굽기야."
     ],
     [
       "interest",
       "관심, 흥미",
       "",
-      "Reading became a daily habit after my interest in history grew into a hobby.",
-      "역사에 대한 관심이 취미로 이어지면서 독서가 매일의 습관이 되었다."
+      "She has a strong interest in space.",
+      "그녀는 우주에 관심이 많아."
     ],
     [
       "favorite",
       "가장 좋아하는",
       "",
-      "Choose your favorite fruit for the salad.",
-      "샐러드에 넣을 가장 좋아하는 과일을 고르세요."
+      "What's your favorite season?",
+      "어떤 계절을 제일 좋아해?"
     ],
     [
       "prefer",
@@ -4120,29 +4120,29 @@ window.StudyVocabEN = [
       "plan",
       "계획; 계획하다",
       "",
-      "We need to decide on a date before we plan the trip.",
-      "여행 계획을 세우기 전에 날짜를 정해야 한다."
+      "Let's plan our trip together.",
+      "여행 계획을 같이 세우자."
     ],
     [
       "prepare",
       "준비하다",
       "",
-      "We prepare for the concert and practice daily to improve.",
-      "우리는 공연을 준비하고 실력이 늘도록 매일 연습한다."
+      "I need to prepare for my interview.",
+      "면접 준비를 해야 해요."
     ],
     [
       "practice",
       "연습; 연습하다",
       "",
-      "We prepare for the concert and practice daily to improve.",
-      "우리는 공연을 준비하고 실력이 늘도록 매일 연습한다."
+      "We practice the song every day.",
+      "우리는 그 노래를 매일 연습해."
     ],
     [
       "improve",
       "개선하다; 나아지다",
       "",
-      "We prepare for the concert and practice daily to improve.",
-      "우리는 공연을 준비하고 실력이 늘도록 매일 연습한다."
+      "I want to improve my English.",
+      "영어 실력을 더 키우고 싶어."
     ],
     [
       "explain",
@@ -4155,8 +4155,8 @@ window.StudyVocabEN = [
       "describe",
       "묘사하다",
       "",
-      "Describe the problem, and I will explain how to fix it.",
-      "문제가 무엇인지 말해 주면 고치는 방법을 설명하겠다."
+      "Can you describe your suitcase?",
+      "여행 가방이 어떻게 생겼는지 설명해 주시겠어요?"
     ],
     [
       "invite",
@@ -4183,8 +4183,8 @@ window.StudyVocabEN = [
       "promise",
       "약속하다; 약속",
       "",
-      "I promise to repair the chair and fix the broken door.",
-      "의자를 수리하고 고장 난 문을 고치겠다고 약속한다."
+      "I promise I'll be on time.",
+      "제시간에 올게. 약속해."
     ],
     [
       "borrow",
@@ -4211,8 +4211,8 @@ window.StudyVocabEN = [
       "repair",
       "수리하다",
       "",
-      "I promise to repair the chair and fix the broken door.",
-      "의자를 수리하고 고장 난 문을 고치겠다고 약속한다."
+      "How much will it cost to repair my bike?",
+      "자전거 수리비가 얼마나 들까요?"
     ],
     [
       "break",
@@ -4225,15 +4225,15 @@ window.StudyVocabEN = [
       "fix",
       "고치다",
       "",
-      "I promise to repair the chair and fix the broken door.",
-      "의자를 수리하고 고장 난 문을 고치겠다고 약속한다."
+      "Can you fix this lamp?",
+      "이 등을 고쳐 줄 수 있어?"
     ],
     [
       "carry",
       "나르다; 지니고 다니다",
       "",
-      "This box is too heavy for one person to carry.",
-      "이 상자는 한 사람이 나르기에 너무 무겁다."
+      "Shall I carry your bag?",
+      "가방 들어 드릴까요?"
     ],
     [
       "hold",
@@ -4260,15 +4260,15 @@ window.StudyVocabEN = [
       "turn on",
       "켜다",
       "",
-      "Turn on the light when you enter and turn off the fan when you leave.",
-      "들어올 때는 불을 켜고 나갈 때는 선풍기를 끄세요."
+      "Could you turn on the light?",
+      "불 좀 켜 줄래?"
     ],
     [
       "turn off",
       "끄다",
       "",
-      "Turn on the light when you enter and turn off the fan when you leave.",
-      "들어올 때는 불을 켜고 나갈 때는 선풍기를 끄세요."
+      "Please turn off the fan when you leave.",
+      "나갈 때 선풍기를 꺼 주세요."
     ],
     [
       "get up",
@@ -4281,8 +4281,8 @@ window.StudyVocabEN = [
       "wake up",
       "잠에서 깨다",
       "",
-      "I wake up at seven but get up at seven thirty.",
-      "나는 7시에 잠에서 깨지만 7시 30분에 일어난다."
+      "What time do you usually wake up?",
+      "보통 몇 시에 잠에서 깨니?"
     ],
     [
       "put on",
@@ -4323,22 +4323,22 @@ window.StudyVocabEN = [
       "get on",
       "타다",
       "",
-      "Get on the bus here and come back before dinner.",
-      "여기서 버스를 타고 저녁 식사 전에 돌아오세요."
+      "Where do I get on the airport bus?",
+      "공항버스는 어디서 타나요?"
     ],
     [
       "come back",
       "돌아오다",
       "",
-      "Get on the bus here and come back before dinner.",
-      "여기서 버스를 타고 저녁 식사 전에 돌아오세요."
+      "Please come back tomorrow.",
+      "내일 다시 와 주세요."
     ],
     [
       "go out",
       "외출하다",
       "",
-      "Put on your coat before you go out.",
-      "외출하기 전에 외투를 입으세요."
+      "Would you like to go out for lunch?",
+      "점심 먹으러 나갈래?"
     ],
     [
       "give back",
@@ -4374,29 +4374,29 @@ window.StudyVocabEN = [
       "suggestion",
       "제안",
       "",
-      "Give us your suggestion and explain the reason for your opinion.",
-      "제안을 해 주고 그렇게 생각하는 이유를 설명해 주세요."
+      "Can I make a suggestion about the seating?",
+      "좌석 배치에 대해 제안 하나 해도 될까요?"
     ],
     [
       "opinion",
       "의견",
       "",
-      "Give us your suggestion and explain the reason for your opinion.",
-      "제안을 해 주고 그렇게 생각하는 이유를 설명해 주세요."
+      "I'd like your opinion on this drawing.",
+      "이 그림에 대한 네 의견을 듣고 싶어."
     ],
     [
       "reason",
       "이유",
       "",
-      "Give us your suggestion and explain the reason for your opinion.",
-      "제안을 해 주고 그렇게 생각하는 이유를 설명해 주세요."
+      "What's the main reason you chose this school?",
+      "이 학교를 선택한 가장 큰 이유가 뭐예요?"
     ],
     [
       "result",
       "결과",
       "",
-      "The purpose of the meeting is to discuss the result of the survey.",
-      "회의의 목적은 설문 결과를 논의하는 것이다."
+      "We'll know the result of the test tomorrow.",
+      "시험 결과는 내일 알 수 있어요."
     ],
     [
       "purpose",
@@ -4409,8 +4409,8 @@ window.StudyVocabEN = [
       "choice",
       "선택",
       "",
-      "We had a choice of two routes, but the final decision was hers.",
-      "우리는 두 경로 중 선택할 수 있었지만 최종 결정은 그녀가 했다."
+      "You have a choice of soup or salad.",
+      "수프와 샐러드 중에서 고르실 수 있어요."
     ],
     [
       "decision",
@@ -4423,8 +4423,8 @@ window.StudyVocabEN = [
       "experience",
       "경험",
       "",
-      "Living abroad was a valuable experience and a real challenge.",
-      "외국에서 사는 것은 값진 경험이자 큰 도전이었다."
+      "Do you have any experience working with children?",
+      "아이들과 일해 본 경험이 있으세요?"
     ],
     [
       "opportunity",
@@ -4444,8 +4444,8 @@ window.StudyVocabEN = [
       "achievement",
       "성취, 업적",
       "",
-      "Finishing the first chapter was an achievement that showed real progress.",
-      "첫 장을 끝낸 것은 실질적인 발전을 보여 준 성취였다."
+      "Finishing my first marathon was a big achievement.",
+      "첫 마라톤을 완주한 일은 큰 성취였어요."
     ],
     [
       "effort",
@@ -4465,22 +4465,22 @@ window.StudyVocabEN = [
       "mistake",
       "실수",
       "",
-      "One mistake does not mean failure, and one good day does not guarantee success.",
-      "실수 한 번이 실패를 뜻하지 않으며 하루 잘했다고 성공이 보장되는 것도 아니다."
+      "There's a mistake on my ticket.",
+      "제 표에 잘못된 부분이 있어요."
     ],
     [
       "failure",
       "실패",
       "",
-      "One mistake does not mean failure, and one good day does not guarantee success.",
-      "실수 한 번이 실패를 뜻하지 않으며 하루 잘했다고 성공이 보장되는 것도 아니다."
+      "The team learned a lot from its first failure.",
+      "그 팀은 첫 실패에서 많은 걸 배웠어요."
     ],
     [
       "success",
       "성공",
       "",
-      "One mistake does not mean failure, and one good day does not guarantee success.",
-      "실수 한 번이 실패를 뜻하지 않으며 하루 잘했다고 성공이 보장되는 것도 아니다."
+      "The school concert was a great success.",
+      "학교 음악회가 큰 성공을 거뒀어요."
     ],
     [
       "confidence",
@@ -4493,8 +4493,8 @@ window.StudyVocabEN = [
       "patience",
       "인내심",
       "",
-      "Listening with patience shows respect for the speaker.",
-      "인내심을 가지고 듣는 것은 말하는 사람에 대한 존중을 보여 준다."
+      "It takes patience to teach a puppy new tricks.",
+      "강아지에게 새 재주를 가르치려면 인내심이 필요해."
     ],
     [
       "respect",
@@ -4507,8 +4507,8 @@ window.StudyVocabEN = [
       "trust",
       "신뢰; 믿다",
       "",
-      "Honesty is important if you want to build trust.",
-      "신뢰를 쌓으려면 정직함이 중요하다."
+      "I trust her to keep a secret.",
+      "그녀가 비밀을 지켜 줄 거라고 믿어."
     ],
     [
       "honesty",
@@ -4521,22 +4521,22 @@ window.StudyVocabEN = [
       "responsibility",
       "책임",
       "",
-      "Keeping a friendship strong is a shared responsibility in any close relationship.",
-      "가까운 관계에서 우정을 튼튼하게 유지하는 일은 서로의 책임이다."
+      "It's my responsibility to lock the shop at night.",
+      "밤에 가게 문을 잠그는 건 내 책임이에요."
     ],
     [
       "relationship",
       "관계",
       "",
-      "Keeping a friendship strong is a shared responsibility in any close relationship.",
-      "가까운 관계에서 우정을 튼튼하게 유지하는 일은 서로의 책임이다."
+      "What's your relationship to the patient?",
+      "환자분과 어떤 관계세요?"
     ],
     [
       "friendship",
       "우정",
       "",
-      "Keeping a friendship strong is a shared responsibility in any close relationship.",
-      "가까운 관계에서 우정을 튼튼하게 유지하는 일은 서로의 책임이다."
+      "Our friendship began on a crowded bus.",
+      "우리의 우정은 붐비는 버스 안에서 시작됐어."
     ],
     [
       "community",
@@ -4556,57 +4556,57 @@ window.StudyVocabEN = [
       "culture",
       "문화",
       "",
-      "Food is part of a society's culture, and recipes can preserve tradition.",
-      "음식은 사회 문화의 일부이며 조리법은 전통을 이어 줄 수 있다."
+      "You can learn a lot about a culture through its food.",
+      "음식을 통해 그 지역 문화를 많이 배울 수 있어요."
     ],
     [
       "tradition",
       "전통",
       "",
-      "Food is part of a society's culture, and recipes can preserve tradition.",
-      "음식은 사회 문화의 일부이며 조리법은 전통을 이어 줄 수 있다."
+      "Making noodles together is a family tradition.",
+      "함께 국수를 만드는 건 우리 집 전통이야."
     ],
     [
       "custom",
       "관습",
       "",
-      "It is a local custom to end the celebration with a short ceremony.",
-      "짧은 의식으로 축하 행사를 마치는 것이 그 지역의 관습이다."
+      "It's a local custom to leave flowers by the door.",
+      "문 옆에 꽃을 놓아두는 건 이곳의 풍습이에요."
     ],
     [
       "celebration",
       "축하 행사",
       "",
-      "It is a local custom to end the celebration with a short ceremony.",
-      "짧은 의식으로 축하 행사를 마치는 것이 그 지역의 관습이다."
+      "We're planning a small celebration for her graduation.",
+      "그녀의 졸업을 축하할 작은 모임을 준비하고 있어요."
     ],
     [
       "ceremony",
       "의식, 기념식",
       "",
-      "It is a local custom to end the celebration with a short ceremony.",
-      "짧은 의식으로 축하 행사를 마치는 것이 그 지역의 관습이다."
+      "The wedding ceremony lasted twenty minutes.",
+      "결혼식은 20분 동안 진행됐다."
     ],
     [
       "generation",
       "세대",
       "",
-      "Each generation has a different memory of childhood games.",
-      "세대마다 어린 시절 놀이에 대한 기억이 다르다."
+      "Each generation has added a room to the house.",
+      "세대가 바뀔 때마다 이 집에 방을 하나씩 더 지었다."
     ],
     [
       "childhood",
       "어린 시절",
       "",
-      "Each generation has a different memory of childhood games.",
-      "세대마다 어린 시절 놀이에 대한 기억이 다르다."
+      "I spent my childhood on an island.",
+      "나는 어린 시절을 섬에서 보냈어."
     ],
     [
       "memory",
       "기억",
       "",
-      "Each generation has a different memory of childhood games.",
-      "세대마다 어린 시절 놀이에 대한 기억이 다르다."
+      "My first memory is of snow falling outside.",
+      "내 첫 기억은 밖에 눈이 내리던 모습이야."
     ],
     [
       "emotion",
@@ -4619,36 +4619,36 @@ window.StudyVocabEN = [
       "mood",
       "기분; 분위기",
       "",
-      "Music can express an emotion or change your mood.",
-      "음악은 감정을 표현하거나 기분을 바꿀 수 있다."
+      "That song always puts me in a good mood.",
+      "그 노래를 들으면 늘 기분이 좋아져."
     ],
     [
       "attitude",
       "태도",
       "",
-      "A friendly attitude and helpful behavior are noticeable parts of her personality.",
-      "다정한 태도와 남을 돕는 행동은 그녀 성격의 두드러진 부분이다."
+      "His attitude toward school changed after the trip.",
+      "여행을 다녀오고 나서 학교를 대하는 그의 태도가 달라졌다."
     ],
     [
       "behavior",
       "행동, 행실",
       "",
-      "A friendly attitude and helpful behavior are noticeable parts of her personality.",
-      "다정한 태도와 남을 돕는 행동은 그녀 성격의 두드러진 부분이다."
+      "What explains the sudden change in the cat's behavior?",
+      "고양이의 행동이 갑자기 달라진 이유가 뭘까?"
     ],
     [
       "personality",
       "성격",
       "",
-      "A friendly attitude and helpful behavior are noticeable parts of her personality.",
-      "다정한 태도와 남을 돕는 행동은 그녀 성격의 두드러진 부분이다."
+      "Our puppy has a playful personality.",
+      "우리 강아지는 장난기가 많은 성격이야."
     ],
     [
       "character",
       "성격; 등장인물",
       "",
-      "Courage is an important quality in the main character.",
-      "용기는 주인공에게 중요한 성격적 특성이다."
+      "Which character in the story made you laugh?",
+      "이야기 속 어떤 등장인물이 널 웃게 했어?"
     ],
     [
       "quality",
@@ -4661,57 +4661,57 @@ window.StudyVocabEN = [
       "skill",
       "기술, 능력",
       "",
-      "The job requires practical skill, the ability to listen, and basic technical knowledge.",
-      "그 일에는 실무 기술과 경청하는 능력, 기초적인 기술 지식이 필요하다."
+      "Reading a map is a useful skill.",
+      "지도 읽기는 유용한 기술이다."
     ],
     [
       "ability",
       "능력",
       "",
-      "The job requires practical skill, the ability to listen, and basic technical knowledge.",
-      "그 일에는 실무 기술과 경청하는 능력, 기초적인 기술 지식이 필요하다."
+      "I admire her ability to make people feel welcome.",
+      "사람들이 환영받는다고 느끼게 하는 그녀의 능력이 부러워요."
     ],
     [
       "knowledge",
       "지식",
       "",
-      "The job requires practical skill, the ability to listen, and basic technical knowledge.",
-      "그 일에는 실무 기술과 경청하는 능력, 기초적인 기술 지식이 필요하다."
+      "You don't need any knowledge of coding to join.",
+      "코딩 지식이 전혀 없어도 참여할 수 있어요."
     ],
     [
       "education",
       "교육",
       "",
-      "In our education course, one lesson covers how to teach a difficult subject.",
-      "우리 교육 강좌에서는 한 수업을 통해 어려운 과목을 가르치는 방법을 다룬다."
+      "Every child deserves a good education.",
+      "모든 아이는 좋은 교육을 받을 자격이 있다."
     ],
     [
       "subject",
       "과목; 주제",
       "",
-      "In our education course, one lesson covers how to teach a difficult subject.",
-      "우리 교육 강좌에서는 한 수업을 통해 어려운 과목을 가르치는 방법을 다룬다."
+      "Which subject did you enjoy most at school?",
+      "학교에서 어느 과목을 가장 좋아했어?"
     ],
     [
       "lesson",
       "수업; 교훈",
       "",
-      "In our education course, one lesson covers how to teach a difficult subject.",
-      "우리 교육 강좌에서는 한 수업을 통해 어려운 과목을 가르치는 방법을 다룬다."
+      "I have a guitar lesson after work.",
+      "퇴근하고 기타 수업이 있어."
     ],
     [
       "course",
       "강좌, 과정",
       "",
-      "Your final grade in this course depends partly on the exam.",
-      "이 강좌의 최종 성적은 부분적으로 시험에 달려 있다."
+      "The course meets twice a week.",
+      "이 강좌는 일주일에 두 번 열립니다."
     ],
     [
       "exam",
       "시험",
       "",
-      "Your final grade in this course depends partly on the exam.",
-      "이 강좌의 최종 성적은 부분적으로 시험에 달려 있다."
+      "Can I use a calculator during the exam?",
+      "시험 중에 계산기를 써도 되나요?"
     ],
     [
       "grade",
@@ -4731,43 +4731,43 @@ window.StudyVocabEN = [
       "qualification",
       "자격; 자격증",
       "",
-      "The degree course leads to a professional qualification in nursing.",
-      "그 학위 과정은 간호 전문 자격으로 이어진다."
+      "A teaching qualification is required for this job.",
+      "이 일에는 교사 자격증이 필요합니다."
     ],
     [
       "training",
       "훈련, 교육",
       "",
-      "During training, follow each instruction and ask for direction when needed.",
-      "교육 중에는 각 지시를 따르고 필요하면 안내를 요청하세요."
+      "How long does the training take?",
+      "교육을 받는 데 얼마나 걸리나요?"
     ],
     [
       "instruction",
       "지시; 사용 설명",
       "",
-      "During training, follow each instruction and ask for direction when needed.",
-      "교육 중에는 각 지시를 따르고 필요하면 안내를 요청하세요."
+      "Listen carefully to each instruction before you begin.",
+      "시작하기 전에 지시 사항을 하나하나 잘 들으세요."
     ],
     [
       "direction",
       "방향; 안내",
       "",
-      "During training, follow each instruction and ask for direction when needed.",
-      "교육 중에는 각 지시를 따르고 필요하면 안내를 요청하세요."
+      "I think we're going in the wrong direction.",
+      "우리 방향을 잘못 잡은 것 같아."
     ],
     [
       "rule",
       "규칙",
       "",
-      "The law protects freedom of speech, but the school also has a rule against threats.",
-      "법은 표현의 자유를 보호하지만 학교에는 위협을 금지하는 규칙도 있다."
+      "There's one rule here. Everyone takes a turn.",
+      "여기에는 규칙이 하나 있어요. 모두 차례로 한 번씩 합니다."
     ],
     [
       "law",
       "법",
       "",
-      "The law protects freedom of speech, but the school also has a rule against threats.",
-      "법은 표현의 자유를 보호하지만 학교에는 위협을 금지하는 규칙도 있다."
+      "The new law takes effect in June.",
+      "새 법은 6월부터 시행된다."
     ],
     [
       "permission",
@@ -4780,22 +4780,22 @@ window.StudyVocabEN = [
       "freedom",
       "자유",
       "",
-      "The law protects freedom of speech, but the school also has a rule against threats.",
-      "법은 표현의 자유를 보호하지만 학교에는 위협을 금지하는 규칙도 있다."
+      "Working from home gives me the freedom to choose my hours.",
+      "재택근무를 하면 일할 시간을 고를 자유가 있어요."
     ],
     [
       "right away",
       "즉시",
       "",
-      "Book in advance rather than expecting a room right away.",
-      "곧바로 방을 얻을 수 있을 거라 기대하기보다 미리 예약하세요."
+      "I'll bring you a clean towel right away.",
+      "깨끗한 수건을 바로 가져다드릴게요."
     ],
     [
       "in advance",
       "미리",
       "",
-      "Book in advance rather than expecting a room right away.",
-      "곧바로 방을 얻을 수 있을 거라 기대하기보다 미리 예약하세요."
+      "Do I need to book a seat in advance?",
+      "좌석을 미리 예약해야 하나요?"
     ],
     [
       "on time",
@@ -4815,8 +4815,8 @@ window.StudyVocabEN = [
       "by accident",
       "우연히; 실수로",
       "",
-      "I opened your letter by accident, not on purpose.",
-      "네 편지를 일부러가 아니라 실수로 열었다."
+      "I picked up your coat by accident.",
+      "실수로 네 외투를 집어 들었어."
     ],
     [
       "on purpose",
@@ -4829,22 +4829,22 @@ window.StudyVocabEN = [
       "at least",
       "적어도",
       "",
-      "Allow at least an hour for the walk, but it should take two hours at most.",
-      "걷는 데 최소 한 시간을 잡으세요. 길어도 두 시간 정도면 될 거예요."
+      "Leave at least ten minutes for the walk.",
+      "걸어갈 시간을 적어도 10분은 잡아 두세요."
     ],
     [
       "at most",
       "많아야",
       "",
-      "Allow at least an hour for the walk, but it should take two hours at most.",
-      "걷는 데 최소 한 시간을 잡으세요. 길어도 두 시간 정도면 될 거예요."
+      "The lift holds six people at most.",
+      "이 엘리베이터는 최대 여섯 명까지 탈 수 있습니다."
     ],
     [
       "instead of",
       "~대신에",
       "",
-      "Although it was sunny, we stayed home instead of going to the beach.",
-      "맑은 날이었지만 우리는 해변에 가는 대신 집에 있었다."
+      "Can we walk instead of taking the bus?",
+      "버스를 타는 대신 걸어가면 어때?"
     ],
     [
       "even though",
@@ -4857,22 +4857,22 @@ window.StudyVocabEN = [
       "although",
       "비록 ~이지만",
       "",
-      "Although it was sunny, we stayed home instead of going to the beach.",
-      "맑은 날이었지만 우리는 해변에 가는 대신 집에 있었다."
+      "Although it was raining, the stadium was full.",
+      "비가 왔지만 경기장은 가득 찼다."
     ],
     [
       "however",
       "그러나",
       "",
-      "The train is cheaper; however, it leaves earlier, and we must therefore get up at six.",
-      "기차가 더 저렴하다. 하지만 더 일찍 출발하므로 6시에 일어나야 한다."
+      "The room was tiny. The view, however, was wonderful.",
+      "방은 아주 작았다. 하지만 전망은 훌륭했다."
     ],
     [
       "therefore",
       "그러므로",
       "",
-      "The train is cheaper; however, it leaves earlier, and we must therefore get up at six.",
-      "기차가 더 저렴하다. 하지만 더 일찍 출발하므로 6시에 일어나야 한다."
+      "The last bus has left. We'll therefore need a taxi.",
+      "막차가 떠났다. 그러니 택시를 타야 한다."
     ],
     [
       "unless",
@@ -4885,8 +4885,8 @@ window.StudyVocabEN = [
       "whether",
       "~인지 아닌지",
       "",
-      "While you pack, I will check whether the bus is running.",
-      "네가 짐을 싸는 동안 버스가 운행하는지 확인할게."
+      "Do you know whether the store is open?",
+      "가게가 문을 열었는지 알아?"
     ],
     [
       "while",
@@ -4899,15 +4899,15 @@ window.StudyVocabEN = [
       "as soon as",
       "~하자마자",
       "",
-      "As soon as the class ends, we will clean the room as well as the hall.",
-      "수업이 끝나자마자 복도뿐 아니라 교실도 청소할 것이다."
+      "I'll call as soon as I get off the train.",
+      "기차에서 내리자마자 전화할게."
     ],
     [
       "as well as",
       "~뿐만 아니라",
       "",
-      "As soon as the class ends, we will clean the room as well as the hall.",
-      "수업이 끝나자마자 복도뿐 아니라 교실도 청소할 것이다."
+      "She teaches science as well as math.",
+      "그녀는 수학뿐 아니라 과학도 가르친다."
     ],
     [
       "according to",
@@ -4920,8 +4920,8 @@ window.StudyVocabEN = [
       "due to",
       "~때문에",
       "",
-      "According to the notice, the road is closed due to flooding.",
-      "안내문에 따르면 홍수 때문에 도로가 폐쇄되었다."
+      "The picnic was canceled due to rain.",
+      "비 때문에 소풍이 취소됐어요."
     ],
     [
       "depend on",
@@ -4934,15 +4934,15 @@ window.StudyVocabEN = [
       "belong to",
       "~에 속하다; ~의 것이다",
       "",
-      "These files belong to the team that will deal with your request.",
-      "이 파일들은 요청을 처리할 팀의 것이다."
+      "Do these glasses belong to you?",
+      "이 안경이 선생님 건가요?"
     ],
     [
       "deal with",
       "다루다; 처리하다",
       "",
-      "These files belong to the team that will deal with your request.",
-      "이 파일들은 요청을 처리할 팀의 것이다."
+      "Who will deal with the customer's request?",
+      "고객 요청은 누가 처리하나요?"
     ],
     [
       "find out",
@@ -4955,8 +4955,8 @@ window.StudyVocabEN = [
       "give up",
       "포기하다",
       "",
-      "Do not give up if you cannot keep up with the class yet.",
-      "아직 수업을 따라가지 못하더라도 포기하지 마세요."
+      "Don't give up after one bad day.",
+      "하루 일이 안 풀렸다고 포기하지 마."
     ],
     [
       "keep up with",
@@ -4976,8 +4976,8 @@ window.StudyVocabEN = [
       "take part in",
       "~에 참여하다",
       "",
-      "You can take part in group activities and learn to get along with new people.",
-      "모둠 활동에 참여하면서 새로운 사람들과 잘 지내는 법을 배울 수 있다."
+      "Anyone can take part in the race.",
+      "누구나 경주에 참가할 수 있어요."
     ],
     [
       "look forward to",
@@ -4990,8 +4990,8 @@ window.StudyVocabEN = [
       "get along with",
       "~와 잘 지내다",
       "",
-      "You can take part in group activities and learn to get along with new people.",
-      "모둠 활동에 참여하면서 새로운 사람들과 잘 지내는 법을 배울 수 있다."
+      "Do you get along with your new neighbors?",
+      "새 이웃들과 잘 지내?"
     ],
     [
       "put off",
@@ -5004,8 +5004,8 @@ window.StudyVocabEN = [
       "set up",
       "설치하다; 마련하다",
       "",
-      "We will set up a meeting to bring up the parking problem.",
-      "주차 문제를 논의하려고 회의를 마련할 것이다."
+      "Can you help me set up the tent?",
+      "텐트 치는 것 좀 도와줄래?"
     ],
     [
       "figure out",
@@ -5018,22 +5018,22 @@ window.StudyVocabEN = [
       "bring up",
       "화제를 꺼내다; 기르다",
       "",
-      "We will set up a meeting to bring up the parking problem.",
-      "주차 문제를 논의하려고 회의를 마련할 것이다."
+      "Could you bring up the parking problem at the meeting?",
+      "회의에서 주차 문제를 꺼내 줄 수 있을까?"
     ],
     [
       "calm down",
       "진정하다",
       "",
-      "Take a moment to calm down, and then carry on with the task.",
-      "잠깐 진정한 뒤 하던 일을 계속하세요."
+      "I took a short walk to calm down.",
+      "마음을 가라앉히려고 잠깐 걸었어."
     ],
     [
       "carry on",
       "계속하다",
       "",
-      "Take a moment to calm down, and then carry on with the task.",
-      "잠깐 진정한 뒤 하던 일을 계속하세요."
+      "Shall we carry on after lunch?",
+      "점심 먹고 이어서 할까요?"
     ],
     [
       "work out",
@@ -5053,8 +5053,8 @@ window.StudyVocabEN = [
       "check out",
       "퇴실 수속을 하다",
       "",
-      "Fill in this form before you check out of the hotel.",
-      "호텔에서 퇴실 수속을 하기 전에 이 양식을 작성하세요."
+      "What time do we have to check out?",
+      "몇 시까지 퇴실해야 하나요?"
     ],
     [
       "fill in",
@@ -5074,15 +5074,15 @@ window.StudyVocabEN = [
       "form",
       "양식",
       "",
-      "Fill in this form before you check out of the hotel.",
-      "호텔에서 퇴실 수속을 하기 전에 이 양식을 작성하세요."
+      "Please sign the bottom of this form.",
+      "이 양식 맨 아래에 서명해 주세요."
     ],
     [
       "service",
       "서비스",
       "",
-      "The sports facility offers a free towel service.",
-      "그 체육 시설은 무료 수건 서비스를 제공한다."
+      "Is room service available after ten?",
+      "열 시 이후에도 룸서비스를 받을 수 있나요?"
     ],
     [
       "facility",
@@ -5102,15 +5102,15 @@ window.StudyVocabEN = [
       "device",
       "기기, 장치",
       "",
-      "This device is the most expensive piece of equipment in the room.",
-      "이 기기는 방 안에 있는 장비 중 가장 비싸다."
+      "This device measures room temperature.",
+      "이 기기는 실내 온도를 측정한다."
     ],
     [
       "screen",
       "화면",
       "",
-      "Press the green button to turn on the screen.",
-      "초록색 버튼을 눌러 화면을 켜세요."
+      "Nothing appears on the screen.",
+      "화면에 아무것도 안 나와요."
     ],
     [
       "button",
@@ -5123,8 +5123,8 @@ window.StudyVocabEN = [
       "password",
       "비밀번호",
       "",
-      "Choose a different password for each online account.",
-      "온라인 계정마다 다른 비밀번호를 사용하세요."
+      "I forgot my password again.",
+      "비밀번호를 또 잊어버렸어요."
     ],
     [
       "account",
@@ -5137,8 +5137,8 @@ window.StudyVocabEN = [
       "message",
       "메시지",
       "",
-      "The weak signal interrupted the connection before I sent the message.",
-      "신호가 약해서 메시지를 보내기 전에 연결이 끊어졌다."
+      "May I leave a message?",
+      "메시지를 남겨도 될까요?"
     ],
     [
       "attachment",
@@ -5158,15 +5158,15 @@ window.StudyVocabEN = [
       "signal",
       "신호",
       "",
-      "The weak signal interrupted the connection before I sent the message.",
-      "신호가 약해서 메시지를 보내기 전에 연결이 끊어졌다."
+      "I lost the signal in the tunnel.",
+      "터널 안에서 신호가 끊겼어."
     ],
     [
       "battery",
       "배터리",
       "",
-      "Make sure your battery is charged before you download the large file.",
-      "큰 파일을 내려받기 전에 배터리가 충전되어 있는지 확인하세요."
+      "How long does the battery last?",
+      "배터리는 얼마나 오래가요?"
     ],
     [
       "charger",
@@ -5186,8 +5186,8 @@ window.StudyVocabEN = [
       "upload",
       "올리다, 업로드하다",
       "",
-      "Upload your photo, then search for it in the shared folder.",
-      "사진을 올린 뒤 공유 폴더에서 찾아보세요."
+      "Please upload a recent photo.",
+      "최근 사진 한 장을 올려 주세요."
     ],
     [
       "search",
@@ -5207,15 +5207,15 @@ window.StudyVocabEN = [
       "delete",
       "삭제하다",
       "",
-      "Do not delete the record until you share a copy with the team.",
-      "팀에 사본을 공유할 때까지 기록을 삭제하지 마세요."
+      "Please delete the old file once you have a copy.",
+      "사본을 만들고 나서 기존 파일을 삭제하세요."
     ],
     [
       "share",
       "공유하다",
       "",
-      "Do not delete the record until you share a copy with the team.",
-      "팀에 사본을 공유할 때까지 기록을 삭제하지 마세요."
+      "Can you share the link with me?",
+      "링크를 나한테도 공유해 줄래?"
     ],
     [
       "record",
@@ -5235,8 +5235,8 @@ window.StudyVocabEN = [
       "waste",
       "낭비하다; 폐기물",
       "",
-      "We recycle paper to reduce the amount of waste we produce.",
-      "우리는 폐기물을 줄이기 위해 종이를 재활용한다."
+      "We cut food waste by serving smaller portions.",
+      "한 번에 덜 담아 주니 음식물 쓰레기가 줄었어요."
     ],
     [
       "pollution",
@@ -5249,15 +5249,15 @@ window.StudyVocabEN = [
       "environment",
       "환경",
       "",
-      "Reducing traffic pollution helps protect the local environment.",
-      "교통으로 인한 오염을 줄이면 지역 환경 보호에 도움이 된다."
+      "How does tourism affect the local environment?",
+      "관광은 지역 환경에 어떤 영향을 줄까요?"
     ],
     [
       "energy",
       "에너지",
       "",
-      "We use energy from sunlight to produce electricity and save fuel.",
-      "우리는 햇빛 에너지로 전기를 생산하고 연료를 절약한다."
+      "Turning off unused lights saves energy.",
+      "쓰지 않는 조명을 끄면 에너지를 아낄 수 있다."
     ],
     [
       "electricity",
@@ -5270,15 +5270,15 @@ window.StudyVocabEN = [
       "fuel",
       "연료",
       "",
-      "We use energy from sunlight to produce electricity and save fuel.",
-      "우리는 햇빛 에너지로 전기를 생산하고 연료를 절약한다."
+      "This car uses less fuel on long trips.",
+      "이 차는 장거리 운전 때 연료를 덜 쓴다."
     ],
     [
       "resource",
       "자원",
       "",
-      "A shared bicycle can be a useful resource for local transport.",
-      "공유 자전거는 지역 교통에 유용한 자원이 될 수 있다."
+      "The school library is a great resource for parents.",
+      "학교 도서관은 학부모에게도 유용한 자원입니다."
     ],
     [
       "transport",
@@ -5291,8 +5291,8 @@ window.StudyVocabEN = [
       "population",
       "인구",
       "",
-      "As the population grows, the neighborhood needs more housing.",
-      "인구가 늘면서 그 동네에는 집이 더 필요해진다."
+      "The island's population has doubled since then.",
+      "그 후로 섬의 인구가 두 배가 됐다."
     ],
     [
       "housing",
@@ -5305,8 +5305,8 @@ window.StudyVocabEN = [
       "neighborhood",
       "동네, 지역",
       "",
-      "As the population grows, the neighborhood needs more housing.",
-      "인구가 늘면서 그 동네에는 집이 더 필요해진다."
+      "There's a new bakery in our neighborhood.",
+      "우리 동네에 새 빵집이 생겼어."
     ],
     [
       "public",
@@ -5319,8 +5319,8 @@ window.StudyVocabEN = [
       "private",
       "개인의; 사적인",
       "",
-      "This is a public park, not a private garden.",
-      "이곳은 개인 정원이 아니라 공원이다."
+      "The garden is open for private events.",
+      "개인 행사를 위해 정원을 빌릴 수 있습니다."
     ],
     [
       "local",
@@ -5333,15 +5333,15 @@ window.StudyVocabEN = [
       "foreign",
       "외국의",
       "",
-      "The international festival brings local residents and foreign visitors together.",
-      "국제 축제는 지역 주민과 외국인 방문객이 함께 어울리게 한다."
+      "Can I pay with a foreign credit card?",
+      "해외에서 발급한 신용카드로 결제할 수 있나요?"
     ],
     [
       "international",
       "국제적인",
       "",
-      "The international festival brings local residents and foreign visitors together.",
-      "국제 축제는 지역 주민과 외국인 방문객이 함께 어울리게 한다."
+      "Turn left for international flights.",
+      "국제선은 왼쪽으로 가세요."
     ],
     [
       "available",
@@ -5354,15 +5354,15 @@ window.StudyVocabEN = [
       "convenient",
       "편리한",
       "",
-      "The hotel is convenient for the station, and the beds are comfortable.",
-      "그 호텔은 역을 이용하기 편리한 위치에 있고 침대도 편안하다."
+      "Is Friday afternoon convenient for you?",
+      "금요일 오후가 편하신가요?"
     ],
     [
       "comfortable",
       "편안한",
       "",
-      "The hotel is convenient for the station, and the beds are comfortable.",
-      "그 호텔은 역을 이용하기 편리한 위치에 있고 침대도 편안하다."
+      "Are these shoes comfortable enough for a long walk?",
+      "이 신발은 오래 걷기에도 편한가요?"
     ],
     [
       "affordable",
@@ -5382,15 +5382,15 @@ window.StudyVocabEN = [
       "cheap",
       "값싼",
       "",
-      "The coat was expensive, but the shoes were cheap.",
-      "외투는 비쌌지만 신발은 저렴했다."
+      "Where can we get a cheap lunch?",
+      "점심을 저렴하게 먹을 곳이 어디 있을까?"
     ],
     [
       "valuable",
       "가치 있는",
       "",
-      "Your notes are useful because they contain valuable information.",
-      "네 필기에는 값진 정보가 있어서 유용하다."
+      "Your advice saved us valuable time.",
+      "조언해 주신 덕분에 귀중한 시간을 아꼈어요."
     ],
     [
       "useful",
@@ -5445,22 +5445,22 @@ window.StudyVocabEN = [
       "different",
       "다른",
       "",
-      "The two houses look similar outside but have different kitchens.",
-      "두 집은 겉모습은 비슷하지만 부엌은 다르다."
+      "Could we try a different route?",
+      "다른 길로 가 볼까요?"
     ],
     [
       "common",
       "흔한; 공통의",
       "",
-      "It is common to feel nervous on your first day, and that is normal.",
-      "첫날에 긴장하는 것은 흔하고 정상적인 일이다."
+      "What's the most common question visitors ask?",
+      "방문객들이 가장 흔히 하는 질문은 뭔가요?"
     ],
     [
       "normal",
       "보통의, 정상적인",
       "",
-      "It is common to feel nervous on your first day, and that is normal.",
-      "첫날에 긴장하는 것은 흔하고 정상적인 일이다."
+      "Is it normal for the fan to sound like that?",
+      "선풍기에서 저런 소리가 나는 게 정상인가요?"
     ],
     [
       "special",
@@ -5473,8 +5473,8 @@ window.StudyVocabEN = [
       "ordinary",
       "평범한",
       "",
-      "We made an ordinary dinner feel special with flowers.",
-      "우리는 꽃으로 평범한 저녁 식사에 특별한 분위기를 더했다."
+      "It started out as an ordinary Monday.",
+      "여느 때와 다름없는 월요일로 시작했다."
     ],
     [
       "simple",
@@ -5487,15 +5487,15 @@ window.StudyVocabEN = [
       "complicated",
       "복잡한",
       "",
-      "Start with a simple recipe before trying something complicated.",
-      "복잡한 것을 시도하기 전에 간단한 조리법부터 시작하세요."
+      "The instructions look more complicated than they are.",
+      "설명서가 실제보다 더 복잡해 보여요."
     ],
     [
       "serious",
       "심각한; 진지한",
       "",
-      "She was worried because the problem seemed serious.",
-      "문제가 심각해 보여서 그녀는 걱정했다."
+      "Is the damage serious?",
+      "피해가 심각한가요?"
     ],
     [
       "patient",
@@ -5515,8 +5515,8 @@ window.StudyVocabEN = [
       "rude",
       "무례한",
       "",
-      "It is polite to wait your turn and rude to interrupt.",
-      "차례를 기다리는 것이 예의 바르고 말을 가로막는 것은 무례하다."
+      "Would it be rude to leave early?",
+      "먼저 자리를 뜨면 무례할까?"
     ],
     [
       "friendly",
@@ -5529,22 +5529,22 @@ window.StudyVocabEN = [
       "shy",
       "수줍어하는",
       "",
-      "A friendly classmate helped the shy student feel less lonely.",
-      "다정한 반 친구 덕분에 수줍음이 많은 학생은 외로움을 덜 느꼈다."
+      "I was too shy to ask a question.",
+      "나는 수줍어서 질문을 못 했어."
     ],
     [
       "lonely",
       "외로운",
       "",
-      "A friendly classmate helped the shy student feel less lonely.",
-      "다정한 반 친구 덕분에 수줍음이 많은 학생은 외로움을 덜 느꼈다."
+      "I felt lonely during my first week abroad.",
+      "외국에 나간 첫 주는 외로웠어."
     ],
     [
       "proud",
       "자랑스러워하는",
       "",
-      "He was disappointed with the score but proud of his effort.",
-      "그는 점수에는 실망했지만 자신의 노력을 자랑스럽게 여겼다."
+      "I'm proud of what we made together.",
+      "우리가 함께 만든 게 자랑스러워."
     ],
     [
       "worried",
@@ -5564,22 +5564,22 @@ window.StudyVocabEN = [
       "surprised",
       "놀란",
       "",
-      "I was surprised by the invitation, excited about the trip, and relaxed when I arrived.",
-      "나는 초대를 받고 놀랐고 여행을 앞두고 설렜으며 도착해서는 편안해졌다."
+      "I was surprised to hear my name.",
+      "내 이름이 들려서 깜짝 놀랐어."
     ],
     [
       "excited",
       "신이 난",
       "",
-      "I was surprised by the invitation, excited about the trip, and relaxed when I arrived.",
-      "나는 초대를 받고 놀랐고 여행을 앞두고 설렜으며 도착해서는 편안해졌다."
+      "The kids are excited about the trip.",
+      "아이들은 여행 갈 생각에 신이 났어."
     ],
     [
       "relaxed",
       "느긋한, 편안한",
       "",
-      "I was surprised by the invitation, excited about the trip, and relaxed when I arrived.",
-      "나는 초대를 받고 놀랐고 여행을 앞두고 설렜으며 도착해서는 편안해졌다."
+      "I feel more relaxed after a swim.",
+      "수영을 하고 나면 한결 마음이 편해져."
     ],
     [
       "curious",
@@ -5592,29 +5592,29 @@ window.StudyVocabEN = [
       "creative",
       "창의적인",
       "",
-      "Curious children often ask creative questions.",
-      "호기심 많은 아이들은 종종 창의적인 질문을 한다."
+      "That's a creative way to reuse old clothes.",
+      "헌 옷을 다시 쓰는 방법이 참 창의적이네요."
     ],
     [
       "active",
       "활동적인",
       "",
-      "She is active in the club and independent, but also responsible for younger members.",
-      "그녀는 동아리에서 활발하고 독립적이지만 어린 회원들도 책임지고 돌본다."
+      "Walking the dog keeps my grandfather active.",
+      "할아버지는 개를 산책시키며 활기차게 지내셔."
     ],
     [
       "independent",
       "독립적인",
       "",
-      "She is active in the club and independent, but also responsible for younger members.",
-      "그녀는 동아리에서 활발하고 독립적이지만 어린 회원들도 책임지고 돌본다."
+      "Living alone made me more independent.",
+      "혼자 살면서 더 독립적으로 변했어요."
     ],
     [
       "responsible",
       "책임감 있는; 책임이 있는",
       "",
-      "She is active in the club and independent, but also responsible for younger members.",
-      "그녀는 동아리에서 활발하고 독립적이지만 어린 회원들도 책임지고 돌본다."
+      "I'm responsible for opening the store on Sundays.",
+      "일요일에는 제가 가게 문을 여는 일을 맡아요."
     ],
     [
       "avoid",
@@ -5634,8 +5634,8 @@ window.StudyVocabEN = [
       "accept",
       "받아들이다",
       "",
-      "The rules allow us to accept late applications until Friday.",
-      "규칙상 금요일까지 늦은 지원서를 받을 수 있다."
+      "Do you accept returns without a receipt?",
+      "영수증이 없어도 반품을 받아 주시나요?"
     ],
     [
       "refuse",
@@ -5669,15 +5669,15 @@ window.StudyVocabEN = [
       "encourage",
       "격려하다",
       "",
-      "I recommend this course because the teachers encourage everyone to speak.",
-      "선생님들이 모든 학생의 발언을 격려하므로 이 강좌를 추천한다."
+      "We encourage beginners to ask questions.",
+      "처음 배우는 분들께 질문을 많이 하시라고 권해요."
     ],
     [
       "support",
       "지원하다; 지지",
       "",
-      "The library can provide space and support for the reading group.",
-      "도서관은 독서 모임에 공간과 도움을 제공할 수 있다."
+      "My family gave me the support I needed.",
+      "가족들이 내게 필요한 지원을 해 줬어요."
     ],
     [
       "include",
@@ -5690,8 +5690,8 @@ window.StudyVocabEN = [
       "contain",
       "담고 있다; 포함하다",
       "",
-      "The guide will contain activities that involve the whole family.",
-      "안내서에는 온 가족이 참여하는 활동이 들어갈 것이다."
+      "Does this soup contain milk?",
+      "이 수프에 우유가 들어가나요?"
     ],
     [
       "provide",
@@ -5718,29 +5718,29 @@ window.StudyVocabEN = [
       "expect",
       "예상하다; 기대하다",
       "",
-      "We did not expect to realize so quickly how much help we needed.",
-      "우리가 얼마나 많은 도움이 필요한지 이렇게 빨리 깨닫게 될 줄은 몰랐다."
+      "When can I expect a reply?",
+      "언제쯤 답장을 받을 수 있을까요?"
     ],
     [
       "realize",
       "깨닫다",
       "",
-      "We did not expect to realize so quickly how much help we needed.",
-      "우리가 얼마나 많은 도움이 필요한지 이렇게 빨리 깨닫게 될 줄은 몰랐다."
+      "I didn't realize how late it was.",
+      "이렇게 늦은 줄 몰랐어."
     ],
     [
       "notice",
       "알아차리다; 공지",
       "",
-      "I did not notice her at first, but I could soon recognize her voice.",
-      "처음에는 그녀를 알아차리지 못했지만 곧 목소리로 누군지 알 수 있었다."
+      "Did you notice the new sign?",
+      "새 표지판 봤어?"
     ],
     [
       "recognize",
       "알아보다; 인정하다",
       "",
-      "I did not notice her at first, but I could soon recognize her voice.",
-      "처음에는 그녀를 알아차리지 못했지만 곧 목소리로 누군지 알 수 있었다."
+      "I can recognize him by his laugh.",
+      "나는 웃음소리만 듣고도 그를 알아볼 수 있어."
     ],
     [
       "consider",
@@ -5753,8 +5753,8 @@ window.StudyVocabEN = [
       "compare",
       "비교하다",
       "",
-      "Consider the travel time when you compare the two hotels.",
-      "두 호텔을 비교할 때 이동 시간도 고려하세요."
+      "Let's compare prices before we book.",
+      "예약하기 전에 가격을 비교해 보자."
     ],
     [
       "discuss",
@@ -5767,8 +5767,8 @@ window.StudyVocabEN = [
       "argue",
       "논쟁하다; 주장하다",
       "",
-      "We can discuss different views without starting to argue.",
-      "말다툼을 시작하지 않고도 서로 다른 의견을 논의할 수 있다."
+      "We used to argue about whose turn it was.",
+      "우리는 누구 차례인지를 두고 자주 다투곤 했어."
     ],
     [
       "complain",
@@ -5781,50 +5781,50 @@ window.StudyVocabEN = [
       "apologize",
       "사과하다",
       "",
-      "If customers complain about a delay, apologize and explain the reason.",
-      "손님이 지연에 항의하면 사과하고 이유를 설명하세요."
+      "I want to apologize for the delay.",
+      "늦어진 점을 사과드리고 싶습니다."
     ],
     [
       "forgive",
       "용서하다",
       "",
-      "They decided to forgive the old mistake and celebrate their friendship.",
-      "그들은 오래전 실수를 용서하고 우정을 기념하기로 했다."
+      "Can you forgive me for losing your watch?",
+      "네 시계를 잃어버린 나를 용서해 줄래?"
     ],
     [
       "celebrate",
       "축하하다",
       "",
-      "They decided to forgive the old mistake and celebrate their friendship.",
-      "그들은 오래전 실수를 용서하고 우정을 기념하기로 했다."
+      "How shall we celebrate your birthday?",
+      "네 생일을 어떻게 축하할까?"
     ],
     [
       "organize",
       "정리하다; 조직하다",
       "",
-      "We will organize weekly meetings and continue to develop the project.",
-      "우리는 매주 회의를 마련하고 프로젝트를 계속 발전시킬 것이다."
+      "Let's organize a neighborhood picnic.",
+      "동네 소풍을 기획해 보자."
     ],
     [
       "continue",
       "계속하다",
       "",
-      "We will organize weekly meetings and continue to develop the project.",
-      "우리는 매주 회의를 마련하고 프로젝트를 계속 발전시킬 것이다."
+      "Can we continue this conversation tomorrow?",
+      "이 이야기를 내일 마저 해도 될까요?"
     ],
     [
       "develop",
       "발전하다; 개발하다",
       "",
-      "We will organize weekly meetings and continue to develop the project.",
-      "우리는 매주 회의를 마련하고 프로젝트를 계속 발전시킬 것이다."
+      "How long did it take to develop the app?",
+      "앱을 개발하는 데 얼마나 걸렸나요?"
     ],
     [
       "increase",
       "증가하다; 늘리다",
       "",
-      "Walking can increase your activity level and reduce travel costs.",
-      "걷기는 활동량을 늘리고 교통비를 줄일 수 있다."
+      "The shop plans to increase its staff this summer.",
+      "가게는 올여름에 직원을 늘릴 계획이다."
     ],
     [
       "reduce",
@@ -5837,8 +5837,8 @@ window.StudyVocabEN = [
       "protect",
       "보호하다",
       "",
-      "Protect the table with a cover; you do not need to replace it.",
-      "탁자를 덮개로 보호하세요. 교체할 필요는 없습니다."
+      "We use a cover to protect the table from scratches.",
+      "탁자에 흠집이 나지 않도록 덮개를 써요."
     ],
     [
       "prevent",
@@ -5851,29 +5851,29 @@ window.StudyVocabEN = [
       "replace",
       "대체하다; 교체하다",
       "",
-      "Protect the table with a cover; you do not need to replace it.",
-      "탁자를 덮개로 보호하세요. 교체할 필요는 없습니다."
+      "Could you replace the broken chair?",
+      "망가진 의자를 바꿔 주실래요?"
     ],
     [
       "remove",
       "제거하다",
       "",
-      "Remove unnecessary tasks so the team can manage its time and solve the main problem.",
-      "팀이 시간을 관리하고 핵심 문제를 해결할 수 있도록 불필요한 일을 없애세요."
+      "Please remove your shoes before entering.",
+      "들어가기 전에 신발을 벗어 주세요."
     ],
     [
       "solve",
       "해결하다",
       "",
-      "Remove unnecessary tasks so the team can manage its time and solve the main problem.",
-      "팀이 시간을 관리하고 핵심 문제를 해결할 수 있도록 불필요한 일을 없애세요."
+      "We need to solve this problem by Friday.",
+      "금요일까지 이 문제를 해결해야 해요."
     ],
     [
       "manage",
       "관리하다; 해내다",
       "",
-      "Remove unnecessary tasks so the team can manage its time and solve the main problem.",
-      "팀이 시간을 관리하고 핵심 문제를 해결할 수 있도록 불필요한 일을 없애세요."
+      "How do you manage your time during exams?",
+      "시험 기간에 시간을 어떻게 관리해?"
     ]
   ],
   [
@@ -5895,15 +5895,15 @@ window.StudyVocabEN = [
       "meeting room",
       "회의실",
       "",
-      "The seminar will use the smaller meeting room during the conference.",
-      "세미나는 회의 기간 중 작은 회의실에서 진행된다."
+      "Is the meeting room available at three?",
+      "세 시에 회의실을 쓸 수 있나요?"
     ],
     [
       "conference",
       "학술·업무 회의",
       "",
-      "The seminar will use the smaller meeting room during the conference.",
-      "세미나는 회의 기간 중 작은 회의실에서 진행된다."
+      "Can I register for the conference online?",
+      "학술 대회에 온라인으로 등록할 수 있나요?"
     ],
     [
       "seminar",
@@ -5923,8 +5923,8 @@ window.StudyVocabEN = [
       "presentation",
       "발표",
       "",
-      "The workshop begins with a presentation on workplace safety.",
-      "실습 강좌는 작업장 안전에 관한 발표로 시작한다."
+      "May I have a copy of your presentation?",
+      "발표 자료를 받아 볼 수 있을까요?"
     ],
     [
       "proposal",
@@ -5944,8 +5944,8 @@ window.StudyVocabEN = [
       "estimate",
       "추산; 견적",
       "",
-      "The proposal includes an estimate of the construction costs.",
-      "제안서에는 공사비 추산이 포함되어 있다."
+      "Please send a written estimate for the repairs.",
+      "수리비 견적을 서면으로 보내 주세요."
     ],
     [
       "invoice",
@@ -5958,8 +5958,8 @@ window.StudyVocabEN = [
       "purchase order",
       "구매 주문서",
       "",
-      "Please include the purchase order number when making payment.",
-      "대금을 지급할 때 구매 주문 번호를 기재해 주세요."
+      "We can't ship the goods without a purchase order.",
+      "발주서가 있어야 상품을 발송할 수 있습니다."
     ],
     [
       "payment",
@@ -5986,8 +5986,8 @@ window.StudyVocabEN = [
       "refund",
       "환불; 환불하다",
       "",
-      "The refund will be added to your account balance.",
-      "환불 금액은 계좌 잔액에 더해집니다."
+      "Can I get a refund if the event is canceled?",
+      "행사가 취소되면 환불을 받을 수 있나요?"
     ],
     [
       "reimbursement",
@@ -6000,8 +6000,8 @@ window.StudyVocabEN = [
       "expense",
       "비용, 경비",
       "",
-      "A higher delivery expense reduced our profit but did not cause a loss.",
-      "배송비 증가로 이익은 줄었지만 손실이 나지는 않았다."
+      "Keep a receipt for every business expense.",
+      "업무 경비를 지출할 때마다 영수증을 보관하세요."
     ],
     [
       "budget",
@@ -6021,15 +6021,15 @@ window.StudyVocabEN = [
       "profit",
       "이익",
       "",
-      "A higher delivery expense reduced our profit but did not cause a loss.",
-      "배송비 증가로 이익은 줄었지만 손실이 나지는 않았다."
+      "The store made a small profit in its first year.",
+      "이 매장은 첫해에 소폭의 이익을 냈다."
     ],
     [
       "loss",
       "손실",
       "",
-      "A higher delivery expense reduced our profit but did not cause a loss.",
-      "배송비 증가로 이익은 줄었지만 손실이 나지는 않았다."
+      "We sold the old equipment at a loss.",
+      "우리는 손해를 보고 중고 장비를 팔았다."
     ],
     [
       "fee",
@@ -6049,29 +6049,29 @@ window.StudyVocabEN = [
       "interest rate",
       "이자율",
       "",
-      "Check the interest rate on the loan and the exchange rate before borrowing foreign currency.",
-      "외화를 빌리기 전에 대출 이자율과 환율을 확인하세요."
+      "Will the interest rate change after the first year?",
+      "첫해가 지나면 금리가 바뀌나요?"
     ],
     [
       "exchange rate",
       "환율",
       "",
-      "Check the interest rate on the loan and the exchange rate before borrowing foreign currency.",
-      "외화를 빌리기 전에 대출 이자율과 환율을 확인하세요."
+      "What exchange rate did you use for the invoice?",
+      "청구서에 어떤 환율을 적용하셨나요?"
     ],
     [
       "currency",
       "통화, 화폐",
       "",
-      "Check the interest rate on the loan and the exchange rate before borrowing foreign currency.",
-      "외화를 빌리기 전에 대출 이자율과 환율을 확인하세요."
+      "Can I pay in local currency?",
+      "현지 통화로 결제해도 될까요?"
     ],
     [
       "tax",
       "세금",
       "",
-      "Your salary statement shows the tax deduction for this month.",
-      "급여 명세서에는 이번 달 세금 공제액이 나와 있다."
+      "Does the quoted price include sales tax?",
+      "제시된 가격에 판매세가 포함되어 있나요?"
     ],
     [
       "deduction",
@@ -6084,8 +6084,8 @@ window.StudyVocabEN = [
       "salary",
       "봉급, 급여",
       "",
-      "Your salary statement shows the tax deduction for this month.",
-      "급여 명세서에는 이번 달 세금 공제액이 나와 있다."
+      "Is the starting salary listed in the job posting?",
+      "채용 공고에 초봉이 나와 있나요?"
     ],
     [
       "wage",
@@ -6105,15 +6105,15 @@ window.StudyVocabEN = [
       "bonus",
       "상여금",
       "",
-      "The hourly wage will stay the same, but staff will receive a bonus.",
-      "시급은 그대로지만 직원들은 상여금을 받을 것이다."
+      "The company paid a bonus to the night staff.",
+      "회사는 야간 근무자에게 상여금을 지급했다."
     ],
     [
       "benefit",
       "혜택; 복리 후생",
       "",
-      "Health insurance is an important employee benefit.",
-      "건강 보험은 중요한 직원 복리 후생이다."
+      "Free childcare is our most popular employee benefit.",
+      "직원들에게 가장 인기 있는 복지 혜택은 무료 보육입니다."
     ],
     [
       "insurance",
@@ -6133,8 +6133,8 @@ window.StudyVocabEN = [
       "pension",
       "연금",
       "",
-      "She began receiving a pension after her retirement.",
-      "그녀는 퇴직한 뒤 연금을 받기 시작했다."
+      "He receives a small pension each month.",
+      "그는 매달 소액의 연금을 받는다."
     ],
     [
       "leave of absence",
@@ -6168,8 +6168,8 @@ window.StudyVocabEN = [
       "shift",
       "교대 근무 시간",
       "",
-      "The shift schedule is posted beside the staff entrance.",
-      "교대 근무표가 직원 출입구 옆에 게시되어 있다."
+      "Can you cover my shift on Friday?",
+      "금요일에 제 근무 시간에 대신 일해 주실 수 있나요?"
     ],
     [
       "schedule",
@@ -6196,22 +6196,22 @@ window.StudyVocabEN = [
       "delay",
       "지연; 지연시키다",
       "",
-      "The delay means we must postpone the inspection and reschedule the training.",
-      "지연으로 인해 점검을 미루고 교육 일정을 다시 잡아야 한다."
+      "Heavy snow caused a two-hour delay.",
+      "폭설로 두 시간 지연됐다."
     ],
     [
       "postpone",
       "연기하다",
       "",
-      "The delay means we must postpone the inspection and reschedule the training.",
-      "지연으로 인해 점검을 미루고 교육 일정을 다시 잡아야 한다."
+      "We had to postpone the opening until May.",
+      "개장일을 5월로 미뤄야 했습니다."
     ],
     [
       "reschedule",
       "일정을 변경하다",
       "",
-      "The delay means we must postpone the inspection and reschedule the training.",
-      "지연으로 인해 점검을 미루고 교육 일정을 다시 잡아야 한다."
+      "Could we reschedule the interview for Monday?",
+      "면접을 월요일로 다시 잡을 수 있을까요?"
     ],
     [
       "confirm",
@@ -6259,22 +6259,22 @@ window.StudyVocabEN = [
       "departure",
       "출발",
       "",
-      "Keep your boarding pass until after departure.",
-      "출발 후까지 탑승권을 보관하세요."
+      "Boarding begins forty minutes before departure.",
+      "탑승은 출발 40분 전에 시작됩니다."
     ],
     [
       "arrival",
       "도착",
       "",
-      "After arrival, follow the signs to baggage claim in the main terminal.",
-      "도착 후 표지판을 따라 주 터미널의 수하물 찾는 곳으로 가세요."
+      "Please pay for your room on arrival.",
+      "도착하시면 객실 요금을 결제해 주세요."
     ],
     [
       "terminal",
       "공항·버스의 터미널",
       "",
-      "After arrival, follow the signs to baggage claim in the main terminal.",
-      "도착 후 표지판을 따라 주 터미널의 수하물 찾는 곳으로 가세요."
+      "Which terminal does the flight leave from?",
+      "이 항공편은 어느 터미널에서 출발하나요?"
     ],
     [
       "customs",
@@ -6287,15 +6287,15 @@ window.StudyVocabEN = [
       "baggage claim",
       "수하물 찾는 곳",
       "",
-      "After arrival, follow the signs to baggage claim in the main terminal.",
-      "도착 후 표지판을 따라 주 터미널의 수하물 찾는 곳으로 가세요."
+      "Which way is baggage claim?",
+      "수하물 찾는 곳은 어느 쪽인가요?"
     ],
     [
       "shuttle",
       "정기 왕복 운행 차량",
       "",
-      "You need a parking permit to leave your car beside the shuttle stop.",
-      "셔틀 정류장 옆에 차를 세우려면 주차 허가증이 필요하다."
+      "The hotel shuttle runs every half hour.",
+      "호텔 셔틀버스는 30분 간격으로 운행합니다."
     ],
     [
       "commute",
@@ -6315,8 +6315,8 @@ window.StudyVocabEN = [
       "access card",
       "출입 카드",
       "",
-      "Show your identification to security to obtain an access card.",
-      "출입 카드를 받으려면 경비 담당자에게 신분증을 보여 주세요."
+      "Use your access card to enter the lab.",
+      "출입 카드로 실험실에 들어가세요."
     ],
     [
       "identification",
@@ -6329,8 +6329,8 @@ window.StudyVocabEN = [
       "security",
       "보안; 경비",
       "",
-      "Show your identification to security to obtain an access card.",
-      "출입 카드를 받으려면 경비 담당자에게 신분증을 보여 주세요."
+      "Visitors must check in with security at the front desk.",
+      "방문객은 안내 데스크의 보안 직원에게 방문 등록을 해야 합니다."
     ],
     [
       "maintenance",
@@ -6343,22 +6343,22 @@ window.StudyVocabEN = [
       "renovation",
       "보수 공사; 개조",
       "",
-      "The building will reopen after the renovation passes inspection.",
-      "건물은 보수 공사가 검사를 통과한 뒤 다시 문을 열 것이다."
+      "The pool is closed for renovation until July.",
+      "수영장은 보수 공사로 7월까지 문을 닫습니다."
     ],
     [
       "inspection",
       "점검, 검사",
       "",
-      "The building will reopen after the renovation passes inspection.",
-      "건물은 보수 공사가 검사를 통과한 뒤 다시 문을 열 것이다."
+      "The building passed its final inspection yesterday.",
+      "이 건물은 어제 최종 검사를 통과했다."
     ],
     [
       "installation",
       "설치",
       "",
-      "Read the manual for instructions on installation and safe operation.",
-      "설치와 안전한 작동 방법은 설명서를 읽어 보세요."
+      "Does the price include installation?",
+      "가격에 설치비도 포함되어 있나요?"
     ],
     [
       "operation",
@@ -6371,8 +6371,8 @@ window.StudyVocabEN = [
       "manual",
       "설명서",
       "",
-      "Read the manual for instructions on installation and safe operation.",
-      "설치와 안전한 작동 방법은 설명서를 읽어 보세요."
+      "The manual shows how to replace the filter.",
+      "사용 설명서에 필터 교체 방법이 나와 있습니다."
     ],
     [
       "warranty",
@@ -6385,22 +6385,22 @@ window.StudyVocabEN = [
       "defect",
       "결함",
       "",
-      "A manufacturing defect caused the malfunction, so we will send a replacement.",
-      "제조 결함 때문에 오작동이 발생하여 교체품을 보내 드리겠습니다."
+      "We found a defect in the lid of the sample jar.",
+      "견본으로 받은 병의 뚜껑에서 결함을 발견했습니다."
     ],
     [
       "malfunction",
       "오작동; 고장",
       "",
-      "A manufacturing defect caused the malfunction, so we will send a replacement.",
-      "제조 결함 때문에 오작동이 발생하여 교체품을 보내 드리겠습니다."
+      "A sensor malfunction stopped the production line.",
+      "센서 오작동으로 생산 라인이 멈췄다."
     ],
     [
       "replacement",
       "교체품; 교체",
       "",
-      "A manufacturing defect caused the malfunction, so we will send a replacement.",
-      "제조 결함 때문에 오작동이 발생하여 교체품을 보내 드리겠습니다."
+      "We can send a replacement at no extra charge.",
+      "추가 비용 없이 교환품을 보내 드릴 수 있습니다."
     ],
     [
       "inventory",
@@ -6420,22 +6420,22 @@ window.StudyVocabEN = [
       "warehouse",
       "창고",
       "",
-      "The shipment will leave the warehouse today for delivery tomorrow.",
-      "화물은 오늘 창고를 출발해 내일 배송될 것이다."
+      "Our warehouse has space for another 200 boxes.",
+      "저희 창고에는 상자 200개를 더 보관할 공간이 있습니다."
     ],
     [
       "shipment",
       "배송 물품; 선적",
       "",
-      "The shipment will leave the warehouse today for delivery tomorrow.",
-      "화물은 오늘 창고를 출발해 내일 배송될 것이다."
+      "Your shipment arrived at the warehouse this afternoon.",
+      "고객님의 화물이 오늘 오후에 창고에 도착했습니다."
     ],
     [
       "delivery",
       "배송; 납품",
       "",
-      "The shipment will leave the warehouse today for delivery tomorrow.",
-      "화물은 오늘 창고를 출발해 내일 배송될 것이다."
+      "Do you offer same-day delivery?",
+      "당일 배송도 해 주시나요?"
     ],
     [
       "dispatch",
@@ -6448,50 +6448,50 @@ window.StudyVocabEN = [
       "tracking number",
       "배송 조회 번호",
       "",
-      "We will dispatch your order today and email the tracking number.",
-      "오늘 주문 상품을 발송하고 배송 조회 번호를 이메일로 보내 드리겠습니다."
+      "Use the tracking number to check your order status.",
+      "운송장 번호로 주문 상태를 확인하세요."
     ],
     [
       "supplier",
       "공급업체",
       "",
-      "The manufacturer asked each supplier and vendor to update its contact details.",
-      "제조업체는 각 공급업체와 판매업체에 연락처를 갱신해 달라고 요청했다."
+      "We've found a local supplier for the coffee beans.",
+      "커피 원두를 공급할 지역 업체를 찾았습니다."
     ],
     [
       "vendor",
       "판매업체",
       "",
-      "The manufacturer asked each supplier and vendor to update its contact details.",
-      "제조업체는 각 공급업체와 판매업체에 연락처를 갱신해 달라고 요청했다."
+      "Please select a vendor from the approved list.",
+      "승인된 목록에서 판매 업체를 선택해 주세요."
     ],
     [
       "manufacturer",
       "제조업체",
       "",
-      "The manufacturer asked each supplier and vendor to update its contact details.",
-      "제조업체는 각 공급업체와 판매업체에 연락처를 갱신해 달라고 요청했다."
+      "The manufacturer has recalled two models.",
+      "제조사가 두 모델을 회수하고 있습니다."
     ],
     [
       "retailer",
       "소매업체",
       "",
-      "The retailer buys from a wholesaler that uses a regional distributor.",
-      "소매업체는 지역 유통업체를 이용하는 도매업체에서 상품을 구매한다."
+      "The online retailer accepts returns within thirty days.",
+      "이 온라인 소매업체는 30일 이내에 반품을 받는다."
     ],
     [
       "wholesaler",
       "도매업체",
       "",
-      "The retailer buys from a wholesaler that uses a regional distributor.",
-      "소매업체는 지역 유통업체를 이용하는 도매업체에서 상품을 구매한다."
+      "We buy our flour from a wholesaler in Busan.",
+      "저희는 부산에 있는 도매업체에서 밀가루를 구입합니다."
     ],
     [
       "distributor",
       "유통업체",
       "",
-      "The retailer buys from a wholesaler that uses a regional distributor.",
-      "소매업체는 지역 유통업체를 이용하는 도매업체에서 상품을 구매한다."
+      "The publisher is looking for a distributor in Japan.",
+      "출판사가 일본 내 유통업체를 찾고 있다."
     ],
     [
       "merchandise",
@@ -6504,15 +6504,15 @@ window.StudyVocabEN = [
       "product line",
       "제품군",
       "",
-      "The store moved older merchandise to make room for the new product line.",
-      "매장은 새 제품군을 놓을 공간을 마련하려고 이전 상품들을 옮겼다."
+      "We're adding two colors to the existing product line.",
+      "기존 제품군에 색상 두 가지를 추가합니다."
     ],
     [
       "sample",
       "견본, 샘플",
       "",
-      "The sample arrived without damage because the packaging was strong.",
-      "포장이 튼튼해서 견본은 손상 없이 도착했다."
+      "Could you send us a fabric sample?",
+      "원단 견본을 보내 주시겠어요?"
     ],
     [
       "packaging",
@@ -6525,15 +6525,15 @@ window.StudyVocabEN = [
       "quantity",
       "수량",
       "",
-      "A bulk order offers a lower price when the quantity exceeds five hundred units.",
-      "수량이 500개를 넘는 대량 주문에는 더 낮은 가격이 적용된다."
+      "Enter the quantity you need in the last column.",
+      "마지막 열에 필요한 수량을 입력하세요."
     ],
     [
       "bulk order",
       "대량 주문",
       "",
-      "A bulk order offers a lower price when the quantity exceeds five hundred units.",
-      "수량이 500개를 넘는 대량 주문에는 더 낮은 가격이 적용된다."
+      "Can you offer a discount on a bulk order?",
+      "대량으로 주문하면 할인해 주실 수 있나요?"
     ],
     [
       "out of stock",
@@ -6546,15 +6546,15 @@ window.StudyVocabEN = [
       "in stock",
       "재고가 있는",
       "",
-      "The item is not in stock, but we can place it on back order.",
-      "그 상품은 재고가 없지만 입고 대기 주문으로 접수할 수 있다."
+      "Do you have this model in stock?",
+      "이 모델 재고가 있습니까?"
     ],
     [
       "back order",
       "재고 부족으로 밀린 주문",
       "",
-      "The item is not in stock, but we can place it on back order.",
-      "그 상품은 재고가 없지만 입고 대기 주문으로 접수할 수 있다."
+      "The blue model is on back order until June.",
+      "파란색 모델은 재고가 없어 6월까지 주문만 받습니다."
     ],
     [
       "procurement",
@@ -6595,8 +6595,8 @@ window.StudyVocabEN = [
       "renewal",
       "갱신",
       "",
-      "The lease states the conditions for renewal and early termination.",
-      "임대차 계약서에는 갱신과 조기 해지 조건이 명시되어 있다."
+      "You'll get a reminder a week before renewal.",
+      "갱신 일주일 전에 알림을 받으실 겁니다."
     ],
     [
       "termination",
@@ -6609,22 +6609,22 @@ window.StudyVocabEN = [
       "signature",
       "서명",
       "",
-      "Your supervisor's signature provides authorization after budget approval.",
-      "예산이 승인된 후 상사의 서명으로 집행 권한이 부여된다."
+      "The application is missing your signature.",
+      "신청서에 서명이 빠져 있습니다."
     ],
     [
       "authorization",
       "권한 부여; 승인",
       "",
-      "Your supervisor's signature provides authorization after budget approval.",
-      "예산이 승인된 후 상사의 서명으로 집행 권한이 부여된다."
+      "Only staff with written authorization can enter.",
+      "서면 허가를 받은 직원만 들어갈 수 있습니다."
     ],
     [
       "approval",
       "승인",
       "",
-      "Your supervisor's signature provides authorization after budget approval.",
-      "예산이 승인된 후 상사의 서명으로 집행 권한이 부여된다."
+      "The lease is awaiting final approval.",
+      "임대차 계약이 최종 승인을 기다리고 있습니다."
     ],
     [
       "compliance",
@@ -6637,36 +6637,36 @@ window.StudyVocabEN = [
       "regulation",
       "규정; 규제",
       "",
-      "The annual review checks compliance with each safety regulation.",
-      "연례 검토에서는 각 안전 규정의 준수 여부를 확인한다."
+      "The new regulation applies to all food vendors.",
+      "새 규정은 모든 식품 판매업체에 적용된다."
     ],
     [
       "policy",
       "방침; 정책",
       "",
-      "The policy sets a requirement, the procedure explains the steps, and the guideline offers practical advice.",
-      "방침은 요건을 정하고 절차는 단계를 설명하며 지침은 실무적인 조언을 제공한다."
+      "What is your cancellation policy?",
+      "예약 취소 방침이 어떻게 되나요?"
     ],
     [
       "procedure",
       "절차",
       "",
-      "The policy sets a requirement, the procedure explains the steps, and the guideline offers practical advice.",
-      "방침은 요건을 정하고 절차는 단계를 설명하며 지침은 실무적인 조언을 제공한다."
+      "The procedure for reporting a lost badge has changed.",
+      "사원증 분실 신고 절차가 바뀌었습니다."
     ],
     [
       "guideline",
       "지침",
       "",
-      "The policy sets a requirement, the procedure explains the steps, and the guideline offers practical advice.",
-      "방침은 요건을 정하고 절차는 단계를 설명하며 지침은 실무적인 조언을 제공한다."
+      "Use the sample budget as a guideline for your estimate.",
+      "견적을 낼 때 예시 예산을 지침으로 삼으세요."
     ],
     [
       "requirement",
       "요건, 필요 조건",
       "",
-      "The policy sets a requirement, the procedure explains the steps, and the guideline offers practical advice.",
-      "방침은 요건을 정하고 절차는 단계를 설명하며 지침은 실무적인 조언을 제공한다."
+      "Is a driving license a requirement for the job?",
+      "이 일은 운전면허가 필수인가요?"
     ],
     [
       "confidential",
@@ -6700,29 +6700,29 @@ window.StudyVocabEN = [
       "qualified",
       "자격을 갖춘",
       "",
-      "The extra course is optional for staff who are already qualified.",
-      "이미 자격을 갖춘 직원에게 추가 강좌는 선택 사항이다."
+      "Which candidates are qualified to teach this course?",
+      "지원자 중 이 과정을 가르칠 자격을 갖춘 사람은 누구인가요?"
     ],
     [
       "applicant",
       "지원자",
       "",
-      "During recruitment, each applicant is assessed before becoming a final candidate.",
-      "채용 과정에서 각 지원자는 평가를 거친 뒤 최종 후보자가 된다."
+      "Each applicant must send two writing samples.",
+      "지원자는 저마다 글 두 편을 제출해야 합니다."
     ],
     [
       "candidate",
       "후보자; 지원자",
       "",
-      "During recruitment, each applicant is assessed before becoming a final candidate.",
-      "채용 과정에서 각 지원자는 평가를 거친 뒤 최종 후보자가 된다."
+      "The final candidate will meet the director this afternoon.",
+      "최종 후보자는 오늘 오후에 이사와 만날 예정이다."
     ],
     [
       "recruitment",
       "채용",
       "",
-      "During recruitment, each applicant is assessed before becoming a final candidate.",
-      "채용 과정에서 각 지원자는 평가를 거친 뒤 최종 후보자가 된다."
+      "Seasonal recruitment begins in April.",
+      "계절 근로자 채용은 4월에 시작된다."
     ],
     [
       "vacancy",
@@ -6735,8 +6735,8 @@ window.StudyVocabEN = [
       "position",
       "직위; 일자리",
       "",
-      "The vacancy is for a full-time position in customer support.",
-      "그 공석은 고객 지원 부서의 상근직이다."
+      "Is the accounting position still open?",
+      "회계 담당 자리는 아직 채용 중인가요?"
     ],
     [
       "resume",
@@ -6749,8 +6749,8 @@ window.StudyVocabEN = [
       "cover letter",
       "입사 지원 소개서",
       "",
-      "Your cover letter should explain why you want an interview for this role.",
-      "지원 소개서에는 이 직무의 면접을 원하는 이유를 설명해야 한다."
+      "In your cover letter, describe a project you led.",
+      "자기소개서에 본인이 이끈 프로젝트를 소개해 주세요."
     ],
     [
       "reference",
@@ -6763,22 +6763,22 @@ window.StudyVocabEN = [
       "interview",
       "면접; 인터뷰",
       "",
-      "Your cover letter should explain why you want an interview for this role.",
-      "지원 소개서에는 이 직무의 면접을 원하는 이유를 설명해야 한다."
+      "The first interview will take place by phone.",
+      "1차 면접은 전화로 진행됩니다."
     ],
     [
       "orientation",
       "신입 안내 교육",
       "",
-      "New staff attend orientation before starting the three-month probation period.",
-      "신입 직원은 3개월 수습 기간을 시작하기 전에 안내 교육에 참석한다."
+      "New employees meet their mentors during orientation.",
+      "신입 직원들은 입사 교육 때 멘토와 만난다."
     ],
     [
       "probation",
       "수습 기간",
       "",
-      "New staff attend orientation before starting the three-month probation period.",
-      "신입 직원은 3개월 수습 기간을 시작하기 전에 안내 교육에 참석한다."
+      "New hires spend their first three months on probation.",
+      "신입 직원은 처음 석 달 동안 수습으로 일합니다."
     ],
     [
       "promotion",
@@ -6791,8 +6791,8 @@ window.StudyVocabEN = [
       "transfer",
       "전근; 옮기다",
       "",
-      "She requested a transfer rather than submitting her resignation.",
-      "그녀는 사직서를 내는 대신 전근을 신청했다."
+      "I requested a transfer to the Seoul office.",
+      "서울 사무소로 전근을 신청했습니다."
     ],
     [
       "resignation",
@@ -6805,8 +6805,8 @@ window.StudyVocabEN = [
       "supervisor",
       "상사, 감독자",
       "",
-      "My supervisor asked a colleague to help with the new system.",
-      "상사가 동료에게 새 시스템 업무를 도와 달라고 했다."
+      "Please report any damage to your supervisor.",
+      "파손된 곳이 있으면 상사에게 보고해 주세요."
     ],
     [
       "colleague",
@@ -6819,29 +6819,29 @@ window.StudyVocabEN = [
       "employee",
       "직원, 고용인",
       "",
-      "Each employee should tell the employer which department they prefer.",
-      "각 직원은 원하는 부서를 고용주에게 알려야 한다."
+      "Each employee gets a key to the staff entrance.",
+      "모든 직원에게 직원 출입구 열쇠를 한 개씩 줍니다."
     ],
     [
       "employer",
       "고용주",
       "",
-      "Each employee should tell the employer which department they prefer.",
-      "각 직원은 원하는 부서를 고용주에게 알려야 한다."
+      "May we contact your previous employer?",
+      "이전에 근무한 회사에 연락해도 될까요?"
     ],
     [
       "department",
       "부서",
       "",
-      "Each employee should tell the employer which department they prefer.",
-      "각 직원은 원하는 부서를 고용주에게 알려야 한다."
+      "Which department handles overseas orders?",
+      "해외 주문은 어느 부서에서 담당하나요?"
     ],
     [
       "headquarters",
       "본사",
       "",
-      "The subsidiary sends a financial report to headquarters every month.",
-      "자회사는 매달 본사에 재무 보고서를 보낸다."
+      "The airline moved its headquarters to Incheon.",
+      "그 항공사는 본사를 인천으로 이전했다."
     ],
     [
       "branch",
@@ -6861,15 +6861,15 @@ window.StudyVocabEN = [
       "organization",
       "조직; 기관",
       "",
-      "An executive from the organization presented the plan to the board of directors.",
-      "그 조직의 임원이 이사회에 계획을 발표했다."
+      "The organization runs a free legal clinic.",
+      "그 단체는 무료 법률 상담소를 운영한다."
     ],
     [
       "executive",
       "임원",
       "",
-      "An executive from the organization presented the plan to the board of directors.",
-      "그 조직의 임원이 이사회에 계획을 발표했다."
+      "A senior executive will open the conference.",
+      "고위 임원이 개회사를 할 예정이다."
     ],
     [
       "board of directors",
@@ -6882,50 +6882,50 @@ window.StudyVocabEN = [
       "stakeholder",
       "이해관계자",
       "",
-      "The project considers each stakeholder, from the business client to the final consumer.",
-      "그 프로젝트는 기업 고객부터 최종 소비자까지 모든 이해관계자를 고려한다."
+      "Each stakeholder can comment on the draft plan.",
+      "이해관계자는 누구나 계획 초안에 의견을 낼 수 있다."
     ],
     [
       "client",
       "고객; 의뢰인",
       "",
-      "The project considers each stakeholder, from the business client to the final consumer.",
-      "그 프로젝트는 기업 고객부터 최종 소비자까지 모든 이해관계자를 고려한다."
+      "The client approved our design this morning.",
+      "오늘 아침에 의뢰인이 디자인을 승인했습니다."
     ],
     [
       "consumer",
       "소비자",
       "",
-      "The project considers each stakeholder, from the business client to the final consumer.",
-      "그 프로젝트는 기업 고객부터 최종 소비자까지 모든 이해관계자를 고려한다."
+      "The survey tracks changes in consumer spending.",
+      "이 조사는 소비자 지출의 변화를 추적한다."
     ],
     [
       "target market",
       "목표 시장",
       "",
-      "We identified our target market and compared our market share with that of our largest competitor.",
-      "우리는 목표 시장을 정하고 시장 점유율을 최대 경쟁사와 비교했다."
+      "Our target market is families with young children.",
+      "우리 제품의 목표 시장은 어린 자녀가 있는 가정이다."
     ],
     [
       "market share",
       "시장 점유율",
       "",
-      "We identified our target market and compared our market share with that of our largest competitor.",
-      "우리는 목표 시장을 정하고 시장 점유율을 최대 경쟁사와 비교했다."
+      "The company gained market share after cutting prices.",
+      "회사는 가격을 낮춘 뒤 시장 점유율을 높였다."
     ],
     [
       "competitor",
       "경쟁사; 경쟁자",
       "",
-      "We identified our target market and compared our market share with that of our largest competitor.",
-      "우리는 목표 시장을 정하고 시장 점유율을 최대 경쟁사와 비교했다."
+      "Our nearest competitor offers free shipping.",
+      "가장 강력한 경쟁사는 무료 배송을 제공한다."
     ],
     [
       "campaign",
       "홍보·판매 활동",
       "",
-      "The campaign includes an advertisement in the local newspaper.",
-      "홍보 활동에는 지역 신문에 싣는 광고가 포함된다."
+      "The city launched a campaign to reduce food waste.",
+      "시는 음식물 쓰레기 줄이기 캠페인을 시작했다."
     ],
     [
       "advertisement",
@@ -6938,8 +6938,8 @@ window.StudyVocabEN = [
       "brochure",
       "안내 책자",
       "",
-      "The brochure describes our services, and the catalog lists our products.",
-      "안내 책자는 서비스를 설명하고 상품 목록은 제품을 나열한다."
+      "The brochure includes a map of the resort.",
+      "안내 책자에는 리조트 지도가 실려 있습니다."
     ],
     [
       "catalog",
@@ -6952,22 +6952,22 @@ window.StudyVocabEN = [
       "subscription",
       "정기 구독",
       "",
-      "A magazine subscription is included with membership in the loyalty program.",
-      "고객 우대 프로그램 회원 자격에는 잡지 구독이 포함된다."
+      "Your subscription expires at the end of May.",
+      "고객님의 구독은 5월 말에 만료됩니다."
     ],
     [
       "membership",
       "회원 자격",
       "",
-      "A magazine subscription is included with membership in the loyalty program.",
-      "고객 우대 프로그램 회원 자격에는 잡지 구독이 포함된다."
+      "Does membership include access to the pool?",
+      "회원이 되면 수영장도 이용할 수 있나요?"
     ],
     [
       "loyalty",
       "충성도",
       "",
-      "A magazine subscription is included with membership in the loyalty program.",
-      "고객 우대 프로그램 회원 자격에는 잡지 구독이 포함된다."
+      "The survey asked what builds customer loyalty.",
+      "설문에서는 무엇이 고객 충성도를 높이는지 물었다."
     ],
     [
       "feedback",
@@ -6980,15 +6980,15 @@ window.StudyVocabEN = [
       "inquiry",
       "문의",
       "",
-      "We respond to every inquiry and complaint to improve customer satisfaction.",
-      "고객 만족도를 높이기 위해 모든 문의와 불만에 답한다."
+      "Thank you for your inquiry about group rates.",
+      "단체 요금을 문의해 주셔서 감사합니다."
     ],
     [
       "complaint",
       "불만; 항의",
       "",
-      "We respond to every inquiry and complaint to improve customer satisfaction.",
-      "고객 만족도를 높이기 위해 모든 문의와 불만에 답한다."
+      "How can I file a complaint about the service?",
+      "서비스에 대한 불만은 어떻게 접수하나요?"
     ],
     [
       "satisfaction",
@@ -7001,43 +7001,43 @@ window.StudyVocabEN = [
       "negotiation",
       "협상",
       "",
-      "The negotiation led to a partnership that supports long-term collaboration.",
-      "협상은 장기적인 공동 작업을 뒷받침하는 협력 관계로 이어졌다."
+      "The price is open to negotiation.",
+      "가격은 협상할 수 있습니다."
     ],
     [
       "partnership",
       "협력 관계",
       "",
-      "The negotiation led to a partnership that supports long-term collaboration.",
-      "협상은 장기적인 공동 작업을 뒷받침하는 협력 관계로 이어졌다."
+      "The museum announced a partnership with local schools.",
+      "박물관은 지역 학교들과 협력 관계를 맺었다고 발표했다."
     ],
     [
       "collaboration",
       "공동 작업, 협업",
       "",
-      "The negotiation led to a partnership that supports long-term collaboration.",
-      "협상은 장기적인 공동 작업을 뒷받침하는 협력 관계로 이어졌다."
+      "The exhibition is a collaboration between two galleries.",
+      "이 전시는 두 미술관의 공동 작업이다."
     ],
     [
       "commitment",
       "약속; 전념",
       "",
-      "Our commitment to safety makes staff training a priority and a key objective.",
-      "안전에 대한 우리의 약속에 따라 직원 교육은 우선 과제이자 핵심 목표가 된다."
+      "The company has made a commitment to train local workers.",
+      "회사는 지역 근로자를 교육하겠다고 약속했다."
     ],
     [
       "priority",
       "우선순위",
       "",
-      "Our commitment to safety makes staff training a priority and a key objective.",
-      "안전에 대한 우리의 약속에 따라 직원 교육은 우선 과제이자 핵심 목표가 된다."
+      "Repairing the lift is our top priority.",
+      "엘리베이터 수리가 가장 시급한 일입니다."
     ],
     [
       "objective",
       "목표",
       "",
-      "Our commitment to safety makes staff training a priority and a key objective.",
-      "안전에 대한 우리의 약속에 따라 직원 교육은 우선 과제이자 핵심 목표가 된다."
+      "Our main objective is to shorten waiting times.",
+      "우리의 주요 목표는 대기 시간 단축이다."
     ],
     [
       "strategy",
@@ -7050,8 +7050,8 @@ window.StudyVocabEN = [
       "performance",
       "실적; 수행 능력",
       "",
-      "The new strategy will be assessed against last year's performance.",
-      "새 전략은 지난해 실적을 기준으로 평가할 것이다."
+      "We'll review sales performance at the next meeting.",
+      "다음 회의에서 판매 실적을 검토하겠습니다."
     ],
     [
       "productivity",
@@ -7064,15 +7064,15 @@ window.StudyVocabEN = [
       "efficiency",
       "효율성",
       "",
-      "Better tools can improve productivity, while less waste can improve efficiency.",
-      "더 나은 도구는 생산성을, 낭비 감소는 효율성을 높일 수 있다."
+      "The team measured the efficiency of the new machines.",
+      "팀은 새 기계의 효율성을 측정했다."
     ],
     [
       "capacity",
       "수용량; 생산 능력",
       "",
-      "The factory increased its capacity, but actual output remained below the target.",
-      "공장의 생산 능력은 늘었지만 실제 생산량은 목표에 미치지 못했다."
+      "The hall has a seating capacity of 300.",
+      "이 홀은 좌석이 300석입니다."
     ],
     [
       "output",
@@ -7092,29 +7092,29 @@ window.StudyVocabEN = [
       "quarterly",
       "분기별의",
       "",
-      "Monthly reports feed into the quarterly review and the annual summary.",
-      "월간 보고서는 분기별 검토와 연간 요약에 반영된다."
+      "The committee holds a quarterly meeting.",
+      "위원회는 분기마다 회의를 연다."
     ],
     [
       "annual",
       "매년의; 연간의",
       "",
-      "Monthly reports feed into the quarterly review and the annual summary.",
-      "월간 보고서는 분기별 검토와 연간 요약에 반영된다."
+      "The annual fee includes technical support.",
+      "연회비에는 기술 지원 비용이 포함됩니다."
     ],
     [
       "monthly",
       "매달의; 월간의",
       "",
-      "Monthly reports feed into the quarterly review and the annual summary.",
-      "월간 보고서는 분기별 검토와 연간 요약에 반영된다."
+      "Please send the monthly report by noon.",
+      "정오까지 월간 보고서를 보내 주세요."
     ],
     [
       "temporary",
       "임시의",
       "",
-      "The temporary office will close when the permanent site opens.",
-      "임시 사무실은 정식 사무실이 문을 열면 폐쇄된다."
+      "Use the temporary entrance on the east side.",
+      "동쪽 임시 출입구를 이용해 주세요."
     ],
     [
       "permanent",
@@ -7127,8 +7127,8 @@ window.StudyVocabEN = [
       "flexible",
       "유연한",
       "",
-      "We need a flexible schedule and a reliable delivery service.",
-      "우리는 유연한 일정과 믿을 만한 배송 서비스가 필요하다."
+      "The start date is flexible.",
+      "시작일은 조정할 수 있습니다."
     ],
     [
       "reliable",
@@ -7141,22 +7141,22 @@ window.StudyVocabEN = [
       "competitive",
       "경쟁력 있는",
       "",
-      "A competitive price must also be cost-effective for customers and profitable for the business.",
-      "경쟁력 있는 가격은 고객에게 비용 대비 효과적이고 기업에는 수익성이 있어야 한다."
+      "Our rates are competitive even during peak season.",
+      "성수기에도 저희 요금은 경쟁력이 있습니다."
     ],
     [
       "cost-effective",
       "비용 대비 효과적인",
       "",
-      "A competitive price must also be cost-effective for customers and profitable for the business.",
-      "경쟁력 있는 가격은 고객에게 비용 대비 효과적이고 기업에는 수익성이 있어야 한다."
+      "Is rail the most cost-effective way to ship these goods?",
+      "이 상품을 운송할 때 철도가 비용 대비 효율이 가장 좋은가요?"
     ],
     [
       "profitable",
       "수익성 있는",
       "",
-      "A competitive price must also be cost-effective for customers and profitable for the business.",
-      "경쟁력 있는 가격은 고객에게 비용 대비 효과적이고 기업에는 수익성이 있어야 한다."
+      "The new branch became profitable in its second year.",
+      "새 지점은 2년 차에 흑자로 돌아섰다."
     ],
     [
       "prompt",
@@ -7197,22 +7197,22 @@ window.StudyVocabEN = [
       "submit",
       "제출하다",
       "",
-      "If you submit the application online, attach your resume; if you post it, enclose a copy.",
-      "온라인으로 지원서를 제출하면 이력서를 첨부하고 우편으로 보내면 사본을 동봉하세요."
+      "Please submit your travel expenses by Friday.",
+      "금요일까지 출장 경비 내역을 제출해 주세요."
     ],
     [
       "attach",
       "첨부하다",
       "",
-      "If you submit the application online, attach your resume; if you post it, enclose a copy.",
-      "온라인으로 지원서를 제출하면 이력서를 첨부하고 우편으로 보내면 사본을 동봉하세요."
+      "Remember to attach a copy of your receipt.",
+      "영수증 사본을 꼭 첨부하세요."
     ],
     [
       "enclose",
       "동봉하다",
       "",
-      "If you submit the application online, attach your resume; if you post it, enclose a copy.",
-      "온라인으로 지원서를 제출하면 이력서를 첨부하고 우편으로 보내면 사본을 동봉하세요."
+      "Please enclose a stamped envelope with your application.",
+      "신청서와 함께 우표를 붙인 봉투를 동봉해 주세요."
     ],
     [
       "forward",
@@ -7239,8 +7239,8 @@ window.StudyVocabEN = [
       "approve",
       "승인하다",
       "",
-      "The director will approve the plan and authorize the payment.",
-      "이사는 계획을 승인하고 대금 지급 권한을 부여할 것이다."
+      "Who can approve a change to the schedule?",
+      "일정 변경은 누가 승인할 수 있나요?"
     ],
     [
       "authorize",
@@ -7288,8 +7288,8 @@ window.StudyVocabEN = [
       "monitor",
       "관찰·점검하다",
       "",
-      "We coordinate deliveries from this office and monitor their progress online.",
-      "우리는 이 사무실에서 배송을 조율하고 온라인으로 진행 상황을 점검한다."
+      "We monitor the temperature throughout the shipment.",
+      "운송하는 내내 온도를 확인합니다."
     ],
     [
       "evaluate",
@@ -7309,8 +7309,8 @@ window.StudyVocabEN = [
       "retain",
       "유지하다; 보유하다",
       "",
-      "Revise the delivery dates but retain the original payment terms.",
-      "납품일은 수정하되 기존 대금 지급 조건은 유지하세요."
+      "Please retain this receipt for your records.",
+      "이 영수증은 증빙용으로 보관해 주세요."
     ],
     [
       "reimburse",
@@ -7337,29 +7337,29 @@ window.StudyVocabEN = [
       "attend",
       "참석하다",
       "",
-      "We will appoint a representative to attend the meeting.",
-      "회의에 참석할 대표자를 임명할 것이다."
+      "How many people will attend the workshop?",
+      "워크숍에 몇 명이 참석하나요?"
     ],
     [
       "participate",
       "참여하다",
       "",
-      "Two teams will participate in the exercise, which a trainer will conduct and facilitate.",
-      "두 팀이 훈련에 참여하며 강사가 이를 실시하고 진행을 도울 것이다."
+      "All staff are invited to participate in the survey.",
+      "전 직원에게 설문 참여를 요청드립니다."
     ],
     [
       "conduct",
       "실시하다; 수행하다",
       "",
-      "Two teams will participate in the exercise, which a trainer will conduct and facilitate.",
-      "두 팀이 훈련에 참여하며 강사가 이를 실시하고 진행을 도울 것이다."
+      "An outside firm will conduct the audit.",
+      "외부 업체가 감사를 실시할 예정이다."
     ],
     [
       "facilitate",
       "용이하게 하다; 진행을 돕다",
       "",
-      "Two teams will participate in the exercise, which a trainer will conduct and facilitate.",
-      "두 팀이 훈련에 참여하며 강사가 이를 실시하고 진행을 도울 것이다."
+      "A bilingual moderator will facilitate the discussion.",
+      "두 언어를 구사하는 사회자가 토론 진행을 돕습니다."
     ],
     [
       "resolve",
@@ -7372,8 +7372,8 @@ window.StudyVocabEN = [
       "compensate",
       "보상하다",
       "",
-      "We hope to resolve the issue and compensate you for the damaged goods.",
-      "문제를 해결하고 손상된 물품에 대해 보상해 드리고자 합니다."
+      "We will compensate you for the damaged luggage.",
+      "파손된 수하물에 대해 보상해 드리겠습니다."
     ],
     [
       "comply with",
@@ -7386,8 +7386,8 @@ window.StudyVocabEN = [
       "be responsible for",
       "~을 책임지다",
       "",
-      "You will be responsible for signing on behalf of the department.",
-      "귀하는 부서를 대신하여 서명하는 일을 맡게 됩니다."
+      "You'll be responsible for updating the website.",
+      "웹사이트 업데이트를 담당하시게 됩니다."
     ],
     [
       "on behalf of",
@@ -7407,8 +7407,8 @@ window.StudyVocabEN = [
       "as of",
       "~부로; ~현재",
       "",
-      "With regard to the new policy, the revised fee applies as of January first.",
-      "새 방침과 관련하여 수정된 요금은 1월 1일부로 적용된다."
+      "As of Monday, the store will close at eight.",
+      "월요일부터 매장은 여덟 시에 문을 닫습니다."
     ],
     [
       "subject to",
@@ -7423,22 +7423,22 @@ window.StudyVocabEN = [
       "analysis",
       "분석",
       "",
-      "The analysis uses a different approach to compare changes across regions.",
-      "그 분석은 지역별 변화를 비교하기 위해 다른 접근법을 사용한다."
+      "Our analysis revealed a sharp drop in winter ticket sales.",
+      "분석 결과 겨울철 승차권 판매량이 급감했다."
     ],
     [
       "approach",
       "접근법",
       "",
-      "The analysis uses a different approach to compare changes across regions.",
-      "그 분석은 지역별 변화를 비교하기 위해 다른 접근법을 사용한다."
+      "She took a different approach to the same problem.",
+      "그녀는 같은 문제에 다른 방식으로 접근했다."
     ],
     [
       "argument",
       "논증; 주장",
       "",
-      "The argument depends on a clear definition of the concept of fairness.",
-      "그 논증은 공정성이라는 개념에 대한 명확한 정의에 달려 있다."
+      "Which piece of evidence best supports the author's argument?",
+      "저자의 주장을 가장 잘 뒷받침하는 근거는 무엇인가?"
     ],
     [
       "assumption",
@@ -7451,8 +7451,8 @@ window.StudyVocabEN = [
       "concept",
       "개념",
       "",
-      "The argument depends on a clear definition of the concept of fairness.",
-      "그 논증은 공정성이라는 개념에 대한 명확한 정의에 달려 있다."
+      "The teacher used a family tree to explain the concept of inheritance.",
+      "교사는 유전의 개념을 설명하기 위해 가계도를 활용했다."
     ],
     [
       "context",
@@ -7465,8 +7465,8 @@ window.StudyVocabEN = [
       "definition",
       "정의",
       "",
-      "The argument depends on a clear definition of the concept of fairness.",
-      "그 논증은 공정성이라는 개념에 대한 명확한 정의에 달려 있다."
+      "The study uses a broad definition of unpaid work.",
+      "이 연구는 무급 노동을 폭넓게 정의한다."
     ],
     [
       "evidence",
@@ -7479,8 +7479,8 @@ window.StudyVocabEN = [
       "factor",
       "요인",
       "",
-      "Cost is one factor, but the policy also has an important social implication.",
-      "비용도 하나의 요인이지만 그 정책에는 중요한 사회적 함의도 있다."
+      "Distance was a major factor in the students' choice of school.",
+      "학생들이 학교를 선택할 때 거리가 큰 요인으로 작용했다."
     ],
     [
       "framework",
@@ -7507,43 +7507,43 @@ window.StudyVocabEN = [
       "interpretation",
       "해석",
       "",
-      "The historical context is essential to the interpretation of the speech.",
-      "연설을 해석하려면 당시의 역사적 맥락이 반드시 필요하다."
+      "That interpretation depends on how we translate one verb.",
+      "그 해석은 동사 하나를 어떻게 옮기느냐에 달려 있다."
     ],
     [
       "method",
       "방법",
       "",
-      "The method follows a simple principle: keep the collection process the same for every group.",
-      "그 방법은 모든 집단에서 수집 과정을 같게 유지한다는 간단한 원칙을 따른다."
+      "We tested a new method for counting birds at night.",
+      "우리는 밤에 새의 수를 세는 새로운 방법을 시험했다."
     ],
     [
       "methodology",
       "연구 방법론",
       "",
-      "The paper describes its methodology in enough detail for other researchers to follow.",
-      "그 논문은 다른 연구자들이 따를 수 있도록 연구 방법 체계를 충분히 자세히 설명한다."
+      "The review exposed flaws in the survey's methodology.",
+      "검토 과정에서 설문 조사 방법의 허점이 드러났다."
     ],
     [
       "principle",
       "원칙; 원리",
       "",
-      "The method follows a simple principle: keep the collection process the same for every group.",
-      "그 방법은 모든 집단에서 수집 과정을 같게 유지한다는 간단한 원칙을 따른다."
+      "The voting system follows the principle of equal representation.",
+      "이 투표 제도는 동등한 대표권이라는 원칙을 따른다."
     ],
     [
       "process",
       "과정",
       "",
-      "The method follows a simple principle: keep the collection process the same for every group.",
-      "그 방법은 모든 집단에서 수집 과정을 같게 유지한다는 간단한 원칙을 따른다."
+      "The diagram shows each step in the recycling process.",
+      "도표는 재활용 과정의 각 단계를 보여 준다."
     ],
     [
       "research",
       "연구",
       "",
-      "Further research is needed before the theory can explain these unusual cases.",
-      "그 이론으로 이례적인 사례들을 설명하려면 추가 연구가 필요하다."
+      "Her research focuses on how children learn to read.",
+      "그녀의 연구는 아이들이 읽기를 배우는 과정에 초점을 둔다."
     ],
     [
       "theory",
@@ -7584,15 +7584,15 @@ window.StudyVocabEN = [
       "experiment",
       "실험",
       "",
-      "An unexpected observation led the team to design a second experiment.",
-      "예상치 못한 관찰 결과 때문에 연구팀은 두 번째 실험을 설계했다."
+      "We repeated the experiment at a lower temperature.",
+      "우리는 온도를 낮춰 실험을 반복했다."
     ],
     [
       "survey",
       "설문 조사",
       "",
-      "Each participant in the survey completed a questionnaire about travel habits.",
-      "설문 조사 참여자는 각자 이동 습관에 관한 설문지를 작성했다."
+      "The city ran a survey of commuting habits.",
+      "시는 통근 습관에 관한 설문 조사를 실시했다."
     ],
     [
       "questionnaire",
@@ -7612,15 +7612,15 @@ window.StudyVocabEN = [
       "participant",
       "참여자",
       "",
-      "Each participant in the survey completed a questionnaire about travel habits.",
-      "설문 조사 참여자는 각자 이동 습관에 관한 설문지를 작성했다."
+      "Each participant heard the same brief recording.",
+      "참가자는 모두 같은 짧은 녹음을 들었다."
     ],
     [
       "sample size",
       "표본 크기",
       "",
-      "The report states the sample size and explains how the population sample was selected.",
-      "보고서는 표본 크기를 밝히고 모집단에서 표본을 뽑은 방법을 설명한다."
+      "Doubling the sample size increased the cost of the survey.",
+      "표본 크기를 두 배로 늘리자 조사 비용이 올랐다."
     ],
     [
       "population sample",
@@ -7647,8 +7647,8 @@ window.StudyVocabEN = [
       "measurement",
       "측정",
       "",
-      "This measurement is used as an indicator of soil quality.",
-      "이 측정값은 토양의 질을 나타내는 지표로 쓰인다."
+      "A second measurement confirmed the depth of the lake.",
+      "두 번째 측정으로 호수의 깊이를 확인했다."
     ],
     [
       "indicator",
@@ -7661,29 +7661,29 @@ window.StudyVocabEN = [
       "criterion",
       "판단 기준",
       "",
-      "Each criterion was checked against the same published standard.",
-      "각 판단 기준은 동일한 공표 기준에 비추어 점검되었다."
+      "Cost was the only criterion for selecting a site.",
+      "부지 선정의 유일한 기준은 비용이었다."
     ],
     [
       "standard",
       "표준; 기준",
       "",
-      "Each criterion was checked against the same published standard.",
-      "각 판단 기준은 동일한 공표 기준에 비추어 점검되었다."
+      "The new instruments must meet the same accuracy standard.",
+      "새 측정 기기도 동일한 정확도 기준을 충족해야 한다."
     ],
     [
       "scale",
       "척도; 규모",
       "",
-      "The scale has a range from zero to ten.",
-      "그 척도의 범위는 0부터 10까지다."
+      "Rate the sound on a scale of one to five.",
+      "소리의 크기를 1점부터 5점까지의 척도로 평가해 주세요."
     ],
     [
       "range",
       "범위",
       "",
-      "The scale has a range from zero to ten.",
-      "그 척도의 범위는 0부터 10까지다."
+      "The sensors work across a wide range of temperatures.",
+      "이 센서는 폭넓은 온도 범위에서 작동한다."
     ],
     [
       "distribution",
@@ -7696,29 +7696,29 @@ window.StudyVocabEN = [
       "frequency",
       "빈도",
       "",
-      "The table shows the frequency distribution of responses across age groups.",
-      "표에는 연령 집단별 응답의 빈도 분포가 나와 있다."
+      "The frequency of bus services varies by neighborhood.",
+      "버스 운행 빈도는 동네마다 다르다."
     ],
     [
       "proportion",
       "비율",
       "",
-      "Report the proportion as a fraction, the ratio as a comparison, and the percentage out of one hundred.",
-      "비율은 분수로, 두 양의 비는 비교 형태로, 백분율은 100을 기준으로 제시하세요."
+      "A growing proportion of students live off campus.",
+      "학교 밖에서 사는 학생의 비율이 늘고 있다."
     ],
     [
       "ratio",
       "두 양 사이의 비",
       "",
-      "Report the proportion as a fraction, the ratio as a comparison, and the percentage out of one hundred.",
-      "비율은 분수로, 두 양의 비는 비교 형태로, 백분율은 100을 기준으로 제시하세요."
+      "The ratio of students to teachers is twelve to one.",
+      "학생 수와 교사 수의 비는 12대 1이다."
     ],
     [
       "percentage",
       "백분율",
       "",
-      "Report the proportion as a fraction, the ratio as a comparison, and the percentage out of one hundred.",
-      "비율은 분수로, 두 양의 비는 비교 형태로, 백분율은 100을 기준으로 제시하세요."
+      "What percentage of visitors arrived by train?",
+      "방문객 중 기차로 온 사람은 몇 퍼센트인가?"
     ],
     [
       "average",
@@ -7738,8 +7738,8 @@ window.StudyVocabEN = [
       "trend",
       "추세",
       "",
-      "The short-term pattern does not necessarily reflect a long-term trend.",
-      "단기적인 양상이 반드시 장기적인 추세를 반영하는 것은 아니다."
+      "One warm month does not establish a trend.",
+      "한 달간 날씨가 따뜻했다고 해서 추세가 확인되는 것은 아니다."
     ],
     [
       "pattern",
@@ -7752,8 +7752,8 @@ window.StudyVocabEN = [
       "variation",
       "변동; 차이",
       "",
-      "The average hides considerable variation between individual households.",
-      "평균은 개별 가구 사이의 상당한 차이를 가린다."
+      "The data show seasonal variation in water use.",
+      "자료를 보면 물 사용량이 계절에 따라 달라진다."
     ],
     [
       "correlation",
@@ -7773,8 +7773,8 @@ window.StudyVocabEN = [
       "association",
       "연관성",
       "",
-      "An association between screen time and sleep does not by itself prove causation.",
-      "화면 이용 시간과 수면의 연관성만으로 인과관계가 증명되지는 않는다."
+      "The study found an association between distance and school attendance.",
+      "연구에서 거리와 등교율 사이의 관련성이 나타났다."
     ],
     [
       "relationship between",
@@ -7794,15 +7794,15 @@ window.StudyVocabEN = [
       "uncertainty",
       "불확실성",
       "",
-      "The model assigns a probability to each outcome rather than removing uncertainty.",
-      "그 모형은 불확실성을 없애기보다 각 결과에 확률을 부여한다."
+      "The shaded area shows the uncertainty in the forecast.",
+      "음영으로 표시한 부분은 예측의 불확실성을 나타낸다."
     ],
     [
       "error",
       "오류; 오차",
       "",
-      "The team checked for measurement error to assess the accuracy of the readings.",
-      "연구팀은 측정값의 정확성을 평가하기 위해 측정 오차를 점검했다."
+      "A typing error changed the total by a factor of ten.",
+      "입력 오류로 합계가 열 배 차이 났다."
     ],
     [
       "accuracy",
@@ -7857,8 +7857,8 @@ window.StudyVocabEN = [
       "scope",
       "범위",
       "",
-      "The budget constraint reduced the scope of the survey.",
-      "예산 제약 때문에 설문 조사의 범위가 줄었다."
+      "The scope of the report is limited to coastal cities.",
+      "이 보고서의 범위는 해안 도시로 한정된다."
     ],
     [
       "outcome",
@@ -7878,15 +7878,15 @@ window.StudyVocabEN = [
       "conclusion",
       "결론",
       "",
-      "This finding supports the conclusion, but it does not settle every question.",
-      "이 연구 결과는 결론을 뒷받침하지만 모든 의문을 해결하지는 않는다."
+      "What conclusion can we draw from the second graph?",
+      "두 번째 그래프에서 어떤 결론을 끌어낼 수 있을까?"
     ],
     [
       "summary",
       "요약",
       "",
-      "The introduction gives a summary of the problem before the literature review begins.",
-      "서론은 선행 연구 검토에 앞서 문제를 요약해서 제시한다."
+      "The report opens with a one-page summary.",
+      "보고서는 한 쪽짜리 요약으로 시작한다."
     ],
     [
       "abstract",
@@ -7899,15 +7899,15 @@ window.StudyVocabEN = [
       "introduction",
       "서론; 소개",
       "",
-      "The introduction gives a summary of the problem before the literature review begins.",
-      "서론은 선행 연구 검토에 앞서 문제를 요약해서 제시한다."
+      "In the introduction, the author explains why the dates matter.",
+      "저자는 서론에서 날짜가 중요한 이유를 설명한다."
     ],
     [
       "literature review",
       "선행 연구 검토",
       "",
-      "The introduction gives a summary of the problem before the literature review begins.",
-      "서론은 선행 연구 검토에 앞서 문제를 요약해서 제시한다."
+      "The literature review identifies a gap in earlier work on rural schools.",
+      "선행 연구 검토에서 농촌 학교에 관한 기존 연구의 공백을 짚었다."
     ],
     [
       "citation",
@@ -7934,8 +7934,8 @@ window.StudyVocabEN = [
       "appendix",
       "부록",
       "",
-      "The bibliography lists the sources, while the appendix contains the questionnaire.",
-      "참고 문헌 목록에는 출처가 나열되어 있고 부록에는 설문지가 들어 있다."
+      "The complete list of questions appears in the appendix.",
+      "전체 질문 목록은 부록에 실려 있다."
     ],
     [
       "peer review",
@@ -7955,15 +7955,15 @@ window.StudyVocabEN = [
       "journal",
       "학술지",
       "",
-      "The journal accepted the article for publication after several revisions.",
-      "학술지는 여러 차례 수정한 뒤 그 논문의 게재를 승인했다."
+      "The journal publishes a special issue each spring.",
+      "이 학술지는 봄마다 특별호를 낸다."
     ],
     [
       "thesis",
       "학위 논문; 중심 주장",
       "",
-      "Her master's thesis examined one village, while her doctoral dissertation compared several regions.",
-      "그녀의 석사 논문은 마을 한 곳을 살폈고 박사 논문은 여러 지역을 비교했다."
+      "He defended his master's thesis in May.",
+      "그는 5월에 석사 학위 논문 심사를 받았다."
     ],
     [
       "dissertation",
@@ -7983,29 +7983,29 @@ window.StudyVocabEN = [
       "fieldwork",
       "현장 조사",
       "",
-      "In this discipline, fieldwork often complements analysis of written records.",
-      "이 학문 분야에서는 현장 조사가 문헌 기록의 분석을 보완하는 경우가 많다."
+      "The researchers spent a summer doing fieldwork on the island.",
+      "연구진은 한여름을 섬에서 현장 조사를 하며 보냈다."
     ],
     [
       "laboratory",
       "실험실",
       "",
-      "The team used a document from the archive to guide tests in the laboratory.",
-      "연구팀은 기록 보관소의 문서를 바탕으로 실험실 검사를 진행했다."
+      "Soil samples were sent to a laboratory for analysis.",
+      "토양 표본을 분석하기 위해 실험실로 보냈다."
     ],
     [
       "archive",
       "기록 보관소; 기록 자료",
       "",
-      "The team used a document from the archive to guide tests in the laboratory.",
-      "연구팀은 기록 보관소의 문서를 바탕으로 실험실 검사를 진행했다."
+      "The town archive holds letters from the first settlers.",
+      "마을 기록 보관소에는 초기 정착민들의 편지가 남아 있다."
     ],
     [
       "document",
       "문서; 기록하다",
       "",
-      "The team used a document from the archive to guide tests in the laboratory.",
-      "연구팀은 기록 보관소의 문서를 바탕으로 실험실 검사를 진행했다."
+      "What does this document tell us about trade at the time?",
+      "이 문서에서 당시의 무역에 관해 무엇을 알 수 있는가?"
     ],
     [
       "historical",
@@ -8018,15 +8018,15 @@ window.StudyVocabEN = [
       "contemporary",
       "동시대의; 현대의",
       "",
-      "The article compares historical accounts with contemporary news coverage.",
-      "그 글은 역사적 기록과 오늘날의 뉴스 보도를 비교한다."
+      "The final lecture explores contemporary Korean fiction.",
+      "마지막 강의에서는 한국 현대 소설을 다룬다."
     ],
     [
       "chronological",
       "시간순의",
       "",
-      "The secondary sources are arranged in chronological order by publication date.",
-      "이차 자료는 출판일에 따라 시간순으로 정리되어 있다."
+      "The letters are displayed in chronological order.",
+      "편지는 시간순으로 전시돼 있다."
     ],
     [
       "primary",
@@ -8053,8 +8053,8 @@ window.StudyVocabEN = [
       "quantitative",
       "양적인; 정량적인",
       "",
-      "The quantitative results were compared with predictions from the theoretical model.",
-      "정량적 결과를 이론 모형의 예측과 비교했다."
+      "The report adds quantitative evidence to the interview findings.",
+      "보고서는 면담 결과에 정량적 근거를 더한다."
     ],
     [
       "empirical",
@@ -8074,8 +8074,8 @@ window.StudyVocabEN = [
       "experimental",
       "실험의",
       "",
-      "The experimental design was reviewed before the statistical analysis began.",
-      "통계 분석을 시작하기 전에 실험 설계를 검토했다."
+      "The experimental setup kept the light level constant.",
+      "실험 장치는 빛의 세기를 일정하게 유지했다."
     ],
     [
       "statistical",
@@ -8095,15 +8095,15 @@ window.StudyVocabEN = [
       "consistent",
       "일관된",
       "",
-      "A systematic review requires a consistent method of selecting studies.",
-      "체계적 문헌 고찰에는 연구를 선정하는 일관된 방법이 필요하다."
+      "The results were consistent across all three sites.",
+      "세 곳 모두에서 결과가 일관되게 나타났다."
     ],
     [
       "relevant",
       "관련 있는",
       "",
-      "Include only information that is relevant to the specific question being asked.",
-      "다루는 구체적인 질문과 관련 있는 정보만 포함하세요."
+      "Which details are relevant to the argument?",
+      "어떤 세부 내용이 이 주장과 관련이 있는가?"
     ],
     [
       "significant",
@@ -8116,8 +8116,8 @@ window.StudyVocabEN = [
       "substantial",
       "상당한",
       "",
-      "A substantial increase in visits supports the general claim that longer hours improve access.",
-      "방문 횟수의 상당한 증가는 운영 시간 연장이 접근성을 높인다는 일반적 주장을 뒷받침한다."
+      "The second route offers a substantial saving in fuel.",
+      "두 번째 경로를 택하면 연료를 상당히 절약할 수 있다."
     ],
     [
       "specific",
@@ -8137,22 +8137,22 @@ window.StudyVocabEN = [
       "explicit",
       "명시적인",
       "",
-      "The paper makes its underlying assumption explicit rather than leaving it implicit.",
-      "그 논문은 근저의 가정을 암묵적으로 두지 않고 명시한다."
+      "The report makes no explicit recommendation on funding.",
+      "보고서에는 자금 지원에 관해 명시적인 권고가 없다."
     ],
     [
       "implicit",
       "암시된; 내포된",
       "",
-      "The paper makes its underlying assumption explicit rather than leaving it implicit.",
-      "그 논문은 근저의 가정을 암묵적으로 두지 않고 명시한다."
+      "An implicit promise of anonymity shaped the interviews.",
+      "익명을 보장한다는 암묵적인 약속이 면담에 영향을 미쳤다."
     ],
     [
       "underlying",
       "근저에 있는",
       "",
-      "The paper makes its underlying assumption explicit rather than leaving it implicit.",
-      "그 논문은 근저의 가정을 암묵적으로 두지 않고 명시한다."
+      "The two explanations share an underlying assumption.",
+      "두 설명의 밑바탕에는 공통된 가정이 있다."
     ],
     [
       "complex",
@@ -8165,15 +8165,15 @@ window.StudyVocabEN = [
       "diverse",
       "다양한",
       "",
-      "The complex pattern reflects the diverse needs of different communities.",
-      "그 복잡한 양상은 여러 지역 사회의 다양한 필요를 반영한다."
+      "The coastal region is home to diverse plant species.",
+      "이 해안 지역에는 다양한 식물 종이 서식한다."
     ],
     [
       "distinct",
       "뚜렷이 다른",
       "",
-      "The two categories are distinct, so the measures should not be treated as equivalent.",
-      "두 범주는 서로 다르므로 측정값을 동등하게 취급해서는 안 된다."
+      "The excavation revealed three distinct layers of soil.",
+      "발굴 과정에서 뚜렷이 구분되는 토양층 세 개가 드러났다."
     ],
     [
       "equivalent",
@@ -8193,8 +8193,8 @@ window.StudyVocabEN = [
       "random",
       "무작위의",
       "",
-      "A random sample can provide an approximate picture of the whole population.",
-      "무작위 표본은 전체 모집단의 모습을 대략적으로 보여 줄 수 있다."
+      "The team drew a random sample of school districts.",
+      "연구팀은 학군을 무작위로 표집했다."
     ],
     [
       "representative",
@@ -8214,22 +8214,22 @@ window.StudyVocabEN = [
       "measurable",
       "측정 가능한",
       "",
-      "The theory links an observable behavior to a measurable change in attention.",
-      "그 이론은 관찰 가능한 행동을 측정 가능한 주의력 변화와 연결한다."
+      "The pilot program led to a measurable drop in delays.",
+      "시범 사업으로 지연이 측정 가능할 만큼 줄었다."
     ],
     [
       "feasible",
       "실행 가능한",
       "",
-      "The method is feasible in small schools but may not be applicable in every setting.",
-      "그 방법은 소규모 학교에서 실행 가능하지만 모든 환경에 적용할 수 있는 것은 아닐 수 있다."
+      "Is a year-long study feasible on this budget?",
+      "이 예산으로 1년짜리 연구를 진행할 수 있을까?"
     ],
     [
       "applicable",
       "적용 가능한",
       "",
-      "The method is feasible in small schools but may not be applicable in every setting.",
-      "그 방법은 소규모 학교에서 실행 가능하지만 모든 환경에 적용할 수 있는 것은 아닐 수 있다."
+      "Are these findings applicable to younger children?",
+      "이 연구 결과를 더 어린 아이들에게도 적용할 수 있을까?"
     ],
     [
       "credible",
@@ -8242,8 +8242,8 @@ window.StudyVocabEN = [
       "controversial",
       "논란이 많은",
       "",
-      "A controversial conclusion still requires credible evidence.",
-      "논란이 되는 결론에도 신뢰할 만한 근거가 필요하다."
+      "The decision to move the archive remains controversial.",
+      "기록 보관소를 이전하기로 한 결정은 여전히 논란이 많다."
     ],
     [
       "ethical",
@@ -8256,8 +8256,8 @@ window.StudyVocabEN = [
       "neutral",
       "중립적인",
       "",
-      "The ethical review asked whether the supposedly neutral procedure could harm participants.",
-      "윤리 심의에서는 중립적이라고 여겨지는 절차가 참여자에게 해를 줄 수 있는지 물었다."
+      "The interviewer tried to maintain a neutral tone.",
+      "면담자는 중립적인 말투를 유지하려고 했다."
     ],
     [
       "objective assessment",
@@ -8277,15 +8277,15 @@ window.StudyVocabEN = [
       "critical",
       "비판적인; 매우 중요한",
       "",
-      "An objective assessment includes a critical examination of the method, not just the result.",
-      "객관적 평가에는 결과뿐 아니라 방법에 대한 비판적 검토도 포함된다."
+      "The course opens with a critical reading of the original report.",
+      "이 수업은 보고서 원문을 비판적으로 읽는 데서 시작한다."
     ],
     [
       "logical",
       "논리적인",
       "",
-      "The review is comprehensive, but its final argument is not entirely logical.",
-      "그 검토는 포괄적이지만 최종 논증은 완전히 논리적이지는 않다."
+      "The final paragraph brings the argument to a logical conclusion.",
+      "마지막 문단은 논의를 논리적인 결론으로 이끈다."
     ],
     [
       "coherent",
@@ -8298,8 +8298,8 @@ window.StudyVocabEN = [
       "comprehensive",
       "포괄적인",
       "",
-      "The review is comprehensive, but its final argument is not entirely logical.",
-      "그 검토는 포괄적이지만 최종 논증은 완전히 논리적이지는 않다."
+      "The museum compiled a comprehensive catalog of its collection.",
+      "박물관은 소장품을 두루 망라한 목록을 만들었다."
     ],
     [
       "analyze",
@@ -8319,8 +8319,8 @@ window.StudyVocabEN = [
       "identify",
       "식별하다; 밝혀내다",
       "",
-      "First identify the main problem and define the terms used to describe it.",
-      "먼저 핵심 문제를 찾아내고 그 문제를 설명하는 용어를 정의하세요."
+      "Can you identify the source of each quotation?",
+      "인용문마다 출처를 알아낼 수 있는가?"
     ],
     [
       "define",
@@ -8333,15 +8333,15 @@ window.StudyVocabEN = [
       "derive",
       "이끌어 내다; 유래하다",
       "",
-      "The authors derive a prediction from the model and establish conditions under which it holds.",
-      "저자들은 모형에서 예측을 이끌어 내고 그 예측이 성립하는 조건을 확립한다."
+      "How did the authors derive this equation?",
+      "저자들은 이 방정식을 어떻게 도출했는가?"
     ],
     [
       "demonstrate",
       "입증하다; 보여 주다",
       "",
-      "One successful trial cannot demonstrate that the treatment works for everyone.",
-      "한 번의 성공적인 시험만으로 그 처치가 모든 사람에게 효과가 있음을 입증할 수는 없다."
+      "The tests demonstrate that the bridge can bear the load.",
+      "시험 결과는 다리가 하중을 견딜 수 있음을 입증한다."
     ],
     [
       "illustrate",
@@ -8361,8 +8361,8 @@ window.StudyVocabEN = [
       "imply",
       "암시하다; 수반하다",
       "",
-      "A small difference does not imply that the groups are identical, so interpret it carefully.",
-      "차이가 작다고 두 집단이 같다는 뜻은 아니므로 신중하게 해석하세요."
+      "What does the speaker imply about the cost of travel?",
+      "화자는 여행 경비에 관해 무엇을 암시하는가?"
     ],
     [
       "infer",
@@ -8375,8 +8375,8 @@ window.StudyVocabEN = [
       "interpret",
       "해석하다",
       "",
-      "A small difference does not imply that the groups are identical, so interpret it carefully.",
-      "차이가 작다고 두 집단이 같다는 뜻은 아니므로 신중하게 해석하세요."
+      "Different readers may interpret the last line differently.",
+      "독자에 따라 마지막 구절을 다르게 해석할 수 있다."
     ],
     [
       "establish",
@@ -8389,8 +8389,8 @@ window.StudyVocabEN = [
       "investigate",
       "조사하다",
       "",
-      "The researchers will investigate why some seedlings grow faster than others.",
-      "연구자들은 왜 일부 묘목이 다른 묘목보다 더 빨리 자라는지 조사할 것이다."
+      "Our team will investigate why the seeds failed to sprout.",
+      "우리 팀은 씨앗이 싹트지 않은 이유를 조사할 것이다."
     ],
     [
       "examine",
@@ -8403,29 +8403,29 @@ window.StudyVocabEN = [
       "explore",
       "탐구하다",
       "",
-      "We examine attendance records to explore why participation declined.",
-      "참여가 줄어든 이유를 탐구하기 위해 출석 기록을 자세히 살펴본다."
+      "The next chapter will explore how cities recover after floods.",
+      "다음 장에서는 홍수 이후 도시가 어떻게 회복하는지 살펴본다."
     ],
     [
       "observe",
       "관찰하다",
       "",
-      "Observe each trial, measure the distance, and calculate the average.",
-      "각 실험을 관찰하고 거리를 측정한 뒤 평균을 계산하세요."
+      "Use the camera to observe the birds without disturbing them.",
+      "새들을 방해하지 않도록 카메라로 관찰하세요."
     ],
     [
       "measure",
       "측정하다",
       "",
-      "Observe each trial, measure the distance, and calculate the average.",
-      "각 실험을 관찰하고 거리를 측정한 뒤 평균을 계산하세요."
+      "We used a tape to measure the width of the bridge.",
+      "우리는 줄자로 다리의 폭을 쟀다."
     ],
     [
       "calculate",
       "계산하다",
       "",
-      "Observe each trial, measure the distance, and calculate the average.",
-      "각 실험을 관찰하고 거리를 측정한 뒤 평균을 계산하세요."
+      "Calculate the total cost for a family of four.",
+      "4인 가족의 총비용을 계산하세요."
     ],
     [
       "classify",
@@ -8438,8 +8438,8 @@ window.StudyVocabEN = [
       "categorize",
       "범주로 나누다",
       "",
-      "The researchers categorize the responses by topic and contrast the two age groups.",
-      "연구진은 응답을 주제별로 분류하고 두 연령 집단을 대조한다."
+      "The team will categorize each reply by topic.",
+      "연구팀은 답변을 주제별로 분류할 예정이다."
     ],
     [
       "distinguish",
@@ -8459,22 +8459,22 @@ window.StudyVocabEN = [
       "contrast",
       "대조하다",
       "",
-      "The researchers categorize the responses by topic and contrast the two age groups.",
-      "연구진은 응답을 주제별로 분류하고 두 연령 집단을 대조한다."
+      "The authors contrast village life with life in the capital.",
+      "저자들은 마을 생활과 수도에서의 생활을 대조한다."
     ],
     [
       "summarize",
       "요약하다",
       "",
-      "The authors summarize past work, propose a new model, and predict a different outcome.",
-      "저자들은 선행 연구를 요약하고 새 모형을 제안하며 다른 결과를 예측한다."
+      "Please summarize the main finding in one sentence.",
+      "핵심 연구 결과를 한 문장으로 요약하세요."
     ],
     [
       "synthesize",
       "종합하다",
       "",
       "The review aims to synthesize findings from several independent studies.",
-      "그 검토 연구는 여러 독립적인 연구의 결과를 종합하는 것을 목표로 한다."
+      "여러 독립 연구의 결과를 종합하는 게 이 논문의 목적이다."
     ],
     [
       "formulate",
@@ -8487,29 +8487,29 @@ window.StudyVocabEN = [
       "propose",
       "제안하다",
       "",
-      "The authors summarize past work, propose a new model, and predict a different outcome.",
-      "저자들은 선행 연구를 요약하고 새 모형을 제안하며 다른 결과를 예측한다."
+      "The authors propose a simpler way to count visitors.",
+      "저자들은 방문객 수를 세는 더 간단한 방법을 제안한다."
     ],
     [
       "predict",
       "예측하다",
       "",
-      "The authors summarize past work, propose a new model, and predict a different outcome.",
-      "저자들은 선행 연구를 요약하고 새 모형을 제안하며 다른 결과를 예측한다."
+      "This model can predict demand a week in advance.",
+      "이 모형은 일주일 뒤의 수요를 예측할 수 있다."
     ],
     [
       "verify",
       "검증하다",
       "",
-      "Independent analysts will verify the calculations and attempt to reproduce the results.",
-      "독립 분석가들이 계산을 검증하고 결과를 재현해 볼 것이다."
+      "The editor called the library to verify the date.",
+      "편집자는 날짜가 맞는지 확인하려고 도서관에 전화했다."
     ],
     [
       "validate",
       "타당성을 확인하다",
       "",
       "We need independent measurements to validate the model's predictions.",
-      "우리는 모형의 예측이 타당한지 확인하기 위해 독립적인 측정이 필요하다."
+      "모형의 예측을 검증하려면 별도의 측정값이 필요하다."
     ],
     [
       "replicate",
@@ -8536,8 +8536,8 @@ window.StudyVocabEN = [
       "refer to",
       "~을 가리키다; 언급하다",
       "",
-      "Cite the original study when you refer to its findings.",
-      "연구 결과를 언급할 때는 원래 연구를 인용하세요."
+      "For the exact figures, refer to Table 2.",
+      "정확한 수치는 표 2를 참조하세요."
     ],
     [
       "account for",
@@ -8557,22 +8557,22 @@ window.StudyVocabEN = [
       "contribute to",
       "~에 기여하다",
       "",
-      "Poor sleep can contribute to mistakes that result in delays, while poor sleep itself may result from stress.",
-      "수면 부족은 지연을 일으키는 실수에 영향을 줄 수 있고 수면 부족 자체는 스트레스에서 비롯될 수 있다."
+      "High rents may contribute to the shortage of teachers.",
+      "비싼 임대료가 교사 부족의 한 원인일 수 있다."
     ],
     [
       "result in",
       "~을 초래하다",
       "",
-      "Poor sleep can contribute to mistakes that result in delays, while poor sleep itself may result from stress.",
-      "수면 부족은 지연을 일으키는 실수에 영향을 줄 수 있고 수면 부족 자체는 스트레스에서 비롯될 수 있다."
+      "A small change in timing can result in a missed connection.",
+      "출발 시각이 조금만 바뀌어도 갈아탈 차를 놓칠 수 있다."
     ],
     [
       "result from",
       "~에서 비롯되다",
       "",
-      "Poor sleep can contribute to mistakes that result in delays, while poor sleep itself may result from stress.",
-      "수면 부족은 지연을 일으키는 실수에 영향을 줄 수 있고 수면 부족 자체는 스트레스에서 비롯될 수 있다."
+      "Some differences may result from gaps in the records.",
+      "몇몇 차이는 기록이 빠진 데서 비롯됐을 수 있다."
     ],
     [
       "consist of",
@@ -8585,43 +8585,43 @@ window.StudyVocabEN = [
       "correspond to",
       "~에 해당하다; 부합하다",
       "",
-      "The test will consist of three sections that correspond to the three course topics.",
-      "시험은 강좌의 세 주제에 해당하는 세 부분으로 구성될 것이다."
+      "The colors on the map correspond to different rainfall levels.",
+      "지도에서 각 색은 서로 다른 강수량 구간에 해당한다."
     ],
     [
       "in contrast",
       "대조적으로",
       "",
-      "In contrast, rural visits declined; in addition, travel times increased.",
-      "대조적으로 농촌의 방문 횟수는 줄었으며 이동 시간도 늘었다."
+      "The first group worked alone. In contrast, the second group worked in pairs.",
+      "첫 집단은 혼자 작업했다. 반면 두 번째 집단은 둘씩 짝을 지었다."
     ],
     [
       "in addition",
       "게다가",
       "",
-      "In contrast, rural visits declined; in addition, travel times increased.",
-      "대조적으로 농촌의 방문 횟수는 줄었으며 이동 시간도 늘었다."
+      "The pass covers bus fares. In addition, it gives access to the museum.",
+      "이 이용권으로 버스를 탈 수 있다. 그뿐 아니라 박물관에도 입장할 수 있다."
     ],
     [
       "for instance",
       "예를 들면",
       "",
-      "Some animals adapt well to cities; foxes, for instance, can thrive in urban parks in particular.",
-      "일부 동물은 도시에 잘 적응한다. 예를 들어 여우는 특히 도시 공원에서 잘 살아갈 수 있다."
+      "Some birds use tools. Crows, for instance, use sticks to reach food.",
+      "도구를 쓰는 새도 있다. 예를 들어 까마귀는 먹이를 꺼낼 때 나뭇가지를 쓴다."
     ],
     [
       "in particular",
       "특히",
       "",
-      "Some animals adapt well to cities; foxes, for instance, can thrive in urban parks in particular.",
-      "일부 동물은 도시에 잘 적응한다. 예를 들어 여우는 특히 도시 공원에서 잘 살아갈 수 있다."
+      "One sentence in particular caught my attention.",
+      "특히 한 문장이 눈길을 끌었다."
     ],
     [
       "in terms of",
       "~의 측면에서",
       "",
-      "The programs differ in terms of cost, but their aims overlap to some extent.",
-      "프로그램들은 비용 측면에서는 다르지만 목표는 어느 정도 겹친다."
+      "The two routes differ mainly in terms of cost.",
+      "두 경로는 주로 비용 면에서 차이가 난다."
     ],
     [
       "to some extent",
@@ -8634,36 +8634,36 @@ window.StudyVocabEN = [
       "on the other hand",
       "다른 한편으로는",
       "",
-      "The new road reduced travel time; on the other hand, traffic increased as a result.",
-      "새 도로는 이동 시간을 줄였다. 다른 한편으로는 그 결과 교통량이 늘었다."
+      "The ferry is cheaper. On the other hand, the train runs more often.",
+      "배가 더 저렴하다. 다른 한편으로는 기차가 더 자주 다닌다."
     ],
     [
       "as a result",
       "그 결과",
       "",
-      "The new road reduced travel time; on the other hand, traffic increased as a result.",
-      "새 도로는 이동 시간을 줄였다. 다른 한편으로는 그 결과 교통량이 늘었다."
+      "The river froze. As a result, trade slowed down.",
+      "강이 얼었다. 그 결과 교역이 줄었다."
     ],
     [
       "nevertheless",
       "그럼에도 불구하고",
       "",
-      "The sample was small; nevertheless, the pattern was clear. Furthermore, it appeared in both regions.",
-      "표본은 작았지만 그 양상은 분명했다. 더 나아가 그 양상은 두 지역 모두에서 나타났다."
+      "The sample was small. Nevertheless, a clear pattern emerged.",
+      "표본은 작았다. 그럼에도 뚜렷한 양상이 나타났다."
     ],
     [
       "furthermore",
       "더 나아가",
       "",
-      "The sample was small; nevertheless, the pattern was clear. Furthermore, it appeared in both regions.",
-      "표본은 작았지만 그 양상은 분명했다. 더 나아가 그 양상은 두 지역 모두에서 나타났다."
+      "The service is slow. Furthermore, it stops at six.",
+      "운행 속도가 느리다. 게다가 여섯 시면 운행이 끝난다."
     ],
     [
       "moreover",
       "게다가",
       "",
-      "The route is longer; moreover, buses are infrequent. Consequently, fewer people use it.",
-      "그 경로는 더 길고 버스도 드물게 온다. 그 결과 이용자가 더 적다."
+      "The site is remote. Moreover, it lacks a reliable water supply.",
+      "그 부지는 외진 곳에 있다. 게다가 물도 안정적으로 공급되지 않는다."
     ],
     [
       "whereas",
@@ -8676,15 +8676,15 @@ window.StudyVocabEN = [
       "consequently",
       "그 결과로",
       "",
-      "The route is longer; moreover, buses are infrequent. Consequently, fewer people use it.",
-      "그 경로는 더 길고 버스도 드물게 온다. 그 결과 이용자가 더 적다."
+      "The library closed for repairs. Consequently, visits fell in June.",
+      "도서관이 보수 공사로 문을 닫았다. 그 결과 6월 방문 횟수가 줄었다."
     ],
     [
       "subsequently",
       "그 뒤에",
       "",
-      "The team subsequently revised the model and ultimately rejected the original explanation.",
-      "연구팀은 이후 모형을 수정했고 결국 원래의 설명을 기각했다."
+      "The city subsequently extended the trial by six months.",
+      "이후 시는 시범 운영 기간을 6개월 늘렸다."
     ],
     [
       "ultimately",
@@ -8704,8 +8704,8 @@ window.StudyVocabEN = [
       "previously",
       "이전에",
       "",
-      "Initially, the researchers relied on measurements that had previously been collected by local staff.",
-      "처음에 연구진은 이전에 지역 직원들이 수집한 측정값에 의존했다."
+      "The map shows a road that was previously unknown.",
+      "지도에는 이전에 알려지지 않았던 길이 나와 있다."
     ],
     [
       "respectively",
@@ -8718,8 +8718,8 @@ window.StudyVocabEN = [
       "approximately",
       "대략",
       "",
-      "Approximately half the participants traveled primarily by bus.",
-      "참여자의 약 절반은 주로 버스로 이동했다."
+      "The walk takes approximately forty minutes.",
+      "걸어서 약 40분이 걸린다."
     ],
     [
       "primarily",
@@ -8739,8 +8739,8 @@ window.StudyVocabEN = [
       "potentially",
       "잠재적으로; 가능성 있게",
       "",
-      "The change is relatively cheap and potentially useful for small clinics.",
-      "그 변화는 비교적 비용이 적고 소규모 진료소에 유용할 가능성이 있다."
+      "Researchers identified three potentially useful materials.",
+      "연구진은 유용할 가능성이 있는 재료 세 가지를 찾아냈다."
     ],
     [
       "merely",
@@ -8753,8 +8753,8 @@ window.StudyVocabEN = [
       "largely",
       "대체로; 주로",
       "",
-      "The result was largely unchanged, although costs were notably lower.",
-      "비용은 눈에 띄게 낮아졌지만 결과는 대체로 변하지 않았다."
+      "Attendance remained largely unchanged over the summer.",
+      "여름 동안 출석률은 대체로 변함이 없었다."
     ],
     [
       "notably",
@@ -8769,8 +8769,8 @@ window.StudyVocabEN = [
       "abstraction",
       "추상화; 추상 개념",
       "",
-      "The model is an abstraction, while the analogy offers an accessible way to explain it.",
-      "그 모형은 추상화의 결과이며 비유는 이를 쉽게 설명할 방법을 제공한다."
+      "A subway map is an abstraction that leaves out most street details.",
+      "지하철 노선도는 거리의 세부 모습을 대부분 생략해 추상화한 것이다."
     ],
     [
       "ambiguity",
@@ -8783,8 +8783,8 @@ window.StudyVocabEN = [
       "analogy",
       "유추; 비유",
       "",
-      "The model is an abstraction, while the analogy offers an accessible way to explain it.",
-      "그 모형은 추상화의 결과이며 비유는 이를 쉽게 설명할 방법을 제공한다."
+      "She used an analogy with traffic to explain the flow of data.",
+      "그녀는 데이터의 흐름을 설명하려고 도로 교통에 비유했다."
     ],
     [
       "anomaly",
@@ -8811,43 +8811,43 @@ window.StudyVocabEN = [
       "assertion",
       "단언; 주장",
       "",
-      "The author must articulate the reasoning behind the assertion.",
-      "저자는 그 단언을 뒷받침하는 논리를 명확히 표현해야 한다."
+      "The evidence offers little support for his assertion that costs will fall.",
+      "비용이 줄어들 것이라는 그의 주장을 뒷받침할 근거는 거의 없다."
     ],
     [
       "autonomy",
       "자율성",
       "",
-      "The institution's financial autonomy is contingent on continued public funding.",
-      "그 기관의 재정적 자율성은 공적 자금 지원이 계속되는지에 달려 있다."
+      "The reform gave schools greater autonomy over hiring.",
+      "개혁으로 학교는 채용에 관해 더 큰 자율성을 갖게 됐다."
     ],
     [
       "benchmark",
       "비교·평가의 기준",
       "",
-      "An arbitrary benchmark can make weak performance appear acceptable.",
-      "자의적인 평가 기준은 저조한 실적을 괜찮은 것처럼 보이게 할 수 있다."
+      "The study uses last year's enrollment as a benchmark.",
+      "이 연구에서는 작년 등록자 수를 비교 기준으로 삼는다."
     ],
     [
       "causal inference",
       "인과 추론",
       "",
-      "Strong causal inference does not always reveal the causal mechanism.",
-      "설득력 있는 인과 추론이 언제나 인과 기제까지 밝혀 주는 것은 아니다."
+      "The review examines the limits of causal inference from historical records.",
+      "이 글은 역사 기록을 통한 인과 추론의 한계를 살펴본다."
     ],
     [
       "causal mechanism",
       "인과 기제",
       "",
-      "Strong causal inference does not always reveal the causal mechanism.",
-      "설득력 있는 인과 추론이 언제나 인과 기제까지 밝혀 주는 것은 아니다."
+      "The authors suggest a causal mechanism linking transport costs to food prices.",
+      "저자들은 운송비가 식품 가격에 영향을 미치는 인과 기제를 제시한다."
     ],
     [
       "cohort",
       "동일한 특성을 공유하는 집단",
       "",
-      "The cohort shared a birth year but was not socially homogeneous.",
-      "그 집단은 출생 연도는 같았지만 사회적으로 동질적이지는 않았다."
+      "The survey followed a cohort of graduates for ten years.",
+      "그 조사는 같은 해에 졸업한 집단을 10년간 추적했다."
     ],
     [
       "confounding",
@@ -8881,29 +8881,29 @@ window.StudyVocabEN = [
       "counterexample",
       "반례",
       "",
-      "The counterargument uses a counterexample to challenge the universal claim.",
-      "그 반론은 보편적 주장에 이의를 제기하기 위해 반례를 사용한다."
+      "A single counterexample exposed a flaw in the proposed rule.",
+      "반례 하나로 제안된 규칙의 허점이 드러났다."
     ],
     [
       "deductive",
       "연역적인",
       "",
-      "Deductive reasoning applies a general rule, whereas inductive reasoning develops a rule from observations.",
-      "연역적 추론은 일반 규칙을 적용하고 귀납적 추론은 관찰에서 규칙을 발전시킨다."
+      "Students use deductive reasoning to apply the rule to a new case.",
+      "학생들은 연역적 추론으로 그 규칙을 새 사례에 적용한다."
     ],
     [
       "inductive",
       "귀납적인",
       "",
-      "Deductive reasoning applies a general rule, whereas inductive reasoning develops a rule from observations.",
-      "연역적 추론은 일반 규칙을 적용하고 귀납적 추론은 관찰에서 규칙을 발전시킨다."
+      "The lecture traces the steps in an inductive argument based on field notes.",
+      "강의는 현장 기록을 토대로 한 귀납 논증의 단계를 짚어 나간다."
     ],
     [
       "epistemic",
       "지식·앎에 관한",
       "",
-      "The paper examines the epistemic uncertainty inherent in reconstructing the distant past.",
-      "그 논문은 먼 과거를 재구성할 때 본래 따르는 지식의 불확실성을 검토한다."
+      "The debate concerns the epistemic value of eyewitness testimony.",
+      "이 논쟁은 목격자의 증언이 지식의 근거로서 지닌 가치를 다룬다."
     ],
     [
       "falsifiable",
@@ -8930,8 +8930,8 @@ window.StudyVocabEN = [
       "homogeneous",
       "동질적인",
       "",
-      "The cohort shared a birth year but was not socially homogeneous.",
-      "그 집단은 출생 연도는 같았지만 사회적으로 동질적이지는 않았다."
+      "The authors treated rural voters as a homogeneous group.",
+      "저자들은 농촌 유권자를 동질적인 집단으로 다루었다."
     ],
     [
       "identification strategy",
@@ -8944,15 +8944,15 @@ window.StudyVocabEN = [
       "inherent",
       "본래 갖추어진",
       "",
-      "The paper examines the epistemic uncertainty inherent in reconstructing the distant past.",
-      "그 논문은 먼 과거를 재구성할 때 본래 따르는 지식의 불확실성을 검토한다."
+      "The report acknowledges the limits inherent in a voluntary survey.",
+      "보고서는 자발적 설문 조사에 내재한 한계를 인정한다."
     ],
     [
       "intrinsic",
       "내재적인",
       "",
-      "The study distinguishes intrinsic motivation from extrinsic rewards such as payment.",
-      "그 연구는 내적 동기와 보수 같은 외적 보상을 구별한다."
+      "The students described an intrinsic desire to understand the puzzle.",
+      "학생들은 퍼즐을 이해하고 싶은 마음이 스스로 솟았다고 설명했다."
     ],
     [
       "extrinsic",
@@ -8965,8 +8965,8 @@ window.StudyVocabEN = [
       "latent",
       "잠재된; 겉으로 드러나지 않은",
       "",
-      "The cross-sectional survey cannot show how latent attitudes change over time.",
-      "그 횡단면 설문은 드러나지 않은 태도가 시간에 따라 어떻게 바뀌는지 보여 줄 수 없다."
+      "The researchers used several questions to estimate a latent trait.",
+      "연구진은 여러 질문으로 직접 관찰하기 힘든 잠재적 특성을 추정했다."
     ],
     [
       "longitudinal",
@@ -8986,15 +8986,15 @@ window.StudyVocabEN = [
       "mediator",
       "매개 요인; 중재자",
       "",
-      "The model treats sleep as a mediator of stress effects and age as a moderator.",
-      "그 모형은 수면을 스트레스 효과의 매개 요인으로, 나이를 조절 요인으로 다룬다."
+      "The study tests whether trust acts as a mediator between contact and cooperation.",
+      "이 연구는 접촉과 협력 사이에서 신뢰가 매개 요인으로 작용하는지 검증한다."
     ],
     [
       "moderator",
       "조절 요인; 토론 진행자",
       "",
-      "The model treats sleep as a mediator of stress effects and age as a moderator.",
-      "그 모형은 수면을 스트레스 효과의 매개 요인으로, 나이를 조절 요인으로 다룬다."
+      "The moderator gave each speaker two minutes to respond.",
+      "토론 진행자는 각 발언자에게 답변 시간 2분을 주었다."
     ],
     [
       "multivariate",
@@ -9007,8 +9007,8 @@ window.StudyVocabEN = [
       "null hypothesis",
       "귀무가설",
       "",
-      "The multivariate analysis tested a null hypothesis involving several outcomes.",
-      "그 다변량 분석은 여러 결과와 관련된 귀무가설을 검정했다."
+      "The null hypothesis states that the two population means are equal.",
+      "귀무가설은 두 모집단의 평균이 같다는 것이다."
     ],
     [
       "operationalize",
@@ -9021,36 +9021,36 @@ window.StudyVocabEN = [
       "paradigm",
       "사고·연구의 지배적 틀",
       "",
-      "Within this paradigm, a parameter represents a stable feature of the population.",
-      "이 연구 틀에서 모수는 모집단의 안정적인 특성을 나타낸다."
+      "The discovery challenged the dominant paradigm in the field.",
+      "그 발견은 해당 분야의 지배적인 연구 틀에 의문을 제기했다."
     ],
     [
       "parameter",
       "모형의 모수; 설정값",
       "",
-      "Within this paradigm, a parameter represents a stable feature of the population.",
-      "이 연구 틀에서 모수는 모집단의 안정적인 특성을 나타낸다."
+      "The model has one adjustable parameter for travel speed.",
+      "이 모형에는 이동 속도를 조정하는 설정값이 하나 있다."
     ],
     [
       "plausibility",
       "그럴듯함; 타당할 가능성",
       "",
-      "The plausibility of the proposition depends on whether its central premise is defensible.",
-      "그 명제의 개연성은 핵심 전제를 방어할 수 있는지에 달려 있다."
+      "We assessed the plausibility of each account against the shipping records.",
+      "우리는 운송 기록에 비춰 각 진술이 얼마나 타당한지 평가했다."
     ],
     [
       "premise",
       "논의의 전제",
       "",
-      "The plausibility of the proposition depends on whether its central premise is defensible.",
-      "그 명제의 개연성은 핵심 전제를 방어할 수 있는지에 달려 있다."
+      "The plan rests on the premise that demand will remain stable.",
+      "그 계획은 수요가 안정적으로 유지된다는 전제에 근거한다."
     ],
     [
       "proposition",
       "명제",
       "",
-      "The plausibility of the proposition depends on whether its central premise is defensible.",
-      "그 명제의 개연성은 핵심 전제를 방어할 수 있는지에 달려 있다."
+      "The authors test the proposition that distance discourages trade.",
+      "저자들은 거리가 멀면 교역이 위축된다는 명제를 검증한다."
     ],
     [
       "proxy",
@@ -9070,8 +9070,8 @@ window.StudyVocabEN = [
       "spurious",
       "겉으로만 그럴듯한; 허위의",
       "",
-      "The apparent link may be spurious because both variables change with the season.",
-      "두 변수가 모두 계절에 따라 변하므로 겉으로 보이는 관련성은 허위일 수 있다."
+      "Seasonal trends can create a spurious correlation.",
+      "계절에 따른 변화로 허위 상관관계가 생길 수 있다."
     ],
     [
       "statistical power",
@@ -9084,8 +9084,8 @@ window.StudyVocabEN = [
       "threshold",
       "문턱값; 기준점",
       "",
-      "The team tested robustness by changing the threshold used to classify a household as low-income.",
-      "연구팀은 가구를 저소득으로 분류하는 기준점을 바꾸어 결과의 견고성을 점검했다."
+      "The grant is available to families below a specified income threshold.",
+      "소득이 정해진 기준선보다 낮은 가정은 이 보조금을 받을 수 있다."
     ],
     [
       "triangulation",
@@ -9105,8 +9105,8 @@ window.StudyVocabEN = [
       "standard deviation",
       "표준편차",
       "",
-      "The variance is the square of the standard deviation when both use the same convention.",
-      "같은 계산 기준을 쓰면 분산은 표준편차의 제곱이다."
+      "The scores had a mean of 70 and a standard deviation of 8.",
+      "점수의 평균은 70점, 표준편차는 8점이었다."
     ],
     [
       "confidence interval",
@@ -9119,8 +9119,8 @@ window.StudyVocabEN = [
       "effect size",
       "효과 크기",
       "",
-      "Statistical power depends partly on the effect size and the number of observations.",
-      "통계적 검정력은 부분적으로 효과 크기와 관측치 수에 달려 있다."
+      "Each graph shows the estimated effect size and its confidence interval.",
+      "각 그래프는 추정된 효과 크기와 그 신뢰 구간을 보여 준다."
     ],
     [
       "selection bias",
@@ -9147,8 +9147,8 @@ window.StudyVocabEN = [
       "randomization",
       "무작위 배정",
       "",
-      "Regression can adjust for measured differences, but it does not automatically replace randomization.",
-      "회귀 분석으로 측정된 차이를 조정할 수 있지만 무작위 배정을 자동으로 대체하지는 못한다."
+      "The appendix describes the randomization of classrooms into two groups.",
+      "부록에는 학급들을 두 집단에 무작위로 배정한 과정이 나온다."
     ],
     [
       "replicability",
@@ -9168,8 +9168,8 @@ window.StudyVocabEN = [
       "preregister",
       "연구 계획을 사전에 등록하다",
       "",
-      "The team will preregister the selection criteria for its systematic review.",
-      "연구팀은 체계적 문헌 고찰의 연구 선정 기준을 사전에 등록할 것이다."
+      "The researchers will preregister their analysis plan before collecting data.",
+      "연구진은 자료를 수집하기 전에 분석 계획을 사전 등록할 예정이다."
     ],
     [
       "sensitivity analysis",
@@ -9196,22 +9196,22 @@ window.StudyVocabEN = [
       "consensus",
       "합의; 의견의 일치",
       "",
-      "Despite convergence on the method, divergence over interpretation prevented a full consensus.",
-      "방법에 관한 의견은 가까워졌지만 해석의 차이로 완전한 합의에는 이르지 못했다."
+      "The panel reached a consensus on how to measure attendance.",
+      "위원회는 출석을 측정하는 방식에 합의했다."
     ],
     [
       "divergence",
       "분화; 차이가 벌어짐",
       "",
-      "Despite convergence on the method, divergence over interpretation prevented a full consensus.",
-      "방법에 관한 의견은 가까워졌지만 해석의 차이로 완전한 합의에는 이르지 못했다."
+      "The graph reveals a growing divergence between wages and rents.",
+      "그래프를 보면 임금과 임대료의 격차가 커지고 있다."
     ],
     [
       "convergence",
       "수렴; 서로 가까워짐",
       "",
-      "Despite convergence on the method, divergence over interpretation prevented a full consensus.",
-      "방법에 관한 의견은 가까워졌지만 해석의 차이로 완전한 합의에는 이르지 못했다."
+      "The authors found evidence of convergence in regional income levels.",
+      "저자들은 지역별 소득 수준이 점차 비슷해진다는 증거를 찾았다."
     ],
     [
       "discrepancy",
@@ -9224,36 +9224,36 @@ window.StudyVocabEN = [
       "inconsistency",
       "일관성 없음; 불일치",
       "",
-      "The discrepancy between the records exposed an inconsistency in the reporting procedure.",
-      "기록 간의 차이는 보고 절차의 일관성 문제를 드러냈다."
+      "A reviewer spotted an inconsistency in the dates on the two maps.",
+      "검토자가 두 지도의 날짜가 일치하지 않는 점을 발견했다."
     ],
     [
       "contradiction",
       "모순",
       "",
-      "The apparent contradiction may be a paradox that disappears once the terms are defined clearly.",
-      "겉으로 보이는 모순은 용어를 명확히 정의하면 사라지는 역설일 수 있다."
+      "The missing page explains the apparent contradiction between the accounts.",
+      "빠졌던 한 쪽을 읽으면 두 진술이 왜 모순처럼 보였는지 이해할 수 있다."
     ],
     [
       "paradox",
       "역설",
       "",
-      "The apparent contradiction may be a paradox that disappears once the terms are defined clearly.",
-      "겉으로 보이는 모순은 용어를 명확히 정의하면 사라지는 역설일 수 있다."
+      "The essay explores the paradox of feeling isolated in a crowd.",
+      "이 글은 군중 속에서 고립감을 느끼는 역설을 탐구한다."
     ],
     [
       "nuance",
       "미묘한 의미·감정의 차이",
       "",
-      "An important nuance is that the qualification of a claim narrows its scope without abandoning it.",
-      "중요한 미묘한 차이는 주장에 단서를 달면 그 주장을 버리지 않으면서 범위를 좁힌다는 점이다."
+      "The translation loses a subtle nuance of the original title.",
+      "번역에서는 원제의 미묘한 어감이 사라진다."
     ],
     [
       "qualification of a claim",
       "주장을 제한하는 조건·단서",
       "",
-      "An important nuance is that the qualification of a claim narrows its scope without abandoning it.",
-      "중요한 미묘한 차이는 주장에 단서를 달면 그 주장을 버리지 않으면서 범위를 좁힌다는 점이다."
+      "The editor treated the phrase “in most cases” as a qualification of a claim.",
+      "편집자는 ‘대부분의 경우’라는 말이 주장에 단서를 다는 표현이라고 봤다."
     ],
     [
       "caveat",
@@ -9273,22 +9273,22 @@ window.StudyVocabEN = [
       "rebuttal",
       "반박",
       "",
-      "The final paragraph presents a rebuttal to the claim that higher spending always improves outcomes.",
-      "마지막 문단은 지출 증가가 언제나 결과를 개선한다는 주장에 반박을 제시한다."
+      "In her rebuttal, she cited the original data.",
+      "그녀는 반박의 근거로 원자료를 인용했다."
     ],
     [
       "refutation",
       "논증을 통한 반증·반박",
       "",
-      "A refutation needs evidence, just as substantiation of the original claim does.",
-      "원래 주장을 뒷받침할 때와 마찬가지로 반증에도 근거가 필요하다."
+      "The last chapter offers a detailed refutation of the rival theory.",
+      "마지막 장은 경쟁 이론을 상세히 반박한다."
     ],
     [
       "substantiation",
       "근거를 통한 뒷받침",
       "",
-      "A refutation needs evidence, just as substantiation of the original claim does.",
-      "원래 주장을 뒷받침할 때와 마찬가지로 반증에도 근거가 필요하다."
+      "The report offers no substantiation for the claim that costs fell.",
+      "보고서에는 비용이 줄었다는 주장을 입증할 근거가 없다."
     ],
     [
       "corroboration",
@@ -9308,29 +9308,29 @@ window.StudyVocabEN = [
       "rigor",
       "엄밀성",
       "",
-      "Independent scrutiny can reveal where an analysis lacks methodological rigor.",
-      "독립적인 정밀 검토는 분석에서 방법론적 엄밀성이 부족한 부분을 드러낼 수 있다."
+      "The reviewers praised the rigor of the analysis.",
+      "심사자들은 분석의 엄밀성을 높이 평가했다."
     ],
     [
       "transparency",
       "투명성",
       "",
-      "Greater transparency can strengthen accountability and the legitimacy of public decisions.",
-      "투명성이 높아지면 공적 의사 결정의 책임성과 정당성을 강화할 수 있다."
+      "The board published its voting records to improve transparency.",
+      "이사회는 투명성을 높이려고 표결 기록을 공개했다."
     ],
     [
       "accountability",
       "설명·책임을 질 의무",
       "",
-      "Greater transparency can strengthen accountability and the legitimacy of public decisions.",
-      "투명성이 높아지면 공적 의사 결정의 책임성과 정당성을 강화할 수 있다."
+      "Who bears ultimate accountability for the use of these funds?",
+      "이 자금의 사용에 대한 최종 책임은 누구에게 있는가?"
     ],
     [
       "legitimacy",
       "정당성",
       "",
-      "Greater transparency can strengthen accountability and the legitimacy of public decisions.",
-      "투명성이 높아지면 공적 의사 결정의 책임성과 정당성을 강화할 수 있다."
+      "Excluding residents undermined the legitimacy of the decision.",
+      "주민을 배제한 탓에 그 결정의 정당성이 약해졌다."
     ],
     [
       "equity",
@@ -9350,36 +9350,36 @@ window.StudyVocabEN = [
       "disparity",
       "격차",
       "",
-      "Formal equality under the rules can coexist with a substantial disparity in access.",
-      "규칙상 형식적 평등과 실제 접근성의 큰 격차는 함께 존재할 수 있다."
+      "The figures reveal a regional disparity in access to public transport.",
+      "수치를 보면 지역별로 대중교통 접근성에 차이가 있다."
     ],
     [
       "marginalization",
       "주변화, 사회적 배제",
       "",
-      "The study links social stratification and institutional hierarchy to the marginalization of migrant workers.",
-      "그 연구는 사회 계층화와 제도적 위계를 이주 노동자의 주변화와 연결한다."
+      "The article examines the economic marginalization of seasonal workers.",
+      "이 글은 계절 근로자들이 경제적으로 소외되는 현상을 살펴본다."
     ],
     [
       "stratification",
       "계층화",
       "",
-      "The study links social stratification and institutional hierarchy to the marginalization of migrant workers.",
-      "그 연구는 사회 계층화와 제도적 위계를 이주 노동자의 주변화와 연결한다."
+      "The study traces changes in social stratification across three generations.",
+      "이 연구는 세 세대에 걸친 사회 계층 구조의 변화를 추적한다."
     ],
     [
       "hierarchy",
       "위계 구조",
       "",
-      "The study links social stratification and institutional hierarchy to the marginalization of migrant workers.",
-      "그 연구는 사회 계층화와 제도적 위계를 이주 노동자의 주변화와 연결한다."
+      "The seating plan reflected the hierarchy of the royal court.",
+      "자리 배치는 왕실의 위계질서를 반영했다."
     ],
     [
       "institution",
       "제도; 기관",
       "",
-      "The institution revised its governance rules to give local members a stronger voice.",
-      "그 기관은 지역 회원의 발언권을 강화하도록 운영 규칙을 수정했다."
+      "The museum grew from a local collection into a national institution.",
+      "이 박물관은 지역 소장품을 모은 곳에서 전국 규모의 기관으로 성장했다."
     ],
     [
       "governance",
@@ -9392,22 +9392,22 @@ window.StudyVocabEN = [
       "jurisdiction",
       "관할권",
       "",
-      "The dispute concerns legal jurisdiction within a wider debate about national sovereignty.",
-      "그 분쟁은 국가 주권에 관한 더 큰 논쟁 속에서 법적 관할권을 다룬다."
+      "The court ruled that the case fell outside its jurisdiction.",
+      "법원은 그 사건이 관할권 밖에 있다고 판결했다."
     ],
     [
       "sovereignty",
       "주권",
       "",
-      "The dispute concerns legal jurisdiction within a wider debate about national sovereignty.",
-      "그 분쟁은 국가 주권에 관한 더 큰 논쟁 속에서 법적 관할권을 다룬다."
+      "The treaty recognized the island's sovereignty.",
+      "조약은 그 섬의 주권을 인정했다."
     ],
     [
       "legislation",
       "입법; 법률",
       "",
-      "New legislation will have limited impact without consistent enforcement.",
-      "일관된 집행이 없으면 새로운 법률의 영향은 제한적일 것이다."
+      "The proposed legislation would extend paid leave to part-time staff.",
+      "이 법안이 통과되면 시간제 직원도 유급 휴가를 받을 수 있다."
     ],
     [
       "enforcement",
@@ -9420,8 +9420,8 @@ window.StudyVocabEN = [
       "incentive",
       "유인; 장려책",
       "",
-      "The incentive may be too small to cover the opportunity cost of attending training.",
-      "그 장려금은 교육에 참석하는 기회비용을 충당하기에 너무 적을 수 있다."
+      "The city offered a financial incentive to restore vacant homes.",
+      "시는 빈집을 보수하도록 금전적 유인책을 제공했다."
     ],
     [
       "externality",
@@ -9441,36 +9441,36 @@ window.StudyVocabEN = [
       "opportunity cost",
       "기회비용",
       "",
-      "The incentive may be too small to cover the opportunity cost of attending training.",
-      "그 장려금은 교육에 참석하는 기회비용을 충당하기에 너무 적을 수 있다."
+      "The wages she gave up to attend class were an opportunity cost.",
+      "그녀가 수업에 참석하려고 포기한 임금은 기회비용이었다."
     ],
     [
       "scarcity",
       "희소성",
       "",
-      "Scarcity makes allocation difficult, while redistribution changes who receives existing resources.",
-      "희소성은 배분을 어렵게 하고 재분배는 기존 자원을 받는 대상을 바꾼다."
+      "The novel explores how families respond to water scarcity.",
+      "이 소설은 물이 부족할 때 가족들이 어떻게 대처하는지를 다룬다."
     ],
     [
       "allocation",
       "배분",
       "",
-      "Scarcity makes allocation difficult, while redistribution changes who receives existing resources.",
-      "희소성은 배분을 어렵게 하고 재분배는 기존 자원을 받는 대상을 바꾼다."
+      "The formula determines the allocation of funds among districts.",
+      "그 공식으로 지역별 자금 배분을 결정한다."
     ],
     [
       "redistribution",
       "재분배",
       "",
-      "Scarcity makes allocation difficult, while redistribution changes who receives existing resources.",
-      "희소성은 배분을 어렵게 하고 재분배는 기존 자원을 받는 대상을 바꾼다."
+      "The change led to a redistribution of seats among regions.",
+      "그 변화로 지역별 의석이 재배분됐다."
     ],
     [
       "aggregate",
       "전체를 합한, 총계의",
       "",
-      "The aggregate cost rose, but the marginal cost of producing one more unit fell.",
-      "총비용은 늘었지만 한 단위를 더 생산하는 한계비용은 줄었다."
+      "The table reports aggregate spending across all departments.",
+      "표는 전체 부서의 지출 총액을 보여 준다."
     ],
     [
       "marginal",
@@ -9483,8 +9483,8 @@ window.StudyVocabEN = [
       "elasticity",
       "탄력성",
       "",
-      "Product differentiation can affect the price elasticity of demand.",
-      "제품 차별화는 수요의 가격 탄력성에 영향을 줄 수 있다."
+      "The researchers estimated the price elasticity of demand for rail travel.",
+      "연구진은 철도 이용 수요의 가격 탄력성을 추정했다."
     ],
     [
       "product differentiation",
@@ -9518,15 +9518,15 @@ window.StudyVocabEN = [
       "common resource",
       "공동 이용 자원",
       "",
-      "Protecting a common resource often requires collective action by its users.",
-      "공동 이용 자원을 보호하려면 이용자들의 집단행동이 필요한 경우가 많다."
+      "For generations, residents managed the lake as a common resource.",
+      "주민들은 여러 세대에 걸쳐 호수를 공동 자원으로 관리해 왔다."
     ],
     [
       "sustainability",
       "지속 가능성",
       "",
-      "Long-term sustainability requires reducing the system's vulnerability to water shortages.",
-      "장기적인 지속 가능성을 위해서는 물 부족에 대한 시스템의 취약성을 줄여야 한다."
+      "The audit questioned the financial sustainability of the scholarship program.",
+      "감사에서는 장학 사업이 재정적으로 지속 가능한지 의문을 제기했다."
     ],
     [
       "resilience",
@@ -9546,15 +9546,15 @@ window.StudyVocabEN = [
       "adaptation",
       "환경에 대한 적응",
       "",
-      "Coastal planning combines adaptation to higher seas with mitigation of future climate change.",
-      "해안 계획은 해수면 상승에 대한 적응과 미래 기후 변화의 완화를 함께 다룬다."
+      "The grant supports local adaptation to rising sea levels.",
+      "그 보조금은 해수면 상승에 대한 지역 차원의 적응을 지원한다."
     ],
     [
       "mitigation",
       "피해·위험의 완화",
       "",
-      "Coastal planning combines adaptation to higher seas with mitigation of future climate change.",
-      "해안 계획은 해수면 상승에 대한 적응과 미래 기후 변화의 완화를 함께 다룬다."
+      "The plan sets aside funds for flood mitigation.",
+      "계획에는 홍수 피해를 줄이기 위한 예산이 따로 잡혀 있다."
     ],
     [
       "biodiversity",
@@ -9567,22 +9567,22 @@ window.StudyVocabEN = [
       "ecosystem",
       "생태계",
       "",
-      "Greater biodiversity can support some forms of ecosystem resilience.",
-      "생물 다양성이 높으면 생태계의 일부 회복 능력을 뒷받침할 수 있다."
+      "The team mapped the flow of nutrients through the lake ecosystem.",
+      "연구팀은 호수 생태계에서 영양분이 이동하는 경로를 지도로 그렸다."
     ],
     [
       "habitat",
       "서식지",
       "",
-      "Two species may share a habitat while occupying a different ecological niche.",
-      "두 종은 같은 서식지에서 살면서도 서로 다른 생태적 지위를 차지할 수 있다."
+      "The valley provides a winter habitat for migratory birds.",
+      "이 계곡은 철새가 겨울을 나는 서식지다."
     ],
     [
       "ecological niche",
       "생태적 지위",
       "",
-      "Two species may share a habitat while occupying a different ecological niche.",
-      "두 종은 같은 서식지에서 살면서도 서로 다른 생태적 지위를 차지할 수 있다."
+      "The study examines how the two species came to occupy the same ecological niche.",
+      "이 연구는 두 종이 어떻게 같은 생태적 지위를 차지하게 됐는지 살펴본다."
     ],
     [
       "succession",
@@ -9595,8 +9595,8 @@ window.StudyVocabEN = [
       "conservation",
       "보전",
       "",
-      "The conservation plan aims to prevent further degradation of the wetland.",
-      "그 보전 계획은 습지의 추가 훼손을 막는 것을 목표로 한다."
+      "The town funds wetland conservation through a visitor fee.",
+      "그 마을은 방문객에게 받은 요금을 습지 보전에 쓴다."
     ],
     [
       "degradation",
@@ -9609,8 +9609,8 @@ window.StudyVocabEN = [
       "depletion",
       "고갈",
       "",
-      "The model tracks both resource depletion and the emission of greenhouse gases.",
-      "그 모형은 자원 고갈과 온실가스 배출을 모두 추적한다."
+      "The report tracks the depletion of groundwater reserves over thirty years.",
+      "이 보고서는 지하수 매장량이 30년에 걸쳐 고갈되는 과정을 추적한다."
     ],
     [
       "emission",
@@ -9637,15 +9637,15 @@ window.StudyVocabEN = [
       "finite",
       "한정된",
       "",
-      "Renewable energy can reduce dependence on finite fuel reserves.",
-      "재생 에너지는 한정된 연료 매장량에 대한 의존을 줄일 수 있다."
+      "The planners treated available land as a finite resource.",
+      "계획 담당자들은 이용 가능한 토지를 유한한 자원으로 봤다."
     ],
     [
       "irreversible",
       "되돌릴 수 없는",
       "",
-      "The cumulative damage could become irreversible if habitat loss continues.",
-      "서식지 감소가 계속되면 누적된 피해를 되돌릴 수 없게 될 수 있다."
+      "The decision became irreversible once the archive was destroyed.",
+      "기록 보관소가 철거되자 그 결정을 더는 되돌릴 수 없었다."
     ],
     [
       "cumulative",
@@ -9658,29 +9658,29 @@ window.StudyVocabEN = [
       "exponential",
       "기하급수적인",
       "",
-      "An exponential increase can look gradual at first and then seem abrupt.",
-      "기하급수적 증가는 처음에는 점진적으로 보이다가 갑작스러워 보일 수 있다."
+      "The model assumes exponential growth during the first week.",
+      "이 모형은 첫 주에 기하급수적으로 증가한다고 가정한다."
     ],
     [
       "abrupt",
       "갑작스러운",
       "",
-      "An exponential increase can look gradual at first and then seem abrupt.",
-      "기하급수적 증가는 처음에는 점진적으로 보이다가 갑작스러워 보일 수 있다."
+      "The graph shows an abrupt decline in ticket sales.",
+      "그래프를 보면 표 판매량이 갑자기 줄었다."
     ],
     [
       "gradual",
       "점진적인",
       "",
-      "An exponential increase can look gradual at first and then seem abrupt.",
-      "기하급수적 증가는 처음에는 점진적으로 보이다가 갑작스러워 보일 수 있다."
+      "The interviews reveal a gradual shift in public attitudes.",
+      "면담 내용을 보면 대중의 태도가 서서히 바뀌었다."
     ],
     [
       "transient",
       "일시적인",
       "",
-      "The researchers distinguish transient stress responses from persistent changes in behavior.",
-      "연구진은 일시적인 스트레스 반응과 지속적인 행동 변화를 구별한다."
+      "The researchers attributed the spike to a transient rise in demand.",
+      "연구진은 일시적인 수요 증가를 급등의 원인으로 봤다."
     ],
     [
       "persistent",
@@ -9707,8 +9707,8 @@ window.StudyVocabEN = [
       "unprecedented",
       "전례 없는",
       "",
-      "The crisis caused unprecedented disruption, revealing pervasive weaknesses in the supply network.",
-      "그 위기는 전례 없는 혼란을 일으켜 공급망 곳곳의 취약점을 드러냈다."
+      "The city faced an unprecedented surge in visitors.",
+      "도시에는 전례 없이 많은 방문객이 한꺼번에 몰렸다."
     ],
     [
       "disproportionate",
@@ -9721,8 +9721,8 @@ window.StudyVocabEN = [
       "negligible",
       "무시할 만큼 작은",
       "",
-      "A seemingly negligible policy change can place a disproportionate burden on small firms.",
-      "사소해 보이는 정책 변화가 소기업에 과도한 부담을 줄 수 있다."
+      "The difference in travel time was negligible.",
+      "이동 시간의 차이는 무시해도 될 만큼 작았다."
     ],
     [
       "salient",
@@ -9749,8 +9749,8 @@ window.StudyVocabEN = [
       "definitive",
       "결정적인; 최종적인",
       "",
-      "The figures are provisional, so they should not be treated as a definitive account.",
-      "그 수치는 잠정적이므로 최종적인 기록으로 취급해서는 안 된다."
+      "The documents offer no definitive answer to the question.",
+      "그 문서들에서는 질문에 대한 확정적인 답을 찾을 수 없다."
     ],
     [
       "equivocal",
@@ -9791,8 +9791,8 @@ window.StudyVocabEN = [
       "contentious",
       "논쟁을 일으키는",
       "",
-      "The contentious passage moves from a descriptive account to a prescriptive recommendation.",
-      "논쟁을 부르는 그 대목은 현상에 대한 기술에서 행동을 규정하는 권고로 넘어간다."
+      "Land ownership remains a contentious issue in the region.",
+      "이 지역에서는 토지 소유권을 둘러싼 논쟁이 여전하다."
     ],
     [
       "normative",
@@ -9805,29 +9805,29 @@ window.StudyVocabEN = [
       "descriptive",
       "있는 그대로 기술하는",
       "",
-      "The contentious passage moves from a descriptive account to a prescriptive recommendation.",
-      "논쟁을 부르는 그 대목은 현상에 대한 기술에서 행동을 규정하는 권고로 넘어간다."
+      "The opening chapters provide a descriptive account of village life.",
+      "첫 몇 장에서는 마을의 생활상을 있는 그대로 서술한다."
     ],
     [
       "prescriptive",
       "어떻게 해야 하는지 규정하는",
       "",
-      "The contentious passage moves from a descriptive account to a prescriptive recommendation.",
-      "논쟁을 부르는 그 대목은 현상에 대한 기술에서 행동을 규정하는 권고로 넘어간다."
+      "The guide takes a prescriptive approach to grammar.",
+      "이 안내서는 문법을 규범적인 관점에서 다룬다."
     ],
     [
       "reductionist",
       "복잡한 것을 지나치게 단순화하는",
       "",
-      "A holistic account considers social context rather than relying on a reductionist explanation.",
-      "전체적인 설명은 지나치게 단순화된 설명에 의존하기보다 사회적 맥락을 고려한다."
+      "Critics called the explanation reductionist because it ignored local customs.",
+      "비평가들은 지역 관습을 무시한 이 설명이 지나치게 단순하다고 봤다."
     ],
     [
       "holistic",
       "전체를 종합적으로 보는",
       "",
-      "A holistic account considers social context rather than relying on a reductionist explanation.",
-      "전체적인 설명은 지나치게 단순화된 설명에 의존하기보다 사회적 맥락을 고려한다."
+      "A holistic assessment considers housing, work and family life together.",
+      "종합적인 평가에서는 주거와 일, 가족생활을 함께 고려한다."
     ],
     [
       "interdisciplinary",
@@ -9840,15 +9840,15 @@ window.StudyVocabEN = [
       "empirically",
       "관찰·실험 자료에 근거하여",
       "",
-      "The interdisciplinary team tested the explanation empirically using field observations.",
-      "여러 학문 분야의 연구팀은 현장 관찰로 그 설명을 경험적으로 검증했다."
+      "We tested the prediction empirically using ticket sales.",
+      "우리는 표 판매 자료로 예측을 실증적으로 검증했다."
     ],
     [
       "arguably",
       "논거를 들어 주장하자면",
       "",
-      "The purportedly neutral reform is arguably favorable to larger institutions.",
-      "중립적이라고 주장되는 개혁은 논거를 들어 보면 규모가 큰 기관에 유리하다고 할 수 있다."
+      "The final scene is arguably the most memorable part of the film.",
+      "마지막 장면은 이 영화에서 가장 기억에 남는 부분이라고 할 만하다."
     ],
     [
       "ostensibly",
@@ -9861,57 +9861,57 @@ window.StudyVocabEN = [
       "purportedly",
       "주장에 따르면",
       "",
-      "The purportedly neutral reform is arguably favorable to larger institutions.",
-      "중립적이라고 주장되는 개혁은 논거를 들어 보면 규모가 큰 기관에 유리하다고 할 수 있다."
+      "The letter was purportedly written by the governor.",
+      "그 편지는 주지사가 쓴 것으로 알려져 있다."
     ],
     [
       "inadvertently",
       "의도치 않게",
       "",
-      "The rule may inadvertently reward speed, although speed is not intrinsically a sign of quality.",
-      "그 규칙은 속도를 의도치 않게 보상할 수 있지만 속도 자체가 품질의 징표는 아니다."
+      "The survey may have inadvertently excluded night workers.",
+      "설문 조사에서 뜻하지 않게 야간 근무자들이 빠졌을 수 있다."
     ],
     [
       "intrinsically",
       "본질적으로",
       "",
-      "The rule may inadvertently reward speed, although speed is not intrinsically a sign of quality.",
-      "그 규칙은 속도를 의도치 않게 보상할 수 있지만 속도 자체가 품질의 징표는 아니다."
+      "Some students find solving puzzles intrinsically rewarding.",
+      "어떤 학생은 퍼즐을 푸는 일 자체에서 보람을 느낀다."
     ],
     [
       "invariably",
       "변함없이, 언제나",
       "",
-      "Higher spending does not invariably improve outcomes; conversely, lower spending does not prove efficiency.",
-      "지출이 늘어난다고 언제나 결과가 개선되는 것은 아니다. 반대로 지출이 적다고 효율적인 것도 아니다."
+      "A rise in output does not invariably lead to higher wages.",
+      "생산량 증가가 언제나 임금 상승으로 이어지는 것은 아니다."
     ],
     [
       "conversely",
       "반대로",
       "",
-      "Higher spending does not invariably improve outcomes; conversely, lower spending does not prove efficiency.",
-      "지출이 늘어난다고 언제나 결과가 개선되는 것은 아니다. 반대로 지출이 적다고 효율적인 것도 아니다."
+      "High demand can raise prices. Conversely, higher prices can reduce demand.",
+      "수요가 크면 가격이 오를 수 있다. 반대로 가격이 오르면 수요가 줄 수 있다."
     ],
     [
       "nonetheless",
       "그럼에도 불구하고",
       "",
       "The sample was small; nonetheless, the pattern appeared in every subgroup.",
-      "표본은 작았지만 그럼에도 그 양상은 모든 하위 집단에서 나타났다."
+      "표본은 작았다. 그래도 모든 하위 집단에서 같은 양상이 나타났다."
     ],
     [
       "thereby",
       "그렇게 함으로써",
       "",
-      "The council created a process whereby residents could review plans, thereby increasing public oversight.",
-      "의회는 주민들이 계획을 검토할 절차를 마련했고 그렇게 하여 공적 감시를 늘렸다."
+      "The town extended library hours, thereby improving access for shift workers.",
+      "마을에서 도서관 운영 시간을 늘려 교대 근무자들이 이용하기 편해졌다."
     ],
     [
       "whereby",
       "그것에 의해; 그 방법으로",
       "",
-      "The council created a process whereby residents could review plans, thereby increasing public oversight.",
-      "의회는 주민들이 계획을 검토할 절차를 마련했고 그렇게 하여 공적 감시를 늘렸다."
+      "The school set up a system whereby students could borrow laptops.",
+      "학교는 학생들이 노트북을 빌릴 수 있는 제도를 마련했다."
     ],
     [
       "albeit",
@@ -9931,64 +9931,64 @@ window.StudyVocabEN = [
       "elucidate",
       "명확하게 설명하다",
       "",
-      "The lecture will elucidate the broader issue and explicate the author's central argument.",
-      "강의에서는 더 넓은 쟁점을 명확히 설명하고 저자의 핵심 논증을 자세히 해설할 것이다."
+      "The letters help elucidate the poet's choice of title.",
+      "그 편지들은 시인이 왜 그 제목을 골랐는지 밝히는 데 도움이 된다."
     ],
     [
       "explicate",
       "자세히 해설하다",
       "",
-      "The lecture will elucidate the broader issue and explicate the author's central argument.",
-      "강의에서는 더 넓은 쟁점을 명확히 설명하고 저자의 핵심 논증을 자세히 해설할 것이다."
+      "The lecturer will explicate the poem line by line.",
+      "강사는 시를 한 행씩 자세히 해설할 예정이다."
     ],
     [
       "disentangle",
       "뒤얽힌 요소를 구분해 풀다",
       "",
-      "The study tries to disentangle overlapping effects and delineate the limits of each explanation.",
-      "그 연구는 겹치는 효과를 구분하고 각 설명의 한계를 명확히 밝히려 한다."
+      "It is difficult to disentangle the effects of age and experience.",
+      "나이의 영향과 경험의 영향을 구분하기는 어렵다."
     ],
     [
       "delineate",
       "윤곽·경계를 명확히 설명하다",
       "",
-      "The study tries to disentangle overlapping effects and delineate the limits of each explanation.",
-      "그 연구는 겹치는 효과를 구분하고 각 설명의 한계를 명확히 밝히려 한다."
+      "The map uses dotted lines to delineate the study area.",
+      "이 지도는 점선으로 연구 지역의 경계를 표시한다."
     ],
     [
       "contextualize",
       "관련 맥락 안에서 설명하다",
       "",
-      "To conceptualize access more carefully, we must contextualize it within local institutions.",
-      "접근성을 더 신중하게 개념화하려면 지역 제도의 맥락 안에서 살펴봐야 한다."
+      "The author uses newspaper reports to contextualize the diary entries.",
+      "저자는 당시 신문 보도를 통해 일기의 시대적 배경을 설명한다."
     ],
     [
       "conceptualize",
       "개념화하다",
       "",
-      "To conceptualize access more carefully, we must contextualize it within local institutions.",
-      "접근성을 더 신중하게 개념화하려면 지역 제도의 맥락 안에서 살펴봐야 한다."
+      "How do different societies conceptualize childhood?",
+      "사회마다 아동기를 어떻게 개념화하는가?"
     ],
     [
       "problematize",
       "당연시된 것을 문제로 검토하다",
       "",
-      "The essay seeks to problematize neutrality and reconcile two competing accounts of fairness.",
-      "그 글은 중립성이라는 개념을 문제로 검토하고 공정성에 대한 두 경쟁적 설명을 조화시키려 한다."
+      "The essay uses old maps to problematize the idea of a fixed border.",
+      "이 글은 옛 지도를 통해 국경은 고정돼 있다는 통념에 의문을 제기한다."
     ],
     [
       "reconcile",
       "상충하는 내용을 조화시키다",
       "",
-      "The essay seeks to problematize neutrality and reconcile two competing accounts of fairness.",
-      "그 글은 중립성이라는 개념을 문제로 검토하고 공정성에 대한 두 경쟁적 설명을 조화시키려 한다."
+      "Can we reconcile these two accounts of the same event?",
+      "같은 사건에 관한 두 설명을 조화시킬 수 있을까?"
     ],
     [
       "rebut",
       "반박하다",
       "",
-      "New records may rebut the objection, undermine the earlier explanation, and reinforce the revised account.",
-      "새로운 기록은 이의를 반박하고 이전 설명을 약화시키며 수정된 설명을 강화할 수 있다."
+      "The historian draws on tax records to rebut the claim.",
+      "역사학자는 그 주장을 반박하려고 세금 기록을 근거로 든다."
     ],
     [
       "refute",
@@ -10001,15 +10001,15 @@ window.StudyVocabEN = [
       "undermine",
       "약화시키다",
       "",
-      "New records may rebut the objection, undermine the earlier explanation, and reinforce the revised account.",
-      "새로운 기록은 이의를 반박하고 이전 설명을 약화시키며 수정된 설명을 강화할 수 있다."
+      "Unexplained exclusions could undermine confidence in the results.",
+      "이유를 밝히지 않고 일부 사례를 제외하면 결과에 대한 신뢰가 약해질 수 있다."
     ],
     [
       "reinforce",
       "강화하다",
       "",
-      "New records may rebut the objection, undermine the earlier explanation, and reinforce the revised account.",
-      "새로운 기록은 이의를 반박하고 이전 설명을 약화시키며 수정된 설명을 강화할 수 있다."
+      "The new findings reinforce earlier concerns about sampling bias.",
+      "새 연구 결과는 표집 편향에 대한 기존 우려를 뒷받침한다."
     ],
     [
       "substantiate",
@@ -10022,15 +10022,15 @@ window.StudyVocabEN = [
       "corroborate",
       "다른 증거로 뒷받침하다",
       "",
-      "Independent records may corroborate one part of the account without being sufficient to invalidate the rest.",
-      "독립된 기록이 진술의 일부를 뒷받침하더라도 나머지를 무효화하기에는 충분하지 않을 수 있다."
+      "Two independent witnesses could corroborate her account.",
+      "서로 독립적인 증인 두 명이 그녀의 진술을 뒷받침할 수 있었다."
     ],
     [
       "invalidate",
       "무효로 하다; 타당하지 않게 하다",
       "",
-      "Independent records may corroborate one part of the account without being sufficient to invalidate the rest.",
-      "독립된 기록이 진술의 일부를 뒷받침하더라도 나머지를 무효화하기에는 충분하지 않을 수 있다."
+      "Missing dates could invalidate the comparison.",
+      "날짜가 빠지면 비교의 타당성이 사라질 수 있다."
     ],
     [
       "extrapolate",
@@ -10043,15 +10043,15 @@ window.StudyVocabEN = [
       "interpolate",
       "알려진 값 사이를 추정하다",
       "",
-      "Analysts will disaggregate the regional data before attempting to interpolate missing yearly values.",
-      "분석가들은 빠진 연간 수치를 보간하기 전에 지역 자료를 세분할 것이다."
+      "We used the two nearest readings to interpolate the missing value.",
+      "우리는 가장 가까운 두 측정값을 이용해 그 사이의 누락값을 추정했다."
     ],
     [
       "disaggregate",
       "합쳐진 자료를 세분하다",
       "",
-      "Analysts will disaggregate the regional data before attempting to interpolate missing yearly values.",
-      "분석가들은 빠진 연간 수치를 보간하기 전에 지역 자료를 세분할 것이다."
+      "We need to disaggregate the enrollment data by age.",
+      "등록자 자료를 연령별로 나눠야 한다."
     ],
     [
       "disseminate",
@@ -10064,36 +10064,36 @@ window.StudyVocabEN = [
       "assimilate",
       "흡수하다; 동화하다",
       "",
-      "A university can disseminate findings quickly, but readers need time to assimilate unfamiliar ideas.",
-      "대학은 연구 결과를 신속하게 알릴 수 있지만 독자들이 낯선 생각을 받아들이려면 시간이 필요하다."
+      "New staff need time to assimilate unfamiliar procedures.",
+      "신입 직원이 생소한 업무 절차를 익히려면 시간이 필요하다."
     ],
     [
       "accommodate",
       "수용하다; 맞추어 조정하다",
       "",
-      "Changing the model to accommodate these cases may entail revising its central assumption.",
-      "이 사례들을 수용하도록 모형을 바꾸려면 핵심 가정을 수정해야 할 수 있다."
+      "The model was revised to accommodate seasonal changes.",
+      "계절에 따른 변화를 반영하도록 모형을 수정했다."
     ],
     [
       "entail",
       "필연적으로 수반하다",
       "",
-      "Changing the model to accommodate these cases may entail revising its central assumption.",
-      "이 사례들을 수용하도록 모형을 바꾸려면 핵심 가정을 수정해야 할 수 있다."
+      "What costs would the proposed change entail?",
+      "제안된 변경에는 어떤 비용이 따르겠는가?"
     ],
     [
       "preclude",
       "불가능하게 하다; 배제하다",
       "",
-      "Limited funding can constrain fieldwork without necessarily being severe enough to preclude it.",
-      "제한된 예산은 현장 조사를 제약할 수 있지만 반드시 불가능하게 할 만큼 심각한 것은 아니다."
+      "The limited budget does not preclude a small pilot study.",
+      "예산이 한정돼 있어도 소규모 예비 연구는 가능하다."
     ],
     [
       "constrain",
       "제약하다",
       "",
-      "Limited funding can constrain fieldwork without necessarily being severe enough to preclude it.",
-      "제한된 예산은 현장 조사를 제약할 수 있지만 반드시 불가능하게 할 만큼 심각한 것은 아니다."
+      "A short funding cycle can constrain long-term research.",
+      "지원 기간이 짧으면 장기 연구에 제약이 생길 수 있다."
     ],
     [
       "attenuate",
@@ -10106,29 +10106,29 @@ window.StudyVocabEN = [
       "amplify",
       "증폭시키다",
       "",
-      "Vegetation can attenuate noise, whereas hard surfaces may amplify it.",
-      "식생은 소음을 줄일 수 있는 반면 단단한 표면은 소음을 증폭시킬 수 있다."
+      "The curved walls amplify even a whisper.",
+      "곡면으로 된 벽은 속삭이는 소리까지 증폭한다."
     ],
     [
       "exacerbate",
       "악화시키다",
       "",
-      "Poor drainage can exacerbate flooding; wetlands may alleviate it but cannot always offset every risk.",
-      "배수 불량은 홍수를 악화시킬 수 있다. 습지는 이를 완화할 수 있지만 언제나 모든 위험을 상쇄하지는 못한다."
+      "Closing the bridge could exacerbate congestion downtown.",
+      "다리를 폐쇄하면 도심의 교통 체증이 더 심해질 수 있다."
     ],
     [
       "alleviate",
       "완화하다",
       "",
-      "Poor drainage can exacerbate flooding; wetlands may alleviate it but cannot always offset every risk.",
-      "배수 불량은 홍수를 악화시킬 수 있다. 습지는 이를 완화할 수 있지만 언제나 모든 위험을 상쇄하지는 못한다."
+      "The city added evening buses to alleviate overcrowding.",
+      "시는 혼잡을 덜기 위해 저녁 시간대에 버스를 증편했다."
     ],
     [
       "offset",
       "상쇄하다",
       "",
-      "Poor drainage can exacerbate flooding; wetlands may alleviate it but cannot always offset every risk.",
-      "배수 불량은 홍수를 악화시킬 수 있다. 습지는 이를 완화할 수 있지만 언제나 모든 위험을 상쇄하지는 못한다."
+      "The savings may offset part of the initial cost.",
+      "절감액으로 초기 비용의 일부를 상쇄할 수 있다."
     ],
     [
       "outweigh",
@@ -10141,57 +10141,57 @@ window.StudyVocabEN = [
       "supersede",
       "대체하여 자리를 차지하다",
       "",
-      "The new regulation will supersede the old rule, and any breach will constitute a violation.",
-      "새 규정은 기존 규칙을 대체하며 이를 어기면 위반에 해당한다."
+      "The revised guidelines will supersede the earlier version in May.",
+      "개정 지침은 5월부터 기존 지침을 대체한다."
     ],
     [
       "constitute",
       "구성하다; ~에 해당하다",
       "",
-      "The new regulation will supersede the old rule, and any breach will constitute a violation.",
-      "새 규정은 기존 규칙을 대체하며 이를 어기면 위반에 해당한다."
+      "These figures alone do not constitute proof of a decline.",
+      "이 수치들만으로는 감소를 입증할 수 없다."
     ],
     [
       "encompass",
       "포괄하다",
       "",
-      "The review will encompass several issues that pertain to the distribution of public funds.",
-      "그 검토는 공적 자금의 배분에 관련된 여러 쟁점을 포괄할 것이다."
+      "The revised plan will encompass all coastal districts.",
+      "수정안은 모든 해안 지역을 포함할 예정이다."
     ],
     [
       "pertain to",
       "~에 관련되다",
       "",
-      "The review will encompass several issues that pertain to the distribution of public funds.",
-      "그 검토는 공적 자금의 배분에 관련된 여러 쟁점을 포괄할 것이다."
+      "These records pertain to land sales in the nineteenth century.",
+      "이 기록들은 19세기의 토지 매매와 관련이 있다."
     ],
     [
       "hinge on",
       "~에 달려 있다",
       "",
-      "The outcome may hinge on differences that stem from earlier policy choices.",
-      "결과는 이전의 정책 선택에서 비롯된 차이에 달려 있을 수 있다."
+      "The outcome may hinge on how the court interprets one phrase.",
+      "결과는 법원이 문구 하나를 어떻게 해석하느냐에 달려 있을 수 있다."
     ],
     [
       "stem from",
       "~에서 비롯되다",
       "",
-      "The outcome may hinge on differences that stem from earlier policy choices.",
-      "결과는 이전의 정책 선택에서 비롯된 차이에 달려 있을 수 있다."
+      "The conflicting dates may stem from a copying error.",
+      "날짜가 서로 다른 것은 필사 오류에서 비롯됐을 수 있다."
     ],
     [
       "give rise to",
       "~을 일으키다",
       "",
-      "In light of the new findings, the proposal may give rise to further debate.",
-      "새로운 연구 결과를 고려하면 그 제안은 추가 논쟁을 일으킬 수 있다."
+      "The discovery may give rise to new theories about migration.",
+      "이번 발견으로 이주에 관한 새로운 이론이 나올 수 있다."
     ],
     [
       "in light of",
       "~을 고려하여",
       "",
-      "In light of the new findings, the proposal may give rise to further debate.",
-      "새로운 연구 결과를 고려하면 그 제안은 추가 논쟁을 일으킬 수 있다."
+      "The board revised its decision in light of new evidence.",
+      "위원회는 새 증거를 고려해 결정을 바꿨다."
     ],
     [
       "insofar as",

@@ -372,8 +372,12 @@
     if(at<0 || sentence.lastIndexOf(e.term)!==at) return "";
     const before=sentence[at-1] || "", after=sentence[at+e.term.length] || "";
     if(lang==="ko" && /[가-힣]/u.test(before)) return "";
-    if(lang==="ja" && (/[一-鿿]/u.test(before) ||
-        (/[一-鿿]/u.test(after) && !/[一-鿿][ぁ-ゖ]+$/u.test(e.term)))) return "";
+    if(lang==="ja") {
+      // Keep compounds intact (会 in 会社), but let a standalone kana
+      // expression come before a verb or noun, e.g. ゆっくり話す.
+      const kanaEnd=/(?:[一-鿿][ぁ-ゖ]+|^[ぁ-ゖァ-ヺー]{2,})$/u.test(e.term);
+      if(/[一-鿿]/u.test(before) || (/[一-鿿]/u.test(after) && !kanaEnd)) return "";
+    }
     return sentence.slice(0,at)+"＿＿"+sentence.slice(at+e.term.length);
   }
   function readingMiss(e,error) {
@@ -387,8 +391,10 @@
     if(r.format!==2 || r.pos<r.size || e.band==="ko0" || !window.ScenePlay) return null;
     const batch=r.queue.slice(0,r.size).map(id=>cards.get(id));
     const reading=readingMiss(e,r.errors?.[e.id]);
-    // Keep the original list and divisor when resuming an older saved retry.
-    const scenes=window.ScenePlay.pairs(lang,batch).filter(item=>item.since<=(r.sceneVersion || 0) && item.answer.id===e.id &&
+    // A kana answer alone cannot resolve a spelling choice. Leave those
+    // contrasts to the bonus and keep the divisor for saved retries stable.
+    const scenes=window.ScenePlay.pairs(lang,batch).filter(item=>!item.kana && item.since<=(r.sceneVersion || 0) &&
+      item.answer.id===e.id &&
       sentenceKey(window.ScenePlay.fill(item,lang).text)!==sentenceKey(e.example) &&
       (!reading || hira(item.options[0].reading)!==hira(item.options[1].reading)));
     return scenes.length?scenes[(r.seed+r.pos)%scenes.length]:null;
@@ -404,7 +410,11 @@
       const scene=retryScene(lang,{...r,pos:r.size+i},cards.get(id));
       if(scene) used.add(sentenceKey(window.ScenePlay.fill(scene,lang).text));
     });
-    const available=window.ScenePlay.pairs(lang,batch).filter(scene=>
+    const learnedMate=term=>{
+      const id=cardId(lang,term), record=records[id];
+      return record?.[0]>0 && record[1]>now?cards.get(id):null;
+    };
+    const available=window.ScenePlay.pairs(lang,batch,learnedMate).filter(scene=>
       !used.has(sentenceKey(window.ScenePlay.fill(scene,lang).text)));
     // The word just corrected is a candidate, not a giveaway.
     const focus=available.filter(scene=>scene.options.some(e=>r.missed.includes(e.id)));
@@ -461,6 +471,13 @@
     }
     return parts;
   }
+  // A style of writing or a degree of politeness is a poor distractor
+  // when both options fit the same cue. Explicit contrast scenes are separate.
+  const sharedChoices=new Map();
+  for(const group of ["鞄 かばん","いろいろ 色々","皿 お皿","風呂 お風呂","零 ゼロ",
+      "用意 準備 支度","幸せ 幸福","突然 急に","混む 込む","こじれる 拗れる"]) {
+    for(const term of group.split(" ")) sharedChoices.set(term,group);
+  }
   function choices(p,lang,r,e,mode) {
     const separate=lang==="en" && r.choiceVersion===1;
     const sounds=mode==="reading" ? new Set([e.reading,...otherReadings(e)].map(hira)) : null;
@@ -470,6 +487,7 @@
     const pick=n=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return Math.floor(random/4294967296*n);};
     const scene=retryScene(lang,r,e);
     const count=scene?2:r.format===2 && mode==="picture"?3:4;
+    const variants=lang==="ja" && !scene && mode!=="reading" ? new Set([sharedChoices.get(e.term)]) : null;
     function addFrom(pool,knownOnly=false) {
       const offset=pick(pool.length), ordered=pool.map((_,i)=>pool[(offset+i)%pool.length]);
       if(r.format===2 && lang==="ja" && !scene && ["term","context"].includes(mode)) {
@@ -482,6 +500,8 @@
       for (const item of ordered) {
         if(options.length>=count) break;
         if(knownOnly && !p.gradedVocab.cards[item.id]) continue;
+        const variant=variants && sharedChoices.get(item.term);
+        if(variant && variants.has(variant)) continue;
         const display=optionValue(item,mode);
         const senses=separate?meaningParts(item):[item.meaning];
         if (!display || labelsSeen.has(display) || (!scene && senses.some(sense=>meanings.has(sense))) || item.term===e.term) continue;
@@ -490,6 +510,7 @@
           if(forms.some(k=>sounds.has(k))) continue;
           forms.forEach(k=>sounds.add(k));
         }
+        if(variant) variants.add(variant);
         labelsSeen.add(display); senses.forEach(sense=>meanings.add(sense)); options.push(item);
       }
     }
@@ -509,6 +530,7 @@
   function accepts(e,lang,mode,value) {
     if(mode!=="reading" && normalize(value)===normalize(e.term)) return true;
     if(lang!=="ja" || !e.reading) return false;
+    if(window.JapaneseAnswers?.written?.(e,mode,normalize(value))) return true;
     const input=hira(value);
     return input===hira(e.reading) || otherReadings(e).some(r=>input===hira(r));
   }
@@ -517,8 +539,30 @@
     if(/^[ぁ-ゖー]+$/u.test(sample)) return text.replace(/[ァ-ヶ]/gu,c=>String.fromCharCode(c.charCodeAt(0)-96));
     return text;
   }
-  // Only explain a single voicing mark. Never quote a learner's free text.
+  // Only compare a reviewed spelling pair if the learner supplied its mate.
+  function writtenContrast(e,mode,input) {
+    if(!input || !e.band.startsWith("ja") || !["term","context"].includes(mode))return null;
+    const other=cards.get(cardId("ja",normalize(input)));
+    if(!other || other===e || other.band!==e.band || !e.reading || other.reading!==e.reading)return null;
+    return window.ScenePlay?.pairs?.("ja",[e,other]).some(s=>s.kana)?other:null;
+  }
+  // Only explain a single change. Never quote a learner's free text.
+  function kanaSizeHint(e,value) {
+    if(!value || !e.reading)return "";
+    const want=hira(e.reading), typed=hira(value);
+    if(want.length!==typed.length || !/^[ぁ-ゖー]+$/u.test(typed))return "";
+    const i=Array.from(want).findIndex((c,n)=>typed[n]!==c);
+    if(i<0 || want.slice(i+1)!==typed.slice(i+1))return "";
+    const small="ぁぃぅぇぉっゃゅょ", full="あいうえおつやゆよ", c=e.reading[i];
+    if(full[small.indexOf(want[i])]===typed[i])
+      return want[i]==="っ"?`작은 ${c}도 한 박이에요. ${c==="ッ"?"ツ":"つ"}처럼 따로 읽지 않아요.`:
+        `작은 ${c}는 앞 글자와 한 박에 읽어요.`;
+    if(small[full.indexOf(want[i])]===typed[i])return `여기서는 ${c} 한 글자를 따로 한 박에 읽어요.`;
+    return "";
+  }
   function readingMarkHint(e,mine,underlined=true) {
+    const size=kanaSizeHint(e,mine);
+    if(size)return size;
     const answer=e.reading;
     if(!answer || mine.length!==answer.length || !/^[ぁ-ゖァ-ヺー]+$/u.test(answer)) return "";
     const i=Array.from(answer).findIndex((c,n)=>mine[n]!==c);
@@ -582,6 +626,7 @@
       if(!answer || !prompt) return [];
       const pool=choices(p,lang,{...r,pos:r.queue.indexOf(id)},e,mode);
       // Keep stored picture values stable. The original pick may no longer be in the practice pool.
+      const contrast=writtenContrast(e,mode,x.typed);
       const picture=mode==="picture";
       const pictures=picture?[...pool,other].filter(Boolean):null;
       const hints=!picture && !x.typed ? new Map(pool.map(item=>[optionValue(item,mode),choiceHint(item,mode)])) : null;
@@ -595,7 +640,8 @@
         optionPictures:picture && window.Picnic?new Map(pictures.map(o=>[o.picture,window.Picnic.picture(o)])):null,
         voice:picture || mode==="meaning" ? e.reading || e.term : "",
         accept:value=>accepts(e,lang,mode,value),
-        explain:[x.typed && lang==="ja"?window.JapaneseAnswers?.contrast(e,x.typed)?.text:"",picture || hints?"":mode==="reading"?e.meaning:e.reading,e.example,e.translation].filter(Boolean).join("\n")}];
+        explain:[contrast?contrast.term+" · "+contrast.meaning:"",
+          x.typed && lang==="ja"?window.JapaneseAnswers?.contrast(e,x.typed)?.text || kanaSizeHint(e,x.typed):"",picture || hints?"":mode==="reading"?e.meaning:e.reading,e.example,e.translation].filter(Boolean).join("\n")}];
     });
   }
   function assess(p,lang,value,typed,now) {
@@ -691,5 +737,5 @@
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
   window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,draftText,setDraft,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,nextBatch,caughtUp,moreWords,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
-    valid,harvestProgress,speech,spelling,accepts,otherReadings,matchReadingScript,readingMarkHint,writingHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
+    valid,harvestProgress,speech,spelling,accepts,otherReadings,matchReadingScript,readingMarkHint,kanaSizeHint,writtenContrast,writingHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

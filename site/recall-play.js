@@ -373,7 +373,7 @@
       const b=event.target.closest("button");
       if(!b || b.disabled) return;
       if(b.hasAttribute("data-recall-close") || (opener===invite && b.hasAttribute("data-scene-return"))) return close(false);
-      if(opener===invite && b.matches("[data-scene-choice],[data-scene-listen]") && !available().length)
+      if(opener===invite && b.matches("[data-scene-choice],[data-scene-listen]") && !currentOffer())
         return close(false);
       if(scene?.handle(b)) {
         // Advance while the modal still owns focus. The native close event may
@@ -417,8 +417,9 @@
       }
     });
     const invite=more?null:root.querySelector("[data-followup]");
-    let opener=launch;
+    let opener=launch, openedTitle;
     const available=()=>window.GradedVocab.followupScenes(lang,round,Date.now(),vm.profile.gradedVocab.cards);
+    const currentOffer=()=>available().some(s=>s.title===openedTitle);
     const offers=invite && scene && available();
     const showDue=()=>{
       refresh();
@@ -428,7 +429,7 @@
     function present(){
       const item=remaining.at(-1);
       if(!item) {invite.hidden=true;return;}
-      invite.innerHTML=`<span>한 장면 더</span><strong>${esc(item.title)}</strong>${icon("arrow")}`;
+      invite.innerHTML=`<span>${item.kana?"한자 고르기":"한 장면 더"}</span><strong>${esc(item.title)}</strong>${icon("arrow")}`;
     }
     if(remaining.length) {
       present();
@@ -437,7 +438,8 @@
         if(game.open) return;
         const item=remaining.at(-1);
         if(!item) return;
-        if(!available().some(s=>s.title===item.title)) return showDue();
+        openedTitle=item.title;
+        if(!currentOffer()) return showDue();
         opener=invite;
         scene.reset();
         game.replaceChildren();
@@ -447,7 +449,7 @@
       };
       game.addEventListener("close",()=>{
         if(game.open || opener!==invite || !invite.isConnected) return;
-        if(!available().length) return showDue();
+        if(!currentOffer()) return showDue();
         if(invite.hidden) opener=next || launch;
       });
     }

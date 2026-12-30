@@ -272,19 +272,25 @@
         contents=details(e)+`<div class="teach-actions">${play}${next}</div>`;
       }
       else if(r.phase==="feedback") {
-        const chosen=api.getEntry(r.chosen);
+        const typedMiss=r.pos<r.size?r.errors?.[e.id]?.typed:r.retryInput;
+        const option=api.getEntry(r.chosen);
+        const homophone=lang==="ja" && !r.correct?
+          api.writtenContrast(e,api.modeFor(p,lang,r,e),typedMiss || option?.term):null;
+        const chosen=option || homophone;
         const contrast=chosen && shortRound?
           `<p class="graded-mixup">고른 그림　${artwork(chosen)} <strong>${esc(chosen.term)}</strong>　·　정답 <strong>${esc(e.term)}</strong></p>`:
-          chosen?`<p class="graded-mixup">내가 고른 단어 · ${chosen.picture?esc(chosen.picture)+" ":""}<strong lang="${lang}">${esc(chosen.term)}${chosen.reading && chosen.reading!==chosen.term?" ("+esc(chosen.reading)+")":""}</strong> · ${esc(chosen.meaning)}</p>`:"";
+          chosen?`<p class="graded-mixup">${option?"내가 고른 단어":"내가 쓴 단어"} · ${chosen.picture?esc(chosen.picture)+" ":""}<strong lang="${lang}">${esc(chosen.term)}${chosen.reading && chosen.reading!==chosen.term?" ("+esc(chosen.reading)+")":""}</strong> · ${esc(chosen.meaning)}</p>`:"";
         let streak=0;
         if(r.pos<r.size) for(let j=r.pos;j>=0 && !r.missed.includes(r.queue[j]);j--) streak++;
-        const comparison=inputFeedback(p,r,e,lang,esc);
-        const typedMiss=r.pos<r.size?r.errors?.[e.id]?.typed:r.retryInput;
+        const comparison=homophone?"":inputFeedback(p,r,e,lang,esc);
+        const sizeHint=lang==="ja" && !r.correct?api.kanaSizeHint(e,typedMiss):"";
         const sense=lang==="ja" && !r.correct && typedMiss ? window.JapaneseAnswers?.contrast(e,typedMiss) : null;
         const recovery=r.correct && !r.hint && r.pos>=r.size?retryFeedback(e,scene):null;
         let feedback;
         if(!r.correct){
           if(sense)feedback=e.term==="一日"?"달력에선 보통 이렇게 읽어요.":"뜻에 따라 읽기가 달라요.";
+          else if(homophone)feedback=`둘 다 가나로 쓰면 <span lang="ja">${esc(e.reading)}</span>예요.`;
+          else if(sizeHint)feedback=esc(sizeHint);
           else if(comparison)feedback="이 부분만 달라요.";
           else if(typedMiss || r.pos>=r.size)feedback="정답을 확인해요.";
           else feedback=shortRound?"끝에 한 번 더 나와요.":"한 번 더 풀 수 있어요.";
@@ -304,17 +310,21 @@
       else {
         const mode=api.modeFor(p,lang,r,e), options=api.choices(p,lang,r,e,mode);
         const picturePrompt=r.hint?"같은 그림을 찾아요.":p.gradedVocab.readAloud===false?"듣기를 눌러요.":"듣고 그림을 찾아요.";
-        const prompt=mode==="picture"?picturePrompt:mode==="meaning"?"어떤 뜻일까요?":mode==="reading"?"어떻게 읽을까요?":mode==="definition"?"이 풀이에 맞는 단어는?":mode==="context"?"빈칸에 들어갈 단어는?":"이 뜻을 가진 단어는?";
+        const words=lang==="en"?e.term.trim().split(/\s+/u).length:1;
+        const prompt=mode==="picture"?picturePrompt:mode==="meaning"?"어떤 뜻일까요?":mode==="reading"?"어떻게 읽을까요?":mode==="definition"?"이 풀이에 맞는 단어는?":mode==="context"?"빈칸에 들어갈 말은?":words>1?"이 뜻을 가진 표현은?":"이 뜻을 가진 단어는?";
         const pictureClue=mode!=="picture"?"":`<div class="young-listen${r.hint?" matching":""}">
           ${r.hint?`<span class="young-match"><span class="graded-picture" aria-hidden="true">${artwork(e)}</span>${esc(e.term)}</span>`:""}
           ${button(icon("sound")+(r.hint?"다시 듣기":"듣기"),"sound","young-replay")}
           ${r.hint?"":button(icon("picture")+"그림 힌트","hint","young-hint")}</div>`;
-        const clue=mode==="picture"?pictureClue:mode==="meaning"?esc(e.term)+" "+speak():mode==="reading"?esc(e.term):mode==="definition"?esc(e.definition):mode==="context"?esc(api.cloze(e,lang)):esc(e.meaning)+(lang==="ko" && level>=api.coreLevels.ko && e.gloss?`<p lang="en">${esc(e.gloss)}</p>`:"");
+        const clue=mode==="picture"?pictureClue:mode==="meaning"?esc(e.term)+" "+speak():mode==="reading"?esc(e.term):mode==="definition"?esc(e.definition):esc(e.meaning)+(lang==="ko" && level>=api.coreLevels.ko && e.gloss?`<p lang="en">${esc(e.gloss)}</p>`:"");
         const canWrite=!["picture","meaning"].includes(mode);
         const writing=canWrite && (!options.length || api.writing(r,e));
         const switchMode=canWrite && options.length?button(writing?icon("book")+" 보기에서 고르기":icon("pencil")+" 직접 입력하기","writing","graded-write",String(!writing)):"";
-        const answerInput=writing?`<form id="graded-answer"><label for="graded-input">${mode==="reading"?"히라가나 또는 가타카나로 입력":"단어 입력"}</label>
-            <input id="graded-input" name="answer" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        const entryLabel=mode==="reading"?"히라가나 또는 가타카나로 입력":
+          words>1?"영어 "+words+"단어로 입력":
+          lang==="ja" && e.reading && /[一-鿿]/u.test(e.term)?"한자나 가나로 입력":"단어 입력";
+        const answerInput=writing?`<form id="graded-answer"><label for="graded-input">${entryLabel}</label>
+            <input id="graded-input" lang="${lang}" name="answer" enterkeyhint="done" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" required>
             <button class="button secondary">답 확인</button></form>`+
             (lang==="ja" ? window.KanaInput?.controls("graded-input") || "" : ""):"";
         const context=retryReading || (mode==="reading" && !scene && r.previousMisses?.includes(e.id)?
@@ -325,7 +335,8 @@
         const cue=scene?(reading?"":scene.cue):meaning || (mode==="context"?api.contextCue(e):"");
         const task=reading?"밑줄 친 말은 어떻게 읽을까요?":scene?"빈칸에 들어갈 말은?":prompt;
         const gap=reading?`<strong class="retry-word">${esc(e.term)}</strong>`:'<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>';
-        const parts=context?context.text.split(e.term):line?[line.before,line.after]:null;
+        const parts=context?context.text.split(e.term):line?[line.before,line.after]:
+          mode==="context"?api.cloze(e,lang).split("＿＿"):null;
         const question=(cue?`<p class="retry-cue">${esc(cue)}</p>`:"")+(parts?`<div class="graded-clue retry-line" lang="${lang}">${esc(parts[0])}${gap}${esc(parts[1])}</div>`:`<div class="graded-clue${mode==="picture"?" young-question":""}">${clue}</div>`);
         const answers=writing?answerInput:`<div class="graded-options${mode==="picture" && options.length===3?" picture-trio":""}">${options.map((item,index)=>{
           const picture=mode==="picture";

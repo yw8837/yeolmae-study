@@ -81,6 +81,50 @@ function japaneseVariants() {
     ["nippOn","にっぽん"],["Ｔｓｕｉｔａｃｈｉ","ついたち"],["水をnomu","水をのむ"],
     ["kin'you","きんよう"],["go-ru","ごーる"],["きkoえる","きこえる"],["チカラ","チカラ"]
   ])assert.equal(KanaInput.convert(s),k);
+  // Fully typed Japanese only. Never accept any of these as the reading
+  // of a kanji card or infer another spelling from kana alone.
+  const spellings=[
+    ["ご飯","御飯"],["お茶","御茶"],["お金","御金"],["こじれる","拗れる"],
+    ["朝ご飯","朝ごはん","朝御飯"],["昼ご飯","昼ごはん","昼御飯"],["晩ご飯","晩ごはん","晩御飯"],
+    ["ありがとう","有難う","有り難う","有りがとう"],["かばん","鞄"],["いろいろ","色々"]
+  ];
+  let acceptedForms=0;
+  for(const [term,...forms] of spellings){
+    const e=api.getEntry("ja/"+term);
+    for(const form of forms){
+      assert.equal(api.accepts(e,"ja","context",form),true,form);
+      assert.equal(api.accepts(e,"ja","term",form),!["かばん","いろいろ"].includes(term),term);
+      assert.equal(api.accepts(e,"ja","reading",form),false);
+      assert.equal(JapaneseAnswers.written({...e,reading:"ほか"},"context",form),false);
+      acceptedForms++;
+    }
+  }
+  assert.equal(acceptedForms,15);
+  for(const value of ["下番","加番","革包","ご丼"])assert.equal(api.accepts(api.getEntry("ja/かばん"),"ja","context",value),false);
+  for(const [correct,other] of [["保証","補償"],["補償","保障"],["保障","保証"],["暑い","熱い"],["清算","精算"]]){
+    const e=api.getEntry("ja/"+correct), wrong=api.getEntry("ja/"+other);
+    const {p,r}=due(e,2);
+    assert.equal(api.assess(p,"ja",other,true,now).correct,false);
+    assert.equal(api.writtenContrast(e,"reading",other),null);
+    assert.equal(api.writtenContrast(e,"term","<"+other+">"),null);
+    const html=render(p,"ja");
+    assert.ok(html.includes("둘 다 가나로 쓰면") && html.includes("내가 쓴 단어") && html.includes(wrong.meaning),correct);
+    assert.ok(!html.includes('class="answer-compare"'));
+    const correction=api.corrections(p,"ja",r)[0];
+    assert.ok(correction.explain.includes(wrong.meaning) && correction.accept(e.reading) && !correction.accept(other));
+  }
+  const school=api.getEntry("ja/学校");
+  for(const value of ["がつこう","ガツコウ","ｶﾞﾂｺｳ"]){
+    const {p,r}=due(school);
+    assert.equal(api.assess(p,"ja",value,true,now).correct,false);
+    assert.ok(render(p,"ja").includes("작은 っ도 한 박"),value);
+    assert.ok(api.corrections(p,"ja",r)[0].explain.includes("작은 っ도 한 박"));
+  }
+  assert.match(api.writingHint({term:"図書",reading:"としょ"},"ja","トシヨ"),/작은 ょ/);
+  assert.match(api.kanaSizeHint({reading:"じゆう"},"じゅう"),/ゆ 한 글자/);
+  assert.match(api.kanaSizeHint({reading:"チケット"},"ちけつと"),/작은 ッ/);
+  for(const v of ["がっこう","かつこう","がこう","がつ","<script>"])assert.equal(api.kanaSizeHint(school,v),"");
+  console.log("JA_SPELLING_OK",acceptedForms,"written variants, sound-alike meanings and small kana");
   const audible=new Set();
   let senses=0, accepted=0, prompts=0;
   for(let level=0;level<api.labels.ja.length;level++){

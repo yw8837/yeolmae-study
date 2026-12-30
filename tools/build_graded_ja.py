@@ -1,6 +1,6 @@
 """Build the authored Japanese curriculum with pinned JMdict readings.
 
-All downloads stay in ROOT/.cache (D: in the release checkout). Downloaded files
+All downloads stay in ROOT/.cache. Downloaded files
 are parsed as data, never executed. No dependency outside Python's standard lib.
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ import re
 import sys
 import tarfile
 from urllib.request import urlopen
+from unicodedata import normalize
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "tools/data"
@@ -57,7 +58,87 @@ def original_rows():
     return rows
 
 
+def source_hashes():
+    paths = [*DATA.glob("graded-ja-*"), DATA / "reading-sentences.json"]
+    return {p.name: sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
+
+
+def check_files():
+    """Check committed artifacts offline. A rebuild additionally verifies the full dictionary."""
+    manifest = json.loads((ROOT / "site/vocab-licenses/GRADED-JA-PROVENANCE.json").read_text("utf-8"))
+    for what, current, expected in (
+        ("course inputs", source_hashes(), manifest["sourcesSha256"]),
+        ("Korean mapping", sha256((ROOT / "site/vocab-licenses/JMDICT-KOREAN-GLOSSES.json").read_bytes()).hexdigest(), KOREAN_MAPPING_SHA),
+        ("Korean mapping release", manifest["reviewedKoreanMappingSha256"], KOREAN_MAPPING_SHA),
+        ("JMdict release", manifest["jmdictRelease"], RELEASE.replace("%2B", "+")),
+        ("JMdict archive", manifest["jmdictArchiveSha256"], ARCHIVE_SHA),
+        ("course output", sha256((ROOT / "site/graded-ja.js").read_bytes()).hexdigest(), manifest["outputSha256"]),
+    ):
+        if current != expected:
+            raise ValueError(f"Japanese {what} changed. Run tools/build_graded_ja.py and verify the diff.")
+    print("GRADED_JA_SOURCE_OK", manifest["total"], "entries,", manifest["examples"], "examples")
+    return 0
+
+
+def reviewed_cues():
+    edits = {}
+    for line in (DATA / "graded-ja-supplement-cues.txt").read_text("utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        term, cue = line.split("|")
+        if not term or term in edits or term in cue or not re.search("[가-힣]", cue):
+            raise ValueError(f"Invalid supplemental cue: {line}")
+        edits[term] = cue
+    return edits
+
+
+def distinct_examples(pairs):
+    examples = {}
+    for term, pair in pairs:
+        if term in examples:
+            raise ValueError(f"Duplicate Japanese example for {term}")
+        examples[term] = pair
+    return examples
+
+
+def attach_examples(groups):
+    pairs = json.loads((DATA / "graded-ja-examples.json").read_text("utf-8"), object_pairs_hook=list)
+    for line in (DATA / "graded-ja-extra-examples.txt").read_text("utf-8").splitlines():
+        if line and not line.startswith("#"):
+            term, example, translation = line.split("|")
+            pairs.append((term, [example, translation]))
+    examples = distinct_examples(pairs)
+    words = {row[0] for group in groups for row in group}
+    if words != examples.keys():
+        raise ValueError(f"Japanese example headword mismatch: {words ^ examples.keys()}")
+    # Reading practice plays a pinned first sentence. Its caption, audio and
+    # the vocabulary card must agree even if the term used to lack an example.
+    for recording in json.loads((DATA / "reading-sentences.json").read_text("utf-8")):
+        term = recording["term"]
+        if term in examples and recording["role"] in ("example", "notebook"):
+            if examples[term] != [recording["text"], recording["ko"]]:
+                raise ValueError(f"Japanese example differs from recording for {term}")
+    seen = [{}, {}]
+    for group in groups:
+        for row in group:
+            term, meaning, reading = row
+            example, translation = examples[term]
+            # Honorifics and conjugated forms need not contain a literal dictionary form.
+            if (not re.search("[가-힣]", meaning) or not re.search("[ぁ-ゖァ-ヺ一-龯]", example)
+                    or re.search("[가-힣]", example) or not re.search("[가-힣]", translation)
+                    or term in meaning or term in translation or reading in translation):
+                raise ValueError(f"Check the example and Korean cue for {term}")
+            for text, index in zip((example, translation), seen):
+                key = "".join(c for c in normalize("NFKC", text).lower() if c.isalnum())
+                if not key or key in index:
+                    raise ValueError(f"Repeated example: {term} and {index.get(key)}")
+                index[key] = term
+            row.extend([example, translation])
+
+
 def main():
+    if "--check" in sys.argv:
+        return check_files()
     originals = original_rows()
     if "--inventory" in sys.argv:
         print("ORIGINAL_BANDS", dict(Counter(r[0] for r in originals)))
@@ -66,6 +147,7 @@ def main():
         print("RESIDUAL_EXISTING", " ".join(r["term"] for r in existing["entries"] if r["term"] not in used))
         return
     wanted = {row[1] for row in originals} | {"十分", "一段"}
+    cue_edits = reviewed_cues()
     additions_path = DATA / "graded-ja-supplement-levels.txt"
     if additions_path.exists():
         for line in additions_path.read_text(encoding="utf-8").splitlines():
@@ -145,13 +227,17 @@ def main():
                     source_jmdict_id = source["id"].removeprefix("jmdict-reading-")
                     if not any(c[0] == source["reading"] and c[1] == source_jmdict_id for c in index[term]):
                         raise ValueError(f"Reviewed supplement differs from pinned JMdict: {term}")
-                    groups[level].append([term, source["koGloss"], source["reading"]])
+                    cue = cue_edits.pop(term, source["koGloss"])
+                    groups[level].append([term, cue, source["reading"]])
                     attribution.append({"term": term, "level": level, "reading": source["reading"],
                                         "koreanSource": source["sourceKind"], "koreanSourceId": source["sourceId"],
+                                        **({"cueEdited": True} if cue != source["koGloss"] else {}),
                                         "sourceUrl": source.get("sourceUrl"),
                                         "jmdictIds": [source_jmdict_id],
                                         "readingReview": "previous reviewed pinned mapping"})
                     seen.add(term)
+    if cue_edits:
+        raise ValueError(f"Unknown supplemental cue: {list(cue_edits)}")
     moves_path = DATA / "graded-ja-level-review.json"
     if moves_path.exists():
         moves = json.loads(moves_path.read_text(encoding="utf-8"))
@@ -165,32 +251,7 @@ def main():
         groups = adjusted
         for entry in attribution:
             entry["level"] = destination.get(entry["term"], entry["level"])
-    # Existing original examples provide natural, meaningful usage for overlapping
-    # headwords. No generated sentence templates or translations are synthesized.
-    examples_path = DATA / "graded-ja-examples.json"
-    examples = json.loads(examples_path.read_text(encoding="utf-8")) if examples_path.exists() else {}
-    extra_examples = DATA / "graded-ja-extra-examples.txt"
-    if extra_examples.exists():
-        for line in extra_examples.read_text(encoding="utf-8").splitlines():
-            if not line or line.startswith("#"):
-                continue
-            term, example, translation = line.split("|")
-            if term in examples:
-                raise ValueError(f"Example would overwrite existing authored example: {term}")
-            examples[term] = [example, translation]
-    actual_terms = {row[0] for group in groups for row in group}
-    if not examples.keys() <= actual_terms:
-        raise ValueError(f"Example without curriculum headword: {examples.keys() - actual_terms}")
-    for group in groups:
-        for row in group:
-            if row[0] in examples:
-                row.extend(examples[row[0]])
-    for group in groups:
-        for row in group:
-            assert len(row) in (3, 5) and re.search("[가-힣]", row[1]), row
-            if len(row) == 5:
-                # Conjugated forms are deliberately allowed in natural examples.
-                assert re.search("[ぁ-ゖァ-ヺ一-龯]", row[3]) and re.search("[가-힣]", row[4]), row
+    attach_examples(groups)
     header = """/* Japanese graded study vocabulary. Original Korean cues and pedagogic bands;
 JMdict readings (EDRDG); selected Korean Wiktionary/OMW mappings credited per item.
 Adapted data: CC BY-SA 4.0 (OMW notices retained for the cited subset).
@@ -206,7 +267,7 @@ vocab-licenses/GRADED-JA-PROVENANCE.json. Rebuild: tools/build_graded_ja.py. */
                 "bands": [len(g) for g in groups], "total": sum(map(len, groups)),
                 "examples": sum(len(r) == 5 for g in groups for r in g),
                 "gradeConfidence": "Editorial approximate teaching difficulty; not independently validated official JLPT membership",
-                "sourcesSha256": {p.name: sha256(p.read_bytes()).hexdigest() for p in sorted(DATA.glob("graded-ja-*"))},
+                "sourcesSha256": source_hashes(),
                 "koreanSources": dict(Counter(r["koreanSource"] for r in attribution)), "entries": attribution}
     (ROOT / "site/vocab-licenses/GRADED-JA-PROVENANCE.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({k: v for k, v in manifest.items() if k not in ("entries", "sourcesSha256")}, ensure_ascii=False, indent=2))

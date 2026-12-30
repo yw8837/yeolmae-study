@@ -8,8 +8,45 @@ for(const lang of languages){
 require("../site/graded-practice");
 require("../site/scene-play");
 
+// A reading typed in kana still earns credit. A bonus tests spelling without
+// changing that grade, even for a pair learned in separate rounds.
+function checkSpelling([left,right],items) {
+  const g=GradedVocab, options=[left,right], ids=options.map(e=>e.id);
+  const batch={phase:"done",format:2,size:2,pos:2,queue:ids,missed:[],sceneVersion:1};
+  const records=Object.fromEntries(ids.map(id=>[id,[1,2]]));
+  const snapshot=JSON.stringify([batch,records]);
+  const offered=(r=batch,recs=records)=>g.followupScenes("ja",r,1,recs);
+  const titles=items.map(([title])=>title);
+  const scenes=offered();
+  assert.deepEqual(scenes.map(s=>s.title),titles);
+  for(const s of scenes){
+    assert.equal(s.kana,left.reading);
+    assert.equal(s.options.length,2);
+    for(const e of options){
+      assert.ok(!s.sentence.includes(e.term) && !s.cue.includes(e.term),s.title);
+      assert.ok(s.why.includes(e.term),s.title);
+      assert.notEqual(ScenePlay.fill(s,"ja").text,e.example);
+      assert.ok(g.accepts(e,"ja","context",s.kana));
+    }
+  }
+  for(const [x,y] of [options,[right,left]]){
+    const retry={...batch,phase:"ask",missed:[x.id],queue:[...ids,x.id],seed:0,
+      errors:{[x.id]:{mode:"context",pick:y.id}}};
+    assert.equal(g.retryScene("ja",retry,x),null);
+    assert.equal(g.retryScene("ja",{...retry,sceneVersion:undefined},x),null);
+    const split={...batch,queue:[x.id],size:1,pos:1};
+    assert.deepEqual(offered(split).map(s=>s.title),titles);
+    assert.deepEqual(offered({...split,phase:"ask"}),[]);
+    for(const partner of [undefined,[1,1],[1,0],[0,3]]){
+      assert.deepEqual(offered(split,{...records,[y.id]:partner}),[],"no unseen, due or unlearned partner");
+    }
+    assert.deepEqual(offered(split,{...records,[x.id]:[1,1]}),[]);
+  }
+  assert.equal(JSON.stringify([batch,records]),snapshot);
+}
+
 (async()=>{
-  const counts={};
+  const counts={}, kanji=[0,0,0,0,0];
   const overlap=[{term:"a",meaning:"배"},{term:"b",meaning:"배 한 척"}];
   assert.deepEqual(ScenePlay.reverse(overlap),[]);
   let decks=0, rounds=0;
@@ -57,6 +94,11 @@ require("../site/scene-play");
       assert.notEqual(a,b);
       const card=entries.get(a)?.find(c=>entries.get(b)?.some(d=>d.band===c.band));
       assert.ok(card,lang+" "+a+"/"+b+" unpaired");
+      const other=entries.get(b).find(d=>d.band===card.band);
+      if(lang==="ja" && card.reading && card.reading===other.reading){
+        checkSpelling([card,other],items);
+        kanji[Number(card.band.slice(2))]+=items.length;
+      }
       assert.deepEqual(new Set(items.map(i=>i[3])),new Set([0,1]),a);
       for(const row of items){
         if(lang==="ja" && row[0]==="기획서 첫 줄") assert.deepEqual(row.slice(6),[1]);
@@ -76,5 +118,7 @@ require("../site/scene-play");
     }
     counts[lang]=names.size;
   }
+  assert.deepEqual(kanji,[12,8,4,18,12]);
+  console.log("KANJI_BONUS_OK",kanji,"N5 to N1, same round, separate rounds, due boundaries");
   console.log("SCENE_CATALOG_OK",counts,decks,"decks",rounds,"five-word batches");
 })().catch(e=>{console.error(e);process.exitCode=1;});

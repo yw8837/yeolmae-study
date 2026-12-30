@@ -2,7 +2,7 @@
   "license": "CC BY-SA 4.0",
   "jmdictRelease": "3.6.2+20261208010459",
   "jmdictArchiveSha256": "e7c338cdec0beea69fc26d6274a41ad9db1a94719ad9b3285df9f2efd41419d0",
-  "outputSha256": "d575992f44b473f936ee07216f6e9c3e1a77b7a2111f4b7d2282f5aff5a7e667",
+  "outputSha256": "c8fb78fabe3da8d81f3881b0ffb9e3a196320b2c10e2c060196ae0c5bcb201df",
   "reviewedKoreanMappingSha256": "b9f081d3422922febd12d5f863cf1b4c51ef198ebc3260b4a59b1fbdf13ce920",
   "bands": [
     653,
@@ -12,16 +12,18 @@
     644
   ],
   "total": 3449,
-  "examples": 1176,
+  "examples": 3449,
   "gradeConfidence": "Editorial approximate teaching difficulty; not independently validated official JLPT membership",
   "sourcesSha256": {
-    "graded-ja-examples.json": "f21c75248c0a97726ee2e4ec25483b59f9303f9289aa4a4257c818cb83e06402",
-    "graded-ja-extra-examples.txt": "f0f7b488a6ffe7780814fc43c30a1f7259d04ab264dac5e7f0edf9ca2480994c",
+    "graded-ja-examples.json": "652c01d2d2e9862fd9e7d73004160b050798feb4b341b006f1516ce1ae7d14b1",
+    "graded-ja-extra-examples.txt": "4147d99f92f4df00cedbc90a3d062a2620e8a3353b5fb19b849506b46a7afd5e",
     "graded-ja-level-review.json": "55673a539e7a4b335dc4b9d854b278e9bb9ed781bc848d591e5ea82333023233",
-    "graded-ja-original.txt": "61373b7002af2e422fab276cc1791249530302a46655b4ae52f2e6e5dfeca0e9",
+    "graded-ja-original.txt": "8f9e6921e16a9c075f557037ba9e007b5709147b6675b0c6c8401cf26e72e496",
     "graded-ja-reading-review.json": "e04555a1901b95f472db86306d61f1da963327a84ecdde6a0ec710ec113833e2",
+    "graded-ja-supplement-cues.txt": "427687a6955ceaba27856f705e0fc0ee612771e1da05b24eb0faf61559aed2ce",
     "graded-ja-supplement-levels.txt": "139fc1b7df77610a18785e131eaf778524fd14e8cdc10c29694a0c73f813533b",
-    "graded-ja-voices.json": "d59d64f60722e4bfe13fc2f5ebad46467e716f06763aebdf44a0cb568cca1605"
+    "graded-ja-voices.json": "d59d64f60722e4bfe13fc2f5ebad46467e716f06763aebdf44a0cb568cca1605",
+    "reading-sentences.json": "bd85b9c5814fe07a95fae84713256e516ff0400e49408e0bfc6d76f915f1bd85"
   },
   "koreanSources": {
     "project-authored": 2747,
@@ -27841,6 +27843,7 @@
       "reading": "いちえん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "一円",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E4%B8%80%E5%86%86",
       "jmdictIds": [
         "1161130"
@@ -27925,6 +27928,7 @@
       "reading": "がいこくじん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "外国人",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%A4%96%E5%9B%BD%E4%BA%BA",
       "jmdictIds": [
         "1203650"
@@ -27973,6 +27977,7 @@
       "reading": "りょうほう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "両方",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E4%B8%A1%E6%96%B9",
       "jmdictIds": [
         "1554010"
@@ -28021,6 +28026,7 @@
       "reading": "かんこくご",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "韓国語",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E9%9F%93%E5%9B%BD%E8%AA%9E",
       "jmdictIds": [
         "1216180"
@@ -28309,6 +28315,7 @@
       "reading": "ぜんき",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "前期",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%89%8D%E6%9C%9F",
       "jmdictIds": [
         "1392750"
@@ -28321,6 +28328,7 @@
       "reading": "こうき",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "後期",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%BE%8C%E6%9C%9F",
       "jmdictIds": [
         "1269540"
@@ -28357,6 +28365,7 @@
       "reading": "しゅと",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "首都",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E9%A6%96%E9%83%BD",
       "jmdictIds": [
         "1329340"
@@ -28369,6 +28378,7 @@
       "reading": "じっか",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "実家",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%AE%9F%E5%AE%B6",
       "jmdictIds": [
         "1320900"
@@ -28501,6 +28511,7 @@
       "reading": "じもと",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "地元",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%9C%B0%E5%85%83",
       "jmdictIds": [
         "1421060"
@@ -28513,6 +28524,7 @@
       "reading": "きんねん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "近年",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E8%BF%91%E5%B9%B4",
       "jmdictIds": [
         "1242510"
@@ -28573,6 +28585,7 @@
       "reading": "ものごと",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "物事",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E7%89%A9%E4%BA%8B",
       "jmdictIds": [
         "1502550"
@@ -28813,6 +28826,7 @@
       "reading": "したく",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "支度",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%94%AF%E5%BA%A6",
       "jmdictIds": [
         "1310260"
@@ -28897,6 +28911,7 @@
       "reading": "けっこう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "結構",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E7%B5%90%E6%A7%8B",
       "jmdictIds": [
         "1254760"
@@ -29173,6 +29188,7 @@
       "reading": "こんかい",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "今回",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E4%BB%8A%E5%9B%9E",
       "jmdictIds": [
         "1289070"
@@ -29221,6 +29237,7 @@
       "reading": "ぜんりょく",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "全力",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%85%A8%E5%8A%9B",
       "jmdictIds": [
         "1396390"
@@ -29257,6 +29274,7 @@
       "reading": "ほうげん",
       "koreanSource": "omw-wordnet",
       "koreanSourceId": "lex-ja-07155661-n-ea3bc829",
+      "cueEdited": true,
       "sourceUrl": "https://omwn.org/omw1.html",
       "jmdictIds": [
         "1516980"
@@ -29449,6 +29467,7 @@
       "reading": "しゅわ",
       "koreanSource": "omw-wordnet",
       "koreanSourceId": "lex-ja-06875697-n-376cb6de",
+      "cueEdited": true,
       "sourceUrl": "https://omwn.org/omw1.html",
       "jmdictIds": [
         "1328440"
@@ -29809,6 +29828,7 @@
       "reading": "でんりょく",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "電力",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E9%9B%BB%E5%8A%9B",
       "jmdictIds": [
         "1443810"
@@ -30133,6 +30153,7 @@
       "reading": "とうしょ",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "当初",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%BD%93%E5%88%9D",
       "jmdictIds": [
         "1449110"
@@ -30301,6 +30322,7 @@
       "reading": "じじょう",
       "koreanSource": "omw-wordnet",
       "koreanSourceId": "lex-ja-13942875-n-e66d9fac",
+      "cueEdited": true,
       "sourceUrl": "https://omwn.org/omw1.html",
       "jmdictIds": [
         "1314010"
@@ -30529,6 +30551,7 @@
       "reading": "じょうきょう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "状況",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E7%8A%B6%E6%B3%81",
       "jmdictIds": [
         "1356700"
@@ -30649,6 +30672,7 @@
       "reading": "へんきゃく",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "返却",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E8%BF%94%E5%8D%B4",
       "jmdictIds": [
         "1512180"
@@ -30745,6 +30769,7 @@
       "reading": "たいざい",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "滞在",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%BB%9E%E5%9C%A8",
       "jmdictIds": [
         "1410930"
@@ -30829,6 +30854,7 @@
       "reading": "ぜんしゃ",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "前者",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%89%8D%E8%80%85",
       "jmdictIds": [
         "1393090"
@@ -31069,6 +31095,7 @@
       "reading": "せいり",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "生理",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E7%94%9F%E7%90%86",
       "jmdictIds": [
         "1379580"
@@ -31117,6 +31144,7 @@
       "reading": "そうとう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "相当",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E7%9B%B8%E5%BD%93",
       "jmdictIds": [
         "1401240"
@@ -31213,6 +31241,7 @@
       "reading": "ちゅうしょう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "中小",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E4%B8%AD%E5%B0%8F",
       "jmdictIds": [
         "1424520"
@@ -31357,6 +31386,7 @@
       "reading": "ぶんすう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "分数",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%88%86%E6%95%B0",
       "jmdictIds": [
         "1503860"
@@ -31381,6 +31411,7 @@
       "reading": "じっすう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "実数",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%AE%9F%E6%95%B0",
       "jmdictIds": [
         "1321230"
@@ -31501,6 +31532,7 @@
       "reading": "せんこう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "先行",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%85%88%E8%A1%8C",
       "jmdictIds": [
         "1387640"
@@ -31597,6 +31629,7 @@
       "reading": "てもと",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "手元",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%89%8B%E5%85%83",
       "jmdictIds": [
         "1327560"
@@ -32221,6 +32254,7 @@
       "reading": "きない",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "機内",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%A9%9F%E5%86%85",
       "jmdictIds": [
         "1221120"
@@ -32773,6 +32807,7 @@
       "reading": "じだん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "示談",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E7%A4%BA%E8%AB%87",
       "jmdictIds": [
         "1317140"
@@ -32797,6 +32832,7 @@
       "reading": "さいさん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "再三",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%86%8D%E4%B8%89",
       "jmdictIds": [
         "1292760"
@@ -33121,6 +33157,7 @@
       "reading": "だげき",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "打撃",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%89%93%E6%92%83",
       "jmdictIds": [
         "1408870"
@@ -33205,6 +33242,7 @@
       "reading": "ついきゅう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "追及",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E8%BF%BD%E5%8F%8A",
       "jmdictIds": [
         "1432480"
@@ -33229,6 +33267,7 @@
       "reading": "そうさ",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "捜査",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%8D%9C%E6%9F%BB",
       "jmdictIds": [
         "1399660"
@@ -33361,6 +33400,7 @@
       "reading": "さいけん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "債券",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%82%B5%E5%88%B8",
       "jmdictIds": [
         "1292070"
@@ -33373,6 +33413,7 @@
       "reading": "さいけん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "債権",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%82%B5%E6%A8%A9",
       "jmdictIds": [
         "1292080"
@@ -33385,6 +33426,7 @@
       "reading": "ぎしき",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "儀式",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%84%80%E5%BC%8F",
       "jmdictIds": [
         "1224700"
@@ -33457,6 +33499,7 @@
       "reading": "りょうしょう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "了承",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E4%BA%86%E6%89%BF",
       "jmdictIds": [
         "1606280"
@@ -33637,6 +33680,7 @@
       "reading": "けんめい",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "懸命",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%87%B8%E5%91%BD",
       "jmdictIds": [
         "1257730"
@@ -34009,6 +34053,7 @@
       "reading": "こもん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "顧問",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E9%A1%A7%E5%95%8F",
       "jmdictIds": [
         "1267880"
@@ -34189,6 +34234,7 @@
       "reading": "まいそう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "埋葬",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%9F%8B%E8%91%AC",
       "jmdictIds": [
         "1524550"
@@ -34273,6 +34319,7 @@
       "reading": "ぶんりつ",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "分立",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%88%86%E7%AB%8B",
       "jmdictIds": [
         "1504400"
@@ -34285,6 +34332,7 @@
       "reading": "かいこく",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "開国",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E9%96%8B%E5%9B%BD",
       "jmdictIds": [
         "1613930"
@@ -34309,6 +34357,7 @@
       "reading": "かごう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "化合",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%8C%96%E5%90%88",
       "jmdictIds": [
         "1186980"
@@ -34357,6 +34406,7 @@
       "reading": "がいかい",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "外界",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%A4%96%E7%95%8C",
       "jmdictIds": [
         "1577430"
@@ -34369,6 +34419,7 @@
       "reading": "せいきょう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "正教",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%AD%A3%E6%95%99",
       "jmdictIds": [
         "1376930"
@@ -34405,6 +34456,7 @@
       "reading": "ちゅうげん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "中元",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E4%B8%AD%E5%85%83",
       "jmdictIds": [
         "1424110"
@@ -34429,6 +34481,7 @@
       "reading": "ししゃ",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "使者",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E4%BD%BF%E8%80%85",
       "jmdictIds": [
         "1306000"
@@ -34465,6 +34518,7 @@
       "reading": "しはんき",
       "koreanSource": "omw-wordnet",
       "koreanSourceId": "lex-ja-15206590-n-05bd2525",
+      "cueEdited": true,
       "sourceUrl": "https://omwn.org/omw1.html",
       "jmdictIds": [
         "1307330"
@@ -34525,6 +34579,7 @@
       "reading": "ゆうすう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "有数",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%9C%89%E6%95%B0",
       "jmdictIds": [
         "1541430"
@@ -34549,6 +34604,7 @@
       "reading": "ぜんど",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "全土",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%85%A8%E5%9C%9F",
       "jmdictIds": [
         "1395850"
@@ -34561,6 +34617,7 @@
       "reading": "みんせい",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "民政",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%B0%91%E6%94%BF",
       "jmdictIds": [
         "1529000"
@@ -34693,6 +34750,7 @@
       "reading": "ぎいん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "議院",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E8%AD%B0%E9%99%A2",
       "jmdictIds": [
         "1226030"
@@ -34825,6 +34883,7 @@
       "reading": "そせい",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "組成",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E7%B5%84%E6%88%90",
       "jmdictIds": [
         "1397670"
@@ -34837,6 +34896,7 @@
       "reading": "つうしんしゃ",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "通信社",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E9%80%9A%E4%BF%A1%E7%A4%BE",
       "jmdictIds": [
         "1687220"
@@ -34873,6 +34933,7 @@
       "reading": "すいり",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "水利",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%B0%B4%E5%88%A9",
       "jmdictIds": [
         "1737000"
@@ -34993,6 +35054,7 @@
       "reading": "じょうよう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "常用",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%B8%B8%E7%94%A8",
       "jmdictIds": [
         "1356140"
@@ -35137,6 +35199,7 @@
       "reading": "しんり",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "審理",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%AF%A9%E7%90%86",
       "jmdictIds": [
         "1360470"
@@ -35233,6 +35296,7 @@
       "reading": "うけおい",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "請負",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E8%AB%8B%E8%B2%A0",
       "jmdictIds": [
         "1751540"
@@ -35269,6 +35333,7 @@
       "reading": "かいざい",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "介在",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E4%BB%8B%E5%9C%A8",
       "jmdictIds": [
         "1198080"
@@ -35365,6 +35430,7 @@
       "reading": "ひばく",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "被爆",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E8%A2%AB%E7%88%86",
       "jmdictIds": [
         "1484540"
@@ -35461,6 +35527,7 @@
       "reading": "ていやく",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "締約",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E7%B7%A0%E7%B4%84",
       "jmdictIds": [
         "1436670"
@@ -35569,6 +35636,7 @@
       "reading": "こうかい",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "更改",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E6%9B%B4%E6%94%B9",
       "jmdictIds": [
         "1279340"
@@ -35605,6 +35673,7 @@
       "reading": "ようこう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "要項",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E8%A6%81%E9%A0%85",
       "jmdictIds": [
         "1546750"
@@ -35749,6 +35818,7 @@
       "reading": "しんちゅう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "進駐",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E9%80%B2%E9%A7%90",
       "jmdictIds": [
         "1366130"
@@ -35785,6 +35855,7 @@
       "reading": "かわせそうば",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "為替相場",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E7%82%BA%E6%9B%BF%E7%9B%B8%E5%A0%B4",
       "jmdictIds": [
         "1157390"
@@ -35821,6 +35892,7 @@
       "reading": "ゆういん",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "誘因",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E8%AA%98%E5%9B%A0",
       "jmdictIds": [
         "1541920"
@@ -36061,6 +36133,7 @@
       "reading": "まいぞう",
       "koreanSource": "kowiktionary",
       "koreanSourceId": "埋蔵",
+      "cueEdited": true,
       "sourceUrl": "https://ko.wiktionary.org/wiki/%E5%9F%8B%E8%94%B5",
       "jmdictIds": [
         "1524560"

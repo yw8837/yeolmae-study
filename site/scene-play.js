@@ -22,14 +22,25 @@
       }
     };
   }
-  const pairs = (lang, cards) => {
+  const pairs = (lang, cards, learnedMate) => {
     const byTerm=new Map(cards.map(c=>[c.term,c]));
     return (window.RecallScenes?.[lang] || []).flatMap(([a,b,...scenes])=>{
       const options=[byTerm.get(a),byTerm.get(b)];
-      if(!options.every(Boolean) || options[0].id===options[1].id) return [];
+      if(!options.every(Boolean)) {
+        // The optional bonus may reunite a split pair. It must be about a
+        // word from this round and may never introduce an unfamiliar mate.
+        if(!learnedMate || lang!=="ja" || !options.some(Boolean)) return [];
+        const missing=options[0]?1:0;
+        const anchor=options[1-missing];
+        const other=learnedMate(missing?b:a);
+        if(!anchor.reading || anchor.reading!==other?.reading || anchor.band!==other.band) return [];
+        options[missing]=other;
+      }
+      if(options[0].id===options[1].id) return [];
+      const kana=lang==="ja" && options[0].reading===options[1].reading?options[0].reading:null;
       return scenes.filter(([, ,sentence,index])=>typeof sentence==="string" && sentence.split("＿").length===2 &&
         [0,1].includes(index)).map(([title,cue,sentence,index,after,why,since=0])=>
-        ({title,cue,sentence,options,answer:options[index],after,why,since}));
+        ({title,cue,sentence,options,answer:options[index],after,why,since,kana}));
     });
   };
   // For words without authored situations, turn the question around. Never
@@ -139,13 +150,14 @@
       mistakes=false;
       done=false;
       const line=item.sentence && fill(item,lang);
+      const spelling=item.kana?`<span class="scene-kana"><b lang="ja">${esc(item.kana)}</b>에 맞는 한자는?</span>`:"";
       const card=picture?`<div class="bag-order">${bear(false)}<div>
         <div class="bag-list">${item.options.map((c,i)=>`<span data-bag-target="${esc(c.id)}" role="img" class="${i?"waiting":"silhouette"}" aria-label="${i?"다음 물건":esc(c.term)}">${i?"?":window.Picnic.picture(c)}</span>`).join("")}</div>
         ${listen("다시 듣기")}</div></div>
         <p class="bag-tip">그림자와 같은 그림을 눌러요.</p>`:
         item.reverse?`<p class="scene-cue">이 단어는 무슨 뜻일까요?</p><div class="scene-line" lang="${lang}">${esc(item.answer.term)}</div>`:
         item.cueOnly?`<p class="scene-cue scene-situation">${esc(item.cue)}</p><p class="scene-ask">이 상황에 어울리는 단어는?</p>`:
-        `<p class="scene-cue">${esc(item.cue)}</p><div class="scene-line" lang="${lang}">${esc(line.before)}<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>${esc(line.after)}</div>`;
+        `<p class="scene-cue">${esc(item.cue)}${spelling}</p><div class="scene-line" lang="${lang}">${esc(line.before)}<span class="scene-gap" role="img" lang="ko" aria-label="빈칸"></span>${esc(line.after)}</div>`;
       panel.innerHTML=`<header><span>${followup?"한 장면 더 · 첫 점수는 그대로예요":label+" · "+(turn+1)+" / "+list.length}</span><button aria-label="${followup?"닫고 결과로 돌아가기":"놀이 닫고 단어 카드로"}" data-recall-close>${icon("close")}</button></header>
         <div class="scene-body${picture?" bag-scene":""}"><div class="scene-heading">${picture?"":vignette(item.title)}<h3 id="scene-heading" data-scene-title tabindex="-1">${esc(item.title)}</h3></div>
         ${card}
@@ -204,6 +216,8 @@
       panel.querySelector(".scene-body").innerHTML=`<div data-scene-solved>
         <h3 id="scene-heading" data-scene-title tabindex="-1"${wrong?' aria-describedby="scene-picked"':""}>${heading}</h3>
         ${selection}${result}<p role="status"></p>${another?button("more",picture?"다음 가방 채우기 "+icon("arrow"):item.reverse?"다른 단어 맞히기":"다음 장면 · "+esc(another.title),"primary"):""}</div>`;
+      // Keep both controls together so they share a row on a short screen.
+      if(followup) panel.querySelector("[data-scene-solved]").append(panel.querySelector("[data-scene-return]"));
       focusHeading();
     }
     function handle(b) {

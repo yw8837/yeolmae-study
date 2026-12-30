@@ -113,6 +113,27 @@
   ]);
   const none=Object.freeze([]);
   const graded=e=>e.id==="ja/"+e.term && /^ja[0-9]$/.test(e.band);
+  // Reviewed spellings for the same words and readings in JMdict.
+  // Neither other homophones nor kanji on kana-only tasks qualify.
+  const writtenForms=new Map([
+    ["ご飯", ["ごはん","御飯"]],
+    ["朝ご飯", ["あさごはん","朝ごはん","朝御飯"]],
+    ["昼ご飯", ["ひるごはん","昼ごはん","昼御飯"]],
+    ["晩ご飯", ["ばんごはん","晩ごはん","晩御飯"]],
+    ["お茶", ["おちゃ","御茶"]],
+    ["お金", ["おかね","御金"]],
+    ["ありがとう", ["ありがとう","有難う","有り難う","有りがとう"]],
+    ["こじれる", ["こじれる","拗れる"]],
+    ["かばん", ["かばん","鞄"]],
+    ["いろいろ", ["いろいろ","色々"]]
+  ]);
+  function written(e,mode,input) {
+    if(!graded(e) || (mode!=="term" && mode!=="context"))return false;
+    // These term prompts specify hiragana. A sentence doesn't.
+    if(mode==="term" && (e.term==="かばん" || e.term==="いろいろ"))return false;
+    const row=writtenForms.get(e.term);
+    return !!row && row[0]===e.reading && row.includes(input,1);
+  }
   function others(e) {
     const row=variants.get(e.term);
     if(!row || row.sound!==e.reading) return none;
@@ -186,5 +207,5 @@
     if(!text || text!==button.querySelector("[lang=ja]")?.textContent)return;
     return window.WordSounds.play(actions,{lang:"ja",term:e.term,reading:text},{button});
   }
-  window.JapaneseAnswers=Object.freeze({others,alternatives,cue,example,contrast,sounds,controls,playReading});
+  window.JapaneseAnswers=Object.freeze({others,alternatives,cue,example,contrast,sounds,controls,playReading,written});
 })();

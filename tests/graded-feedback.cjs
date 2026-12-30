@@ -150,7 +150,8 @@ const view={esc:String,go:blank,icon:blank,number:String};
       for(let offset=0;offset<deck.length;offset+=5){
         const batch=deck.slice(offset,offset+5);
         if(batch.length<2) continue;
-        const scenes=ScenePlay.pairs(lang,batch);
+        // Same-kana pairs appear only in the optional spelling game.
+        const scenes=ScenePlay.pairs(lang,batch).filter(item=>!item.kana);
         totalScenes+=scenes.length;
         for(let sceneIndex=0;sceneIndex<scenes.length;sceneIndex++){
           const scene=scenes[sceneIndex];
@@ -189,7 +190,7 @@ const view={esc:String,go:blank,icon:blank,number:String};
     }
   }
   assert.equal(totalScenes,389,"authored situation count across all five-card batches");
-  assert.equal(sceneCases,389,"all authored situations are selectable for retry");
+  assert.equal(sceneCases,389,"all graded situations are selectable for retry");
 
   // Force both kinds of miss, then verify retry is a different task and does
   // not rewrite the original score, interval, or due date.

@@ -42,6 +42,7 @@ def checks(suite, *, webkit=False):
             pictures.append(LIVE)
         commands.extend([words, delayed, postcards, listening, meaning, counter, pictures])
         commands.append([PY, "tests/three-days.py", "--webkit"] + (["--live"] if live else []))
+        commands.append([PY, "tests/context-vocabulary.py", "--webkit"] + (["--live"] if live else []))
         # Check the last available word and accepted kana in both layout engines.
         commands.append([PY, "tests/review-timing-browser.py", "--webkit"] + ([LIVE] if live else []))
         commands.append([PY, "tests/reading-examples.py", "--webkit"] + (["--live"] if live else []))
@@ -72,9 +73,11 @@ def standard_checks(suite):
                 [PY, "tests/review-timing-browser.py", LIVE], [PY, "tests/login-entry.py", LIVE], [PY, "tests/spelling-browser.py", LIVE],
                 [PY, "tests/word-journey-browser.py", LIVE], [PY, "tests/course-sounds-browser.py", LIVE], [PY, "tests/sound-guide-browser.py", LIVE],
                 [PY, "tests/card-voices.py", LIVE], [PY, "tests/delayed-sentence.py", "--live"],
-                [PY, "tests/three-days.py", "--live"]]
+                [PY, "tests/context-vocabulary.py", "--live"], [PY, "tests/three-days.py", "--live"]]
     commands = [["node", "--check", "site/corrections.js"], ["node", "--check", "site/graded-view.js"], ["node", "--check", "site/ui.js"],
                 ["node", "--check", "site/recall-play.js"], *[["node", "--check", f"site/{name}.js"] for name in ("listening-scenes", "listening-deck", "counter-lines", "counter", "meaning", "listening", "postcard-deck", "postcard-audio", "postcards", "mini", "cafe", "picnic", "sign-posts", "signs", "word-round", "word-pictures", "word-journey", "course-sounds", "word-sounds", "sound-pairs", "sound-guide")],
+                [PY, "tools/build_graded_en.py", "--check"],
+                [PY, "tools/build_graded_ja.py", "--check"],
                 [PY, "tools/build.py"], [PY, "tools/build.py", "--check"]]
     if suite == "full":
         # Standalone QA programs. The two historical Aside REPL snippets are not Node tests.
@@ -88,7 +91,7 @@ def standard_checks(suite):
                          [PY, "tools/check_profile_recall.py", "--all-grades"]])
         commands.append([PY, "tests/card-voices.py", PORTABLE, "--lang", "ko"])
         commands.extend([[PY, "tests/course-sounds-browser.py", PORTABLE], [PY, "tests/sound-guide-browser.py", PORTABLE], [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tools/check_profile_recall.py"]])
-        commands.extend([[PY, "tests/counter-browser.py", PORTABLE, "--lang", "ja"], [PY, "tests/meaning-browser.py", PORTABLE, "--lang", "ko"], [PY, "tests/listening-browser.py", PORTABLE], [PY, "tests/postcards-browser.py", PORTABLE], [PY, "tests/spelling-browser.py", PORTABLE], [PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/recall-scenes.py", PORTABLE],
+        commands.extend([[PY, "tests/counter-browser.py", PORTABLE, "--lang", "ja"], [PY, "tests/meaning-browser.py", PORTABLE, "--lang", "ko"], [PY, "tests/listening-browser.py", PORTABLE], [PY, "tests/postcards-browser.py", PORTABLE], [PY, "tests/spelling-browser.py", PORTABLE], [PY, "tests/mini-browser.py", "--portable"], [PY, "tests/signs-browser.py", PORTABLE], [PY, "tests/graded-vocab-browser.py", PORTABLE], [PY, "tests/feedback-browser.py", PORTABLE], [PY, "tests/context-vocabulary.py", "--portable"], [PY, "tests/recall-scenes.py", PORTABLE],
                          [PY, "tests/basics-transfer.py","--portable"], [PY, "tests/young-words-browser.py","--portable"], [PY, "tests/young-silent.py", PORTABLE], [PY, "tests/picture-cues.py", PORTABLE], [PY, "tests/card-review.py", PORTABLE],
                          [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/offline-update.py", "--interrupted"]])
         return commands
@@ -108,7 +111,7 @@ def standard_checks(suite):
                          [PY, "tests/course-sounds-browser.py", PORTABLE], ["node", "tests/word-sounds.cjs"], [PY, "tests/sound-guide-browser.py"],
                          [PY, "tests/sound-guide-browser.py", PORTABLE], ["node", "tests/word-round.cjs"], [PY, "tests/word-journey-browser.py"],
                          [PY, "tests/word-journey-browser.py", PORTABLE], [PY, "tests/delayed-sentence.py"],
-                         [PY, "tests/reading-examples.py"],
+                         [PY, "tests/reading-examples.py"], [PY, "tests/context-vocabulary.py"],
                          [PY, "tools/check_profile_recall.py"]])
         commands.extend([["node", "tests/sign-posts.cjs"], [PY,"tests/signs-browser.py"], [PY,"tests/review-timing-browser.py"]])
         commands.extend([[PY, "tests/mini-browser.py"], [PY, "tests/offline-update.py"], [PY, "tests/offline-update.py", "--interrupted"], [PY, "tests/temporary-cards.py"], [PY, "tests/temporary-cards.py", PORTABLE], [PY, "tests/letter-loading.py"], [PY, "tests/first-load.py"], [PY, "tests/dictionary-entry.py"], [PY, "tests/starter-cards.py"], [PY, "tests/design-browser.py"], [PY, "tests/young-audio.py"],
