@@ -8,7 +8,7 @@ import json
 from contextlib import nullcontext
 from datetime import datetime, timezone
 
-from browser import BROWSER_CHANNEL, ROOT, expect, serving, sync_playwright, wait_until
+from browser import BROWSER_CHANNEL, KEY, ROOT, expect, serving, sync_playwright, wait_until
 
 LIVE = "https://study.studioyeolmae.com/"
 SCRIPTS = ROOT / "tools/data/reading-sentences.json"
@@ -87,7 +87,7 @@ def exercise(browser, url, term, examples, layout):
         expect(get(selector)).not_to_have_attribute("aria-busy", "true")
         assert scores() == before, (term, role, "playback changed the result")
 
-    def question(role):
+    def question(role, fragment=""):
         if role:
             expect(get(".retry-line")).to_have_text(examples[role]["text"])
             expect(get(".retry-cue")).to_contain_text(examples[role]["ko"])
@@ -96,7 +96,7 @@ def exercise(browser, url, term, examples, layout):
             expect(get(".retry-cue")).to_contain_text(meaning)
         expect(get(".jp-usage,.jp-audio,[data-graded=example]")).to_have_count(0)
         expect(get("#graded-input")).to_be_editable()
-        expect(get("#graded-input")).to_have_value("")
+        expect(get("#graded-input")).to_have_value(fragment)
         expect(get(".graded-panel")).not_to_contain_text(examples["other"]["text"])
 
     def answer(role):
@@ -143,8 +143,17 @@ def exercise(browser, url, term, examples, layout):
 
         tap("[data-graded=next]")
         question("retry")
+        fragment=examples["retry"]["reading"][:1]
+        get("#graded-input").fill(fragment)
+        wait_until(page, """([key,id,text])=>{
+          const db=JSON.parse(localStorage.getItem(key));
+          const runs=db.profiles.find(p=>p.id===db.active).gradedVocab.runs;
+          return Object.values(runs).some(r=>r.answerDraft?.id===id && r.answerDraft.text===text);
+        }""", arg=[KEY,"ja/"+term,fragment])
+        before_reload=scores()
         page.reload()
-        question("retry")
+        question("retry",fragment)
+        assert scores()==before_reload
         answer("retry")
         expect(get(".graded-feedback")).to_contain_text("이번엔 읽기")
         play("retry")

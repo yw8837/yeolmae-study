@@ -103,14 +103,18 @@ async function login(provider="google",identity="learner-a") {
 // The browser suite traverses real redirects, cookies, the Worker and the
 // in-memory database. Only the identity provider and the static site are local.
 if(process.argv[2]==="--browser"){
-  const {createServer}=await import("node:http");
+  const tls=process.argv[4]==="--https";
+  const protocol=tls?"https:":"http:";
+  const {createServer}=await import(tls?"node:https":"node:http");
+  // One-use loopback credentials come from the test process, never the app.
+  const pem=tls?readFileSync(0):null;
   const base=new URL(process.argv[3]);
   assert.equal(base.hostname,"127.0.0.1");
-  const server=createServer(async(req,res)=>{
+  const server=createServer(tls?{key:pem,cert:pem}:{},async(req,res)=>{
     try {
       const chunks=[];
       for await(const part of req)chunks.push(part);
-      const local="http://127.0.0.1:"+server.address().port;
+      const local=protocol+"//127.0.0.1:"+server.address().port;
       const path=new URL(req.url, local);
       assert.equal(path.origin,local);
       if(path.pathname==="/test-provider"){
@@ -118,7 +122,10 @@ if(process.argv[2]==="--browser"){
         assert.ok(["google","kakao"].includes(provider));
         const url=local+"/api/auth/"+provider+"/callback?state="+encodeURIComponent(path.searchParams.get("state"));
         res.setHeader("Content-Type","text/html");
-        res.end(`<a id="accept" href="${url}&amp;code=test-code">Continue</a><a id="cancel" href="${url}&amp;error=access_denied">Cancel</a>`);
+        // Keep the local provider usable by touch in a mobile WebKit view.
+        res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+          <style>a{display:inline-block;padding:16px;margin:8px}</style>
+          <a id="accept" href="${url}&amp;code=test-code">Continue</a><a id="cancel" href="${url}&amp;error=access_denied">Cancel</a>`);
         return;
       }
       const response=path.pathname.startsWith("/api/")
@@ -133,7 +140,7 @@ if(process.argv[2]==="--browser"){
         const provider=path.pathname.split("/").pop();
         const target=new URL(response.headers.get("location"));
         assert.equal(target.hostname,provider==="google"?"accounts.google.com":"kauth.kakao.com");
-        res.setHeader("location","http://localhost:"+server.address().port+"/test-provider?provider="+provider+
+        res.setHeader("location",protocol+"//localhost:"+server.address().port+"/test-provider?provider="+provider+
           "&state="+encodeURIComponent(target.searchParams.get("state")));
       }
       res.writeHead(response.status);

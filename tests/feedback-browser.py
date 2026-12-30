@@ -283,7 +283,12 @@ def verify(browser, base):
     find(".retry-tools .graded-write").click()
     expect(find("#graded-input")).to_be_visible()
     expect(find("#graded-input")).to_be_focused()
-    expect(find("#graded-input")).to_have_value("")  # No draft persisted through reload.
+    expect(find("#graded-input")).to_have_value("しゅ")
+    # A frozen history entry must not show the answer before checking its owner.
+    page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))")
+    expect(find("#graded-input")).to_have_value("")
+    page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+    expect(find("#graded-input")).to_have_value("しゅ")
     find("#graded-input").fill("しゅし")
     find("#graded-answer button").click()
     expect(find(".scene-reason")).to_be_visible()
@@ -345,6 +350,8 @@ def verify(browser, base):
     for key in ["answered", "correct", "days", "daily", "cards"]:
         assert before[key] == after[key], key
     assert after["run"]["errors"] == before["run"]["errors"]
+    assert before["run"]["answerDraft"]["text"] == "しゅ"
+    assert "answerDraft" not in after["run"]
     assert after["run"]["recalled"] == ["ja/趣旨"]
     # Two submitted errors plus an unknown. Recalling only the unknown must
     # not mark either error as recovered. No changes to the browser profile.

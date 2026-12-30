@@ -38,6 +38,10 @@ def checks(suite, *, webkit=False):
         if live:
             counter.append(LIVE)
         commands.extend([words, delayed, postcards, listening, meaning, counter])
+        if not live:
+            # Run the same handoff once, using the second engine for the receiving device.
+            handoff = [PY, str(Path("tests") / "reading-handoff.py")]
+            commands[commands.index(handoff)].append("--webkit")
     return commands
 
 

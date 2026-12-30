@@ -1,4 +1,5 @@
 """New anonymous browser, real audio and a separate unavailable-voice exercise."""
+import json
 import sys
 from datetime import datetime, timedelta, timezone
 from browser import BROWSER_CHANNEL, ROOT, expect, serving, sync_playwright, wait_until
@@ -15,10 +16,10 @@ OBSERVE = """() => {
     return play.call(this);
   };
 }"""
-DECODE = """async () => {
+DECODE = """async sentences => {
   const ctx=new AudioContext({sampleRate:24000});
   const pairs=Object.entries(window.portableWordSounds);
-  let counter=0;
+  let counter=0, examples=0;
   const jobs=Array.from({length:4},async ()=>{
     while(counter<pairs.length){
       const [id,url]=pairs[counter++];
@@ -26,12 +27,21 @@ DECODE = """async () => {
       const audio=await ctx.decodeAudioData(bytes.buffer);
       const pcm=audio.getChannelData(0);
       const peak=pcm.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
-      if(!(peak<1 && peak>.15 && audio.duration>.35 && audio.duration<4))throw Error(id);
+      const expected=sentences[id], ms=audio.duration*1000;
+      // Compare sentences against their individual master lengths, including
+      // the long N1 examples. Keep the original limits for every word.
+      const sentence=Object.hasOwn(sentences,id);
+      const validLength=sentence
+        ? expected>=600 && expected<=12500 && Math.abs(ms-expected)<=1
+        : ms>350 && ms<4000;
+      if(!validLength || !(peak<1 && peak>.15) || id.startsWith("usage-ja-")!==sentence)
+        throw Error(`${id} decoded ${ms}ms, expected ${expected ?? "word"}; peak ${peak}`);
+      if(sentence) examples++;
     }
   });
   await Promise.all(jobs);
   await ctx.close();
-  return counter;
+  return [counter-examples,examples];
 }"""
 
 
@@ -90,9 +100,11 @@ def verify(browser, base):
         expect(find("#word-answer")).to_have_attribute("data-id","deck-en-book")
         assert not page.evaluate("performance.getEntriesByType('resource').some(v=>v.name.includes('/voices/'))")
         if portable:
-            count=page.evaluate(DECODE)
-            assert count==5960,count
-            print("OFFLINE_WORD_AUDIO_OK",count,"decoded with Web Audio")
+            manifest=json.loads((ROOT/"tools/data/reading-voices.json").read_text(encoding="utf8"))
+            times={key:row["ms"] for key,row in manifest["clips"].items()}
+            words, sentences=page.evaluate(DECODE,times)
+            assert words==5875 and sentences==len(times)==85, (words,sentences)
+            print("OFFLINE_WORD_AUDIO_OK",words+sentences,"decoded with Web Audio,",sentences,"sentences matched master lengths")
         page.evaluate(OBSERVE)
         expect(find(".ipa-key")).to_have_count(0)
         tap("[data-word-voice]")

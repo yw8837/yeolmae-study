@@ -1281,6 +1281,23 @@
       });
     else update();
   }
+  function saveGradedDraft(text) {
+    if(view!=="graded") return;
+    const api=window.GradedVocab, p=learner(), lang=p.studyLang, r=api.current(p,lang);
+    if(!api.setDraft(r,text) || !writable) return;
+    // The keyboard can send several edits before a Web Lock opens. Commit
+    // the latest one only while the same profile and question are active.
+    const owner=ownerKey(), pos=r.pos, draft=r.answerDraft;
+    const update=()=>{
+      if(r.answerDraft!==draft || r.phase!=="ask" || r.pos!==pos || !sync()) return;
+      if(ownerKey()===owner && learner()===p && p.studyLang===lang && api.current(p,lang)===r) write();
+    };
+    if(navigator.locks) lockedUpdate(update).catch(()=>{
+      notice="입력을 저장할 수 없어요. 내 설정에서 백업을 받아 주세요.";
+      render();
+    });
+    else update();
+  }
   function saveWordDraft(text, id) {
     const owner = learner(), lang = owner.studyLang, task = shownWord;
     if (view !== "words" || wordFeedback || !task || (id && id !== task.entry.id)) return;
@@ -2030,6 +2047,7 @@
       const screens=["flash","basics","graded","trip","papers","courses","words","picturecards","review","records"];
       go(lang==="ko" && destination==="pictures" ? "pictures":screens.includes(destination)?destination:"home");
     }),
+    gradedDraft: saveGradedDraft,
     wordDraft: saveWordDraft,
     pinWord: async (key,id)=>{
       let pin;
@@ -2774,7 +2792,14 @@
       },{once:true});
     }
   });
-  window.addEventListener("pageshow",e=>{if(e.persisted) refreshResult();});
+  window.addEventListener("pageshow",e=>{
+    if(!e.persisted) return;
+    // pagehide clears the form so the back/forward cache contains no answer.
+    // Re-read the owner and round before showing the saved draft.
+    if(view==="graded" && document.getElementById("graded-input")) {
+      if(sync()) render();
+    } else refreshResult();
+  });
   window.addEventListener("popstate", () => {
     wordFeedback = null;
     extraWord = false;

@@ -175,6 +175,11 @@
         !r.missed.includes(id) || !plain(x) || !["term","meaning","definition","reading","picture","context"].includes(x.mode) ||
         (x.typed!==undefined ? typeof x.typed!=="string" || !x.typed || x.typed.length>120 :
           x.pick!==null && (!isId(x.pick) || x.pick===id))))) return false;
+      if(r.answerDraft!==undefined) {
+        const d=r.answerDraft;
+        if(!plain(d) || !between(d.pos,0,Math.min(r.pos,r.queue.length-1)) || d.id!==r.queue[d.pos] ||
+           typeof d.text!=="string" || !d.text || d.text.length>120 || /[\r\n]/.test(d.text)) return false;
+      }
       if(r.chosen!==undefined && !isId(r.chosen)) return false;
       if(r.format!==undefined && r.format!==2) return false;
       if(r.harvested!==undefined && !between(r.harvested,0,r.size-r.fresh.length)) return false;
@@ -524,6 +529,7 @@
       correct=option?.id===e.id;
       if(option && !correct) r.chosen=option.id;
     }
+    delete r.answerDraft;
     const independent=correct && !r.hint;
     if(r.format===2 && r.pos>=r.size && typed && !correct && value) r.retryInput=value.slice(0,120);
     if(!independent && !r.missed.includes(e.id)){r.missed.push(e.id);r.queue.push(e.id);}
@@ -568,6 +574,18 @@
     if(example)return readingExample(r,e)?.text || e.example || "";
     return lang==="ja" ? e.reading || e.term : e.term;
   }
+  // The same term can appear twice in a round. A saved fragment must
+  // never fill a retry or another question, even after an older app advanced it.
+  function draftText(r) {
+    const d=r?.answerDraft;
+    return d && r.phase==="ask" && d.pos===r.pos && d.id===r.queue[r.pos] ? d.text : "";
+  }
+  function setDraft(r,text) {
+    if(r?.phase!=="ask" || typeof text!=="string" || text.length>120 || /[\r\n]/.test(text) || text===draftText(r)) return false;
+    if(text) r.answerDraft={pos:r.pos,id:r.queue[r.pos],text};
+    else delete r.answerDraft;
+    return true;
+  }
   function writing(r,word) {
     const retry=r.format===2 && r.pos>=r.size;
     return r.writing ?? (retry ? !!r.errors?.[word.id]?.typed && !!retryScene(word.band.slice(0,2),r,word) : !r.fresh.includes(word.id));
@@ -590,6 +608,6 @@
     if(r?.phase==="ask" && !r.hint && modeFor(p,lang,r,entryFor(r))==="picture") r.hint=unavailable?"audio":true;
   }
   function toggleSpeech(p) {const data=dataFor(p); data.readAloud=data.readAloud===false;}
-  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
+  window.GradedVocab = {batchSize,deck:(lang,level)=>bands.get(lang+level),labels,coreLevels,visibleWords,draftText,setDraft,writing,setWriting,pictureHint,toggleSpeech,loadYoungAudio,loadCore,loadLevel,load,ready,failed,retry,dueCount,dueLevel,summary,select,start,current,entryFor,canFinish,advance,cloze,choices,corrections,modeFor,optionValue,assess,retryScene,followupScenes,readingExample,
     valid,harvestProgress,speech,spelling,otherReadings,matchReadingScript,readingMarkHint,contextCue,levelFor,preview:(lang,level)=>bands.get(lang+level).slice(0,4),roundProgress,getEntry:id=>cards.get(id)};
 })();

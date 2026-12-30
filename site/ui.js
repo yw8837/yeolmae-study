@@ -87,7 +87,7 @@ SOFTWARE.
   let readingStage=0, advanceFlash=false;
   let lastPicturePosition="", lastGradedPosition="";
   // One unfinished answer, owned by this learner and this exact question only.
-  let gradedDraft=null, inputFrame=0, trackingInput=false;
+  let gradedInputKey="", inputFrame=0, trackingInput=false;
   const studyInputSelector=".voca-page #word-input,#graded-input,.page-graded .corrections form input,.recall-form input";
   function keepStudyInputVisible() {
     inputFrame=0;
@@ -144,7 +144,7 @@ SOFTWARE.
   window.visualViewport?.addEventListener("resize",scheduleStudyInput);
   window.visualViewport?.addEventListener("scroll",scheduleStudyInput);
   window.addEventListener("pagehide",()=>{
-    gradedDraft=null;
+    gradedInputKey="";
     const input=document.querySelector("#graded-input");
     if(input) input.value="";
   });
@@ -1084,9 +1084,8 @@ SOFTWARE.
       window.GradedVocab.levelFor(vm.profile,vm.studyLang),gradedRound.seed,gradedRound.pos,
       gradedRound.queue[gradedRound.pos]]) : "";
     const previousInput=app.querySelector("#graded-input");
-    const keepInputFocus=!!draftKey && gradedDraft?.key===draftKey && previousInput===document.activeElement;
-    if(!draftKey || gradedDraft?.key!==draftKey) gradedDraft=draftKey?{key:draftKey,text:""}:null;
-    else if(previousInput) gradedDraft.text=previousInput.value;
+    const keepInputFocus=!!draftKey && gradedInputKey===draftKey && previousInput===document.activeElement;
+    gradedInputKey=draftKey;
     const gradedPosition=gradedRound ?
       [vm.studyLang,gradedRound.seed,gradedRound.phase,gradedRound.pos,gradedRound.taught].join("/") : "";
     // The preceding card may have been scrolled all the way to its bottom button.
@@ -1113,7 +1112,7 @@ SOFTWARE.
     const recorder=app.querySelector("malssi-recorder");
     if(recorder)recorder.bindTurn?.(view==="quiz"?vm.profile.run:vm.profile.trips?.[vm.studyLang]);
     const answerInput=app.querySelector("#graded-input");
-    if(answerInput && gradedDraft) answerInput.value=gradedDraft.text;
+    if(answerInput) answerInput.value=window.GradedVocab.draftText(gradedRound);
     window.KanaInput?.mount(app,actions);
     if(vm.writable===false) showTemporaryProgress();
     if(view==="pictures" || view==="basics") {
@@ -1454,7 +1453,7 @@ SOFTWARE.
       app.querySelector(`[data-reading-stage="${readingStage}"]`)?.focus({preventScroll:true});
     };
     app.oninput = function (event) {
-      if(event.target.id==="graded-input" && gradedDraft) gradedDraft.text=event.target.value;
+      if(event.target.id==="graded-input") actions.gradedDraft(event.target.value);
       if (event.target.id === "word-input") {
         actions.wordDraft(event.target.value);
       }
@@ -1518,7 +1517,7 @@ SOFTWARE.
       if (event.target.id === "graded-answer") {
         event.preventDefault();
         const answer=event.target.elements.answer.value.trim();
-        if(answer) {gradedDraft=null;actions.gradedAction("type",answer);}
+        if(answer) actions.gradedAction("type",answer);
         return;
       }
       if (event.target.id === "word-answer") {

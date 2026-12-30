@@ -26,6 +26,45 @@ function toRetry({p,r},lang) {
   api.advance(p,lang);
   while(r.pos<r.size) {api.assess(p,lang,api.entryFor(r).id,false,now); api.advance(p,lang);}
 }
+function questionDrafts() {
+  for(const [lang,level,part] of [["ja",4,"しゅ"],["en",1,"ab"]]) {
+    const p={}; api.select(p,lang,level); api.start(p,lang,now);
+    const r=api.current(p,lang);
+    assert.equal(api.setDraft(r,part),false);
+    while(r.phase==="teach") api.advance(p,lang);
+    api.setWriting(p,lang,true);
+    const score=structuredClone(p.gradedVocab.cards);
+    assert.ok(api.setDraft(r,part));
+    assert.equal(api.draftText(r),part);
+    assert.equal(api.setDraft(r,part),false);
+    assert.ok(api.valid(p.gradedVocab));
+    assert.deepEqual(p.gradedVocab.cards,score);
+    const saved=structuredClone(p), restored=api.current(saved,lang);
+    assert.equal(api.draftText(restored),part);
+    assert.ok(api.setDraft(restored,""));
+    assert.ok(!restored.answerDraft);
+    for(const bad of [null,{},15,"x".repeat(121),"a\nb"]) {
+      assert.equal(api.setDraft(r,bad),false);
+      const test=structuredClone(p);
+      api.current(test,lang).answerDraft.text=bad;
+      assert.equal(api.valid(test.gradedVocab),false);
+    }
+    const draft=structuredClone(r.answerDraft);
+    api.assess(p,lang,"",false,now);
+    assert.ok(!r.answerDraft);
+    toRetry({p,r},lang);
+    assert.equal(r.queue[r.pos],draft.id);
+    // An older client may have ignored the field as it advanced.
+    r.answerDraft=draft;
+    assert.equal(api.draftText(r),"");
+    assert.ok(api.valid(p.gradedVocab));
+    assert.ok(api.setDraft(r,part));
+    api.assess(p,lang,api.entryFor(r).reading || api.entryFor(r).term,true,now);
+    assert.ok(!r.answerDraft);
+    assert.equal(api.setDraft(r,part),false);
+  }
+  console.log("QUESTION_DRAFT_OK local and restored fragment, bounded text, no carry into retry");
+}
 function japaneseVariants() {
   const hira=value=>api.matchReadingScript(value,"あ");
   const kata=value=>api.matchReadingScript(value,"ア");
@@ -184,6 +223,7 @@ function japaneseVariants() {
 }
 (async()=>{
   await Promise.all([api.load("en"),api.load("ja")]);
+  questionDrafts();
   japaneseVariants();
   const kana=firstMiss("ja",4,"しゅじ"), initial=structuredClone(kana.p.gradedVocab.cards[kana.e.id]);
   let html=render(kana.p,"ja");
