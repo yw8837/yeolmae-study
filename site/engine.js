@@ -503,6 +503,8 @@
     }
   }
   function normalizeProfile(p, options = {}) {
+    // An unknown accessory must never invalidate a learner's history.
+    if(p.deskOutfit!==undefined && window.Wardrobe && !window.Wardrobe.eligible(p,p.deskOutfit))delete p.deskOutfit;
     if(window.Flash) window.Flash.normalize(p,{migrate:!!options.migrateFlash});
     const oldLang = courseLang(p.courseId), hadStates = !!p.languageStates;
     const lang = p.studyLang || (p.run && courseLang(bank.get(p.run.queue[p.run.position]).course.id)) ||
@@ -1814,6 +1816,17 @@
         return youngPrompt(p,api.current(p,lang));
       }).then(parts=>{if(Array.isArray(parts)) readYoung(parts);});
     },
+    wear: (id,request) => change(p=>{
+      if(view!=="lobby" || p!==request?.owner || !request.active() || !window.Wardrobe.eligible(p,id))
+        return {ok:false,reason:"changed"};
+      const previous=p.deskOutfit;
+      function apply(value) {
+        if(value)p.deskOutfit=value;
+        else delete p.deskOutfit;
+      }
+      apply(id);
+      return {rollback:()=>apply(previous)};
+    },false),
     studyPlan: (lang,days,preference) => change(p=>{
       if (view!=="lobby" || lang!==p.studyLang || ![3,5,7].includes(days) ||
           !["auto","graded","flash","words","basics","trip","courses"].includes(preference)) return;

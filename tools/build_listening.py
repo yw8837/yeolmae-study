@@ -122,13 +122,13 @@ def comprehension(lang, prefix="meaning-"):
 
 
 def add_spellings(line, lang, approved, used):
-    """Accept reviewed written forms without changing the recording or the tiles."""
+    """Recognize bank terms in typed answers. Only sentence terms can score."""
     chunks = {}
-    for index, part in enumerate(line["parts"]):
+    for index, part in enumerate(line["parts"] + line["extra"]):
         if part not in approved:
             continue
         variants = approved[part]
-        existing = {part, *line["extra"]}
+        existing = {*line["parts"], *line["extra"]}
         if lang == "ja":
             existing.update(line["kana"])
         if (not isinstance(variants, list) or not 1 <= len(variants) <= 8
@@ -146,11 +146,14 @@ def add_spellings(line, lang, approved, used):
         return
     versions = [line["display"]]
     for index, variants in chunks.items():
+        if index >= len(line["parts"]):
+            continue
         token = re.compile(re.escape(line["parts"][index]), re.IGNORECASE)
         if any(len(token.findall(text)) != 1 for text in versions):
             raise ValueError("Check the number in " + line["display"])
         versions += [token.sub(lambda _: v, text) for text in versions for v in variants]
-    line["numbers"] = versions[1:]
+    if len(versions) > 1:
+        line["numbers"] = versions[1:]
 
 
 def scene_text():

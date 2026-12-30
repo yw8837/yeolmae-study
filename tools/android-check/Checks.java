@@ -348,13 +348,20 @@ public final class Checks extends Instrumentation {
             press("[data-ear=check]");
             if (j == 0) {
                 until("Array.from(document.querySelectorAll('.ear-diff mark'),el=>el.textContent)" +
-                      ".join('|')==='ちゃ|みず'");
-                until("document.querySelector('.ear-diff div:last-child dd')?.textContent==='すみません、おみずをください。'");
+                      ".join('|')==='みず|ちゃ'");
+                until("document.querySelector('.ear-diff div:first-child dd')?.textContent==='すみません、おみずをください。'");
                 report("ANDROID_EXACT_CORRECTION_OK changed kana only, shared particles unmarked");
                 until("document.querySelectorAll('.ear-coach .ear-part').length===1 && " +
                       "document.querySelector('.ear-coach .ear-part').textContent==='おみずを'");
                 play(".ear-coach [data-ear=part]", "'/listen/parts/cue-ja-001.mp3'");
                 until("document.querySelector('.ear-coach .ear-tip').textContent.includes('물')");
+                until("document.querySelector('[data-ear=contrast]').offsetHeight===0");
+                press("[data-ear=show-other]");
+                until("document.querySelector('[data-ear=contrast]').textContent.includes('おちゃを')");
+                play("[data-ear=contrast]", "'/listen/parts/cue-ja-008.mp3'");
+                press("[data-ear=show-other]");
+                until("document.querySelector('[data-ear=contrast]').offsetHeight===0");
+                report("ANDROID_CONTRAST_OK isolated optional choice, no second submission");
             }
             press("[data-ear=next]");
         }

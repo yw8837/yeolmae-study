@@ -486,12 +486,13 @@ SOFTWARE.
       cta=`<button type="submit" class="button primary"${planned?" data-review-preview":""}><span aria-live="polite">${trialLabel(p,lang,planned)}</span> ${icon("arrow")}</button>`;
     }
     const picker=mode==="graded" || mode==="flash"?meta:"";
-    const traveler=`<span class="traveler travel-${lang}" aria-hidden="true"></span>`;
+    const traveler=window.Wardrobe?.portrait(p,lang) || `<span class="traveler travel-${lang}" aria-hidden="true"></span>`;
     // Offer the alphabet on a first visit, without moving an existing lesson.
     const beginner=mode==="graded" && level===0 && !run && !modes.basics && !planned;
     const firstLetter={ko:"ㄱ",en:"A",ja:"あ"}[lang];
     const alphabet=beginner?`<a class="starter-letters" href="?lang=${lang}#basics" data-enter-language="${lang}" data-entry-view="basics">
-      ${traveler}<span class="letter-label"><span><span lang="${lang}">${firstLetter}</span>부터 배우기</span></span></a>`:traveler;
+      ${traveler}<span class="letter-label"><span><span lang="${lang}">${firstLetter}</span>부터 배우기</span></span></a>`:
+      (p.days.length && window.Wardrobe?window.Wardrobe.shortcut(p,lang):traveler);
     const lesson=`<form id="trial-round" class="desk-lesson trial-entry">
       <div class="desk-subject">${picker?"":`<div class="desk-meta">${meta}</div>`}
         <h1 id="lobby-title">${title}</h1>${hint?`<p>${hint}</p>`:""}${progress}${cta}
@@ -546,8 +547,9 @@ SOFTWARE.
         "어휘 결과에서 ‘내 답과 정답 비교’를 열어요. 듣기 결과에선 틀린 것만 다시 들어요. 다시 맞혀도 첫 점수는 그대로예요. 책갈피를 꽂은 문장은 내일 듣기 목록 맨 위에 나와요.",
         link("review","복습 노트"))}
       ${topic("그림으로 놀고 싶어요",
-        "‘그림 한 판’에서 세 낱말을 익힌 뒤 수수께끼를 풀어 보세요. 설명을 듣고 알맞은 그림을 찾는 놀이예요. ‘오늘의 엽서’에서는 숨은 물건 세 개를 찾아 도장을 모아요. 귤 카페에서는 주문을 듣고 음료를 골라요.",
-        link("picturecards","그림 한 판")+listen("counter","귤 카페"))}
+        "‘그림 한 판’에서 세 낱말을 익힌 뒤 수수께끼를 풀어 보세요. 설명을 듣고 알맞은 그림을 찾는 놀이예요. ‘오늘의 엽서’에서 숨은 물건을 찾아 도장을 모아요. 귤 카페에선 주문을 듣고 음료를 골라요. ‘내 열매’를 열면 공부한 날만큼 귤이 옷이 생겨요.",
+        link("picturecards","그림 한 판")+listen("counter","귤 카페")+
+        `<button type="button" class="guide-link" data-action="wardrobe" aria-haspopup="dialog">귤이 옷장 ${icon("arrow")}</button>`)}
       ${topic("회화나 시험은 어디서 시작해요?",
         "회화에서 장면을 고르고 예문 속 낱말을 바꿔 말해 보세요. 내 목소리를 녹음해 예시와 비교할 수 있어요. 시험은 과정에서 목표와 단계를 골라 연습해요.",
         link("trip","회화")+link("courses","시험 준비"))}
@@ -815,7 +817,10 @@ SOFTWARE.
   function growingSeed(vm,showPath=false) {
     const {days,stages,index,next,portrait}=seedProgress(vm);
     const title="내 열매 · "+stages[index][1];
-    const caption=days?"공부한 날 "+number(days)+"일"+(next?" · "+(next[0]-days)+"일 더 공부하면 "+next[1]:""):"첫 공부를 마치면 싹이 나요.";
+    const newOutfit=showPath && vm.profile.days.includes(vm.today) && window.Wardrobe?.looks.some(item=>item.day===days);
+    const progress=newOutfit?" · 오늘 새 옷을 받았어요":next?" · "+(next[0]-days)+"일 더 공부하면 "+next[1]:"";
+    const caption=days?"공부한 날 "+number(days)+"일"+progress:
+      (showPath?"공부 첫날엔 새싹과 소풍 옷이 생겨요.":"첫 공부를 마치면 싹이 나요.");
     if(!showPath) return `<section class="growing-seed" aria-label="내 열매의 성장">
       ${portrait(index)}<div><h2>${title}</h2><p>${caption}</p></div></section>`;
     return `<details class="growing-seed seed-path" ${matchMedia("(min-width:901px)").matches?"open":""}>
@@ -823,6 +828,7 @@ SOFTWARE.
       <ol aria-label="공부한 날에 따른 성장 단계">${stages.map(([day,name],i)=>
         `<li ${index===i?'aria-current="step"':""}>${portrait(i)}<b>${name}</b>${day?day+"일":"시작"}</li>`).join("")}</ol>
       <p>하루 쉬어도 지금까지 키운 열매는 그대로예요.</p>
+      ${window.Wardrobe?.shelf(vm.profile,icon)||""}
       ${window.StudyMini?.collection(vm)||""}
     </details>`;
   }
@@ -1144,6 +1150,7 @@ SOFTWARE.
     window.StudyMini?.dispose();
     window.Postcards?.dispose();
     window.Listening?.dispose();
+    window.Wardrobe?.dispose();
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
     const recorder=app.querySelector("malssi-recorder");
     if(recorder)recorder.bindTurn?.(view==="quiz"?vm.profile.run:vm.profile.trips?.[vm.studyLang]);
@@ -1416,6 +1423,7 @@ SOFTWARE.
           actions.visitNotebook("preview");
           return;
         }
+        if (act === "wardrobe") return window.Wardrobe.open(el,vm,actions,{icon,esc});
         if (act === "studyOptions") {
           const dialog=app.querySelector(".plan-dialog");
           dialog.querySelector("[data-options-close]").onclick=()=>dialog.close();

@@ -13,6 +13,10 @@ MEDIA = ROOT / "site/listen/parts"
 
 
 def voice_text(lang, part, kana):
+    if lang == "ko" and part == "첫인상을":
+        # 한국어기초사전 77846, 첫인상 [처딘상]. Only the speech engine
+        # receives this spelling. The learner sees and writes 첫인상을.
+        return "처딘상을"
     if lang != "ja":
         return part
     # In this syllabus final は, the は in とはいえ, を and へ in そこへ
@@ -37,45 +41,58 @@ def check_recording(lang, term, spoken, info):
 def attach_parts(payload):
     hints = json.loads((DATA / "listening-parts.json").read_text("utf8"))
     catalog = json.loads((DATA / "listening-parts-audio.json").read_text("utf8"))
-    if catalog.get("model") != "Supertonic 3" or catalog.get("revision") != REVISION or set(hints) != {*payload, "byLine"}:
+    if (catalog.get("model") != "Supertonic 3" or catalog.get("revision") != REVISION
+            or set(hints) != {*payload, "byLine", "contrast"} or set(hints["contrast"]) != set(payload)):
         raise ValueError("Check listening group source and languages")
     clips = catalog["clips"]
+    # The two written forms appear in different scenes and share one reading.
+    aliases = {"ja|一人で": "ja|ひとりで"}
     overrides = hints["byLine"]
     used = {}
     annotated = set()
+
+    def bind(lang, term, reading, note, foreign):
+        if (not isinstance(note, str) or not 4 <= len(note) <= 90 or note != note.strip()
+                or not re.search(r"[A-Za-z]{2}" if foreign else "[가-힣]", note)
+                or any(c in note for c in "<>\n")):
+            raise ValueError(f"Check phrase note for {lang} {term}")
+        say = voice_text(lang, term, reading)
+        label = lang + "|" + term
+        name = aliases.get(label, label)
+        clip = clips[name]
+        if name not in used:
+            check_recording(lang, term, say, clip)
+            used[name] = say
+        if used[name] != say:
+            raise ValueError(f"Different readings in {name}")
+        cue = {"file": clip["file"].removesuffix(".mp3"), "note": note}
+        if say != term:
+            cue["say"] = say
+        return cue
+
     for lang, levels in payload.items():
-        seen = set()
+        seen, alternatives = set(), set()
         for level, scenes in enumerate(levels):
+            foreign = lang == "ko" and level >= 7
             for s, scene in enumerate(scenes):
                 for n, line in enumerate([*scene["lines"], scene["changedLine"]]):
                     key = f"{lang}{level}-{s}{n}"
-                    cues = []
-                    for slot, part in enumerate(line["parts"]):
-                        note = hints[lang][part]
-                        seen.add(part)
-                        if part in overrides.get(key, {}):
-                            note = overrides[key][part]
-                            annotated.add((key, part))
-                        foreign = lang == "ko" and level >= 7
-                        if (not isinstance(note, str) or not 4 <= len(note) <= 90 or note != note.strip()
-                                or not re.search(r"[A-Za-z]{2}" if foreign else "[가-힣]", note)
-                                or any(c in note for c in "<>\n")):
-                            raise ValueError(f"Check phrase note for {key} {part}")
+                    line["cues"], line["contrasts"] = [], []
+                    for slot, part in enumerate(line["parts"] + line["extra"]):
+                        other = slot >= len(line["parts"])
                         reading = line["kana"][slot] if lang == "ja" else part
-                        say = voice_text(lang, part, reading)
-                        name = lang + "|" + part
-                        clip = clips[name]
-                        if name not in used:
-                            check_recording(lang, part, say, clip)
-                            used[name] = say
-                        if used[name] != say:
-                            raise ValueError(f"Different readings in {name}")
-                        cue = {"file": clip["file"].removesuffix(".mp3"), "note": note}
-                        if say != part:
-                            cue["say"] = say
-                        cues.append(cue)
-                    line["cues"] = cues
-        if seen != set(hints[lang]):
+                        if other:
+                            alternatives.add(part)
+                            note = hints["contrast"][lang][part]
+                        else:
+                            seen.add(part)
+                            note = hints[lang][part]
+                            if part in overrides.get(key, {}):
+                                note = overrides[key][part]
+                                annotated.add((key, part))
+                        dest = "contrasts" if other else "cues"
+                        line[dest].append(bind(lang, part, reading, note, foreign))
+        if seen != set(hints[lang]) or alternatives != set(hints["contrast"][lang]):
             raise ValueError(f"Stale phrase note in {lang}")
     if annotated != {(key, part) for key, rows in overrides.items() for part in rows}:
         raise ValueError("Unmatched line-specific note")

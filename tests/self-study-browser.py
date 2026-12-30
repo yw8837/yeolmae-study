@@ -54,8 +54,25 @@ def verify(base):
             page.locator('[data-go="home"]:visible').first.click()
         expect(page.locator(".growing-seed")).to_contain_text("공부한 날 1일")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        # Two different picture rounds on the same day earn one outfit.
+        page.goto(base + "?lang=ko")
+        journal=page.locator(".seed-path")
+        expect(journal.locator("summary")).to_contain_text("오늘 새 옷을 받았어요")
+        journal.locator("summary").click()
+        expect(journal.locator(".suit-shelf")).to_contain_text("1/12")
+        journal.locator(".suit-shelf").click()
+        expect(page.locator(".suit-rack .waiting")).to_have_count(11)
+        page.locator(".suit-wear").click()
+        expect(page.locator(".desk-lesson .suit-pos-0")).to_be_visible()
+        assert journal.evaluate("e=>e.open")
+        page.reload()
+        expect(page.locator(".desk-lesson .suit-pos-0")).to_be_visible()
+        assert page.evaluate("studyCloudLocal.snapshot().profiles[0].days.length===1")
+        expect(page.locator(".starter-letters")).to_be_visible()
+        page.locator(".starter-letters").click()
+        expect(page.locator(".picture-lesson")).to_be_visible()
         browser.close()
-    print("SELF_STUDY_OK six picture words, retry, shared growth, three JLPT levels")
+    print("SELF_STUDY_OK six picture words, retry, shared growth, three JLPT levels, first outfit and letters")
 
 
 if __name__ == "__main__":

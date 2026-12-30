@@ -23,11 +23,12 @@ assets = ['index.html','privacy/index.html','install.js','recorder.js','dictatio
 assets += sorted(p.relative_to(site).as_posix() for p in (site/"vocab-licenses").glob("*") if p.is_file())
 assets += ["ja-readings.js", "campaign.js", "share/index.html", "share/share.js", "study-share-v1.jpg", "study-share-v2.jpg", "study-desk.webp", "vendor/wanakana-5.3.1.min.js", "vendor/WanaKana-LICENSE.txt"]
 illustrations = ["orchard.webp","travelers.webp","riddle-guide.webp","covers.webp","growth.webp","buddy.webp","postcards-1.webp","postcards-2.webp","postcards-3.webp",
-                 "listen-life.webp","listen-work.webp","listen-city.webp","counter-day.webp","counter-rain.webp","counter-moon.webp"]
+                 "listen-life.webp","listen-work.webp","listen-city.webp","counter-day.webp","counter-rain.webp","counter-moon.webp",
+                 "outfit-1.webp","outfit-2.webp"]
 assets.extend(["fonts/SUIT-Variable.woff2", "fonts/SUIT-OFL.txt", "postcard-deck.js", "postcard-audio.js", *illustrations])
-activities = ("picnic", "cafe", "signs", "mini", "postcards", "listening", "meaning", "counter")
-assets.extend(["listening-deck.js","listening-scenes.js","counter-lines.js","letter-index.css","trip-guide.css"])
-phrase_audio=sorted(p.relative_to(site).as_posix() for folder in ("listen","listen/parts","orders","picture-lines")
+activities = ("picnic", "cafe", "signs", "mini", "postcards", "listening", "meaning", "counter", "wardrobe")
+assets.extend(["listening-deck.js","listening-scenes.js","listening-pictures.js","counter-lines.js","letter-index.css","trip-guide.css"])
+phrase_audio=sorted(p.relative_to(site).as_posix() for folder in ("listen","listen/parts","listen/looks","orders","picture-lines")
                     for p in (site/folder).glob("*.mp3"))
 assets.extend(["vendor/ts-fsrs-6.0.1.js","vendor/ts-fsrs-LICENSE.txt"])
 assets.extend(["word-round.js", "word-pictures.js", "course-sounds.js", "word-sounds.js", "word-journey.js", "word-round.css",
@@ -117,6 +118,28 @@ def korean_catalog():
     if marker and not re.fullmatch(r"window\.youngStarterClips=\{[^\n]*\};\n?",tail):
         raise SystemExit("Unexpected content after Korean audio marker")
     return catalog
+
+def listening_pictures():
+    # A new learner can enter listening before the Korean course is loaded.
+    # Copy just the 15 shared drawings without pulling in the audio bank.
+    source=(site/"listening-pictures.js").read_text(encoding="utf8")
+    marker="  // Shared pictures generated from graded-ko.js by tools/build.py.\n"
+    before,found,rest=source.partition(marker)
+    _,end,after=rest.partition("  const ink=")
+    if not found or not end or marker in rest:
+        raise SystemExit("Missing or ambiguous picture block")
+    shared={"손을":"손","발을":"발","얼굴을":"얼굴","신발을":"신발","양말을":"양말","장갑을":"장갑",
+            "미끄럼틀을":"미끄럼틀","공을":"공","자전거를":"자전거","의자에":"의자",
+            "밥을":"밥","빵을":"빵","물을":"물","우유를":"우유","주스를":"주스"}
+    bank=korean_catalog().partition('window.youngPictures=Object.freeze({')[2]
+    art={}
+    for term,word in shared.items():
+        matches=re.findall(r"^  "+re.escape(word)+r":'([^'\\\n]+)'",bank,re.M)
+        if len(matches)!=1:
+            raise SystemExit("Missing or ambiguous starter art for "+term)
+        art[term]=matches[0]
+    block=json.dumps(art,ensure_ascii=False,indent=2).replace("\n","\n  ")
+    return before+marker+"  const common="+block+";\n"+end+after
 
 def korean_with_audio():
     catalog=korean_catalog()
@@ -443,7 +466,7 @@ for name, path in hosted_audio.items():
 for name,generate in (('letter-bank.js',letter_bank),('letter-sources.js',letter_sources),('young-bank.js',young_bank),
                       ('graded-ko.js',korean_with_audio),('word-index.js',dictionary_index),('course-sounds.js',course_sounds),
                       ('postcard-audio.js',postcard_script),('listening-scenes.js',sentence_script),
-                      ('counter-lines.js',counter_script)):
+                      ('listening-pictures.js',listening_pictures),('counter-lines.js',counter_script)):
     bank=site/name
     expected=generate()
     if args.check:
@@ -516,7 +539,7 @@ package_files.extend("tools/data/"+prefix+lang+".json" for prefix in ("meaning-"
                      for lang in ("ko","en","ja"))
 package_files.extend(["tools/data/reading-sentences.json","tools/data/reading-voices.json"])
 package_files.extend(["tools/data/word-voices.json","tools/data/course-voices.json","docs/단어장-설계조사.md"])
-package_files.extend(["tools/data/postcard-voices.json","tools/data/card-voices.json"])
+package_files.extend(["tools/data/postcard-voices.json","tools/data/card-voices.json","tools/data/wardrobe-voices.json"])
 package_files.extend(["tools/data/counter-lines.json","tools/data/counter-voices.json"])
 postcard_files=json.loads((root/"tools/data/postcard-voices.json").read_text("utf8"))["clips"]
 package_files.extend(sorted({clip["path"] for clip in postcard_files.values() if clip["kind"]=="generated"}))

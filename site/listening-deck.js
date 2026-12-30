@@ -429,6 +429,35 @@
     }
     return pieces.some(p=>p.term!==null)?pieces:null;
   }
+  // Compare only whole choices from this exercise. When typing, require the
+  // complete answer to map to the bank so a substring of a typo never speaks.
+  function answerWords(row){
+    const {item,selection,typed}=row;
+    if(row.correct)return [];
+    if(!typed)return selection;
+    const keys=s=>units(item.lang,s.normalize("NFC")).map(u=>u.key);
+    const parsed=recognizeTiles(item,keys(typed),keys);
+    return parsed && parsed.every(p=>p.term)?parsed.map(p=>p.term):[];
+  }
+  // A sound pair only makes sense for a single substitution. Don't turn
+  // omissions, word order, reading practice or free text into listening errors.
+  function singleContrast(row){
+    if(row.answer!=="miss")return null;
+    const {parts,extra}=row.item, words=answerWords(row);
+    if(words.length!==parts.length)return null;
+    const slot=words.findIndex((w,i)=>parts[i]!==w);
+    if(slot<0 || words.some((w,i)=>i!==slot && parts[i]!==w))return null;
+    const other=extra.indexOf(words[slot]);
+    return other<0?null:{slot,other};
+  }
+  function selectedChoices(row){
+    const {item}=row, words=answerWords(row);
+    const extras=words.map(w=>item.extra.indexOf(w)).filter(i=>i>=0);
+    // Hearing the right words out of sequence is not a vocabulary error.
+    const reordered=!extras.length && words.length===item.parts.length &&
+      item.parts.every(word=>words.includes(word)) && !sameWords(words,item.parts);
+    return {extras,reordered};
+  }
   function compareTiles(item,input,reading,reference,keys){
     const {version:parts,diff:steps}=closest(orders(item,reading),input.map(t=>t.term));
     const target=parts.map(term=>item.parts.indexOf(term));
@@ -598,5 +627,5 @@
     return diff;
   }
   window.ListeningDeck=Object.freeze({shelf,sentence,episodes,stories,record,recent,picked,pending,wordBatch,wordChoices,recallOrder,
-    tiles,phraseAnswer,interrupted,difference,tileDiff,typedDiff,corrections,reviewParts,marksAfter,shuffled,join,finished,accepts});
+    tiles,phraseAnswer,interrupted,difference,tileDiff,typedDiff,corrections,reviewParts,selectedChoices,singleContrast,marksAfter,shuffled,join,finished,accepts});
 })();

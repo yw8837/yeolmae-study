@@ -188,6 +188,7 @@
     function close(restore=true){
       if(current!==session)return;
       closed=true;
+      shortScreen.removeEventListener("change",placeReadingControls);
       sizes?.disconnect();
       if(jumpFrame)cancelAnimationFrame(jumpFrame);
       current=null;
@@ -222,6 +223,7 @@
       auto.hidden=!["menu","preview","question","story","counter"].includes(next);
       q("#ear-title").classList.toggle("ear-accessible",next==="question" || next==="preview" || next==="story" || next==="counter");
       delete sheet.dataset.order;
+      sheet.classList.remove("ear-quiet");
       bottom.replaceChildren();
       trail.hidden=true;
       position.textContent="";
@@ -576,8 +578,8 @@
       const id=voice;
       const live=()=>!closed && id===voice;
       const challenge=view==="question";
-      const note=btn.closest(".ear-compare,.ear-coach")?.querySelector(".ear-pair-note") || q("[data-voice-status]");
-      const part=btn.dataset.ear==="part";
+      const note=btn.closest(".ear-compare,.ear-coach,.ear-other")?.querySelector(".ear-pair-note") || q("[data-voice-status]");
+      const part=item.isPart;
       if(part)q("[data-voice-status]")?.replaceChildren();
       if(run?.mode==="focus" && !part)item=run.utterance;
       const phrase=!!item.parts;
@@ -645,7 +647,7 @@
       sheet.innerHTML=`<p class="ear-topic">${esc(scene)}</p><h2 tabindex="-1"></h2>
         ${player()}<div class="ear-help" hidden></div><div class="ear-puzzle"></div>`;
       const jump=run.phrases?button("jump","","ear-jump","hidden"):"";
-      bottom.innerHTML=main("check","확인","disabled")+jump+link("read",run.phrases?"소리 없이 뜻으로 풀기":young?icon("picture")+"그림 힌트":"글로 보기");
+      bottom.innerHTML=main("check","확인","disabled")+jump+link("read",run.phrases?"소리 없이 풀기":young?icon("picture")+"그림 힌트":"글로 보기");
       if(turn.read)return read();
       puzzle();
       focus();
@@ -688,9 +690,13 @@
       const answer=run.phrases && typeMode?turn.text.trim().length:turn.picked.length;
       const confirm=q('[data-ear="check"]');
       confirm.disabled=!answer || !ready;
-      confirm.textContent=answer && !ready?"먼저 소리를 들어요":"확인";
+      confirm.textContent=answer && !ready?"먼저 들어요":"확인";
     }
+    // Illustrate all choices, including distractors, so the drawing never
+    // singles out the correct answer. The same picture follows a moved tile.
+    const partPicture=text=>young && run.phrases?window.ListeningPictures.render(text):"";
     function tile(value){
+      if(young)return partPicture(value)+esc(value);
       const item=turn.item;
       if(lang==="ja" && showKana && item.kana){
         const index=item.parts.concat(item.extra).indexOf(value);
@@ -699,6 +705,22 @@
       }
       return esc(value);
     }
+    // In quiet mode the Reading button frees a place in the footer. Keep
+    // the same audio controls available there on short portrait screens.
+    const shortScreen=matchMedia("(max-height:805px) and (orientation:portrait)");
+    function placeReadingControls(){
+      if(view!=="question" || !run.phrases || !turn.read)return;
+      const player=q(".ear-player");
+      if(!player)return;
+      const compact=!typeMode && shortScreen.matches;
+      sheet.classList.toggle("ear-quiet",compact);
+      if(compact===bottom.contains(player))return;
+      const focused=player.querySelector(":focus");
+      if(compact)bottom.append(player);
+      else sheet.querySelector("[data-voice-status]").before(player);
+      focused?.focus({preventScroll:true});
+    }
+    shortScreen.addEventListener("change",placeReadingControls);
     function puzzle(){
       const area=q(".ear-puzzle");
       const item=turn.item;
@@ -708,20 +730,23 @@
           ${turn.order.map((e,i)=>button("choice",young?artwork(e):wordMeaning(e),"ear-option",`data-i="${i}" aria-pressed="false"${young?' aria-label="'+esc(e.term)+'"':""}`)).join("")}</div>`;
       }else{
         q("h2").textContent=typeMode?turn.read?"알맞은 문장을 써 보세요":"들리는 대로 써 보세요":
-          turn.read?"뜻에 맞게 이어 보세요":"들린 순서대로 눌러요";
+          turn.read?"뜻에 맞게 이어 보세요":"들은 대로 눌러요";
         const type=link("type",typeMode?"낱말로 고르기":"직접 쓰기");
         const kana=lang==="ja" && item.kana && !typeMode && item.parts.concat(item.extra).some((t,i)=>item.kana[i]!==t)?
           link("kana",showKana?"읽기 숨기기":"읽기 보기",`aria-pressed="${showKana}"`):"";
         const compose=typeMode?
           `<label class="ear-dictate"><span>${lang==="ja"?"가나로만 적어도 돼요.":lang==="en"?"대문자와 마침표는 달라도 돼요.":"받아쓰기는 낱말의 소리와 표기를 함께 확인해요."}</span>
             <textarea id="ear-input" rows="3" maxlength="160" autocapitalize="off" autocomplete="off" spellcheck="false" autocorrect="off" lang="${lang}" aria-label="받아쓰기">${esc(turn.text)}</textarea></label>`:
-          `<div class="ear-spread"><div class="ear-arrange" role="group" aria-label="내가 고른 순서" lang="${lang}"></div>
+          `<div class="ear-spread">
+           <div class="ear-stage">${button("buddy-replay","<i></i>"+buddy("listen")+"<i></i>","ear-chorus",'aria-label="문장 다시 듣기"')}</div>
+           <div class="ear-arrange" role="group" aria-label="내가 고른 순서" lang="${lang}"></div>
            <div class="ear-bank" role="group" aria-label="낱말 보기" lang="${lang}">
            ${turn.order.map((part,i)=>button("tile",tile(part),"ear-tile",`data-i="${i}"`)).join("")}</div></div>`;
         const append=typeMode?"":link("append","맨 뒤에 붙이기",'hidden aria-label="다음 낱말을 맨 뒤에 붙이기"');
         area.innerHTML=compose+`<div class="ear-modes">${append}${type}${kana}</div>
           <span class="sr-only" role="status" data-order-status></span>`;
         sizes?.disconnect();
+        placeReadingControls();
         q('[data-ear="jump"]').hidden=true;
         if(!typeMode){
           arrange();
@@ -767,7 +792,7 @@
         box.innerHTML=`<div class="ear-hint-picture">${artwork(turn.item)}
           <div>${term(turn.item)}<small>그림으로 연습해요.</small></div></div>`;
       }else{
-        box.innerHTML=`<p>${run.phrases?esc(turn.item.gloss):term(turn.item)}</p><small>듣기 점수에서 빼요.</small>`;
+        box.innerHTML=`<p${run.phrases?` lang="${guestKorean?"en":"ko"}"`:""}>${run.phrases?esc(turn.item.gloss):term(turn.item)}</p><small>듣기 점수에서 빼요.</small>`;
       }
       q("[data-voice-status]").textContent="";
       q('[data-ear="read"]').hidden=true;
@@ -796,19 +821,36 @@
       function render(key){
         return diff[key].map(p=>p.mark?`<mark>${esc(p.text)}</mark>`:esc(p.text)).join("");
       }
-      return `<dl class="ear-diff"><div><dt>내 답</dt><dd lang="${lang}">${render("got")}</dd></div>
-        <div><dt>${read?"예문":"들린 말"}</dt><dd lang="${lang}">${render("need")}</dd></div></dl>`;
+      return `<dl class="ear-diff"><div><dt>${read?"예문":"들린 말"}</dt><dd lang="${lang}">${render("need")}</dd></div>
+        <div class="ear-got"><dt>내 답</dt><dd lang="${lang}">${render("got")}</dd></div></dl>`;
     }
     // These are the exact two entries from this attempt. A retry may use
     // different distractors, while the report always refers to the first try.
     const canCompare=row=>!run.phrases && !run.pictures && !row.correct && !!row.selection[0];
     const compared=row=>[row.item,row.selection[0]];
+    function partOption(item,index,other=false){
+      const cue=other?item.contrasts[index]:item.cues[index];
+      const term=other?item.extra[index]:item.parts[index];
+      const kana=item.kana?.[other?item.parts.length+index:index];
+      return {term,kana,reading:cue.say,sound:cue.file,meaning:cue.note,isPart:true};
+    }
+    function contrastPair(row){
+      const pair=deck.singleContrast(row);
+      if(!pair)return null;
+      return [partOption(row.item,pair.slot),partOption(row.item,pair.other,true)];
+    }
     function pairRow(item,role,index,pick=false){
+      // A spoken form like おちゃお is a cue for the voice, not an acceptable
+      // written form. Show the original tile and only its printed reading.
+      const reading=item.kana && item.kana!==item.term?`<small lang="ja">${esc(item.kana)}</small>`:"";
+      const label=item.isPart?`<strong lang="${lang}">${esc(item.term)}</strong>${reading}`:term(item);
+      const hint=item.isPart?pick?"":`<span lang="${guestKorean?"en":"ko"}">${esc(item.meaning)}</span>`:
+        young?"":wordMeaning(item);
       const detail=`<span class="ear-term-copy">${role?`<small>${esc(role)}</small>`:""}
-        ${term(item)}${young?"":wordMeaning(item)}</span>`;
+        ${label}${hint}</span>`;
       const mark=pick?`<b aria-hidden="true">${index+1}</b>`:
         `<span class="ear-speaker">${icon("sound")}<span class="sr-only">듣기</span></span>`;
-      return button(pick?"match-pick":"compare-word",(young?artwork(item):"")+detail+mark,
+      return button(pick?"match-pick":"compare-word",(pictureTurn()?artwork(item):partPicture(item.term))+detail+mark,
         pick?"ear-term ear-option":"ear-term ear-hear",`data-i="${index}"${pick?" disabled":""}`);
     }
     function compareWords(row){
@@ -843,18 +885,21 @@
     function matchSound(){
       stop();
       const last=turn.match;
-      const choices=deck.shuffled(compared(turn.feedback));
+      const pair=last?.pair || (run.phrases?contrastPair(turn.feedback):compared(turn.feedback));
+      if(!pair)return;
+      const choices=deck.shuffled(pair);
       const answer=Math.floor(Math.random()*2);
       // Do not repeat the same recording in the same spot on "one more".
       if(last && last.answer===answer && last.choices[answer]===choices[answer])choices.reverse();
-      turn.match={choices,answer,heard:false};
-      bottom.innerHTML=main("next",run.pos===run.items.length-1?
-        "연습 끝내고 결과 보기":"연습 끝내고 다음 문제 "+icon("arrow"));
+      turn.match={pair,choices,answer,heard:false};
+      bottom.innerHTML=run.phrases?main("match-back","문장 풀이로 돌아가기"):
+        main("next",run.pos===run.items.length-1?
+          "연습 끝내고 결과 보기":"연습 끝내고 다음 문제 "+icon("arrow"));
       sheet.innerHTML=`<div class="ear-cheer">${buddy("listen")}<h2 tabindex="-1">어느 쪽이 들렸나요?</h2></div>
         <div class="ear-replay">${button("match-play",icon("sound")+"다시 듣기")+button("match-slow","천천히 듣기")}</div>
         ${status()}<div class="ear-choices ear-match">${choices.map((item,i)=>pairRow(item,"",i,true)).join("")}</div>
         <p class="ear-fine">틀려도 괜찮아요. 점수는 그대로예요.</p>
-        ${link("match-back","두 단어로 돌아가기")}`;
+        ${run.phrases?"":link("match-back","두 단어로 돌아가기")}`;
       focus();
       playMatch(q('[data-ear="match-play"]'));
     }
@@ -864,7 +909,7 @@
       listen(match.choices[match.answer],btn,btn.dataset.ear==="match-slow",()=>{
         match.heard=true;
         all('[data-ear="match-pick"]').forEach(el=>el.disabled=false);
-        q("[data-voice-status]").textContent=young?"소리에 맞는 그림을 골라요.":"들은 단어를 골라요.";
+        q("[data-voice-status]").textContent=pictureTurn()?"소리에 맞는 그림을 골라요.":"들은 말을 골라요.";
       });
     }
     function resolveMatch(i){
@@ -877,7 +922,9 @@
         <h2 tabindex="-1">${hit?"맞혔어요!":"이 소리였어요"}</h2></div>
         <div class="ear-compare ear-reveal">
         ${match.choices.map((item,n)=>pairRow(item,n===match.answer?"방금 들은 말":hit?"다른 말":"내가 고른 말",n)).join("")}</div>
-        ${status()}<div class="ear-match-actions">${link("match-back","비교로 돌아가기")+
+        ${run.phrases?`<div class="ear-origin"><span>처음 들은 문장</span>
+          ${button("play",icon("sound")+`<span lang="${lang}">${esc(turn.item.display || turn.item.term)}</span>`,"ear-text")}</div>`:""}
+        ${status()}<div class="ear-match-actions">${(run.phrases?"":link("match-back","비교로 돌아가기"))+
           button("sound-match",icon("repeat")+"한 번 더","ear-text ear-match-start")}</div>`;
       q(`[data-ear="compare-word"][data-i="${match.answer}"]`).classList.add("ear-heard");
       focus();
@@ -894,26 +941,64 @@
       if(op==="match-pick")return resolveMatch(i);
       if(op==="match-back")return feedback(turn.feedback);
     }
+    // Opening the explanation never plays the learner's choice. Only reviewed
+    // clips are addressable here, even when the answer came from the keyboard.
+    function otherWords(row,slots,rowId,locale){
+      if(!slots.length || !row.item.contrasts)return "";
+      const id="ear-other-"+(rowId<0?"now":rowId);
+      const label=guestKorean?"My answer · sound and meaning":row.typed?"내가 쓴 말의 뜻과 소리":"내가 고른 말의 뜻과 소리";
+      const choices=slots.map(i=>{
+        const {item}=row, term=esc(item.extra[i]);
+        const kana=item.kana?.[item.parts.length+i];
+        const reading=kana && kana!==item.extra[i]?`<small lang="ja">${esc(kana)}</small>`:"";
+        const play=partPicture(item.extra[i])+icon("sound")+`<span lang="${lang}">${term}</span>${reading}<span lang="${locale}">${guestKorean?"Listen":"듣기"}</span>`;
+        return `<div>${button("contrast",play,"ear-other-play",`data-i="${i}"`)}
+          <p lang="${locale}">${esc(item.contrasts[i].note)}</p></div>`;
+      }).join("");
+      const game=view==="feedback" && deck.singleContrast(row)?
+        button("sound-match",icon("sound")+(guestKorean?"Which one did you hear?":"소리 듣고 맞히기"),
+          "ear-text ear-match-start",`lang="${locale}"`):"";
+      return `<div class="ear-other" data-row="${rowId}">
+        ${button("show-other",label+icon("chevron"),"ear-other-show",
+          `lang="${locale}" aria-expanded="false" aria-controls="${id}"`)}
+        <div id="${id}" hidden>${choices}<p class="ear-pair-note" role="status"></p>${game}</div>
+      </div>`;
+    }
+    function toggleOther(btn){
+      const panel=btn.nextElementSibling;
+      if(panel.querySelector("[data-speaking]"))stop();
+      panel.hidden=!panel.hidden;
+      btn.setAttribute("aria-expanded",String(!panel.hidden));
+      if(panel.hidden)return;
+      // Keep the opener reachable and reveal as much as fits above Next.
+      const frame=sheet.getBoundingClientRect();
+      const extra=panel.getBoundingClientRect().bottom-frame.bottom+8;
+      sheet.scrollTop+=Math.max(0,Math.min(extra,btn.getBoundingClientRect().top-frame.top));
+    }
     function phraseHints(row){
       const {item}=row, locale=guestKorean?"en":"ko";
       const all=view==="result" && row.correct;
-      const {slots,repeat}=all?{slots:item.parts.map((_,i)=>i)}:deck.reviewParts(row);
+      const {extras,reordered}=deck.selectedChoices(row);
+      const rowId=view==="result"?run.first.indexOf(row):-1;
+      const comparison=otherWords(row,extras,rowId,locale);
+      const {slots,repeat}=all || reordered?{slots:item.parts.map((_,i)=>i)}:deck.reviewParts(row);
       if(!row.correct && item.cues && !slots.length){
         const trim=guestKorean?"Leave out the highlighted extra words and listen again.":
           row.answer==="read"?"내 답에 더 들어간 부분을 빼고 읽어 보세요.":"내 답에 더 들어간 부분을 빼고 들어 보세요.";
-        return `<p class="ear-tip" lang="${locale}">${trim}</p>`;
+        return `<p class="ear-tip" lang="${locale}">${trim}</p>${comparison}`;
       }
       if(!slots.length || !item.cues){
         return `<p class="ear-tip" lang="${locale}">${esc(item.tip)}</p>`;
       }
-      const rowId=view==="result"?run.first.indexOf(row):-1;
       const cues=slots.map((slot,k)=>{
         const text=esc(item.parts[slot]);
         const state=slots.length===1?"":` aria-pressed="${!k}"`;
-        return button("part",icon("sound")+`<span lang="${lang}">${text}</span>`,"ear-part",
-          `data-i="${slot}" aria-label="${text} 부분만 듣기"${state}`);
+        const step=reordered?`<b>${k+1}</b>`:"";
+        return button("part",step+partPicture(item.parts[slot])+icon("sound")+`<span lang="${lang}">${text}</span>`,"ear-part",
+          `data-i="${slot}" aria-label="${reordered?(k+1)+'번째 ':""}${text} 부분만 듣기"${state}`);
       }).join("");
-      const hint=all?"나눠 듣기":repeat?"이어지는 두 부분":"놓친 부분만 듣기";
+      const order=row.answer==="read"?"예문과 순서가 달라요":"낱말은 맞고, 들린 순서가 달라요";
+      const hint=reordered?order:all?"나눠 듣기":repeat?"이어지는 두 부분":"놓친 부분만 듣기";
       const boundary=repeat==="は"?"같은 は가 이어져요. 앞은 조사라 ‘와’, 뒤는 判断의 첫소리 ‘하’예요.":
         repeat?`앞말 끝과 뒷말 첫머리에 ‘${repeat}’가 한 번씩 들어가요.`:"";
       return `<section class="ear-coach" data-row="${rowId}" aria-label="${hint}">
@@ -921,15 +1006,18 @@
         <div class="ear-parts"><span>${hint}</span>${cues}</div>
         <p class="ear-tip" aria-live="polite" lang="${locale}">${esc(item.cues[slots[0]].note)}</p>
         <p class="ear-pair-note" role="status"></p>
-      </section>`;
+      </section>${comparison}`;
     }
     function playPart(btn,slot){
-      const group=btn.closest(".ear-coach");
+      const group=btn.closest("[data-row]");
       const row=view==="result"?run.first[Number(group.dataset.row)]:turn.feedback;
-      const {item}=row, cue=item.cues[slot];
-      group.querySelectorAll("button[aria-pressed]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
-      group.querySelector(".ear-tip").textContent=cue.note;
-      return listen({term:item.parts[slot],reading:cue.say,sound:cue.file},btn);
+      const {item}=row;
+      const choice=partOption(item,slot,btn.dataset.ear==="contrast");
+      if(btn.dataset.ear==="part"){
+        group.querySelectorAll("button[aria-pressed]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+        group.querySelector(".ear-tip").textContent=choice.meaning;
+      }
+      return listen(choice,btn);
     }
     function explanation(row){
       const {item,selection,correct,typed}=row;
@@ -941,7 +1029,10 @@
       }
       if(run.phrases){
         const guide=readingOf(item);
-        return `${correct?`<p lang="${lang}" class="ear-answer">${written(item)}</p>`:markedDiff(item,selection,typed,row.answer==="read")}
+        // A correct line is already printed in its result summary.
+        const answer=correct?(view==="result"?"":`<p lang="${lang}" class="ear-answer">${written(item)}</p>`):
+          markedDiff(item,selection,typed,row.answer==="read");
+        return `${answer}
           ${guide?`<p class="ear-reading" lang="ja">${guide}</p>`:""}
           <p class="ear-gloss" lang="${guestKorean?"en":"ko"}">${esc(item.gloss)}</p>
           ${phraseHints(row)}`;
@@ -1264,10 +1355,13 @@
       if(op==="ask")return ask();
       if(op==="compare-word" || (view==="feedback" &&
         (op==="compare-slow" || op==="sound-match" || op.startsWith("match-"))))return compareAction(op,btn,i);
-      if(op==="part" && (view==="feedback" || view==="result"))return playPart(btn,i);
+      if(view==="feedback" || view==="result"){
+        if(op==="show-other")return toggleOther(btn);
+        if(op==="part" || op==="contrast")return playPart(btn,i);
+      }
       if(op==="again")return listen(run.first[i].item,btn);
       if(view==="result" && op==="sequence")return sequence(btn);
-      if(op==="play" || op==="slow")return listen(turn.item,btn,op==="slow");
+      if(op==="play" || op==="slow" || op==="buddy-replay")return listen(turn.item,btn,op==="slow");
       if(view==="feedback" && run.mode==="focus"){
         if(op==="focus-again")return ask();
         if(op==="focus-next")return beginStory(deck.stories(p,lang,level,actions.today(),run.scene).next.scene);

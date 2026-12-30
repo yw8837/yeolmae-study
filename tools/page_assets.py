@@ -11,7 +11,7 @@ GROUPS = {
     "learn-games.css": (
         "picnic.css", "cafe.css", "signs.css", "mini.css", "postcards.css", "word-round.css",
         "sound-guide.css", "trip-guide.css", "letter-index.css", "listening.css", "meaning.css",
-        "counter.css",
+        "counter.css", "wardrobe.css",
     ),
     "learn-catalog.js": (
         "campaign.js", "english.js", "japanese.js", "ja-readings.js", "conversation.js",
@@ -35,8 +35,8 @@ GROUPS = {
     ),
     "learn-view.js": (
         "postcards.js", "listening-scenes.js", "listening-deck.js", "meaning.js",
-        "counter-lines.js", "counter.js", "listening.js", "graded-view.js", "trip-scenes.js",
-        "trip.js", "picture-cards.js", "corrections.js", "ui.js", "reading-lab.js",
+        "counter-lines.js", "counter.js", "listening-pictures.js", "listening.js", "graded-view.js", "trip-scenes.js",
+        "trip.js", "picture-cards.js", "corrections.js", "wardrobe.js", "ui.js", "reading-lab.js",
     ),
 }
 

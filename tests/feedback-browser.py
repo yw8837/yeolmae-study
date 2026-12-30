@@ -1,5 +1,6 @@
 """From a near miss to a different sentence, in an isolated Korean time zone."""
 from datetime import datetime, timedelta, timezone
+import re
 import sys
 from browser import BROWSER_CHANNEL, ROOT, expect, serving, sync_playwright, wait_until
 
@@ -148,9 +149,13 @@ def verify(browser, base):
 
     def recovered_result(word=None):
         heading=find(".round-celebration h2")
-        expect(heading).to_have_text("첫 시도 4 / 5개 정답")
-        expect(heading).to_have_attribute("aria-describedby","round-retry")
-        retry = find("#round-retry")
+        score=heading.locator(".round-score")
+        expect(score).to_have_text("첫 시도 4 / 5개 정답")
+        retry=heading.locator("#round-retry")
+        expect(retry).to_be_visible()
+        assert not heading.get_attribute("aria-describedby")
+        assert retry.bounding_box()["y"] < score.bounding_box()["y"]
+        assert retry.evaluate("el=>parseFloat(getComputedStyle(el).fontSize)>parseFloat(getComputedStyle(el.nextElementSibling).fontSize)")
         reading={"趣旨":"しゅし","演劇":"えんげき"}.get(word)
         if reading:
             expect(retry).to_have_text(f"이번엔 읽기를 맞혔어요 {word} {reading}")
@@ -170,7 +175,8 @@ def verify(browser, base):
     def hidden_answer(answer):
         result=find(".vocab-result")
         expect(find(".corrections form input")).to_be_visible()
-        expect(find(".round-celebration h2")).to_have_text("첫 시도 4 / 5개 정답")
+        expect(find(".round-celebration h2")).to_have_accessible_name("첫 시도 4 / 5개 정답")
+        expect(find(".round-score")).to_be_visible()
         expect(find("#round-retry")).to_be_hidden()
         assert find(".round-celebration h2").get_attribute("aria-describedby") is None
         expect(find(".all-answers")).to_be_hidden()
@@ -375,7 +381,7 @@ def verify(browser, base):
         });
         const out=document.createElement("div");
         out.innerHTML=html;
-        return [out.querySelector(".round-celebration h2").textContent.trim(),
+        return [out.querySelector(".round-celebration h2 .round-score").textContent.trim(),
                 out.querySelector("#round-retry").textContent.trim(),
                 out.querySelector(".round-mistakes > summary").textContent.trim(),
                 Array.from(out.querySelectorAll(".corrections input:checked"),el=>el.value),
@@ -413,7 +419,7 @@ def verify(browser, base):
     page.set_viewport_size(dict(width=360,height=800))
     expect(find(".corrections h3")).to_have_text("고른 문제를 맞혔어요!")
     expect(find(".redo-word")).to_have_text("しゅし")
-    expect(find(".round-celebration h2")).to_have_attribute("aria-describedby","round-retry")
+    expect(find(".round-celebration h2")).to_have_accessible_name(re.compile("이번엔 읽기를 맞혔어요.*첫 시도 4 / 5개 정답"))
     expect(find(".all-answers > summary")).to_be_visible()
     expect(find(".all-answers[open]")).to_have_count(0)
     expect(find("#round-retry")).to_contain_text("しゅし")
@@ -688,7 +694,7 @@ def mixed(browser,base):
     skip()
     expect(find(".graded-trail .ripe")).to_have_count(1)
     choose("意向")
-    expect(find(".round-celebration h2")).to_have_text("첫 시도 2 / 5개 정답")
+    expect(find(".round-celebration h2 .round-score")).to_have_text("첫 시도 2 / 5개 정답")
     expect(find("#round-retry")).to_have_text("다시 푼 3개 중 2개를 맞혔어요.")
     expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 내일 18:00부터 복습")
     expect(find(".round-mistakes > summary")).to_have_text("내 답과 정답 비교")
@@ -787,7 +793,7 @@ def mixed(browser,base):
     expect(find(".corrections h3")).to_have_text("고른 문제를 맞혔어요!")
     action("back")
     no_selection()
-    expect(find(".round-celebration h2")).to_have_text("첫 시도 2 / 5개 정답")
+    expect(find(".round-celebration h2 .round-score")).to_have_text("첫 시도 2 / 5개 정답")
     expect(find("#round-retry")).to_have_text("다시 푼 3개 중 2개를 맞혔어요.")
     expect(find(".round-return")).to_have_text("이번 판 5개 모두 · 내일 18:00부터 복습")
     assert page.evaluate("studyCloudLocal.snapshot()")==saved

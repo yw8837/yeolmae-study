@@ -4,7 +4,14 @@ const fs=require("node:fs");
 const crypto=require("node:crypto");
 const path=require("node:path");
 global.window=global;
+require("../site/listening-pictures");
+// These first-visit controls must also work before graded-ko.js is loaded.
+const hand=ListeningPictures.render("손을");
+assert.match(hand,/^<svg[\s\S]*<path/);
+assert.equal(ListeningPictures.render("__proto__"),"");
+assert.equal(ListeningPictures.render("toString"),"");
 for(const lang of ["ko","en","ja"])for(const prefix of ["","ref-"])require("../site/graded-"+prefix+lang);
+assert.ok(hand.includes(youngPictures["손"]));
 require("../site/graded-practice");
 require("../site/ipa-en");
 require("../site/spelling");
@@ -102,7 +109,8 @@ function checkTwoMisses(ids){
 function checkParts(ids){
   const catalog=JSON.parse(fs.readFileSync(path.join(base,"tools/data/listening-parts-audio.json"),"utf8"));
   const seen=new Map(), unique=new Set();
-  let typed=0,swaps=0,omitted=0,added=0;
+  let typed=0,swaps=0,omitted=0,added=0,reordered=0,otherForms=0,multiple=0;
+  const alternatives=new Set();
   for(const id of ids){
     const lang=id.slice(7,9);
     const item=game.sentence(lang,Number(id[9]),id);
@@ -112,10 +120,25 @@ function checkParts(ids){
     assert.equal(noPunctuation(game.join(lang,parts)),noPunctuation(item.display),id+" spelling");
     const result=(selection,text="")=>game.reviewParts(game.phraseAnswer(item,selection,text,false)).slots;
     assert.deepEqual(result(parts),[],id);
-    for(const [slot,term] of parts.entries()){
-      const cue=cues[slot], label=lang+"|"+term, info=catalog.clips[label];
+    assert.equal(extra.length,item.contrasts.length,id);
+    const choices=(array,text="")=>game.selectedChoices(game.phraseAnswer(item,array,text,false));
+    const match=(array,text="",read=false)=>game.singleContrast(game.phraseAnswer(item,array,text,read));
+    const checkChoices=(array,extras=[],reordered=false,pair=null)=>{
+      const text=game.join(lang,array);
+      assert.deepEqual(choices(array),{extras,reordered},id+" "+array);
+      assert.deepEqual(choices([],text),{extras,reordered},id+" typed "+array);
+      assert.deepEqual(match(array),pair,id+" match "+array);
+      assert.deepEqual(match([],text),pair,id+" typed match "+array);
+    };
+    checkChoices(parts);
+    for(const [slot,term] of parts.concat(extra).entries()){
+      const cue=slot<parts.length?cues[slot]:item.contrasts[slot-parts.length];
+      const written=lang+"|"+term;
+      if(slot>=parts.length)alternatives.add(written);
+      const label=written==="ja|一人で"?"ja|ひとりで":written, info=catalog.clips[label];
       assert.equal(cue.file+".mp3",info.file,label);
       assert.equal(info.spoken,cue.say || term,label);
+      if(label==="ko|첫인상을")assert.equal(cue.say,"처딘상을");
       assert.equal(info.listening,"checked");
       assert.equal(info.style,"F1");
       assert.match(cue.note,lang==="ko" && Number(id[9])>=7?/[a-z]{2}/i:/[가-힣]/);
@@ -127,14 +150,47 @@ function checkParts(ids){
         seen.set(label,cue.file);
       }
       assert.equal(seen.get(label),cue.file);
+    }
+    for(const [slot,term] of parts.entries()){
+      for(let j=slot+1;j<parts.length;j++){
+        const flipped=parts.slice();
+        flipped[slot]=parts[j];flipped[j]=term;
+        checkChoices(flipped,[],true);
+        reordered++;
+        for(const k of [0,1]){
+          const both=parts.slice();
+          both[slot]=extra[k];both[j]=extra[1-k];
+          checkChoices(both,[k,1-k]);
+          multiple++;
+        }
+      }
       for(const word of extra){
         const changed=parts.slice();
         changed[slot]=word;
+        const n=extra.indexOf(word), idx=parts.length+n;
+        checkChoices(changed,[n],false,{slot,other:n});
+        assert.equal(match(changed,"",true),null);
+        assert.equal(match(changed,"..."),null);
+        assert.equal(match([],game.join(lang,changed)+"xyz"),null);
+        // An old set of tapped tiles cannot override a new typed answer.
+        assert.deepEqual(choices(changed,"..."),{extras:[],reordered:false});
+        assert.deepEqual(choices([],game.join(lang,changed)+"xyz").extras,[]);
+        const otherSpellings=item.forms?.[idx] || [];
+        for(const spelling of otherSpellings){
+          const alternate=changed.slice(); alternate[slot]=spelling;
+          const text=game.join(lang,alternate);
+          assert.equal(game.accepts(item,text),false,text);
+          assert.deepEqual(result([],text),[slot],text);
+          assert.deepEqual(choices([],text),{extras:[n],reordered:false},text);
+          assert.deepEqual(match([],text),{slot,other:n},text);
+          otherForms++;
+        }
         assert.deepEqual(result(changed),[slot],id+" buttons "+slot);
         assert.deepEqual(result([],game.join(lang,changed)),[slot],id+" typed "+slot);
         swaps++; typed++;
       }
       const left=parts.filter((_,i)=>i!==slot);
+      checkChoices(left);
       assert.deepEqual(result(left),[slot],id);
       assert.deepEqual(result([],game.join(lang,left)),[slot],id+" missing "+slot);
       omitted++; typed++;
@@ -143,13 +199,19 @@ function checkParts(ids){
       for(let slot=0;slot<=parts.length;slot++){
         const addedWord=parts.slice();
         addedWord.splice(slot,0,word);
+        checkChoices(addedWord,[extra.indexOf(word)]);
         assert.deepEqual(result(addedWord),[],id+" extra "+slot);
         assert.deepEqual(result([],game.join(lang,addedWord)),[],id+" typed extra "+slot);
         added++;
       }
     }
   }
-  assert.equal(unique.size,735);
+  assert.equal(unique.size,1206);
+  assert.equal(reordered,884);
+  assert.equal(multiple,1768);
+  assert.equal(otherForms,180);
+  assert.equal(alternatives.size,512);
+  console.log("LISTEN_CHOICES_OK",alternatives.size,"choices",reordered,"orders",multiple,"double swaps",otherForms,"alternate spellings");
   assert.equal(unique.size,Object.keys(catalog.clips).length);
   assert.equal(omitted,810);
   assert.equal(swaps,1620);

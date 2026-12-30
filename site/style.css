@@ -2684,6 +2684,9 @@ study-account:has([data-account=retry].primary) + .settings-backup .primary{back
 .round-celebration h2{color:var(--action);font-size:clamp(1.35rem,5.9vw,1.85rem);margin:0;line-height:1.25}
 .round-celebration p{margin:6px 0 0;font-size:1rem;line-height:1.45}
 .round-celebration #round-retry{font-weight:600;word-break:keep-all;text-wrap:balance}
+.round-celebration h2 #round-retry:not([hidden]){display:block;font-size:.93em;line-height:1.3;font-weight:780;overflow-wrap:anywhere}
+.round-celebration h2 #round-retry:not([hidden])+.round-score{display:block;margin-top:6px;font-size:.98rem;font-weight:620;line-height:1.4;color:var(--muted)}
+.round-celebration h2 #round-retry .retry-reading{font-size:1em}
 .round-celebration:has(#round-retry) .seed-portrait{flex:none}
 .round-celebration>div{min-width:0}
 #round-retry strong{color:var(--action);font-weight:800;overflow-wrap:anywhere}
@@ -2778,7 +2781,8 @@ study-account:has([data-account=retry].primary) + .settings-backup .primary{back
  .vocab-result:not(.young-result) .round-bottom{padding-block:6px max(4px,env(safe-area-inset-bottom))}
  .vocab-result:not(.young-result) .graded-exits .button{min-height:46px}
  .vocab-result .practice-goal>summary,.round-notes>details>summary{min-height:44px;padding-block:6px}
- .vocab-result:not(.young-result) .round-celebration #round-retry{margin-top:4px;line-height:1.34}
+ .vocab-result:not(.young-result) .round-celebration p#round-retry{margin-top:4px;line-height:1.34}
+ .round-celebration h2 #round-retry:not([hidden])+.round-score{margin-top:3px;font-size:.94rem}
  .vocab-result:has(.scene-invite:not([hidden])) .round-celebration{padding-top:8px}
  .vocab-result:not(.young-result):has(.scene-invite:not([hidden])) .round-return{margin-bottom:6px}
 }

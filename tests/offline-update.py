@@ -79,7 +79,7 @@ WORDS=["voices/"+k+".mp3" for k in ("deck-en-book","deck-ja-n5-01","core-ja0-001
        "core-en0-001","core-ko1-001","pair-full","contrast-fool","echo-01",
        "read-ja-023","usage-ja-003","usage-ja-048")]
 WORDS.extend("listen/phrase-"+key+".mp3" for key in ("en0-00","ja0-00","ko0-00","ja0-03"))
-WORDS.extend("listen/parts/cue-"+key+".mp3" for key in ("en-001","ja-001","ko-000"))
+WORDS.extend("listen/parts/cue-"+key+".mp3" for key in ("en-001","en-239","ja-001","ko-000"))
 WORDS.append("voices/core-ja0-574.mp3")  # also the reused すみません in the phrase drill
 WORDS.extend("orders/order-"+key+".mp3" for key in ("en-04","ja-11","ko-w0","ko-00"))
 # Same recordings as the inline picture words, served separately only
@@ -386,8 +386,14 @@ def verify(ctx,engine,url,server=None):
             expect(missed).to_have_text("of water")
             missed.tap()
             wait_until(again,"wordEnds.includes('/listen/parts/cue-en-001.mp3')")
+            alternative=again.locator("[data-ear=contrast]")
+            expect(alternative).to_be_hidden()
+            again.locator("[data-ear=show-other]").tap()
+            expect(alternative).to_contain_text("of milk")
+            alternative.tap()
+            wait_until(again,"wordEnds.includes('/listen/parts/cue-en-239.mp3')")
             assert before==mark(again)
-            print("OFFLINE_PART_OK of water after update")
+            print("OFFLINE_PART_OK of water and optional of milk after update")
             again.keyboard.press("Escape")
             # Exercise the actual café playback path offline. A range request
             # before the update must have saved the whole first order.

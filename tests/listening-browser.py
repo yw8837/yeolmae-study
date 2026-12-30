@@ -48,7 +48,8 @@ def decode_parts(page, *, padding_ms=1):
         for(const levels of Object.values(ListeningScenes)){
           for(const scene of levels.flat())for(const line of [...scene.lines,scene.changedLine]){
             if(line.parts.length!==line.cues.length)throw Error(line.display);
-            for(const cue of line.cues){
+            if(line.extra.length!==line.contrasts.length)throw Error(line.display);
+            for(const cue of line.cues.concat(line.contrasts)){
               used++;
               const {file}=cue;
               if(names.has(file))continue;
@@ -83,7 +84,7 @@ def decode_parts(page, *, padding_ms=1):
         if(ctx)await ctx.close();
       }
     }""", [expected,padding_ms])
-    assert result[:2] == [810,735] and len(expected)==735, result
+    assert result[:2] == [1338,1206] and len(expected)==1206, result
     if not result[2]:
         assert page.context.browser.browser_type.name=="webkit"
     print("LISTEN_PARTS_DECODED" if result[2] else "LISTEN_PARTS_BYTES_OK",*result[:2])
@@ -102,7 +103,7 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     f = page.locator
     # Reuse this fresh browser for both release formats. Check the remote
-    # deployment separately in verify_deployment, never preload 735 clips
+    # deployment separately in verify_deployment, never preload these clips
     # while observing real network traffic.
     if lang=="ja" and url.startswith(("file:", "http://127.0.0.1:")):
         decode_parts(page, padding_ms=90 if browser.browser_type.name=="webkit" else 1)
@@ -258,11 +259,38 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         expect(f(".ear-tip")).to_have_count(0)
         expect(f(".ear-term")).to_have_count(0)
         geometry()
+        pictures=op("tile").locator(".ear-picture")
+        expect(pictures).to_have_count(4 if lang=="ko" else 0)
+        if lang=="ko":
+            assert len(set(pictures.evaluate_all("items=>items.map(s=>s.innerHTML)")))==4
         snap("question")
+        # The character also replays the current sentence wherever the
+        # illustration fits. It cannot insert a tile or start a different clip.
+        actor=op("buddy-replay")
+        expect(actor).to_be_in_viewport()
+        before=page.evaluate("hearEnded.length")
+        actor.tap()
+        wait_until(page,"n=>hearEnded.length>n",arg=before,timeout=16.5)
+        assert page.evaluate("hearEnded.at(-1).file")==first
+        assert not op("remove").count()
         tap("slow")
         hear(first,.76)
+        # A second tap at the same coordinates must not choose a different chip.
+        def positions():
+            return op("tile").evaluate_all("""buttons=>buttons.map(b=>{
+              const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];
+            })""")
+        origin=positions()
+        tiles(target["parts"][:1])
+        assert all(abs(x-y)<1.1 for a,b in zip(origin,positions()) for x,y in zip(a,b)),lang
+        first_chip=op("tile").all_text_contents().index(target["parts"][0])
+        if lang=="ko":
+            expect(pictures.nth(first_chip)).to_be_hidden()
+            expect(op("remove").locator(".ear-picture")).to_be_visible()
+        page.touchscreen.tap(*origin[first_chip])
+        expect(op("remove")).to_have_count(1)
         # Removing an earlier chip must not clear the others.
-        tiles(target["parts"][:2])
+        tiles(target["parts"][1:2])
         op("remove").first.tap()
         assert op("remove").count()==1
         assert op("remove").inner_text()==target["parts"][1]
@@ -322,30 +350,106 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         snap("arranged")
         check()
         expect(f(".ear-diff mark")).to_have_count(2)
-        assert f(".ear-diff mark").all_text_contents()=={"en":["milk","water"],"ja":["ちゃ","みず"],"ko":["발","손"]}[lang]
-        expect(f(".ear-diff dd").first).to_have_text(("" if lang=="ja" else " ").join(selection))
-        expect(f(".ear-diff dd").last).to_have_text(target["display"])
+        assert f(".ear-diff mark").all_text_contents()=={"en":["water","milk"],"ja":["みず","ちゃ"],"ko":["손","발"]}[lang]
+        expect(f(".ear-diff dd").last).to_have_text(("" if lang=="ja" else " ").join(selection))
+        expect(f(".ear-diff dd").first).to_have_text(target["display"])
         # This button reads just the missed group, never the learner's input.
         missed_slot=0 if lang=="ko" else 1
         cue=target["cues"][missed_slot]
         expect(op("part")).to_have_count(1)
         expect(op("part")).to_have_text(target["parts"][missed_slot])
+        expect(op("part").locator(".ear-picture")).to_have_count(int(lang=="ko"))
         expect(f(".ear-tip")).to_have_text(cue["note"])
         expect(f(".ear-tip")).not_to_have_text(target["tip"])
         old=profile()
+        expect(op("show-other")).to_have_attribute("aria-expanded","false")
+        expect(op("contrast")).to_be_hidden()
         snap("feedback")
         page.evaluate("hearEnded.length=0")
         tap("part")
         hear(cue["file"].split("/")[-1],1)
         assert page.evaluate("hearEnded.length")==1
         assert profile()==old
+        # Looking up the chosen word is optional. It cannot change the
+        # original cue or trigger any sound until its own Listen is tapped.
+        other=target["contrasts"][0]
+        starts=page.evaluate("hearPlaying.length")
+        tap("show-other")
+        expect(op("show-other")).to_have_attribute("aria-expanded","true")
+        expect(op("contrast")).to_be_visible()
+        expect(op("contrast")).to_contain_text(target["extra"][0])
+        expect(op("contrast").locator(".ear-picture")).to_have_count(int(lang=="ko"))
+        expect(f(".ear-other")).to_contain_text(other["note"])
+        assert page.evaluate("hearPlaying.length")==starts
+        geometry()
+        snap("other")
+        tap("contrast")
+        hear(other["file"].split("/")[-1],1)
+        assert page.evaluate("hearEnded.length")==2
+        expect(f(".ear-coach .ear-tip")).to_have_text(cue["note"])
+        tap("show-other")
+        expect(op("contrast")).to_be_hidden()
+        assert profile()==old
+        tap("show-other")
+        # Hearing just one of the two groups is an optional listening game.
+        # Use actual playback, not the randomizer, as the answer key.
+        files = {cue["file"].split("/")[-1]: target["parts"][missed_slot],
+                 other["file"].split("/")[-1]: target["extra"][0]}
+        previous=None
+        draft=page.evaluate("JSON.stringify(sessionStorage)")
+        for miss in (True,False):
+            page.evaluate("hearEnded.length=0")
+            tap("sound-match")
+            wait_until(page,"hearEnded.length===1",timeout=16.5)
+            file=page.evaluate("hearEnded[0].file")
+            assert file in files, (files,file)
+            options=op("match-pick")
+            expect(options).to_have_count(2)
+            expect(options.first).to_be_enabled()
+            expect(options.locator(".ear-term-copy>span")).to_have_count(0)
+            expect(options.locator(".ear-picture")).to_have_count(2 if lang=="ko" else 0)
+            expect(f(".ear-origin")).to_have_count(0)
+            expect(op("match-back")).to_be_in_viewport()
+            titles=options.locator("strong").all_text_contents()
+            assert sorted(titles)==sorted(files.values()), titles
+            correct_index=titles.index(files[file])
+            assert previous!=(file,correct_index)
+            previous=(file,correct_index)
+            geometry()
+            if miss:
+                snap("pair")
+                tap("match-slow")
+                hear(file,.76)
+                options.nth(1-correct_index).tap()
+            else:
+                page.keyboard.press(str(correct_index+1))
+            expect(f(".ear-cheer h2")).to_have_text("이 소리였어요" if miss else "맞혔어요!")
+            expect(f(".ear-heard strong")).to_have_text(files[file])
+            expect(f(".ear-heard")).to_contain_text(cue["note"] if files[file]==target["parts"][missed_slot] else other["note"])
+            expect(f(".ear-origin")).to_contain_text(target["display"])
+            expect(op("match-back")).to_be_in_viewport()
+            geometry()
+            if not miss:
+                snap("pair-end")
+                tap("play")
+                hear(first,1)
+        tap("match-back")
+        expect(op("part")).to_have_text(target["parts"][missed_slot])
+        expect(op("part").locator(".ear-picture")).to_have_count(int(lang=="ko"))
+        expect(op("show-other")).to_have_attribute("aria-expanded","false")
+        expect(op("sound-match")).to_be_hidden()
+        assert page.evaluate("JSON.stringify(sessionStorage)")==draft
+        assert profile()==old
+        print("PHRASE_PAIR_OK",lang,"slow, miss, hit, original sentence, draft unchanged",flush=True)
         # Restore the feedback itself. The user must not get a second first try.
         closed()
         home()
         expect(op("resume")).to_contain_text("첫 문장 풀이")
         tap("resume")
-        expect(f(".ear-diff dd").first).to_have_text(("" if lang=="ja" else " ").join(selection))
+        expect(op("contrast")).to_be_hidden()
+        expect(f(".ear-diff dd").last).to_have_text(("" if lang=="ja" else " ").join(selection))
         expect(op("part")).to_have_text(target["parts"][missed_slot])
+        expect(op("part").locator(".ear-picture")).to_have_count(int(lang=="ko"))
         tap("next")
         second = phrase(1)
         hear(f"phrase-{lang}0-01")
@@ -382,6 +486,25 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
         tap("type")
         tap("read")
         expect(f(".ear-help")).to_contain_text(third["gloss"])
+        if width==320:
+            # Turning the phone must move, not copy, the playback controls.
+            expect(f(".ear-actions .ear-player")).to_be_visible()
+            selected=third["parts"][:1]
+            tiles(selected)
+            page.set_viewport_size({"width":height,"height":width})
+            expect(f(".ear-sheet .ear-player")).to_be_visible()
+            expect(op("play")).to_have_count(1)
+            assert op("remove").all_text_contents()==selected
+            geometry()
+            page.set_viewport_size({"width":width,"height":height})
+            expect(f(".ear-actions .ear-player")).to_be_visible()
+            tap("type")
+            expect(f(".ear-sheet .ear-player")).to_be_visible()
+            tap("type")
+            expect(f(".ear-actions .ear-player")).to_be_visible()
+            assert op("remove").all_text_contents()==selected
+            snap("quiet")
+            op("remove").first.tap()
         tiles(third["parts"])
         op("remove").first.tap()
         closed()
@@ -449,6 +572,8 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
             known.locator(".ear-pin").tap()
             expect(known.locator(".ear-pin")).to_have_attribute("aria-pressed","false")
         known.locator(".ear-result-row summary").tap()
+        expect(known.locator(".ear-answer")).to_have_count(0)
+        expect(known.locator('[data-ear="show-other"]')).to_have_count(0)
         pieces=known.locator('[data-ear="part"]')
         expect(pieces).to_have_text(second["parts"])
         expect(pieces.first).to_have_attribute("aria-pressed","true")
@@ -870,6 +995,7 @@ def extra_checks(page, profile, home, op, tap, tiles, check, done, phrase, close
     f("#ear-input").fill("<img src=x onerror=alert(1)>")
     check()
     expect(f(".ear-diff img")).to_have_count(0)
+    expect(op("show-other")).to_have_count(0)
     expect(f(".ear-diff")).to_contain_text("<img")
     tap("next")
     tap("type")

@@ -221,11 +221,16 @@
       const showRetry=retry && (!matched || r.recalled?.length);
       const foundAgain=!first && !matched && r.recalled?.length===r.size;
       const youngScore=foundAgain?(r.size===1?"다시 찾았어요!":"다 찾았어요!") : matched && !first?`${matched<r.size?"처음엔 ":""}그림으로 ${matched}개 찾았어요!`:first===r.size?(r.size===1?"한 번에 찾았어요!":`${first}개 다 맞혔어요!`):`처음에 ${first}개 맞혔어요`;
+      // Credit an independent retry without replacing the first score. The
+      // optional quiz hides this span, including any term or reading in it.
+      const regainedTitle=!shortRound && showRetry && r.recalled?.length;
+      const recovery=regainedTitle?`<span id="round-retry">${retry}</span> `:"";
+      const detail=showRetry && !regainedTitle;
       panel=`<section class="graded-panel vocab-result${shortRound?" young-result":""}">
         <div class="round-celebration">${shortRound?'<span class="buddy buddy-cheer ripe" aria-hidden="true"></span>':portrait(index)}
-          <div><h2 data-graded-focus tabindex="-1"${showRetry?' aria-describedby="round-retry"':""}>${shortRound?youngScore:score}</h2>
+          <div><h2 data-graded-focus tabindex="-1"${detail?' aria-describedby="round-retry"':""}>${recovery}<span class="round-score">${shortRound?youngScore:score}</span></h2>
           ${matched && first?`<p>그림을 보고 ${matched}개 더 찾았어요.</p>`:""}
-          ${showRetry?`<p id="round-retry">${shortRound && foundAgain?`첫 시도 0개 · 다시 도전해 ${r.size}개`:retry}</p>`:""}${win}</div></div>
+          ${detail?`<p id="round-retry">${shortRound && foundAgain?`첫 시도 0개 · 다시 도전해 ${r.size}개`:retry}</p>`:""}${win}</div></div>
         ${replay}${follow}${shortRound?"":target}
         ${!shortRound || correction?`<div class="round-notes">${correction}${shortRound?"":recap}</div>`:""}
         <div class="round-apply">

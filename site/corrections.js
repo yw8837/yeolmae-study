@@ -117,7 +117,9 @@
         if(retry) {
           retry.hidden=active;
           const heading=vocab.querySelector(".round-celebration h2");
-          if(active) heading.removeAttribute("aria-describedby");
+          // The recovered word can be part of the title. A hidden answer
+          // must not remain reachable as a screen reader description.
+          if(active || heading.contains(retry)) heading.removeAttribute("aria-describedby");
           else heading.setAttribute("aria-describedby",retry.id);
         }
       }

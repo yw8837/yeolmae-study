@@ -31,7 +31,7 @@
       "lines": [
         {"parts": ["가방에", "우산을", "넣어요"], "extra": ["수건을", "공책을"], "gloss": "펼쳐서 비를 막는 물건을 가방 안에 챙겨요.", "tip": "가방에 무엇을 넣었나요? ‘우산을’이 들려요.", "spoken": "가방에 우산을 넣어요."},
         {"parts": ["횡단보도", "앞에서", "기다려요"], "extra": ["뒤에서", "옆에서"], "gloss": "길을 건너기 전에 횡단보도 앞에 멈춰 서요.", "tip": "‘앞에서’가 기다리는 곳을 알려 줘요. 길을 건너기 전이에요.", "spoken": "횡단보도 앞에서 기다려요."},
-        {"parts": ["초록불이", "켜지면", "건너요"], "extra": ["빨간불이", "노란불이"], "gloss": "신호등에 초록불이 들어오면 길을 건너요.", "tip": "‘켜지면’ 앞에 신호의 색깔이 나와요. ‘초록불’을 다시 들어 봐요.", "spoken": "초록불이 켜지면 건너요."}
+        {"parts": ["초록불이", "켜지면", "건너요"], "extra": ["빨간불이", "노란불이"], "gloss": "보행 신호가 초록색이면 좌우를 살피고 차가 멈춘 걸 본 뒤 걸어서 건너요.", "tip": "무슨 색 불인가요? ‘초록불’이 들려요. 차가 멈춘 것도 꼭 확인해요.", "spoken": "초록불이 켜지면 건너요."}
       ]
     },
     {
@@ -255,7 +255,7 @@
       "lines": [
         {"parts": ["운영 시간은", "시범 기간을 거쳐", "조정한대요"], "extra": ["설문 결과를 반영해", "다른 시설을 참고해"], "gloss": "They say the operating hours will be adjusted after a trial period.", "tip": "시범 기간을 거쳐 means after a trial period. It tells you when the hours will change.", "spoken": "운영 시간은 시범 기간을 거쳐 조정한대요."},
         {"parts": ["이용이 늘더라도", "대기 공간은", "충분해야 해요"], "extra": ["주차 공간은", "안내 인력은"], "gloss": "Even if usage increases, there still needs to be enough waiting space.", "tip": "대기 공간 is a waiting area. 충분해야 해요 means there needs to be enough of it.", "spoken": "이용이 늘더라도 대기 공간은 충분해야 해요."},
-        {"parts": ["찬반만 묻기보다", "필요한 조건을", "함께 물어야 해요"], "extra": ["예상한 비용을", "우려하는 점을"], "gloss": "Rather than asking only whether people support or oppose it, we should also ask what conditions they need.", "tip": "필요한 조건 means the conditions people need. 함께 tells you to ask about those too.", "spoken": "찬반만 묻기보다 필요한 조건을 함께 물어야 해요."}
+        {"parts": ["찬반만 묻기보다", "필요한 조건을", "함께 물어야 해요"], "extra": ["예상한 비용을", "우려하는 점을"], "gloss": "When we ask if they support it, we should ask what they need, too.", "tip": "필요한 조건 means the conditions people need. 함께 tells you to ask about those too.", "spoken": "찬반만 묻기보다 필요한 조건을 함께 물어야 해요."}
       ]
     }
   ]
