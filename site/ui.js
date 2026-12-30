@@ -1250,7 +1250,9 @@ SOFTWARE.
       papers:"고급 실전 세트",result:"학습 결과",pictures:"그림 낱말 놀이",basics:"기초부터 배우기"})[view]
       || navigation.find(x => x[0] === view)?.[2];
     document.title = pageName && view !== "home" ? pageName + " · 열매스터디" : "열매스터디";
-    window.hangulAudio.bindSeries(app);
+    if((view==="home" || view==="basics") && studyLanguage(vm)==="ja"){
+      window.hangulAudio.bindSeries(app);
+    }
     if (app.querySelector('audio[title$="elevenlabs.io"]')) document.title += " · elevenlabs.io";
     // A picker changes immediately, while a profile write may still be waiting
     // on another tab. Don't offer the previous round's buttons in that gap.

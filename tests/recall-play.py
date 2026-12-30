@@ -436,9 +436,15 @@ def verify(browser, url):
 def expanded_gloss(page):
     """Keep the answer, audio and hints usable while reading a long definition."""
     before = page.evaluate("studyCloudLocal.snapshot()")
-    page.evaluate("""()=>{
+    page.evaluate("""async()=>{
+      // The five JLPT levels load the core list. These two longer definitions
+      // come from the separate extended dictionary used by self-rated cards.
+      await GradedVocab.load("ja");
       const profile=structuredClone(studyCloudLocal.snapshot().profiles[0]);
       const ids=["ja/背任","ja/新陳代謝"];
+      for(const id of ids){
+        if(!GradedVocab.getEntry(id)?.definition)throw Error("missing full definition for "+id);
+      }
       const root=document.createElement("section");
       root.id="long-gloss";
       root.innerHTML=RecallPlay.launchLabel("ja",false,ids.length);
@@ -448,7 +454,9 @@ def expanded_gloss(page):
         esc:s=>String(s).replace(/[&<>"]/g,""),
         icon:()=>'<svg class="icon" width="20" height="20" aria-hidden="true"></svg>',speak(){}
       });
-      root.querySelector("[data-recall]").click();
+      const launch=root.querySelector("[data-recall]");
+      if(!launch) throw Error("Both extended words must be eligible for this practice board");
+      launch.click();
     }""")
     game = page.locator("#long-gloss dialog[open]")
     try:
