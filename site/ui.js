@@ -1083,7 +1083,7 @@ SOFTWARE.
     const draftKey=gradedRound?.phase==="ask" ? JSON.stringify([vm.profile.id,vm.studyLang,
       window.GradedVocab.levelFor(vm.profile,vm.studyLang),gradedRound.seed,gradedRound.pos,
       gradedRound.queue[gradedRound.pos]]) : "";
-    const previousInput=app.querySelector("#graded-input");
+    const previousInput=draftKey && app.querySelector("#graded-input");
     const keepInputFocus=!!draftKey && gradedInputKey===draftKey && previousInput===document.activeElement;
     gradedInputKey=draftKey;
     const gradedPosition=gradedRound ?
@@ -1111,7 +1111,7 @@ SOFTWARE.
     app.innerHTML = shell(view, vm, (screens[view] || home)(vm), gradedRound);
     const recorder=app.querySelector("malssi-recorder");
     if(recorder)recorder.bindTurn?.(view==="quiz"?vm.profile.run:vm.profile.trips?.[vm.studyLang]);
-    const answerInput=app.querySelector("#graded-input");
+    const answerInput=draftKey && app.querySelector("#graded-input");
     if(answerInput) answerInput.value=window.GradedVocab.draftText(gradedRound);
     window.KanaInput?.mount(app,actions);
     if(vm.writable===false) showTemporaryProgress();
@@ -1453,7 +1453,7 @@ SOFTWARE.
       app.querySelector(`[data-reading-stage="${readingStage}"]`)?.focus({preventScroll:true});
     };
     app.oninput = function (event) {
-      if(event.target.id==="graded-input") actions.gradedDraft(event.target.value);
+      if(draftKey && event.target.id==="graded-input") actions.gradedDraft(event.target.value);
       if (event.target.id === "word-input") {
         actions.wordDraft(event.target.value);
       }
