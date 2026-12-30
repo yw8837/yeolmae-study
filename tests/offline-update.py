@@ -286,6 +286,9 @@ def verify(ctx,engine,url,server=None):
         else:
             page.close()
             active=CACHE
+        # A last, overlapping client reliably exercises the same waiting
+        # state that a quick return can produce on either browser.
+        overlap=bool(server and engine=="chromium" and "--interrupted" in sys.argv)
         if server and engine=="webkit":
             # In WebKit, shut down the actual server rather than having
             # Playwright reject navigations before they reach the worker.
@@ -294,13 +297,18 @@ def verify(ctx,engine,url,server=None):
             server.server_close()
             play.close()
         else:
-            play.close()
+            if not overlap:
+                play.close()
             ctx.set_offline(True)
             again=ctx.new_page()
         response=again.goto(url+"?lang=ja#flash",timeout=45000)
         if engine=="chromium":
             assert response.from_service_worker
         wait_until(again,"navigator.serviceWorker.controller?.state==='activated'",timeout=45)
+        if overlap:
+            expect(play.locator(".picnic-caption")).to_contain_text("3 / 3")
+            assert again.evaluate("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting")
+            play.close()
         again.locator(".flash-head select").select_option("4")
         expect(again.locator(".flash-sheet h2")).to_have_text("趣旨")
         again.locator("[data-flash=flip]").tap()
@@ -308,7 +316,10 @@ def verify(ctx,engine,url,server=None):
         if server:
             print("REOPEN",engine,again.evaluate("""async()=>{const r=await navigator.serviceWorker.getRegistration();
                 return [r.active?.state,r.waiting?.state,StudyOffline.state(),await caches.keys()]}"""))
-            if engine=="webkit" and again.evaluate("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting"):
+            waiting=again.evaluate("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting")
+            if overlap:
+                assert waiting, "The N1 window must keep the previous version until it too closes"
+            if waiting:
                 # Immediate re-entry can keep the previous version in use.
                 # It must still be playable, including the last recording.
                 # Waiting for removal while holding this page would deadlock.
@@ -323,7 +334,8 @@ def verify(ctx,engine,url,server=None):
                 expect(again.locator(".flash-sheet h2")).to_have_text("趣旨")
                 wait_until(again,"navigator.serviceWorker.controller?.state==='activated'",timeout=45)
                 assert again.evaluate("async()=>!(await navigator.serviceWorker.getRegistration()).waiting")
-                print("WEBKIT_REOPEN_AFTER_WAIT_OK N1 level retained")
+                assert again.evaluate("studyCloudLocal.snapshot().profiles[0].flashCards.ja?.level===4")
+                print("REOPEN_AFTER_WAIT_OK",engine,"N1 level retained", "overlap" if overlap else "quick return")
             if "--interrupted" in sys.argv:
                 assert again.evaluate("""()=>new Promise(resolve=>{
                   const c=new MessageChannel();
