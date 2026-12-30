@@ -292,6 +292,42 @@
     return orders(item,reading).some(parts=>spellings(item,parts).some(
       text=>typed===written(item.lang,text)));
   }
+  function phraseAnswer(item,selection,typed,read){
+    const correct=typed?accepts(item,typed,read):read?accepts(item,join(item.lang,selection),true):
+      selection.length===item.parts.length && selection.every((s,i)=>s===item.parts[i]);
+    return {item,selection,typed,correct,answer:read?"read":correct?"hit":"miss"};
+  }
+
+  // Rebuild from this lesson's current text. The draft contains inputs, never a
+  // grade or proof of playback. No draft can complete a lesson on its own.
+  function interrupted(scene,saved){
+    const indices=(a,n)=>Array.isArray(a) && a.length<=n && new Set(a).size===a.length &&
+      a.every(i=>Number.isInteger(i) && i>=0 && i<n);
+    if(!scene || !saved || !Array.isArray(saved.rows) || !saved.rows.length ||
+      typeof saved.feedback!=="boolean" || typeof saved.kana!=="boolean" ||
+      saved.rows.length>scene.lines.length || (saved.feedback && saved.rows.length===scene.lines.length))return null;
+    const pos=saved.rows.length-1, first=[], orders=new Map();
+    for(const [i,row] of saved.rows.entries()){
+      const item=scene.lines[i], words=item.parts.concat(item.extra);
+      if(!row || row.source!==JSON.stringify([item.parts,item.extra]) ||
+        typeof row.typing!=="boolean" || typeof row.read!=="boolean" ||
+        typeof row.text!=="string" || row.text.length>160 ||
+        !indices(row.bank,words.length) || row.bank.length!==words.length ||
+        !indices(row.picked,words.length) ||
+        (row.insert!==undefined && (!Number.isInteger(row.insert) || row.insert<0 || row.insert>=row.picked.length)))
+        return null;
+      const order=row.bank.map(index=>words[index]);
+      orders.set(item.id,order);
+      if(i<pos || saved.feedback){
+        const typed=row.typing?row.text.trim():"";
+        if(row.typing?!typed:!row.picked.length)return null;
+        first.push(phraseAnswer(item,row.picked.map(n=>order[n]),typed,row.read));
+      }
+    }
+    const {picked,insert,read,text,typing}=saved.rows[pos];
+    return {scene,pos,first,orders,typing,kana:saved.kana,feedback:saved.feedback,
+      current:{picked,insert,read,text,order:orders.get(scene.lines[pos].id)}};
+  }
   function closest(versions,given,keys=v=>v){
     let best, distance=Infinity;
     for(const version of versions){
@@ -381,5 +417,5 @@
     return diff;
   }
   window.ListeningDeck=Object.freeze({shelf,sentence,episodes,stories,record,recent,picked,pending,wordBatch,wordChoices,recallOrder,
-    tiles,difference,tileDiff,typedDiff,corrections,marksAfter,shuffled,join,finished,accepts});
+    tiles,phraseAnswer,interrupted,difference,tileDiff,typedDiff,corrections,marksAfter,shuffled,join,finished,accepts});
 })();

@@ -166,7 +166,13 @@ def verify(browser, base):
             page.reload()
             expect(page.locator(".graded-emoji")).to_have_count(3)
             assert state()["answer"]==target and picture_order()==retry_order
-            print("PICTURE_RETRY_OK",first_order.index(target),retry_order.index(target),"stable after reload",flush=True)
+            # A reload has no gesture for autoplay. Answers stay locked until
+            # the child hears the noun or explicitly uses the picture hint.
+            expect(page.locator(".graded-emoji").first).to_be_disabled()
+            expect(page.locator(".graded-prompt")).to_have_text("듣기를 눌러요.")
+            page.locator(".young-replay").click()
+            expect(page.locator(".graded-prompt")).to_have_text("듣고 그림을 찾아요.")
+            print("PICTURE_RETRY_OK",first_order.index(target),retry_order.index(target),"stable after reload and replay",flush=True)
         expect(page.locator(".graded-emoji").first).to_be_enabled()
         page.locator('[data-graded="answer"]').evaluate_all("(els,id)=>els.find(e=>e.dataset.value===id).click()",correct)
         expect(page.locator(".graded-feedback")).to_contain_text("다시 떠올렸어요" if index==2 else "맞혔어요")

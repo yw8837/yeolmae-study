@@ -309,7 +309,9 @@
       }
       else {
         const mode=api.modeFor(p,lang,r,e), options=api.choices(p,lang,r,e,mode);
-        const picturePrompt=r.hint?"같은 그림을 찾아요.":p.gradedVocab.readAloud===false?"듣기를 눌러요.":"듣고 그림을 찾아요.";
+        // Reloading a question cannot start sound without a user gesture.
+        // readYoung changes this instruction when the prompt actually plays.
+        const picturePrompt=r.hint?"같은 그림을 찾아요.":"듣기를 눌러요.";
         const words=lang==="en"?e.term.trim().split(/\s+/u).length:1;
         const prompt=mode==="picture"?picturePrompt:mode==="meaning"?"어떤 뜻일까요?":mode==="reading"?"어떻게 읽을까요?":mode==="definition"?"이 풀이에 맞는 단어는?":mode==="context"?"빈칸에 들어갈 말은?":words>1?"이 뜻을 가진 표현은?":"이 뜻을 가진 단어는?";
         const pictureClue=mode!=="picture"?"":`<div class="young-listen${r.hint?" matching":""}">

@@ -83,6 +83,10 @@
     return `<button type="button" class="mini-invite" data-listen-start="shelf" aria-haspopup="dialog">
       <i class="sleeve" aria-hidden="true"></i><span>듣고 풀기</span><small>${prefix}${hint}</small></button>`;
   }
+  const draftKey=lang=>"yeolmae-sentence-v1-"+lang;
+  function clearDrafts(){
+    try{for(const lang of Object.keys(names))sessionStorage.removeItem(draftKey(lang));}catch{}
+  }
   const quietKey="yeolmae-listening-quiet";
   function automaticOn(profile){
     if(profile?.gradedVocab?.readAloud===false)return false;
@@ -99,6 +103,8 @@
     let automatic=automaticOn(p);
     const started=actions.today(), start=keyOf(trigger);
     const editable=start==="shelf" && !!levelOptions;
+    const account=()=>window.studyCloudLocal?.ownerKey?.() || "";
+    const owner=account();
     const dialog=document.createElement("dialog");
     dialog.className="mini-dialog listening";
     dialog.setAttribute("aria-labelledby","ear-title");
@@ -218,6 +224,64 @@
       sheet.scrollTop=0;
     }
     const data=phrases=>deck.record(p,lang,level,phrases);
+
+    // One unfinished three-line exercise per language, only in this tab.
+    // Do not include these answers in the learner's profile or account export.
+    function pausedScene(lessons){
+      try{
+        const key=draftKey(lang), raw=sessionStorage.getItem(key);
+        if(!raw)return null;
+        const saved=raw.length<=12000?JSON.parse(raw):null;
+        if(!saved || saved.profile!==p.id || saved.owner!==account() || saved.day!==actions.today()){
+          sessionStorage.removeItem(key);
+          return null;
+        }
+        if(saved.level!==level)return null;
+        const lesson=Number.isInteger(saved.scene) && lessons.list[saved.scene];
+        const draft=saved.serial===(data(true).serial || 0) && deck.interrupted(lesson,saved);
+        if(!draft)sessionStorage.removeItem(key);
+        return draft || null;
+      }catch{return null;}
+    }
+    function saveScene(){
+      if(run?.mode!=="scene" || run.retry || closed || owner!==account() || run.day!==actions.today())return;
+      const key=draftKey(lang);
+      try{
+        if(run.first.length===run.items.length || (!run.first.length && !turn.picked.length && !turn.text && !turn.read)){
+          const old=sessionStorage.getItem(key);
+          if(old && old.length<=12000){
+            const s=JSON.parse(old);
+            if(s?.level===level && s.scene===run.scene)sessionStorage.removeItem(key);
+          }
+          return;
+        }
+        const rows=run.items.slice(0,run.pos+1).map((item,i)=>{
+          const row=run.first[i], order=run.orders.get(item.id), words=item.parts.concat(item.extra);
+          const bank=order.map(part=>words.indexOf(part)), source=JSON.stringify([item.parts,item.extra]);
+          if(row)return {source,bank,picked:row.selection.map(part=>order.indexOf(part)),typing:!!row.typed,
+            read:row.answer==="read",text:row.typed};
+          const {picked,insert,read,text}=turn;
+          return {source,bank,picked,insert,read,text,typing:typeMode};
+        });
+        sessionStorage.setItem(key,JSON.stringify({owner,profile:p.id,level,day:run.day,serial:run.serial,
+          scene:run.scene,feedback:view==="feedback",rows,kana:showKana}));
+      }catch{ /* Playback and checking still work when session storage is unavailable. */ }
+    }
+    function resumeLine(draft){
+      if(!draft)return "";
+      const line=["첫","두 번째","세 번째"][draft.pos];
+      return lessonLine("resume",line+(draft.feedback?" 문장 풀이 다시 보기":" 문장 이어 듣기"),
+        esc(draft.scene.title)+" · 이 탭에서만","",cover(draft.scene));
+    }
+    function resumeScene(){
+      const paused=pausedScene(deck.episodes(p,lang,level));
+      if(!paused)return menu();
+      begin(paused.scene.lines,{phrases:true,mode:"scene"});
+      Object.assign(run,{scene:paused.scene.scene,pos:paused.pos,first:paused.first,orders:paused.orders});
+      typeMode=paused.typing;
+      showKana=paused.kana;
+      ask(paused);
+    }
     function lessonLine(action,heading,sub,attr="",art=""){
       return `<button type="button" class="ear-line" data-ear="${action}" ${attr}>${art}
         <span><b>${heading}</b><small>${sub}</small></span>${icon("chevron")}</button>`;
@@ -278,7 +342,7 @@
         ${levelOptions(lang,level)}</select>${icon("chevron")}</label>`:`<p>${esc(label)}</p>`;
       sheet.innerHTML=`<div class="ear-hello">${buddy("listen")}
         <div>${picker}<h2 tabindex="-1">${situations?"어떤 상황을 들을까요?":"어떤 소리를 들을까요?"}</h2></div></div>
-        ${saved}${due}${!situations || ongoingOrder?cafe:""}${situations?"":vocabLine}${pictureLine()}
+        ${resumeLine(pausedScene(lessons))}${saved}${due}${!situations || ongoingOrder?cafe:""}${situations?"":vocabLine}${pictureLine()}
         <section class="ear-story"><h3>상황 듣기 <small>${progress} / ${meaning?"3개":"9문장"}</small></h3>
         <div class="ear-format" role="group" aria-label="듣기 방법">
           ${meaningFirst?format("story","내용 맞히기")+format("pieces","한 문장씩"):format("pieces","한 문장씩")+format("story","내용 맞히기")}
@@ -551,10 +615,10 @@
         }
       });
     }
-    function ask(){
+    function ask(paused){
       reset("question");
       const item=run.items[run.pos], previous=run.orders.get(item.id) || [];
-      const order=run.pictures?deck.shuffled(run.pictures):
+      const order=paused?paused.current.order:run.pictures?deck.shuffled(run.pictures):
         run.phrases?deck.tiles(item,previous):deck.wordChoices(item,run.items,run.available,previous);
       if(run.pictures){
         if(order.indexOf(item)===run.previousPicture)order.push(order.shift());
@@ -562,14 +626,17 @@
       }
       if(order.length<2)return menu();
       run.orders.set(item.id,order);
-      turn={item,order,picked:[],text:"",heard:false,read:false};
+      turn={item,order,picked:[],text:"",heard:false,read:false,...paused?.current};
+      if(paused?.feedback)return feedback(run.first[run.pos]);
       progress();
       const scene=run.mode==="focus"?"이 문장만 연습해요":run.mode==="picked"?"내가 고른 문장":run.phrases?item.title:label;
       sheet.innerHTML=`<p class="ear-topic">${esc(scene)}</p><h2 tabindex="-1"></h2>
         ${player()}<div class="ear-help" hidden></div><div class="ear-puzzle"></div>`;
       bottom.innerHTML=main("check","확인","disabled")+link("read",run.phrases?"소리 없이 뜻으로 풀기":young?icon("picture")+"그림 힌트":"글로 보기");
+      if(turn.read)return read();
       puzzle();
       focus();
+      if(run.first.length)saveScene();
       if(automatic)listen(item,q('[data-ear="play"]'));
       else q("[data-voice-status]").textContent="듣기를 누르면 소리가 나요.";
     }
@@ -656,15 +723,14 @@
       if(view!=="question" || q('[data-ear="check"]').disabled || !(turn.heard || turn.read))return;
       const {item,picked,order}=turn;
       const selection=picked.map(i=>order[i]);
-      const typed=run.phrases && typeMode;
-      const correct=!run.phrases?selection[0]?.id===item.id:typed?deck.accepts(item,turn.text,turn.read):
-        turn.read?deck.accepts(item,deck.join(lang,selection),true):
-          selection.length===item.parts.length && selection.every((s,i)=>s===item.parts[i]);
-      const result={item,selection,typed:typed?turn.text.trim():"",correct,answer:turn.read?"read":correct?"hit":"miss"};
+      const correct=selection[0]?.id===item.id;
+      const result=run.phrases?deck.phraseAnswer(item,selection,typeMode?turn.text.trim():"",turn.read):
+        {item,selection,typed:"",correct,answer:turn.read?"read":correct?"hit":"miss"};
       if(run.mode==="focus")return feedback(result);
       if(!run.retry)run.first.push(result);
       else if(result.answer==="hit")run.fixed.add(item.id);
       feedback(result);
+      saveScene();
       // The last confirmed answer completes the round. Looking at the
       // report is optional and must not decide whether the work is saved.
       if(!run.retry && run.pos===run.items.length-1)persist(false);
@@ -1010,6 +1076,7 @@
     dialog.addEventListener("input",event=>{
       if(event.target.id==="ear-input" && view==="question"){
         turn.text=event.target.value;
+        saveScene();
         checkEnabled();
       }
     });
@@ -1074,6 +1141,7 @@
       if(view==="recite")return speechAction(op,btn,i);
       if(op==="menu")return menu();
       if(op==="auto")return autoplay(!automatic);
+      if(op==="resume" && view==="menu")return resumeScene();
       if(op==="format"){
         meaning=btn.dataset.mode==="story";
         menu();
@@ -1118,7 +1186,7 @@
         return ask();
       }
       if(view!=="question")return;
-      if(op==="read")return read();
+      if(op==="read"){read();return saveScene();}
       if(op==="check")return check();
       if(op==="choice")return mark(i);
       if(op==="type" || op==="kana"){
@@ -1148,6 +1216,7 @@
         q("[data-order-status]").textContent="다음 낱말은 맨 뒤에 붙어요.";
         if(!event.detail)q('[data-ear="tile"]:not(:disabled)')?.focus();
       }
+      saveScene();
     });
     dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
     document.body.append(dialog);
@@ -1168,5 +1237,5 @@
     }
     else menu();
   }
-  window.Listening=Object.freeze({invite,journal,open,dispose,automaticOn});
+  window.Listening=Object.freeze({invite,journal,open,dispose,automaticOn,clearDrafts});
 })();

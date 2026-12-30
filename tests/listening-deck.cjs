@@ -13,6 +13,50 @@ require("../site/listening-deck");
 const api=window.GradedVocab, game=window.ListeningDeck;
 const day="2026-11-07", before="2026-11-06";
 const base=path.join(__dirname,"..");
+function interruptedSentences(){
+  let count=0;
+  for(const lang of ["ko","en","ja"]){
+    for(let level=0;level<api.labels[lang].length;level++){
+      for(const scene of game.episodes({},lang,level).list){
+        const rows=scene.lines.map((item,i)=>{
+          const {parts,extra}=item,words=parts.concat(extra);
+          const bank=words.map((_,n)=>n).reverse();
+          const selected=parts.map((part,n)=>i===0 && n===0?extra[0]:part);
+          return {source:JSON.stringify([parts,extra]),bank,picked:selected.map(s=>bank.indexOf(words.indexOf(s))),
+            text:i===1?item.term:"",typing:i===1,read:i===2};
+        });
+        const stored={rows,kana:lang==="ja",feedback:false};
+        const result=game.interrupted(scene,structuredClone(stored));
+        assert.equal(result.pos,2);
+        assert.deepEqual(result.first.map(r=>r.answer),["miss","hit"]);
+        assert.equal(result.current.read,true);
+        assert.equal(result.current.order[result.current.picked[0]],scene.lines[2].parts[0]);
+        const feedback=game.interrupted(scene,{...stored,rows:rows.slice(0,2),feedback:true});
+        assert.equal(feedback.pos,1);
+        assert.equal(feedback.typing,true);
+        assert.equal(feedback.first[1].typed,scene.lines[1].term);
+        assert.equal(game.interrupted(scene,{...stored,feedback:true}),null);
+        const old=rows[0];
+        const failed={...old,answer:"hit",correct:true};
+        const only={...stored,rows:[failed],feedback:true};
+        assert.equal(game.interrupted(scene,only).first[0].answer,"miss");
+        assert.equal(game.interrupted(scene,{...only,rows:[{...failed,read:true}]}).first[0].answer,"read");
+        const invalid=[{source:"earlier version"},{picked:[0,0]},{picked:[old.bank.length]},
+          {bank:[...old.bank,1]},{bank:old.bank.map(()=>0)},{typing:true,text:" "},{text:"x".repeat(161)},
+          {read:0},{insert:-1},{insert:old.picked.length},{picked:[]},{bank:null},{typing:undefined}];
+        for(const patch of invalid)
+          assert.equal(game.interrupted(scene,{...only,rows:[{...old,...patch}]}),null);
+        for(const bad of [null,{},true,{...only,rows:[]},{...only,rows:[null]},{...only,kana:null}])
+          assert.equal(game.interrupted(scene,bad),null);
+        count++;
+      }
+    }
+  }
+  assert.equal(count,99);
+  console.log("LISTEN_INTERRUPTION_OK",count,"level/scene pairs, position, first answers, stale inputs");
+}
+interruptedSentences();
+
 const journal={
   listenPractice:{en0:{last:{day:before,heard:2,hits:1,ids:["a","b","c"]}},
     "phrases-en0":{last:{day,heard:1,hits:1,ids:["line"]}}},

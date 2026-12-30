@@ -2763,6 +2763,7 @@
     },
   };
   function activateRecord(id) {
+    window.Listening?.clearDrafts?.();
     active = id;
     db.active = id;
     wordFeedback = null; shownWord = null; extraWord = false;
@@ -2834,6 +2835,7 @@
   window.addEventListener("storage", (e) => {
     if (e.key!==KEY && e.key!==null) return;
     if (e.newValue===null) {
+      window.Listening?.clearDrafts?.();
       if(ownerKey()) leavePrivateRecord();
       else stopSaving();
       return;
@@ -2858,6 +2860,7 @@
         raw = e.newValue;
         if(!pending && view==="lobby" && previousOwner===ownerKey() &&
             window.StudyMini?.keepPicnic?.(previous,learner())) return;
+        if(previousOwner!==ownerKey() || previous.id!==learner().id) window.Listening?.clearDrafts?.();
         if(previousOwner!==ownerKey() && view!=="account") go("lobby");
         else render();
       } catch {
