@@ -98,13 +98,26 @@ def korean(page, webkit):
             tap(page, 'say')
             wait_until(page, "n=>starterMedia.length>n && "
                        "(starterMedia.at(-1).ended || starterMedia.at(-1).error!==null)", arg=count)
-            played, code, matches = page.evaluate("""word=>{
-              const a=starterMedia.at(-1);
-              return [a.ended && a.currentTime>0, a.error?.code, a.src===youngStarterClips[word]];
-            }""", word)
-            assert matches, word
+            # With both Web Audio and speech synthesis disabled, a hosted
+            # lesson must use the MP3 for this word. Verify its actual bytes
+            # against the embedded copy as well as the resource location.
+            played, code, matches = page.evaluate("""async word=>{
+              const a=starterMedia.at(-1), data=youngStarterClips[word];
+              const served=location.protocol==='https:' || location.protocol==='http:';
+              let matches=a.src===data;
+              if(served){
+                const slug=Array.from(word,c=>c.codePointAt(0).toString(16)).join('-');
+                const url=new URL('picture-audio/ko-'+slug+'.mp3',location.href);
+                const response=await fetch(url);
+                const bytes=new Uint8Array(await response.arrayBuffer());
+                matches=a.src===url.href && response.ok && bytes.length>0 &&
+                  btoa(String.fromCharCode(...bytes))===data.split(',')[1];
+              }
+              return [a.ended && a.currentTime>0,a.error?.code,matches];
+            }""",word)
+            assert matches, (word,code)
             expect(page.locator('[data-flash=say][aria-busy=true]')).to_have_count(0)
-            if webkit and code == 4:
+            if webkit and page.url.startswith("file:") and code == 4:
                 # Windows Playwright WebKit may have no MP3 decoder. This run
                 # verifies its visible recovery, never counts it as audio.
                 unsupported += 1

@@ -1718,7 +1718,8 @@
           last:{day,ids:data.rows.map(row=>row.id),hits:data.rows.filter(row=>row.answer==="hit").length,
             heard:data.rows.filter(row=>row.answer!=="read").length},pending:Object.fromEntries(oldest),
           ...(phrases?{solved:[...solved].slice(0,9)}:{})}};
-      } else if(kind==="picnic" && p.studyLang==="ko" && window.GradedVocab.levelFor(p,"ko")===0) {
+      } else if(kind==="picnic" && window.GradedVocab.levelFor(p,"ko")===0 &&
+          (p.studyLang==="ko" || (view==="lobby" && window.StudyMini?.ownsPicnic?.(p)))) {
         if(!picnicDays?.includes(day)) p.picnicDays=[...(picnicDays || []),day];
       } else if(kind==="cafe" && p.studyLang==="en" && validCount(data?.lesson) && data.lesson<6) {
         const {lesson,review}=data;
@@ -2840,11 +2841,13 @@
       try {
         wordFeedback = null;
         youngWord = null; youngRound = null;
-        const previousOwner=ownerKey();
+        const previousOwner=ownerKey(), previous=learner();
         db = validate(JSON.parse(e.newValue));
         db.profiles.forEach(normalizeProfile);
         active = db.profiles.some(p => p.id === db.active) ? db.active : db.profiles[0].id;
         raw = e.newValue;
+        if(!pending && view==="lobby" && previousOwner===ownerKey() &&
+            window.StudyMini?.keepPicnic?.(previous,learner())) return;
         if(previousOwner!==ownerKey() && view!=="account") go("lobby");
         else render();
       } catch {

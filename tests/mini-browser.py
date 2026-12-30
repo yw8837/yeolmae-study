@@ -511,6 +511,47 @@ def verify_midnight(browser, target):
         page.locator('[data-mini-close]').click()
         expect(opener).to_be_focused()
         expect(opener).to_contain_text('오늘도 도시락 완성!')
+        if target.startswith(('http://', 'https://')):
+            # A second language may update the shared profile without ending
+            # this picnic. Neither language selection nor a second sticker may
+            # be written from the older tab's snapshot.
+            page.clock.set_fixed_time(start + timedelta(days=2, minutes=3))
+            opener.click()
+            learn()
+            remember_dialog()
+            peer = ctx.new_page()
+            peer.on('pageerror', lambda error: errors.append(str(error)))
+            peer.goto(urldefrag(target)[0] + '?lang=ja#flash', timeout=45000)
+            peer.locator('.flash-head select').select_option('4')
+            expect(peer.locator('.flash-sheet h2')).to_have_text('趣旨')
+            peer.locator('[data-flash=flip]').click()
+            wait_until(page, "studyCloudLocal.snapshot().profiles[0].flashCards.ja?.level===4")
+            assert page.evaluate("keptGame===document.querySelector('.picnic-game')")
+            up_to_date = profile()
+            assert up_to_date['studyLang'] == 'ja'
+            finish()
+            updated = profile()
+            assert updated['picnicDays'] == up_to_date['picnicDays'] + ['2026-12-22']
+            for field in set(updated) | set(up_to_date):
+                if field not in {'days', 'picnicDays'}:
+                    assert updated.get(field) == up_to_date.get(field), field
+            wait_until(peer, "studyCloudLocal.snapshot().profiles[0].picnicDays?.length===4")
+            expect(peer.locator('.flash-sheet h2')).to_have_text('趣旨')
+            page.locator('[data-mini-close]').click()
+            expect(page.locator('.desk-start [data-mini=signs]')).to_be_visible()
+            choose_language(page, 'ko')
+            opener.click()
+            wait_until(peer, "studyCloudLocal.snapshot().profiles[0].studyLang==='ko'")
+            # Synthetic first sign-in carries over this profile's ID. Its
+            # ownership has still changed and must close the former dialog.
+            assert peer.evaluate("studyCloudLocal.useAccount('a'.repeat(64))")
+            expect(page.locator('.mini-dialog')).to_have_count(0)
+            assert profile()['id'] == updated['id']
+            assert peer.evaluate("studyCloudLocal.useAccount('')")
+            wait_until(page, "!studyCloudLocal.ownerKey()")
+            assert not profile().get('picnicDays')
+            peer.close()
+            print('MINI_SHARED_PROFILE_OK', target, 'N1 retained, one sticker, sign-in closed picnic, guest clear')
         assert not errors, errors
     finally:
         ctx.close()

@@ -3258,8 +3258,8 @@ window.SignPosts = [
   function dispose() { active?.end(false); }
   function open(trigger,vm,actions) {
     if(active || !trigger.isConnected) return;
-    const kind=trigger.dataset.mini, p=vm.profile, picnic=kind==="picnic";
-    let day=actions.today();
+    const kind=trigger.dataset.mini, picnic=kind==="picnic";
+    let p=vm.profile, day=actions.today();
     const dialog=document.createElement("dialog");
     dialog.className="mini-dialog";
     dialog.setAttribute("aria-labelledby","mini-title");
@@ -3286,7 +3286,20 @@ window.SignPosts = [
       if(updated || day!==actions.today()) actions.refreshMini();
       document.querySelector('[data-mini="'+kind+'"]')?.focus({preventScroll:true});
     }
-    const session=active={end};
+    // A picnic has no draft in the shared language state. Keep the open
+    // lunchbox while adopting this learner's latest record from another tab.
+    const session=active={
+      end,
+      ownsPicnic:owner=>picnic && dialog.open && p===owner,
+      keepPicnic(previous,next) {
+        if(!session.ownsPicnic(previous) || previous.id!==next.id || day!==actions.today() ||
+            window.GradedVocab.levelFor(next,"ko")!==0 ||
+            JSON.stringify(previous.picnicDays || [])!==JSON.stringify(next.picnicDays || [])) return false;
+        p=next;
+        updated=true;
+        return true;
+      }
+    };
     function say(text,failed,ended) {
       if(picnic) return actions.playPictureWord(text,failed,ended);
       const token=++voice;
@@ -3344,7 +3357,10 @@ window.SignPosts = [
     else cleanup=window.Cafe.mount({...common,level:window.GradedVocab.levelFor(p,"en"),previous:p.cafePractice,history:p.cafeHistory,today:actions.today});
   }
   window.addEventListener("pagehide",dispose);
-  window.StudyMini={invite,collection,open,dispose};
+  window.StudyMini={invite,collection,open,dispose,
+    keepPicnic:(previous,next)=>active?.keepPicnic(previous,next),
+    ownsPicnic:owner=>active?.ownsPicnic(owner)
+  };
 })();
 ;
 /* postcard-deck.js */
