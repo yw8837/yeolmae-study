@@ -59,7 +59,12 @@ def check_size(page, *, inside=True):
     page.evaluate("document.fonts.ready")
     issues = page.evaluate("""inside=>{
       const bad=[],box=document.querySelector("dialog.suit-room[open]");
-      if(document.documentElement.scrollWidth>innerWidth+1)bad.push("page");
+      if(document.documentElement.scrollWidth>innerWidth)bad.push(["page",innerWidth,document.documentElement.scrollWidth]);
+      const art=document.querySelector(".suit-open .traveler");
+      if(art?.offsetWidth){
+        const a=art.getBoundingClientRect(),b=art.parentElement.getBoundingClientRect();
+        if(a.left<b.left-.5 || a.right>b.right+.5 || a.width<44)bad.push(["portrait",a.toJSON(),b.toJSON()]);
+      }
       if(!box)return bad;
       const b=box.getBoundingClientRect();
       if(box.scrollWidth>box.clientWidth+1)bad.push(["width",box.scrollWidth,box.clientWidth]);
@@ -177,6 +182,7 @@ def walkthrough(browser, url, lang, width, height, theme, dest, local):
     expect(shelf).to_contain_text("6/12")
     f("#desk-level").select_option(index=1)
     expect(shortcut).to_be_visible()
+    check_size(page)
     before = profile()
     shortcut.tap()
     expect(box.locator(".waiting")).to_have_count(6)

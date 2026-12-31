@@ -10,7 +10,10 @@
 .suit-pos-5{background-position:100% 100%}
 .desk-lesson .traveler.in-costume{display:grid;place-items:center;background:none}
 .in-costume .suit-cut{width:66.6667%}
-.suit-open{display:grid;position:relative;min-width:0;align-self:center;padding:0}
+/* Keep the artwork inside its tap target. An implicit grid track used
+   to scale the mobile poster twice when a review replaced the alphabet. */
+.suit-open{display:grid;grid-template-columns:minmax(0,1fr);position:relative;min-width:0;align-self:center;padding:0}
+.desk-lesson .suit-open .traveler{width:100%;margin-inline:0}
 .suit-hanger{position:absolute;bottom:0;right:1%;display:inline-flex;align-items:center;gap:3px;
   padding:4px 8px;color:var(--action);background:var(--paper);border:1px solid var(--line);border-radius:18px;font-size:.85rem;line-height:1}
 .suit-open:hover .suit-hanger,.suit-open:focus-visible .suit-hanger{border-color:currentColor}
@@ -119,12 +122,12 @@ html:has(.suit-room[open]){overflow:hidden}
 @media (min-width:520px) and (max-height:540px){
   .suit-room{width:min(760px,100% - 12px);padding:1px 12px 8px}
   .suit-body{display:grid;grid-template-columns:minmax(0,43%) minmax(0,1fr);gap:12px;align-items:center;margin-top:6px}
-  .suit-scene{padding:0;gap:1%;min-height:0}
+  .suit-scene{padding:0;gap:10px;min-height:0}
   .suit-scene .suit-mask{font-size:.78rem;column-gap:3px}
   .suit-info p{font-size:.89rem}
   .suit-room footer>div{min-height:44px}
   .suit-scene .suit-art{width:40%}
-  .suit-info{flex-basis:59%}
+  .suit-info{flex-basis:calc(60% - 10px)}
   .suit-scene button strong{font-size:1.16rem}
   .suit-rack{gap:3px}
   .suit-rack .suit-cut{width:min(85%,11.5svh)}

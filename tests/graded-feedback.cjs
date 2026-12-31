@@ -360,10 +360,19 @@ const view={esc:String,go:blank,icon:blank,number:String};
   api.assess(solo,"ja",term.id,false,now);
   api.advance(solo,"ja");
   const renderSingle=()=>renderGradedVocab({profile:solo,studyLang:"ja",week:[]},resultView);
-  assert.match(renderSingle(),/첫 시도 0 \/ 1개 정답[\s\S]*다시 맞혔어요 · <strong lang="ja">趣旨<\/strong>/);
+  // The learner sees what they recovered before the unchanged first score.
+  // Keep both in the same heading, including when the term is hidden tomorrow.
+  function recoveryTitle() {
+    const h=renderSingle().match(/<h2 data-graded-focus[^>]*>([\s\S]*?)<\/h2>/)?.[1];
+    assert.ok(h,"result heading");
+    assert.match(h,/<span class="round-score">첫 시도 0 \/ 1개 정답<\/span>$/);
+    assert.ok(h.startsWith('<span id="round-retry">'));
+    return h;
+  }
+  assert.match(recoveryTitle(),/다시 맞혔어요 · <strong lang="ja">趣旨<\/strong>/);
   assert.match(renderSingle(),/이번 단어 · /);
   Date.now=()=>now+day;
-  assert.match(renderSingle(),/첫 시도 0 \/ 1개 정답[\s\S]*다시 풀어서 맞혔어요\./);
+  assert.match(recoveryTitle(),/다시 풀어서 맞혔어요\./);
   assert.doesNotMatch(renderSingle(),/다시 맞혔어요 ·/);
   Date.now=()=>now;
   assert.deepEqual(solo.gradedVocab.cards,firstDue);

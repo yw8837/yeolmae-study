@@ -18,7 +18,17 @@ def verify(browser, url):
     page.clock.set_fixed_time(instant)
     (ROOT/"output").mkdir(exist_ok=True)
     def check_fit(view):
-        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),(view,page.viewport_size)
+        width, viewport = page.evaluate("[document.documentElement.scrollWidth,innerWidth]")
+        assert width <= viewport, (view, page.viewport_size, width, viewport)
+        if isinstance(view, tuple) and view[1] == "lobby":
+            # After a day change, a review and wardrobe button replace the
+            # new learner's letter link. The poster must fit even at 360 px.
+            portrait = page.locator(".suit-open .traveler")
+            expect(portrait).to_be_visible()
+            assert portrait.evaluate("""art=>{
+              const r=art.getBoundingClientRect(), parent=art.parentElement.getBoundingClientRect();
+              return r.left>=parent.left-.5 && r.right<=parent.right+.5;
+            }"""), (view, page.viewport_size, "review poster outside its target")
     def snapshot():
         return page.evaluate("studyCloudLocal.snapshot()")
     for lang,n in [("ko",3),("ja",5),("en",5)]:
