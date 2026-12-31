@@ -31,6 +31,17 @@ HTMLMediaElement.prototype.play=function(){
 };"""
 
 
+def tap_result(summary):
+    # Inspect the tap itself. Waiting for the next frame can miss a transient
+    # opacity change on the parent that also fades its small score label.
+    summary.evaluate("""el=>el.addEventListener('click',()=>{
+      const tag=el.querySelector('small');
+      el.inkOnClick=[el,tag].map(e=>getComputedStyle(e).opacity);
+    },{capture:true,once:true})""")
+    summary.tap()
+    assert summary.evaluate("el=>el.inkOnClick")==["1","1"]
+
+
 def decode_parts(page, *, padding_ms=1):
     """Decode the reviewed phrases, one at a time, without playing them."""
     import json
@@ -571,7 +582,7 @@ def scenario(browser, url, lang, width, height, theme, dest, full=False):
             assert profile()["listenPins"][band]["id"]==f"phrase-{lang}0-01"
             known.locator(".ear-pin").tap()
             expect(known.locator(".ear-pin")).to_have_attribute("aria-pressed","false")
-        known.locator(".ear-result-row summary").tap()
+        tap_result(known.locator(".ear-result-row summary"))
         expect(known.locator(".ear-answer")).to_have_count(0)
         expect(known.locator('[data-ear="show-other"]')).to_have_count(0)
         pieces=known.locator('[data-ear="part"]')
@@ -894,7 +905,7 @@ def word_round(page, lang, profile, home, op, tap, check, done, closed, geometry
     assert record["last"]["hits"]==size-1 and record["last"]["heard"]==size
     assert record["serial"]==1 and list(record["pending"])==[keys[missed]["id"]]
     assert profile().get("gradedVocab")==before.get("gradedVocab")
-    f(".ear-result-row summary").tap()
+    tap_result(f(".ear-result-row summary"))
     expect(op("compare-word")).to_have_count(2)
     assert hear_pair(op("compare-word").last.tap)==[1]
     expect(op("sound-match")).to_have_count(0)

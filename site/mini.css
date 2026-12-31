@@ -36,7 +36,10 @@ html:has(.mini-dialog[open]){overflow:hidden}
 .mini-dialog[open]{display:flex;flex-direction:column}
 .mini-dialog::backdrop{background:var(--scrim)}
 .mini-invite,.journal-postcard,.listening :is(button,summary){-webkit-tap-highlight-color:transparent}
-.mini-invite:active,.journal-postcard:active,.listening :is(button,summary):active{opacity:.8}
+/* Dim the picture only. Keep hint text and first-attempt labels legible
+   while a touch browser holds :active after opening a result. */
+:is(.mini-invite,.journal-postcard):active .sleeve::before{filter:brightness(.91)}
+.listening :is(button,summary):active:not(:disabled){box-shadow:inset 0 -3px currentColor}
 .mini-bar{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:48px;border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 6px 0 18px;color:var(--action)}
 .mini-bar button{width:44px;height:44px;display:grid;place-items:center}
 .mini-bar svg{width:21px;height:21px}
