@@ -7,21 +7,38 @@ import sys
 from pathlib import Path
 from zipfile import ZipFile
 from urllib.parse import parse_qsl, urlsplit
-from kit import KIT, ROOT, BASE, LINKS, VIDEOS, link
+from kit import KIT, ROOT, BASE, LINKS, VIDEOS, MOVIE_POSTS, captions, cover_name, link
 sys.path.insert(0,str(ROOT/'tests'))
 from browser import BROWSER_CHANNEL, sync_playwright, expect, serving, wait_until
+
+PREVIEW=ROOT/'output/promo/kit-check-unpacked'
+
 
 def files():
     with ZipFile(ROOT/'output/열매스터디-홍보키트.zip') as archive:
         assert not archive.testzip()
-        for name in archive.namelist(): assert archive.read(name)==(KIT/name).read_bytes()
         expected={'poster-a4.pdf','poster-a4.png','cover.png','index.html','공유주소.csv','홍보문구.txt',
                   'first-week/첫주게시안.md','first-week/복사용.txt','listening/README.md','listening/order-cafe.png'}
         expected.update({'first-week/cafe.png','first-week/postcard.png'})
         expected.update(f'{stem}.{ext}' for stem,*_ in VIDEOS for ext in ('mp4','srt'))
+        expected.update(cover_name(stem) for stem,*_ in VIDEOS)
         for pattern,n in [('swipe',4),('first-week/feed',4),('first-week/story',2)]:
             expected.update(f'{pattern}-{i}.png' for i in range(1,n+1))
         assert len(archive.namelist())==len(expected) and set(archive.namelist())==expected
+        # Validate the allowlist before opening files, then play the exported
+        # bundle on its own so references to the original folder are caught.
+        for name in sorted(expected):
+            src=archive.read(name)
+            assert src==(KIT/name).read_bytes(),name
+            dst=PREVIEW/name
+            assert dst.resolve()==dst.absolute() and dst.resolve().is_relative_to(PREVIEW)
+            dst.parent.mkdir(exist_ok=True,parents=True)
+            # A previewer can still have a decoded file open on Windows.
+            # Do not reopen unchanged media for writing.
+            if not dst.is_file() or dst.read_bytes()!=src:
+                dst.write_bytes(src)
+            assert dst.read_bytes()==src,name
+        assert {p.relative_to(PREVIEW).as_posix() for p in PREVIEW.rglob('*') if p.is_file()}==expected
     for stem,_,length,*_ in VIDEOS:
         result=subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(KIT/(stem+'.mp4'))])
         v,a=json.loads(result)['streams']
@@ -45,21 +62,83 @@ def offline_kit(b):
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.copied=t}}})")
-    p.goto((KIT/'index.html').as_uri(),wait_until='domcontentloaded')
+    p.context.set_offline(True)
+    p.goto((PREVIEW/'index.html').as_uri(),wait_until='domcontentloaded')
+    assert p.locator('[download]').evaluate_all("""links=>links.every(el=>
+        el.href.startsWith(new URL('.',location.href).href))""")
+    for name in p.locator('[download]').evaluate_all("links=>links.map(el=>el.getAttribute('href'))"):
+        assert (PREVIEW/name).is_file(),name
     # Check the images and each video explicitly rather than blocking on a media load event.
     p.evaluate("Promise.all([...document.images].map(img=>img.decode()))")
     print("KIT_IMAGES_MS",round(p.evaluate("performance.now()")),flush=True)
     assert p.locator('.week a[download] img').count()==8
     assert p.locator(".week img").evaluate_all("""els=>els.every((img,i)=>
       img.naturalWidth===(i<2?1170:1080) && img.naturalHeight===(i<2?2532:i<4?1920:1350))""")
-    for w in (320,360,768,1280):
-        p.set_viewport_size(dict(width=w,height=820))
+    covers=p.locator('video[poster][preload=none]')
+    expect(covers).to_have_count(len(VIDEOS))
+    sources=p.evaluate("""async ()=>{
+        return Promise.all([...document.querySelectorAll("video")].map(async video=>{
+          const i=new Image();i.src=video.poster;await i.decode();
+          return [video.getAttribute("poster"),i.naturalWidth,i.naturalHeight];
+        }));
+    }""")
+    assert sources==[[cover_name(stem),1080,1920] for stem,*_ in VIDEOS]
+    print('KIT_COVERS_OK',len(sources),'full-size stills, no media preload',flush=True)
+    for w,h in ((320,568),(360,640),(390,844),(768,1024),(1280,820)):
+        p.set_viewport_size(dict(width=w,height=h))
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
-        if w in (360,1280):p.screenshot(path=str(ROOT/f'output/promo/kit-{w}.png'))
+        visible=p.locator('video').first.evaluate("""el=>{
+          const r=el.getBoundingClientRect();
+          return [r.y, r.bottom, r.width, innerHeight];
+        }""")
+        assert visible[0]<=226 and visible[2]>=225,(w,visible)
+        assert visible[1]<=h+1,(w,visible)
+        assert p.locator('.videos video').first.is_visible()
+        print('KIT_VIEW', w, h, 'video top/bottom', round(visible[0]), round(visible[1]), flush=True)
+        if w in (320,360,390,1280):p.screenshot(path=str(ROOT/f'output/promo/kit-{w}.png'))
     assert p.locator('video').count()==len(VIDEOS)
-    for v in p.locator('video').all():
-        v.evaluate('async v=>{v.muted=true; await v.play();v.pause();}')
-        assert v.evaluate('v=>v.videoWidth===1080 && v.videoHeight===1920')
+    clips=p.locator('.videos article')
+    count=jumps=0
+    for idx,(stem,name,length,*_) in enumerate(VIDEOS):
+        item=clips.nth(idx)
+        expect(item.locator('h3')).to_have_text(name)
+        v=item.locator('video')
+        assert v.get_attribute('src')==stem+'.mp4'
+        cues=captions(KIT/(stem+'.srt'),length)
+        actual=v.evaluate("""async v=>{
+          v.muted=true;
+          await v.play();
+          v.pause();
+          const track=v.textTracks[0];
+          const state=track.mode;
+          track.mode='showing';
+          const lines=[...track.cues].map(c=>[c.startTime,c.endTime,c.text]);
+          track.mode='disabled';
+          return [v.videoWidth,v.videoHeight,v.textTracks.length,state,lines];
+        }""")
+        assert actual==[1080,1920,1,'disabled',cues],(stem,actual)
+        count+=len(cues)
+        buttons=item.locator('.post-jump')
+        expect(buttons).to_have_count(len(MOVIE_POSTS[stem]))
+        for button,title in zip(buttons.all(),MOVIE_POSTS[stem],strict=True):
+            button.click()
+            entry=p.locator(button.get_attribute('href'))
+            expect(entry.locator('summary')).to_have_text(title)
+            expect(entry.locator('pre')).to_be_visible()
+            expect(entry.locator('summary')).to_be_in_viewport()
+            entry.locator('summary').click()
+            jumps+=1
+    assert p.locator('details[open]').count()==0
+    assert p.evaluate("""async ()=>{
+      const [a,b]=document.querySelectorAll('video');
+      a.currentTime=0;
+      await a.play();
+      await b.play();
+      const exclusive=a.paused && !b.paused;
+      b.pause();
+      return exclusive;
+    }""")
+    print('KIT_PREVIEW_OK',count,'captions,',jumps,'direct copy links, no overlap',flush=True)
     for el in p.locator('details').all():
         el.locator('summary').click()
         el.locator('button').click()
@@ -69,7 +148,7 @@ def offline_kit(b):
     entries=(ROOT/'docs/홍보문구.md').read_text('utf8').count('\n## ')
     assert entries>=23 and p.locator('details.link').count()==len(LINKS) and n==entries+len(LINKS),n
     assert not errors,errors
-    print(f'KIT_OK 4 widths, {len(VIDEOS)} videos and {n} copy actions',flush=True)
+    print(f'KIT_OK 5 widths, {len(VIDEOS)} videos and {n} copy actions',flush=True)
     p.context.close()
 
 def campaign(browser,base):

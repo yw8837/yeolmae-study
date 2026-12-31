@@ -596,7 +596,7 @@ package_files.extend(['docs/그림어휘-벤치마크.md', 'docs/ui-qa/그림어
 # explicit list, not a recursive copy of a working or a downloads directory.
 package_files.extend([
     '.github/workflows/study-checks.yml','docs/공개학습자료-검토.md','docs/홍보물.md','docs/홍보문구.md',
-    'tools/promo/kit.py','tools/promo/verify.py','tools/promo/listen.py','tools/promo/order.py','tools/promo/riddles.py',
+    'tools/promo/kit.py','tools/promo/verify.py','tools/promo/wardrobe.py','tools/promo/listen.py','tools/promo/order.py','tools/promo/riddles.py',
     'tools/promo/capture.py','tools/promo/first_week.py','tools/promo/first-week.html',
     'tools/promo/film.py','tools/promo/score.py','tools/promo/poster.py',
     'marketing/first-week/cafe.png','marketing/first-week/postcard.png',
@@ -612,6 +612,9 @@ for prefix,count in (('swipe',4),('first-week/feed',4),('first-week/story',2)):
 for name in ('languages-8','quiz-8','review-24','sounds-8','listening/listen-en','listening/listen-ja','listening/order-ja',
              'listening/riddle-ko','listening/riddle-ja','listening/riddle-en'):
     package_files.extend(f'marketing/{name}.{ext}' for ext in ('mp4','srt'))
+    package_files.append(f'marketing/previews/{Path(name).name}.jpg')
+for day in (1,2):
+    package_files.extend(f'marketing/wardrobe/day-{day}.{ext}' for ext in ('mp4','srt','png'))
 
 def check_links(names):
     # Catch dead local links before replacing the previous release.

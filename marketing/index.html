@@ -4,39 +4,94 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#ffffff;max-width:1180px;padding:0 28px 64px;color:#10213e;font:17px/1.6 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
 header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:16px}header{padding:18px 0;justify-content:space-between;border-bottom:1px solid #d9e0eb}header strong{font-size:22px;letter-spacing:-1px}a{color:#1649c7;text-decoration-thickness:1px;text-underline-offset:4px}nav a{padding:9px 0;font-size:16px;font-weight:bold;text-decoration:none}nav a:hover{text-decoration:underline}
-h1,h2,h3{letter-spacing:-.05em;line-height:1.3}h1{font-size:clamp(36px,5vw,62px);margin:54px 0 8px}h2{margin:59px 0 17px;font-size:30px}h3{font-size:20px;margin:8px 0}small{font-size:14px;color:#51607b}p{margin:5px 0 20px;color:#3e506d}
+h1,h2,h3{letter-spacing:-.05em;line-height:1.3}h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;font-size:clamp(29px,4vw,44px);margin:20px 0 6px}h1 small{letter-spacing:0}#films+p{font-size:16px;margin-bottom:16px}h2{margin:59px 0 17px;font-size:30px}h3{font-size:20px;margin:8px 0}small{font-size:14px;color:#51607b}p{margin:5px 0 20px;color:#3e506d}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 18px}video,img{width:100%;display:block;border-radius:10px;margin-bottom:11px;box-shadow:0 1px 7px #10213e12}video{aspect-ratio:9/16;background:#eaf2ff}.grid a{font-size:15px;font-weight:700}article p{font-size:15px;min-height:3.3em}details{border-top:1px solid #c9d3e4}summary{cursor:pointer;padding:15px 2px;font-weight:bold}
 details div{margin-bottom:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 10px;max-width:720px;word-break:normal}button{font:inherit;color:white;background:#13264b;border:0;cursor:pointer;border-radius:8px;min-height:46px;padding:8px 22px}button:hover{background:#1745be}.print{display:grid;grid-template-columns:180px 1fr;gap:24px;align-items:center;margin:38px 0}li{margin:12px 0}footer{padding-top:20px;border-top:1px solid #c9d3e4}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #f57616;outline-offset:3px}
 .week a:nth-child(-n+4) img{aspect-ratio:9/16;object-fit:contain}
 .videos{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 22px}
+.downloads,.post-actions{display:flex;flex-wrap:wrap;gap:0 18px}
+.downloads{border-top:1px solid #dce3ef}
+.downloads a{text-decoration:none}
+.downloads a:hover{text-decoration:underline}
+.videos article{min-width:0}
+.videos p{margin-bottom:8px}
+.videos video{max-width:clamp(275px,calc(56.25svh - 140px),360px);margin-inline:auto;object-fit:contain;border-radius:14px;box-shadow:0 0 0 1px #dce3ef}
+.videos video:focus-visible{outline:3px solid #184bc6;outline-offset:4px}
+.post-jump{text-decoration:none;border-bottom:2px solid #c1d6ff}
+.post-jump:hover{border-color:#1649c7}
+.copy{scroll-margin-top:16px}
+.copy:target{border-top-color:#1649c7}
+.copy:target summary{color:#1649c7}
 nav a,.videos a{display:inline-flex;min-height:44px;align-items:center}
 :focus-visible{outline:3px solid #184bc6;outline-offset:4px}
-@media(max-width:880px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}body{padding-inline:18px}}@media(max-width:540px){.videos{grid-template-columns:1fr}.videos video{max-width:315px;margin:0 auto 10px}.print{grid-template-columns:1fr}.print img{width:200px}h2{margin-top:38px}article p{min-height:0}}
+@media(max-width:880px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}body{padding-inline:18px}}@media(max-width:540px){
+header{gap:0;padding:8px 0 0}header strong{font-size:20px}
+nav{width:100%;justify-content:space-between;gap:0}nav a{font-size:14px}
+h1{font-size:26px;margin:15px 0 6px;column-gap:12px}h1 small{font-size:13px}
+#films+p{font-size:14px;line-height:1.45;margin:0 0 14px}
+.videos{grid-template-columns:1fr;gap:36px}
+.videos video{max-width:315px;max-width:clamp(232px,calc(56.25svh - 120px),315px);margin:0 auto 10px}.print{grid-template-columns:1fr}.print img{width:200px}h2{margin-top:38px}article p{min-height:0}}
+@media(max-width:540px) and (max-height:620px){
+header{padding-top:2px}
+h1{font-size:23px;margin:8px 0 4px;column-gap:9px}
+#films small{font-size:12px}
+#films small span,#films+p span{display:none}
+#films+p{margin-bottom:9px}
+.videos video{max-width:clamp(225px,calc(56.25svh - 95px),270px)}
+}
 </style>
 <header><strong>열매스터디</strong><nav><a href="#films">영상</a><a href="#print">이미지</a><a href="#week">첫 주</a><a href="#copy">게시 문구</a><a href="#links">공유 주소</a></nav></header>
-<main><h1>어떤 그림일까요?</h1><p>우산과 모자, 나비. 세 언어로 문제를 냈어요. 영상마다 정답이 달라요. <a href="#copy">게시 문구와 정답 댓글</a>을 따로 복사할 수 있어요.</p>
-<h2 id="films">세로 영상</h2><p>1080 × 1920 · MP4 · 30fps　화면에 안내가 들어 있습니다. SRT는 별도로 자막을 등록할 때 사용하세요.</p>
-<div class="grid videos"><article><video controls playsinline preload="metadata" aria-label="우산을 쓰다, 모자를 쓰다" src="listening/riddle-ja.mp4"></video>
+<main><h1 id="films">세로 영상 <small>12편　1080 × 1920<span> · 30fps</span></small></h1>
+<p><span>옷장 두 편은 하루 간격으로 올려 보세요. </span>듣기 퀴즈는 자막을 끄고 풀어요.</p>
+<div class="grid videos"><article><video controls playsinline preload="none" poster="wardrobe/day-1.png" aria-label="첫날, 모자일까 별일까?" src="wardrobe/day-1.mp4" data-captions="[[0.0, 2.0, &quot;[일본어 합성 음성] ぼうし\n1번 모자　2번 별&quot;], [2.0, 4.2, &quot;ぼうし&quot;], [4.2, 7.4, &quot;1번. 모자 · 帽子（ぼうし）&quot;], [7.4, 10.8, &quot;2번. 별 · 星（ほし）&quot;], [10.8, 12.6, &quot;ぼうし · 모자&quot;], [12.6, 14.6, &quot;ほし · 별&quot;], [14.6, 18.0, &quot;내일은 문장에서!\n열매스터디 · 내 열매 → 귤이 옷장\nstudy.studioyeolmae.com&quot;]]"></video>
+        <small>18초　릴스 · 스레드</small><h3>첫날, 모자일까 별일까?</h3><p>한 낱말을 두 번 들어요. 두 캐릭터 중 하나를 골라 보고, 정답이 나온 뒤 두 낱말을 따라 말해 보세요.</p>
+        <div class="downloads"><a download href="wardrobe/day-1.mp4">영상 저장</a>
+          <a download href="wardrobe/day-1.srt">SRT 자막</a><a download href="wardrobe/day-1.png">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-1">게시 문구</a><a class="post-jump" href="#post-2">정답 댓글</a></div></article><article><video controls playsinline preload="none" poster="wardrobe/day-2.png" aria-label="둘째 날, 이번엔 문장에서" src="wardrobe/day-2.mp4" data-captions="[[0.0, 3.2, &quot;[일본어 합성 음성] 日なたで帽子をかぶります。\n1번 별　2번 모자&quot;], [3.2, 6.4, &quot;日なたで帽子をかぶります。&quot;], [6.4, 9.0, &quot;2번. 모자 · 帽子（ぼうし）&quot;], [9.0, 12.6, &quot;日なたで帽子をかぶります。\n햇볕 아래에서 모자를 써요.&quot;], [12.6, 15.0, &quot;ほし\n1번 별　2번 모자&quot;], [15.0, 17.4, &quot;1번. 별 · 星（ほし）&quot;], [17.4, 21.0, &quot;직접 문제를 내 봐요\n열매스터디 · 내 열매 → 귤이 옷장\nstudy.studioyeolmae.com&quot;]]"></video>
+        <small>21초　릴스 · 스레드</small><h3>둘째 날, 이번엔 문장에서</h3><p>어제의 보기가 자리를 바꿨어요. 한 문장에서 낱말을 찾아보세요. 끝에 문제가 하나 더 있어요.</p>
+        <div class="downloads"><a download href="wardrobe/day-2.mp4">영상 저장</a>
+          <a download href="wardrobe/day-2.srt">SRT 자막</a><a download href="wardrobe/day-2.png">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-3">게시 문구</a><a class="post-jump" href="#post-4">정답 댓글</a></div></article><article><video controls playsinline preload="none" poster="previews/riddle-ja.jpg" aria-label="우산을 쓰다, 모자를 쓰다" src="listening/riddle-ja.mp4" data-captions="[[0.0, 4.6, &quot;[일본어 합성 음성] 어떤 그림일까요?\n晴れた日に、頭にかぶります。&quot;], [4.6, 9.2, &quot;晴れた日に、頭にかぶります。\n날이 맑을 때 머리에 써요.&quot;], [9.2, 11.3, &quot;2번. 帽子（ぼうし）· 모자&quot;], [11.3, 14.8, &quot;日なたで帽子をかぶります。\n햇볕 아래에서 모자를 써요.&quot;], [14.8, 18.0, &quot;열매스터디 · 그림 한 판\nstudy.studioyeolmae.com&quot;]]"></video>
         <small>18초　릴스 · 스레드</small><h3>우산을 쓰다, 모자를 쓰다</h3><p>일본어로는 두 동작을 어떻게 구분할까요? 마지막에 들리는 동사에 귀를 기울여 보세요.</p>
-        <a download href="listening/riddle-ja.mp4">영상 저장</a>　<a download href="listening/riddle-ja.srt">SRT 자막</a></article><article><video controls playsinline preload="metadata" aria-label="영어로 설명한 그림은 몇 번?" src="listening/riddle-en.mp4"></video>
+        <div class="downloads"><a download href="listening/riddle-ja.mp4">영상 저장</a>
+          <a download href="listening/riddle-ja.srt">SRT 자막</a><a download href="previews/riddle-ja.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-8">게시 문구</a><a class="post-jump" href="#post-9">정답 댓글</a></div></article><article><video controls playsinline preload="none" poster="previews/riddle-en.jpg" aria-label="영어로 설명한 그림은 몇 번?" src="listening/riddle-en.mp4" data-captions="[[0.0, 4.6, &quot;[영어 합성 음성] 어떤 그림일까요?\nI fly from flower to flower on colorful wings.&quot;], [4.6, 9.2, &quot;I fly from flower to flower on colorful wings.\n알록달록한 날개로 꽃에서 꽃으로 날아다녀요.&quot;], [9.2, 11.3, &quot;3번. butterfly · 나비&quot;], [11.3, 14.8, &quot;A butterfly lands on a flower.\n나비가 꽃 위에 앉아요.&quot;], [14.8, 18.0, &quot;열매스터디 · 그림 한 판\nstudy.studioyeolmae.com&quot;]]"></video>
         <small>18초　릴스 · 스레드</small><h3>영어로 설명한 그림은 몇 번?</h3><p>처음엔 귀로만, 다음엔 밑줄 친 표현을 보며 골라 보세요.</p>
-        <a download href="listening/riddle-en.mp4">영상 저장</a>　<a download href="listening/riddle-en.srt">SRT 자막</a></article><article><video controls playsinline preload="metadata" aria-label="이름은 비밀!" src="listening/riddle-ko.mp4"></video>
+        <div class="downloads"><a download href="listening/riddle-en.mp4">영상 저장</a>
+          <a download href="listening/riddle-en.srt">SRT 자막</a><a download href="previews/riddle-en.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-10">게시 문구</a><a class="post-jump" href="#post-11">정답 댓글</a></div></article><article><video controls playsinline preload="none" poster="previews/riddle-ko.jpg" aria-label="이름은 비밀!" src="listening/riddle-ko.mp4" data-captions="[[0.0, 4.6, &quot;[한글 합성 음성] 어떤 그림일까요?\n비가 오면 머리 위로 활짝 펴요.&quot;], [4.6, 9.2, &quot;비가 오면 머리 위로 활짝 펴요.&quot;], [9.2, 11.3, &quot;1번. 우산&quot;], [11.3, 14.8, &quot;비가 오면 우산을 펴요.&quot;], [14.8, 18.0, &quot;열매스터디 · 그림 한 판\nstudy.studioyeolmae.com&quot;]]"></video>
         <small>18초　릴스 · 스레드</small><h3>이름은 비밀!</h3><p>설명을 듣고 손으로 가리켜 보세요. 이번엔 아이가 다른 그림으로 문제를 낼 차례예요.</p>
-        <a download href="listening/riddle-ko.mp4">영상 저장</a>　<a download href="listening/riddle-ko.srt">SRT 자막</a></article><article><video controls playsinline preload="metadata" aria-label="귤 카페 손님은 뭘 시켰을까?" src="listening/order-ja.mp4"></video>
+        <div class="downloads"><a download href="listening/riddle-ko.mp4">영상 저장</a>
+          <a download href="listening/riddle-ko.srt">SRT 자막</a><a download href="previews/riddle-ko.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-12">게시 문구</a><a class="post-jump" href="#post-13">정답 댓글</a></div></article><article><video controls playsinline preload="none" poster="previews/order-ja.jpg" aria-label="귤 카페 손님은 뭘 시켰을까?" src="listening/order-ja.mp4" data-captions="[[0.0, 3.2, &quot;뭘 시켰을까요? ① 물 ② 차 ③ 우유 [일본어 합성 음성]&quot;], [3.2, 6.4, &quot;같은 주문을 한 번 더 들어 보세요.&quot;], [6.4, 9.2, &quot;② 차 · すみません、お茶をください。&quot;], [9.2, 12.2, &quot;すみません、お水をください。 실례합니다. 물을 주세요.&quot;], [12.2, 15.2, &quot;すみません、お茶をください。 실례합니다. 차를 주세요.&quot;], [15.2, 18.0, &quot;열매스터디 · 일본어 → 듣고 풀기 → 귤 카페&quot;]]"></video>
         <small>18초　릴스 · 스레드</small><h3>귤 카페 손님은 뭘 시켰을까?</h3><p>일본어 주문을 두 번 듣고 골라 보세요. 정답을 본 뒤에는 음료만 바꿔서 두 문장을 비교해요.</p>
-        <a download href="listening/order-ja.mp4">영상 저장</a>　<a download href="listening/order-ja.srt">SRT 자막</a></article><article><video controls playsinline preload="metadata" aria-label="미용실일까, 병원일까?" src="listening/listen-ja.mp4"></video>
+        <div class="downloads"><a download href="listening/order-ja.mp4">영상 저장</a>
+          <a download href="listening/order-ja.srt">SRT 자막</a><a download href="previews/order-ja.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-15">게시 문구</a><a class="post-jump" href="#post-16">정답 댓글</a></div></article><article><video controls playsinline preload="none" poster="previews/listen-ja.jpg" aria-label="미용실일까, 병원일까?" src="listening/listen-ja.mp4" data-captions="[[0.0, 2.0, &quot;미용실일까, 병원일까? [AI 합성 음성]&quot;], [2.0, 4.0, &quot;한 번 더 들어 보세요.&quot;], [4.0, 6.0, &quot;정답은 びょういん (병원)&quot;], [6.0, 8.0, &quot;びよういん · 미용실&quot;], [8.0, 10.0, &quot;びょういん · 병원&quot;], [10.0, 12.0, &quot;열매스터디 · 일본어 → 소리 맞히기&quot;]]"></video>
         <small>12초　릴스 · 스레드</small><h3>미용실일까, 병원일까?</h3><p>소리를 두 번 듣고 골라 보세요. 영상 뒤에서 작은 ょ가 만드는 차이를 들려줘요.</p>
-        <a download href="listening/listen-ja.mp4">영상 저장</a>　<a download href="listening/listen-ja.srt">SRT 자막</a></article><article><video controls playsinline preload="metadata" aria-label="fool일까, full일까?" src="listening/listen-en.mp4"></video>
+        <div class="downloads"><a download href="listening/listen-ja.mp4">영상 저장</a>
+          <a download href="listening/listen-ja.srt">SRT 자막</a><a download href="previews/listen-ja.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-19">게시 문구</a><a class="post-jump" href="#post-20">정답 댓글</a></div></article><article><video controls playsinline preload="none" poster="previews/listen-en.jpg" aria-label="fool일까, full일까?" src="listening/listen-en.mp4" data-captions="[[0.0, 2.0, &quot;fool일까, full일까? [AI 합성 음성]&quot;], [2.0, 4.0, &quot;한 번 더 들어 보세요.&quot;], [4.0, 6.0, &quot;정답은 full (가득 찬)&quot;], [6.0, 8.0, &quot;fool · 바보&quot;], [8.0, 10.0, &quot;full · 가득 찬&quot;], [10.0, 12.0, &quot;열매스터디 · 영어 → 소리 맞히기&quot;]]"></video>
         <small>12초　릴스 · 스레드</small><h3>fool일까, full일까?</h3><p>처음에 들리는 단어를 골라 보세요. 다음엔 두 단어를 차례로 들려줘요.</p>
-        <a download href="listening/listen-en.mp4">영상 저장</a>　<a download href="listening/listen-en.srt">SRT 자막</a></article><article><video controls playsinline preload="metadata" aria-label="두 번째엔 기억날까요?" src="review-24.mp4"></video>
+        <div class="downloads"><a download href="listening/listen-en.mp4">영상 저장</a>
+          <a download href="listening/listen-en.srt">SRT 자막</a><a download href="previews/listen-en.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-21">게시 문구</a><a class="post-jump" href="#post-22">정답 댓글</a></div></article><article><video controls playsinline preload="none" poster="previews/review-24.jpg" aria-label="두 번째엔 기억날까요?" src="review-24.mp4" data-captions="[[0.0, 4.0, &quot;일본어 約束, 무슨 뜻일까요?&quot;], [4.0, 7.0, &quot;뜻은 약속. 헷갈렸다면 ‘다시 볼래요’를 눌러 두세요.&quot;], [7.0, 10.0, &quot;첫 화면에 모인 단어를 ‘복습하기’로 열어요.&quot;], [10.0, 13.5, &quot;한 번 더! 約束, 무슨 뜻이었죠?&quot;], [13.5, 16.0, &quot;약속, 맞아요. 혼자 답했다면 ‘먼저 떠올렸어요’를 눌러요.&quot;], [16.0, 20.0, &quot;오늘 표시한 한 장, 복습 끝! 저장한 카드를 모두 확인했어요.&quot;], [20.0, 24.0, &quot;한 판 더 해 볼까요? 로그인 없이 ‘단어 카드’부터. study.studioyeolmae.com&quot;]]"></video>
         <small>24초　릴스 · 쇼츠 · 스레드</small><h3>두 번째엔 기억날까요?</h3><p>처음 4초 동안 뜻을 떠올린 뒤 같은 단어를 다시 맞혀 봐요.</p>
-        <a download href="review-24.mp4">영상 저장</a>　<a download href="review-24.srt">SRT 자막</a></article><article><video controls playsinline preload="metadata" aria-label="일본어 한 단어 퀴즈" src="quiz-8.mp4"></video>
+        <div class="downloads"><a download href="review-24.mp4">영상 저장</a>
+          <a download href="review-24.srt">SRT 자막</a><a download href="previews/review-24.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-25">게시 문구</a></div></article><article><video controls playsinline preload="none" poster="previews/quiz-8.jpg" aria-label="일본어 한 단어 퀴즈" src="quiz-8.mp4" data-captions="[[0.0, 2.0, &quot;일본어 約束, 무슨 뜻일까요?&quot;], [2.0, 4.0, &quot;뜻은 약속. 헷갈렸다면 ‘다시 볼래요’를 눌러 두세요.&quot;], [4.0, 6.0, &quot;첫 화면에 모인 단어를 ‘복습하기’로 열어요.&quot;], [6.0, 8.0, &quot;한 판 더 해 볼까요? 로그인 없이 ‘단어 카드’부터. study.studioyeolmae.com&quot;]]"></video>
         <small>8초　스토리 · 릴스</small><h3>일본어 한 단어 퀴즈</h3><p>스토리 링크 스티커에 일본어 카드 주소를 넣으세요.</p>
-        <a download href="quiz-8.mp4">영상 저장</a>　<a download href="quiz-8.srt">SRT 자막</a></article><article><video controls playsinline preload="metadata" aria-label="A와 apple, 따로 듣기" src="sounds-8.mp4"></video>
+        <div class="downloads"><a download href="quiz-8.mp4">영상 저장</a>
+          <a download href="quiz-8.srt">SRT 자막</a><a download href="previews/quiz-8.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-28">게시 문구</a></div></article><article><video controls playsinline preload="none" poster="previews/sounds-8.jpg" aria-label="A와 apple, 따로 듣기" src="sounds-8.mp4" data-captions="[[0.0, 2.0, &quot;글자 이름은? A. [AI 합성 음성]&quot;], [2.0, 4.0, &quot;사과는 영어로? apple.&quot;], [4.0, 6.0, &quot;같은 소리로 시작해요. ant.&quot;], [6.0, 8.0, &quot;열매스터디. 로그인 없이 글자와 발음부터.&quot;]]"></video>
         <small>8초　릴스 · 블로그</small><h3>A와 apple, 따로 듣기</h3><p>앱에 쓰인 세 가지 합성 음성을 담았어요. 소리를 켜고 확인하세요.</p>
-        <a download href="sounds-8.mp4">영상 저장</a>　<a download href="sounds-8.srt">SRT 자막</a></article><article><video controls playsinline preload="metadata" aria-label="세 언어 둘러보기" src="languages-8.mp4"></video>
+        <div class="downloads"><a download href="sounds-8.mp4">영상 저장</a>
+          <a download href="sounds-8.srt">SRT 자막</a><a download href="previews/sounds-8.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-32">게시 문구</a></div></article><article><video controls playsinline preload="none" poster="previews/languages-8.jpg" aria-label="세 언어 둘러보기" src="languages-8.mp4" data-captions="[[0.0, 2.0, &quot;한글. 소리를 듣고 그림을 골라요.&quot;], [2.0, 4.0, &quot;영어. A와 apple을 따로 들어요.&quot;], [4.0, 6.0, &quot;일본어. 단어를 보고 뜻을 떠올려요.&quot;], [6.0, 8.0, &quot;한 판 더 해 볼까요? 로그인 없이 시작해요. study.studioyeolmae.com&quot;]]"></video>
         <small>8초　카카오톡 · 수업 안내</small><h3>세 언어 둘러보기</h3><p>그림 놀이, 영어 발음, 일본어 단어 카드를 차례로 보여 줍니다.</p>
-        <a download href="languages-8.mp4">영상 저장</a>　<a download href="languages-8.srt">SRT 자막</a></article></div>
+        <div class="downloads"><a download href="languages-8.mp4">영상 저장</a>
+          <a download href="languages-8.srt">SRT 자막</a><a download href="previews/languages-8.jpg">표지 저장</a></div>
+        <div class="post-actions"><a class="post-jump" href="#post-33">게시 문구</a></div></article></div>
 <p><a href="listening/order-cafe.png" download>귤 카페 그림 저장</a>　투표 사진으로 올리고 ‘물 / 차 / 우유’ 중 하나를 고르게 해 보세요.</p>
 <h2 id="print">넘겨 보는 사진 네 장</h2><p>사진을 눌러 저장한 뒤 순서대로 올리세요. <a href="cover.png" download>세로 영상 표지</a></p>
 <div class="grid"><a href="swipe-1.png" download><img src="swipe-1.png" alt="단어 퀴즈"><small>01　단어 퀴즈</small></a><a href="swipe-2.png" download><img src="swipe-2.png" alt="답 확인"><small>02　답 확인</small></a><a href="swipe-3.png" download><img src="swipe-3.png" alt="복습하기"><small>03　복습하기</small></a><a href="swipe-4.png" download><img src="swipe-4.png" alt="시작 안내"><small>04　시작 안내</small></a></div>
@@ -46,7 +101,44 @@ nav a,.videos a{display:inline-flex;min-height:44px;align-items:center}
 <p><a href="first-week/복사용.txt" download>첫 주 원고 저장</a>　<a href="first-week/첫주게시안.md" download>요일별 게시안과 사진 설명</a></p>
 <div class="grid week"><a href="first-week/cafe.png" download><img src="first-week/cafe.png" alt="일본어로 물, 차, 우유 이름 듣기"><small>일본어로 물, 차, 우유 이름 듣기</small></a><a href="first-week/postcard.png" download><img src="first-week/postcard.png" alt="그림에서 별 찾기"><small>그림에서 별 찾기</small></a><a href="first-week/story-1.png" download><img src="first-week/story-1.png" alt="다음 날 투표"><small>다음 날 투표</small></a><a href="first-week/story-2.png" download><img src="first-week/story-2.png" alt="투표 정답"><small>투표 정답</small></a><a href="first-week/feed-1.png" download><img src="first-week/feed-1.png" alt="도서관 모금 안내문"><small>도서관 모금 안내문</small></a><a href="first-week/feed-2.png" download><img src="first-week/feed-2.png" alt="입체 초대장"><small>입체 초대장</small></a><a href="first-week/feed-3.png" download><img src="first-week/feed-3.png" alt="모금의 취지"><small>모금의 취지</small></a><a href="first-week/feed-4.png" download><img src="first-week/feed-4.png" alt="재미를 더한 초대장"><small>재미를 더한 초대장</small></a></div>
 <h2 id="copy">게시 문구</h2><p>제목을 펼쳐 문구를 복사하세요. 프로필을 언급한 문구는 아래 주소를 먼저 연결한 뒤 사용하세요. <a href="홍보문구.txt" download>전체 문구 저장</a></p>
-<details class="copy"><summary>스레드 · 일본어 그림 수수께끼</summary><div><pre>우산도 모자도 머리 위에 있는데,
+<details class="copy" id="post-1"><summary>스레드 · 귤이 옷장 첫날</summary><div><pre>모자랑 별.
+한국어로는 헷갈릴 일이 없는데 일본어로 들으면 어떨까?
+
+① 모자　② 별
+
+같은 말을 두 번 들려줄게.
+처음 들었을 때 고른 번호랑 두 번째가 같았어?</pre><button>복사</button></div></details><details class="copy" id="post-2"><summary>귤이 옷장 첫날 · 정답 댓글</summary><div><pre>① 모자예요. 모자(帽子)는 ぼうし, 별(星)은 ほし라고 읽어요.
+ぼうし의 첫 부분을 조금 길게 말해 보세요. 내일은 문장에서 찾아봐요.
+
+열매스터디 → 내 열매 → 귤이 옷장
+아직 옷을 못 입어도 그림을 보고 낱말을 들을 수 있어요.
+https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=jlpt&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy" id="post-3"><summary>스레드 · 귤이 옷장 다음 날</summary><div><pre>어제는 단어 하나였지. 오늘은 문장 속에 넣어 봤어.
+어느 쪽이 들려?
+
+① 별　② 모자
+
+끝까지 듣기 전에 알아챘으면 어디서 눈치챘는지 알려 줘.
+마지막에 한 문제 더 있어!</pre><button>복사</button></div></details><details class="copy" id="post-4"><summary>귤이 옷장 다음 날 · 정답 댓글</summary><div><pre>먼저 ② 모자, 마지막엔 ① 별이에요.
+
+日なたで帽子をかぶります。
+햇볕 아래에서 모자를 써요.
+
+모자는 ぼうし, 별은 ほし예요.
+모자의 첫소리에서 알아챘어요? 뒤에 나온 ‘かぶります(쓰다)’가 힌트였나요?
+
+https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=jlpt&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy" id="post-5"><summary>인스타그램 릴스 · 귤이 옷장 첫날</summary><div><pre>소리를 켜고 귤이 둘 중 하나를 골라 주세요.
+① 모자　② 별
+
+두 번째에 마음을 바꿨다면 어떤 소리가 달랐어요?
+내일은 같은 그림으로 문장 듣기에 도전해요.
+
+#열매스터디 #일본어듣기 #일본어독학</pre><button>복사</button></div></details><details class="copy" id="post-6"><summary>인스타그램 릴스 · 귤이 옷장 다음 날</summary><div><pre>어제 들었던 말, 문장 안에서도 찾을 수 있을까요?
+① 별　② 모자
+
+오늘은 그림 순서가 달라요.
+문제 두 개의 답을 순서대로 댓글에 남겨 보세요.
+
+#열매스터디 #일본어듣기 #일본어독학</pre><button>복사</button></div></details><details class="copy" id="post-7"><summary>스토리 링크 · 귤이 옷장</summary><div><pre>https://study.studioyeolmae.com/?lang=ja&amp;utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=jlpt&amp;utm_content=story</pre><button>복사</button></div></details><details class="copy" id="post-8"><summary>스레드 · 일본어 그림 수수께끼</summary><div><pre>우산도 모자도 머리 위에 있는데,
 이 문장에선 뭘 골라야 할까요?
 
 ① 우산　② 모자　③ 나비
@@ -54,45 +146,45 @@ nav a,.videos a{display:inline-flex;min-height:44px;align-items:center}
 두 번째 들을 땐 마지막 말을 잘 들어 보세요.
 어느 부분에서 답을 눈치챘어요?
 
-https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=picture-ja&amp;utm_content=post#picturecards</pre><button>복사</button></div></details><details class="copy"><summary>일본어 그림 수수께끼 · 정답 댓글</summary><div><pre>② 모자예요. 帽子는 ぼうし라고 읽어요.
+https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=picture-ja&amp;utm_content=post#picturecards</pre><button>복사</button></div></details><details class="copy" id="post-9"><summary>일본어 그림 수수께끼 · 정답 댓글</summary><div><pre>② 모자예요. 帽子는 ぼうし라고 읽어요.
 머리에 쓸 때는 かぶります, 우산을 쓸 때는 さします를 써요.
-둘 다 한국어로는 ‘쓰다’라서 자꾸 헷갈리죠.</pre><button>복사</button></div></details><details class="copy"><summary>스레드 · 영어 그림 수수께끼</summary><div><pre>세 그림 중에서 영어로 설명한 건 어느 쪽일까요?
+둘 다 한국어로는 ‘쓰다’라서 자꾸 헷갈리죠.</pre><button>복사</button></div></details><details class="copy" id="post-10"><summary>스레드 · 영어 그림 수수께끼</summary><div><pre>세 그림 중에서 영어로 설명한 건 어느 쪽일까요?
 ① 우산　② 모자　③ 나비
 
 처음엔 소리만, 두 번째는 영어 문장도 같이 나와요.
 맞혔다면 이번엔 이름을 빼고 직접 한마디로 설명해 보세요.
 
-https://study.studioyeolmae.com/?lang=en&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=picture-en&amp;utm_content=post#picturecards</pre><button>복사</button></div></details><details class="copy"><summary>영어 그림 수수께끼 · 정답 댓글</summary><div><pre>③ 나비, butterfly예요.
+https://study.studioyeolmae.com/?lang=en&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=picture-en&amp;utm_content=post#picturecards</pre><button>복사</button></div></details><details class="copy" id="post-11"><summary>영어 그림 수수께끼 · 정답 댓글</summary><div><pre>③ 나비, butterfly예요.
 from flower to flower는 ‘꽃에서 꽃으로’라는 뜻이에요.
-그런데 이 말만 들으면 벌도 떠오르죠. 그래서 날개 색깔 얘기를 넣었어요.</pre><button>복사</button></div></details><details class="copy"><summary>스레드 · 한글 그림 수수께끼</summary><div><pre>아이가 아직 글자를 천천히 읽는다면
+그런데 이 말만 들으면 벌도 떠오르죠. 그래서 날개 색깔 얘기를 넣었어요.</pre><button>복사</button></div></details><details class="copy" id="post-12"><summary>스레드 · 한글 그림 수수께끼</summary><div><pre>아이가 아직 글자를 천천히 읽는다면
 첫 번째는 소리만 들어 보세요.
 
 세 그림 중 하나를 손으로 콕.
 이번엔 아이가 문제를 낼 차례예요.
 이름을 안 말하고 어떻게 설명할까요?
 
-https://study.studioyeolmae.com/?lang=ko&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=picture-ko&amp;utm_content=post#picturecards</pre><button>복사</button></div></details><details class="copy"><summary>한글 그림 수수께끼 · 정답 댓글</summary><div><pre>① 우산이에요.
+https://study.studioyeolmae.com/?lang=ko&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=picture-ko&amp;utm_content=post#picturecards</pre><button>복사</button></div></details><details class="copy" id="post-13"><summary>한글 그림 수수께끼 · 정답 댓글</summary><div><pre>① 우산이에요.
 ‘활짝 펴요’에서 눈치챘나요?
-다음엔 영상에 나온 모자나 나비로 서로 문제를 내 보세요.</pre><button>복사</button></div></details><details class="copy"><summary>인스타그램 릴스 · 그림 수수께끼</summary><div><pre>그림은 셋, 들리는 설명은 하나.
+다음엔 영상에 나온 모자나 나비로 서로 문제를 내 보세요.</pre><button>복사</button></div></details><details class="copy" id="post-14"><summary>인스타그램 릴스 · 그림 수수께끼</summary><div><pre>그림은 셋, 들리는 설명은 하나.
 ① 우산　② 모자　③ 나비
 
 어떤 말이 결정적인 단서였어요?
 두 번째 들을 땐 밑줄 친 표현도 확인해 보세요.
 
 열매스터디에서 ‘듣고 풀기’ → ‘그림 한 판’.
-첫 세 낱말을 익히면 수수께끼가 열려요.</pre><button>복사</button></div></details><details class="copy"><summary>스레드 · 18초 일본어 주문 퀴즈</summary><div><pre>귤 카페 첫 손님이 일본어로 주문했어요. 어느 잔을 건넬까요?
+첫 세 낱말을 익히면 수수께끼가 열려요.</pre><button>복사</button></div></details><details class="copy" id="post-15"><summary>스레드 · 18초 일본어 주문 퀴즈</summary><div><pre>귤 카페 첫 손님이 일본어로 주문했어요. 어느 잔을 건넬까요?
 
 ① 물  ② 차  ③ 우유
 
 한 문장을 두 번 들려드려요. 정답을 고른 뒤엔 마지막 두 문장도 비교해 보세요. 딱 한 단어가 달라요.
 
 일본어 한 판 더 듣기
-https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=jlpt&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy"><summary>주문 퀴즈 · 정답 댓글</summary><div><pre>정답은 ② 차예요.
+https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=jlpt&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy" id="post-16"><summary>주문 퀴즈 · 정답 댓글</summary><div><pre>정답은 ② 차예요.
 
 すみません、おちゃをください。
 실례합니다. 차를 주세요.
 
-おちゃ 대신 おみず를 넣으면 물을 부탁하는 말이 돼요. 끝의 ください는 그대로예요.</pre><button>복사</button></div></details><details class="copy"><summary>인스타그램 릴스 · 일본어 주문 퀴즈</summary><div><pre>물, 차, 우유 중 뭐라고 들렸어요?
+おちゃ 대신 おみず를 넣으면 물을 부탁하는 말이 돼요. 끝의 ください는 그대로예요.</pre><button>복사</button></div></details><details class="copy" id="post-17"><summary>인스타그램 릴스 · 일본어 주문 퀴즈</summary><div><pre>물, 차, 우유 중 뭐라고 들렸어요?
 소리를 켜고 두 번 들어 보세요. 답은 영상 안에 있어요.
 
 더 풀고 싶다면 프로필 링크에서
@@ -100,29 +192,29 @@ https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=s
 
 그림 속 잔을 누르면 돼요. 주문을 바꾸는 손님도 있으니 끝까지 들어 보세요.
 
-#일본어듣기 #일본어독학 #열매스터디</pre><button>복사</button></div></details><details class="copy"><summary>스토리 · 일본어 주문 투표</summary><div><pre>귤 카페 손님이 주문한 음료는?
+#일본어듣기 #일본어독학 #열매스터디</pre><button>복사</button></div></details><details class="copy" id="post-18"><summary>스토리 · 일본어 주문 투표</summary><div><pre>귤 카페 손님이 주문한 음료는?
 물 / 차 / 우유
 
 링크 스티커에 넣을 주소
-https://study.studioyeolmae.com/?lang=ja&amp;utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=jlpt&amp;utm_content=story</pre><button>복사</button></div></details><details class="copy"><summary>스레드 · 12초 일본어 듣기</summary><div><pre>머리 자르러 가고 싶은데, 병원에 도착했다면?
+https://study.studioyeolmae.com/?lang=ja&amp;utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=jlpt&amp;utm_content=story</pre><button>복사</button></div></details><details class="copy" id="post-19"><summary>스레드 · 12초 일본어 듣기</summary><div><pre>머리 자르러 가고 싶은데, 병원에 도착했다면?
 
 びよういん과 びょういん.
 영상에서 같은 단어를 두 번 들려드려요.
 먼저 들린 건 미용실일까요, 병원일까요?
 
 일본어 첫 화면에서 ‘소리 맞히기’를 누르면 세 쌍 더 들어 볼 수 있어요.
-https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=jlpt&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy"><summary>일본어 정답 댓글</summary><div><pre>처음 들린 건 병원, びょういん이에요.
+https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=jlpt&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy" id="post-20"><summary>일본어 정답 댓글</summary><div><pre>처음 들린 건 병원, びょういん이에요.
 병원은 びょ를 한 박에, 미용실은 び와 よ를 두 박에 읽어요.
-6초부터 두 단어가 차례로 나와요. 이번엔 구별되나요?</pre><button>복사</button></div></details><details class="copy"><summary>스레드 · 12초 영어 듣기</summary><div><pre>“나 배불러”는 I’m full.
+6초부터 두 단어가 차례로 나와요. 이번엔 구별되나요?</pre><button>복사</button></div></details><details class="copy" id="post-21"><summary>스레드 · 12초 영어 듣기</summary><div><pre>“나 배불러”는 I’m full.
 그런데 full이랑 fool, 글자를 가리고 들어도 구별되나요?
 
 같은 단어가 두 번 나와요. 처음 들은 쪽을 골라 보세요.
 영어 첫 화면에서 ‘소리 맞히기’를 누르면 세 쌍 더 들어 볼 수 있어요.
-https://study.studioyeolmae.com/?lang=en&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=english&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy"><summary>영어 정답 댓글</summary><div><pre>첫 단어는 full이에요. 입술을 살짝 둥글게 하고 힘을 빼 보세요.
-6초부터 fool과 full을 한 번씩 들려드려요.</pre><button>복사</button></div></details><details class="copy"><summary>인스타그램 · 일본어 듣기 스토리</summary><div><pre>지금 들은 곳은 어디일까요?
+https://study.studioyeolmae.com/?lang=en&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=english&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy" id="post-22"><summary>영어 정답 댓글</summary><div><pre>첫 단어는 full이에요. 입술을 살짝 둥글게 하고 힘을 빼 보세요.
+6초부터 fool과 full을 한 번씩 들려드려요.</pre><button>복사</button></div></details><details class="copy" id="post-23"><summary>인스타그램 · 일본어 듣기 스토리</summary><div><pre>지금 들은 곳은 어디일까요?
 미용실 びよういん / 병원 びょういん
-소리를 켜고 한 번 더!</pre><button>복사</button></div></details><details class="copy"><summary>인스타그램 · 영어 듣기 스토리</summary><div><pre>fool과 full, 어느 쪽으로 들렸어요?
-4초 안에 골라 보세요. 6초부터 둘 다 들을 수 있어요.</pre><button>복사</button></div></details><details class="copy"><summary>스레드 · 24초 영상</summary><div><pre>約束, 보자마자 뜻이 떠오르세요?
+소리를 켜고 한 번 더!</pre><button>복사</button></div></details><details class="copy" id="post-24"><summary>인스타그램 · 영어 듣기 스토리</summary><div><pre>fool과 full, 어느 쪽으로 들렸어요?
+4초 안에 골라 보세요. 6초부터 둘 다 들을 수 있어요.</pre><button>복사</button></div></details><details class="copy" id="post-25"><summary>스레드 · 24초 영상</summary><div><pre>約束, 보자마자 뜻이 떠오르세요?
 
 단어장 한 페이지에서 딱 한 단어만 기억이 안 날 때가 있죠.
 다음엔 그 단어만 다시 꺼내 볼 수 있게 만들었어요.
@@ -133,7 +225,7 @@ https://study.studioyeolmae.com/?lang=en&amp;utm_source=threads&amp;utm_medium=s
 열매스터디에서 로그인 없이 해 보세요.
 요즘 자꾸 헷갈리는 일본어 단어가 있다면 하나만 알려 주세요.
 
-https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=flash-ja&amp;utm_content=post#flash</pre><button>복사</button></div></details><details class="copy"><summary>스레드 · 영상 다음 날</summary><div><pre>어제 본 約束, 읽는 법까지 떠오르세요?
+https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=social&amp;utm_campaign=flash-ja&amp;utm_content=post#flash</pre><button>복사</button></div></details><details class="copy" id="post-26"><summary>스레드 · 영상 다음 날</summary><div><pre>어제 본 約束, 읽는 법까지 떠오르세요?
 
 친구와 만나기로 약속했어요.
 友達と会う約束をしました。
@@ -141,7 +233,7 @@ https://study.studioyeolmae.com/?lang=ja&amp;utm_source=threads&amp;utm_medium=s
 約束은 やくそく, 약속이에요. 오늘은 소리 내서 한 번 읽어 보세요.
 열매스터디 첫 화면에서 ‘복습하기’를 누르면 어제 직접 표시해 둔 카드를 다시 볼 수 있어요. 같은 기기와 브라우저에서 열어 주세요.
 
-https://study.studioyeolmae.com/?utm_source=threads&amp;utm_medium=social&amp;utm_campaign=launch&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy"><summary>인스타그램 릴스 · 24초 영상</summary><div><pre>約束, 무슨 뜻일까요?
+https://study.studioyeolmae.com/?utm_source=threads&amp;utm_medium=social&amp;utm_campaign=launch&amp;utm_content=post</pre><button>복사</button></div></details><details class="copy" id="post-27"><summary>인스타그램 릴스 · 24초 영상</summary><div><pre>約束, 무슨 뜻일까요?
 영상에서 같은 단어를 두 번 보여 드려요. 두 번째엔 뜻이 먼저 떠오르는지 확인해 보세요.
 
 헷갈린 카드는 ‘다시 볼래요’.
@@ -149,41 +241,41 @@ https://study.studioyeolmae.com/?utm_source=threads&amp;utm_medium=social&amp;ut
 
 프로필 링크에서 일본어 단어 카드 다섯 장을 넘겨 보세요. 로그인 없이 시작할 수 있어요.
 
-#일본어독학 #JLPT #일본어단어 #열매스터디</pre><button>복사</button></div></details><details class="copy"><summary>인스타그램 스토리 · 8초 퀴즈</summary><div><pre>約束, 뜻이 바로 떠오르나요?
-일본어 단어 카드 5장 넘겨 보기</pre><button>복사</button></div></details><details class="copy"><summary>인스타그램 슬라이드 · 사진 네 장</summary><div><pre>한 번에 다 외우기 어려웠다면, 헷갈린 한 장만 남겨 봐요.
+#일본어독학 #JLPT #일본어단어 #열매스터디</pre><button>복사</button></div></details><details class="copy" id="post-28"><summary>인스타그램 스토리 · 8초 퀴즈</summary><div><pre>約束, 뜻이 바로 떠오르나요?
+일본어 단어 카드 5장 넘겨 보기</pre><button>복사</button></div></details><details class="copy" id="post-29"><summary>인스타그램 슬라이드 · 사진 네 장</summary><div><pre>한 번에 다 외우기 어려웠다면, 헷갈린 한 장만 남겨 봐요.
 옆으로 넘기면 約束의 뜻과 이 단어를 다시 꺼내 보는 방법이 나와요.
 
 열매스터디에서 한글·영어·일본어를 골라 공부해 보세요. 단어 카드에는 내가 표시한 낱말이 남아요.
 
-#단어암기 #일본어기초 #일본어공부 #열매스터디</pre><button>복사</button></div></details><details class="copy"><summary>유튜브 쇼츠 · 제목</summary><div><pre>約束, 무슨 뜻일까요? 두 번째엔 기억날까 | 일본어 N4</pre><button>복사</button></div></details><details class="copy"><summary>유튜브 쇼츠 · 설명</summary><div><pre>처음엔 뜻을 떠올려 보고 두 번째엔 소리 내서 읽어 보세요.
+#단어암기 #일본어기초 #일본어공부 #열매스터디</pre><button>복사</button></div></details><details class="copy" id="post-30"><summary>유튜브 쇼츠 · 제목</summary><div><pre>約束, 무슨 뜻일까요? 두 번째엔 기억날까 | 일본어 N4</pre><button>복사</button></div></details><details class="copy" id="post-31"><summary>유튜브 쇼츠 · 설명</summary><div><pre>처음엔 뜻을 떠올려 보고 두 번째엔 소리 내서 읽어 보세요.
 영상 속 단어는 열매스터디 일본어 N4 카드에서 골랐어요. 내 카드의 순서와 단계는 학습 진도에 따라 달라져요.
 
 채널 프로필에서 열매스터디를 열어 보세요. 헷갈린 단어는 ‘다시 볼래요’로 남겨 둘 수 있어요.
 
-#일본어 #JLPTN4 #열매스터디</pre><button>복사</button></div></details><details class="copy"><summary>영어 릴스 · 8초 발음 영상</summary><div><pre>A는 ‘에이’. 그럼 apple은 어떻게 시작할까요?
+#일본어 #JLPTN4 #열매스터디</pre><button>복사</button></div></details><details class="copy" id="post-32"><summary>영어 릴스 · 8초 발음 영상</summary><div><pre>A는 ‘에이’. 그럼 apple은 어떻게 시작할까요?
 
 A, apple, ant를 차례대로 들어 보세요. 두 단어의 첫소리가 같은지 아이와 함께 맞혀 보셔도 좋아요.
 
 프로필 링크를 열고 A와 apple을 각각 눌러 보세요. 듣고 싶은 소리만 다시 들을 수 있어요.
 
 영상 속 영어는 열매스터디의 AI 합성 음성이에요.
-#알파벳 #영어기초 #열매스터디</pre><button>복사</button></div></details><details class="copy"><summary>카카오톡 · 8초 세 언어 소개</summary><div><pre>열매스터디를 만들었어요. 한글은 소리를 듣고 그림을 고르고, 영어는 A와 apple을 따로 들어 볼 수 있어요. 일본어는 히라가나부터 시작해도 되고요. 설치나 로그인 없이 바로 열려요. 어디서 망설이게 되는지 한 군데만 알려 주셔도 도움이 됩니다.
+#알파벳 #영어기초 #열매스터디</pre><button>복사</button></div></details><details class="copy" id="post-33"><summary>카카오톡 · 8초 세 언어 소개</summary><div><pre>열매스터디를 만들었어요. 한글은 소리를 듣고 그림을 고르고, 영어는 A와 apple을 따로 들어 볼 수 있어요. 일본어는 히라가나부터 시작해도 되고요. 설치나 로그인 없이 바로 열려요. 어디서 망설이게 되는지 한 군데만 알려 주셔도 도움이 됩니다.
 
-https://study.studioyeolmae.com/?utm_source=kakao&amp;utm_medium=messenger&amp;utm_campaign=launch&amp;utm_content=message</pre><button>복사</button></div></details><details class="copy"><summary>카카오톡 · 보호자에게</summary><div><pre>아이와 그림 세 개를 놓고 소리 맞히기 놀이를 해 보세요. ‘발음 듣기’를 누르고, 들린 낱말을 아이가 손으로 짚어 보는 거예요. 한 판이 끝나면 헷갈렸던 그림만 다시 볼 수 있어요.
+https://study.studioyeolmae.com/?utm_source=kakao&amp;utm_medium=messenger&amp;utm_campaign=launch&amp;utm_content=message</pre><button>복사</button></div></details><details class="copy" id="post-34"><summary>카카오톡 · 보호자에게</summary><div><pre>아이와 그림 세 개를 놓고 소리 맞히기 놀이를 해 보세요. ‘발음 듣기’를 누르고, 들린 낱말을 아이가 손으로 짚어 보는 거예요. 한 판이 끝나면 헷갈렸던 그림만 다시 볼 수 있어요.
 
-https://study.studioyeolmae.com/?lang=ko&amp;utm_source=kakao&amp;utm_medium=messenger&amp;utm_campaign=hangul&amp;utm_content=message#pictures</pre><button>복사</button></div></details><details class="copy"><summary>네이버 블로그 · 제목</summary><div><pre>알파벳 A와 apple, 소리를 따로 듣고 연습하는 법</pre><button>복사</button></div></details><details class="copy"><summary>네이버 블로그 · 본문</summary><div><pre>알파벳 A의 이름은 ‘에이’예요. 그런데 apple의 첫소리는 /æ/죠. 처음 배울 때 두 소리를 한꺼번에 들으면 어디까지가 글자 이름인지 헷갈릴 수 있어요.
+https://study.studioyeolmae.com/?lang=ko&amp;utm_source=kakao&amp;utm_medium=messenger&amp;utm_campaign=hangul&amp;utm_content=message#pictures</pre><button>복사</button></div></details><details class="copy" id="post-35"><summary>네이버 블로그 · 제목</summary><div><pre>알파벳 A와 apple, 소리를 따로 듣고 연습하는 법</pre><button>복사</button></div></details><details class="copy" id="post-36"><summary>네이버 블로그 · 본문</summary><div><pre>알파벳 A의 이름은 ‘에이’예요. 그런데 apple의 첫소리는 /æ/죠. 처음 배울 때 두 소리를 한꺼번에 들으면 어디까지가 글자 이름인지 헷갈릴 수 있어요.
 
 열매스터디의 영어 ‘글자·발음’을 열어 보세요. 먼저 A를 눌러 이름을 듣고, 이번에는 apple을 눌러 단어 전체를 들어 보세요. 옆에 있는 ant를 들어 보면 두 단어가 어떤 소리로 시작하는지도 비교할 수 있어요.
 
 아래 링크로 바로 들어갈 수 있어요. 별도 가입은 필요 없어요.
 
-https://study.studioyeolmae.com/?lang=en&amp;utm_source=naver&amp;utm_medium=referral&amp;utm_campaign=basics-en&amp;utm_content=post#basics</pre><button>복사</button></div></details><details class="copy"><summary>학원·교사 대상 · 수업 전 안내</summary><div><pre>오늘 수업을 시작하기 전에 단어 카드 다섯 장을 넘겨 봅시다.
+https://study.studioyeolmae.com/?lang=en&amp;utm_source=naver&amp;utm_medium=referral&amp;utm_campaign=basics-en&amp;utm_content=post#basics</pre><button>복사</button></div></details><details class="copy" id="post-37"><summary>학원·교사 대상 · 수업 전 안내</summary><div><pre>오늘 수업을 시작하기 전에 단어 카드 다섯 장을 넘겨 봅시다.
 
 열매스터디에서 공부할 언어를 고르고 ‘단어 카드’를 눌러요. 뜻을 먼저 떠올린 뒤 ‘뜻 보기’로 확인해요. 바로 떠오르지 않는 카드는 ‘다시 볼래요’로 남겨 두세요. 수업이 끝날 때 같은 기기에서 첫 화면의 ‘복습하기’를 열어 한 번 더 떠올려 봐요.
 
 개인 기기로 참여해 주세요. 학습 기록은 기본적으로 지금 쓰는 브라우저에 남습니다.
 
-https://study.studioyeolmae.com/</pre><button>복사</button></div></details><details class="copy"><summary>프로필 소개</summary><div><pre>헷갈린 단어만 다시 꺼내 보는 열매스터디
+https://study.studioyeolmae.com/</pre><button>복사</button></div></details><details class="copy" id="post-38"><summary>프로필 소개</summary><div><pre>헷갈린 단어만 다시 꺼내 보는 열매스터디
 한글 · 영어 · 일본어
 로그인 없이 단어 카드 5장부터</pre><button>복사</button></div></details>
 <h2 id="links">공유 주소</h2><p>쇼츠는 채널 프로필, 릴스는 프로필, 스토리는 링크 스티커에 넣으세요. <a href="공유주소.csv" download>주소표 저장</a></p>
@@ -191,6 +283,24 @@ https://study.studioyeolmae.com/</pre><button>복사</button></div></details><de
 <h2>게시 전에</h2><ol><li>퀴즈의 답은 댓글용 문구로 따로 뒀어요. 영상 제목에 답을 쓰지 말고, 처음 들린 단어를 물어보세요.</li><li>영상과 같은 언어의 주소를 붙여 주세요. 주문 영상은 일본어 첫 화면에서 ‘듣고 풀기’를 누르면 됩니다. 발음 퀴즈는 ‘소리 맞히기’에 있어요.</li><li>사진과 24초 복습 영상은 <a href="first-week/복사용.txt" download>첫 주 게시 원고</a>와 함께 쓰세요. 아동의 이름이나 목소리를 수집하지 마세요.</li><li>영상 끝까지 본 사람 수와 학습 페이지 방문 수는 따로 확인하세요. 방문 수만으로 가입 여부나 학습 효과는 알 수 없어요.</li></ol>
 </main><footer><a href="https://study.studioyeolmae.com/">열매스터디 열기</a>　<a href="https://study.studioyeolmae.com/share/">공유 주소 만들기</a></footer>
 <script>
+const videos = document.querySelectorAll('video');
+for (const media of videos) {
+  media.addEventListener('play', () => {
+    for (const other of videos) if (other !== media && !other.paused) other.pause();
+  });
+  if (window.VTTCue && media.addTextTrack) {
+    const cc = media.addTextTrack('captions', '한국어와 원문', 'ko');
+    for (const [start,end,line] of JSON.parse(media.dataset.captions)) cc.addCue(new VTTCue(start,end,line));
+    cc.mode = 'disabled';
+  }
+}
+for (const jump of document.querySelectorAll('.post-jump')) {
+  jump.addEventListener('click', () => {
+    const entry = document.getElementById(jump.hash.slice(1));
+    entry.open = true;
+    entry.querySelector('summary').focus({preventScroll:true});
+  });
+}
 for(const btn of document.querySelectorAll('button')){
   btn.addEventListener('click',async()=>{
     const pre=btn.previousElementSibling;
